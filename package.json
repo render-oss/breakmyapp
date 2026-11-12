@@ -40,10 +40,10 @@
   "homepage": "https://breakmyapp.ai",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/renderinc/breakmyapp.git"
+    "url": "git+https://github.com/render-oss/breakmyapp.git"
   },
   "bugs": {
-    "url": "https://github.com/renderinc/breakmyapp/issues"
+    "url": "https://github.com/render-oss/breakmyapp/issues"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",

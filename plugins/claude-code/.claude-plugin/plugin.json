@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "author": { "name": "BreakMyApp" },
   "homepage": "https://breakmyapp.ai",
-  "repository": "https://github.com/renderinc/breakmyapp",
+  "repository": "https://github.com/render-oss/breakmyapp",
   "license": "Apache-2.0",
   "keywords": ["testing", "qa", "playwright", "bugs"]
 }

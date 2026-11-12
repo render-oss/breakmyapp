@@ -10,7 +10,7 @@ Codex form of the Claude Code `/breakmyapp:fix` command.
 Add this repository as a plugin marketplace, then install BreakMyApp from it:
 
 ```bash
-codex plugin marketplace add renderinc/breakmyapp
+codex plugin marketplace add render-oss/breakmyapp
 ```
 
 In a Codex session, run `/plugins`, open the BreakMyApp marketplace, and
