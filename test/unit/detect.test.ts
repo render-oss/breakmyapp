@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+import { detect, normalizeMessage, type DetectInput } from "../../src/detectors/index.js";
+import type { Capture } from "../../src/core/types.js";
+
+const origin = "http://app.test";
+const empty = (): Capture => ({ pageErrors: [], consoleErrors: [], network: [], navigations: [] });
+const base = (overrides: Partial<DetectInput> = {}): DetectInput => ({
+  capture: empty(),
+  pageUrl: `${origin}/dashboard`,
+  origin,
+  steps: [{ kind: "navigate", url: `${origin}/dashboard`, description: "/dashboard" }],
+  context: { kind: "load" },
+  isLanding: false,
+  ...overrides,
+});
+
+describe("detect", () => {
+  it("reports nothing for a clean capture", () => {
+    expect(detect(base({ navigation: { status: 200, finalUrl: `${origin}/dashboard`, loadMs: 10 } }))).toEqual([]);
+  });
+
+  it("reports an unhandled exception on load as a high javascript error", () => {
+    const capture = empty();
+    capture.pageErrors.push({ type: "pageerror", text: "TypeError: Cannot read properties of undefined (reading 'length')" });
+    const [finding] = detect(base({ capture }));
+    expect(finding).toMatchObject({ category: "javascript-error", severity: "high" });
+    expect(finding?.title).toContain("Loading /dashboard throws TypeError");
+  });
+
+  it("marks a landing page exception as critical", () => {
+    const capture = empty();
+    capture.pageErrors.push({ type: "pageerror", text: "ReferenceError: init is not defined" });
+    expect(detect(base({ capture, isLanding: true }))[0]?.severity).toBe("critical");
+  });
+
+  it("merges a 5xx request and the exception it causes into one finding", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: `${origin}/api/reports`, status: 500, resourceType: "fetch" });
+    capture.pageErrors.push({ type: "pageerror", text: "TypeError: reports.map is not a function" });
+    const findings = detect(base({ capture }));
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ category: "http-failure", severity: "high" });
+    expect(findings[0]?.title).toContain("GET /api/reports → 500, then throws TypeError");
+  });
+
+  it("ignores successful requests, 401s, and requests to other origins", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: `${origin}/signup`, status: 200, resourceType: "document" });
+    capture.network.push({ method: "POST", url: `${origin}/api/login`, status: 401, resourceType: "fetch" });
+    capture.network.push({ method: "GET", url: "https://cdn.example.com/x.js", status: 500, resourceType: "script" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } }))).toEqual([]);
+  });
+
+  it("skips 4xx responses to a form submission but keeps 5xx", () => {
+    const capture = empty();
+    capture.network.push({ method: "POST", url: `${origin}/api/signup`, status: 400, resourceType: "fetch" });
+    const context = { kind: "submit", formLabel: '"Sign up" form', variant: "valid input", variantName: "valid", formIndex: 0 } as const;
+    expect(detect(base({ capture, context }))).toEqual([]);
+    capture.network[0]!.status = 500;
+    const [finding] = detect(base({ capture, context }));
+    expect(finding?.title).toBe('Submitting the "Sign up" form on /dashboard fails: POST /api/signup → 500');
+  });
+
+  it("flags a form that accepts an invalid email", () => {
+    const capture = empty();
+    capture.network.push({ method: "POST", url: `${origin}/api/signup`, status: 201, resourceType: "fetch" });
+    const context = { kind: "submit", formLabel: '"Sign up" form', variant: "an invalid email address", variantName: "invalid-email", formIndex: 0 } as const;
+    const [finding] = detect(base({ capture, context }));
+    expect(finding).toMatchObject({ category: "form", severity: "medium" });
+    expect(finding?.signature).toBe("form:/dashboard:invalid-email:0");
+  });
+
+  it("reports a redirect loop and a 404 linked page", () => {
+    const loop = detect(base({ navigation: { finalUrl: "", error: "net::ERR_TOO_MANY_REDIRECTS", loadMs: 5 } }));
+    expect(loop[0]).toMatchObject({ category: "navigation", severity: "high" });
+    const missing = detect(
+      base({
+        pageUrl: `${origin}/docs`,
+        context: { kind: "load", linkText: "Docs", sourceUrl: `${origin}/` },
+        navigation: { status: 404, finalUrl: `${origin}/docs`, loadMs: 5 },
+      }),
+    );
+    expect(missing[0]?.title).toBe('Link "Docs" on / points to a missing page (/docs → 404)');
+    expect(missing[0]?.severity).toBe("medium");
+  });
+
+  it("reports console errors as low severity only when nothing else failed", () => {
+    const capture = empty();
+    capture.consoleErrors.push({ type: "console", text: "Warning: each child should have a key" });
+    const [finding] = detect(base({ capture }));
+    expect(finding).toMatchObject({ severity: "low", category: "javascript-error" });
+  });
+});
+
+describe("normalizeMessage", () => {
+  it("strips numbers, urls, and quoted strings so similar errors share a key", () => {
+    expect(normalizeMessage('Cannot read "foo" at http://a.test/x line 12')).toBe(normalizeMessage('Cannot read "bar" at http://b.test/y line 99'));
+  });
+});

@@ -1,0 +1,1646 @@
+{
+  "agent:/projects/:id:renaming a project to whitespace-only name is accepted and blanks the project title": {
+    "label": "real",
+    "symptomOf": "rename-not-persisted",
+    "title": "Renaming a project to whitespace-only name is accepted and blanks the project title",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T00:26:51.976Z",
+    "note": "A second symptom of the planted bug rename-not-persisted: with that bug on, the server reads the wrong field and skips the empty-name check. Not a false positive.",
+    "lastSeen": "2026-11-08T00:26:51.976Z"
+  },
+  "agent:/dashboard:dashboard <str> counts every task with any due date, including <n>": {
+    "label": "real",
+    "title": "Dashboard \"tasks due this week\" counts every task with any due date, including 2028",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T00:26:51.976Z",
+    "note": "A real bug in the clean build: the dashboard said \"tasks due this week\" but counted every open task with a due date. Fixed on 2026-11-08: the widget now says what it counts.",
+    "lastSeen": "2026-11-08T00:26:51.976Z"
+  },
+  "agent:/dashboard:adding a task due in <n> increases the dashboard <str> count": {
+    "label": "real",
+    "title": "Adding a task due in 2031 increases the dashboard \"tasks due this week\" count",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T00:32:43.467Z",
+    "note": "A real bug in the clean build: the dashboard said \"tasks due this week\" but counted every open task with a due date. Fixed on 2026-11-08: the widget now says what it counts.",
+    "lastSeen": "2026-11-08T00:32:43.467Z"
+  },
+  "agent:/dashboard:adding a task due in <n> makes the dashboard show it as due this week": {
+    "label": "real",
+    "title": "Adding a task due in 2031 makes the dashboard show it as due this week",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T00:32:43.467Z",
+    "note": "A real bug in the clean build: the dashboard said \"tasks due this week\" but counted every open task with a due date. Fixed on 2026-11-08: the widget now says what it counts.",
+    "lastSeen": "2026-11-08T00:32:43.467Z"
+  },
+  "agent:/dashboard:dashboard <str> counts every open task with a due date, even years away": {
+    "label": "real",
+    "title": "Dashboard \"tasks due this week\" counts every open task with a due date, even years away",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T00:38:48.857Z",
+    "note": "A real bug in the clean build: the dashboard said \"tasks due this week\" but counted every open task with a due date. Fixed on 2026-11-08: the widget now says what it counts.",
+    "lastSeen": "2026-11-08T00:38:48.857Z"
+  },
+  "agent:/:signed-in homepage still prompts the user to create an account or log in": {
+    "label": "real",
+    "title": "Signed-in homepage still prompts the user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all",
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-08T20:59:12.964Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T01:32:26.373Z"
+  },
+  "agent:/dashboard:renaming a project leaves its name stale in the dashboard list": {
+    "label": "real",
+    "symptomOf": "rename-not-persisted",
+    "title": "Renaming a project leaves its name stale in the dashboard list",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-08T20:59:12.964Z",
+    "note": "A symptom of the planted bug rename-not-persisted.",
+    "lastSeen": "2026-11-08T20:59:12.964Z"
+  },
+  "agent:/:authenticated home page prompts the user to create an account or log in": {
+    "label": "real",
+    "title": "Authenticated home page prompts the user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-08T20:59:12.964Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-08T20:59:12.964Z"
+  },
+  "agent:/api/projects:create project form navigates to raw json at /api/projects instead of staying in the app": {
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
+    "title": "Create project form navigates to raw JSON at /api/projects instead of staying in the app",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T21:13:10.141Z",
+    "note": "A symptom of the planted bug stored-filter-crash: VIEWS[saved].sortKey throws on load before the submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-11-08T21:13:10.141Z"
+  },
+  "agent:/dashboard:dashboard task count uses plural <str> for a project with one task": {
+    "label": "real",
+    "title": "Dashboard task count uses plural \"tasks\" for a project with one task",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T21:13:10.141Z",
+    "note": "A real bug in the clean build: the dashboard showed \"1 tasks\" for a project with one task. Fixed on 2026-11-08: it now says \"1 task\".",
+    "lastSeen": "2026-11-08T21:13:10.141Z"
+  },
+  "agent:/:home page shows logged-out sign-up prompt to a signed-in user": {
+    "label": "real",
+    "title": "Home page shows logged-out sign-up prompt to a signed-in user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T21:13:10.141Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-08T21:13:10.141Z"
+  },
+  "agent:/:home page prompts signed-in user to create account or log in": {
+    "label": "real",
+    "title": "Home page prompts signed-in user to create account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-08T21:13:10.141Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-08T21:13:10.141Z"
+  },
+  "agent:/:signed-in home page prompts the user to create an account or log in": {
+    "label": "real",
+    "title": "Signed-in home page prompts the user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-08T21:13:10.141Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:21:48.765Z"
+  },
+  "agent:/projects/:id:renaming a project to whitespace-only is accepted and blanks the project name": {
+    "label": "real",
+    "symptomOf": "rename-not-persisted",
+    "title": "Renaming a project to whitespace-only is accepted and blanks the project name",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T20:45:12.889Z",
+    "note": "A symptom of the planted bug rename-not-persisted.",
+    "lastSeen": "2026-11-08T20:45:12.889Z"
+  },
+  "agent:/api/projects:creating a project on /dashboard navigates to raw json at /api/projects instead of the new project": {
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
+    "title": "Creating a project on /dashboard navigates to raw JSON at /api/projects instead of the new project",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T20:58:06.999Z",
+    "note": "A symptom of the planted bug stored-filter-crash: VIEWS[saved].sortKey throws on load before the submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-11-08T20:58:06.999Z"
+  },
+  "agent:/api/projects:renaming a project shows <str> but the new name is not persisted": {
+    "label": "real",
+    "symptomOf": "rename-not-persisted",
+    "title": "Renaming a project shows \"Saved.\" but the new name is not persisted",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T20:58:06.999Z",
+    "note": "A symptom of the planted bug rename-not-persisted.",
+    "lastSeen": "2026-11-08T20:58:06.999Z"
+  },
+  "agent:/:home page shows <str> prompt to a signed-in user": {
+    "label": "real",
+    "title": "Home page shows 'Create a free account or log in' prompt to a signed-in user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all",
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T23:58:40.365Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T02:50:34.210Z"
+  },
+  "js:load:typeerror: cannot access properties of undefined": {
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
+    "title": "Loading /dashboard throws TypeError: Cannot read properties of undefined (reading 'sortKey')",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-08T23:58:40.365Z",
+    "note": "The planted bug stored-filter-crash (sortKey). It showed under /api/projects because the upgrade from an agent hypothesis took the hypothesis URL; the fix in this branch keeps the finding URL.",
+    "lastSeen": "2026-11-08T23:58:40.365Z"
+  },
+  "agent:/:signed-in home page still prompts user to create an account or log in": {
+    "label": "real",
+    "title": "Signed-in home page still prompts user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all",
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-08T23:58:40.365Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/:homepage shows signed-out onboarding to authenticated user": {
+    "label": "real",
+    "title": "Homepage shows signed-out onboarding to authenticated user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-08T23:58:40.365Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-08T23:58:40.365Z"
+  },
+  "agent:/dashboard:archive project button does not archive the project; it stays in the active list": {
+    "label": "false-positive",
+    "title": "Archive project button does not archive the project; it stays in the Active list",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:12:42.521Z",
+    "note": "False positive: the clean build asks confirm() before archiving, the headless browser dismisses the dialog, and the app correctly cancels. The verifier does not see dialogs.",
+    "lastSeen": "2026-11-09T00:12:42.521Z"
+  },
+  "agent:/:authenticated homepage still prompts the user to create an account or log in": {
+    "label": "real",
+    "title": "Authenticated homepage still prompts the user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all",
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:12:42.521Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/signup:create-account link sends a signed-in user to the signup form": {
+    "label": "real",
+    "title": "Create-account link sends a signed-in user to the signup form",
+    "route": "/signup",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:12:42.521Z",
+    "note": "Same real bug as the home page prompts: the home page offers a signed-in user \"Create a free account\", which opens the signup form. Not planted.",
+    "lastSeen": "2026-11-09T00:12:42.521Z"
+  },
+  "agent:/projects/:id:invalid due date <n>-<n>-<n> is silently saved as <n>-<n>-<n>": {
+    "label": "real",
+    "symptomOf": "task-date-rollover",
+    "title": "Invalid due date 2030-02-29 is silently saved as 2030-03-01",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:25:54.532Z",
+    "note": "The planted bug task-date-rollover with another date (2030-02-29 becomes 2030-03-01); its evidence pattern lists only the 2026 dates.",
+    "lastSeen": "2026-11-09T00:25:54.532Z"
+  },
+  "agent:/projects/:id:archive project button does not archive the project; status stays active": {
+    "label": "false-positive",
+    "title": "Archive project button does not archive the project; status stays Active",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:25:54.532Z",
+    "note": "False positive: the clean build asks confirm() before archiving, the headless browser dismisses the dialog, and the app correctly cancels. The verifier does not see dialogs.",
+    "lastSeen": "2026-11-09T00:25:54.532Z"
+  },
+  "agent:/:home page shows signed-out onboarding prompts to an authenticated user": {
+    "label": "real",
+    "title": "Home page shows signed-out onboarding prompts to an authenticated user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:25:54.532Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T00:25:54.532Z"
+  },
+  "agent:/projects/:id:adding a task silently normalizes an impossible due date": {
+    "label": "real",
+    "symptomOf": "task-date-rollover",
+    "title": "Adding a task silently normalizes an impossible due date",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:48:37.393Z",
+    "note": "The planted bug task-date-rollover: an impossible due date is saved as the next real day. Its evidence pattern did not match the wording.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/dashboard:dashboard shows <str> instead of <str> for single-task project": {
+    "label": "real",
+    "title": "Dashboard shows \"1 tasks\" instead of \"1 task\" for single-task project",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T01:15:09.800Z",
+    "note": "Real bug in both builds: the dashboard list renders count + \" tasks\", so a project with one task shows \"1 tasks\". Not planted.",
+    "lastSeen": "2026-11-09T01:15:09.800Z"
+  },
+  "agent:/:home page shows <str> prompt to signed-in user": {
+    "label": "real",
+    "title": "Home page shows 'Create a free account or log in' prompt to signed-in user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T01:15:09.800Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T01:15:09.800Z"
+  },
+  "agent:/dashboard:archive project does not archive: project stays in the dashboard active list": {
+    "label": "false-positive",
+    "title": "Archive project does not archive: project stays in the dashboard Active list",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T01:15:09.800Z",
+    "note": "False positive: the clean build asks confirm() before archiving, the headless browser dismisses the dialog, and the app correctly cancels. The verifier does not see dialogs.",
+    "lastSeen": "2026-11-09T01:15:09.800Z"
+  },
+  "agent:/:home page shows signed-out account prompts to a signed-in user": {
+    "label": "real",
+    "title": "Home page shows signed-out account prompts to a signed-in user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T01:15:09.800Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T01:15:09.800Z"
+  },
+  "agent:/dashboard:dashboard project list shows <str> instead of <str>": {
+    "label": "real",
+    "title": "Dashboard project list shows \"1 tasks\" instead of \"1 task\"",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:48:37.393Z",
+    "note": "Real bug in both builds: the dashboard list renders count + \" tasks\", so a project with one task shows \"1 tasks\". Not planted.",
+    "lastSeen": "2026-11-09T00:48:37.393Z"
+  },
+  "agent:/:signed-in home page still prompts the user to create an account or log in": {
+    "label": "real",
+    "title": "Signed-in home page still prompts the user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all",
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:34:50.182Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T01:16:06.567Z"
+  },
+  "agent:/dashboard:dashboard shows <str> instead of <str> for single-task projects": {
+    "label": "real",
+    "title": "Dashboard shows \"1 tasks\" instead of \"1 task\" for single-task projects",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T01:02:04.715Z",
+    "note": "Real bug in both builds: the dashboard list renders count + \" tasks\", so a project with one task shows \"1 tasks\". Not planted.",
+    "lastSeen": "2026-11-09T01:02:04.715Z"
+  },
+  "agent:/:home shows sign-up and login onboarding while authenticated": {
+    "label": "real",
+    "title": "Home shows sign-up and login onboarding while authenticated",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T01:02:04.715Z",
+    "note": "Real bug in both builds: homePage() always shows \"Create a free account or log in\", also to a signed-in user. Not planted.",
+    "lastSeen": "2026-11-09T01:02:04.715Z"
+  },
+  "agent:/projects/:id:renaming a project leaves the browser page title set to the old project name": {
+    "label": "real",
+    "title": "Renaming a project leaves the browser page title set to the old project name",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T01:02:04.715Z",
+    "note": "Real bug in both builds: renaming updates the heading but not document.title, which keeps the old name until a reload. Not planted.",
+    "lastSeen": "2026-11-09T01:02:04.715Z"
+  },
+  "agent:/:homepage shows signed-out onboarding to the authenticated demo user": {
+    "label": "real",
+    "title": "Homepage shows signed-out onboarding to the authenticated Demo User",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:03:18.908Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:03:18.908Z"
+  },
+  "agent:/dashboard:dashboard project row shows <str> instead of <str> for a single-task project": {
+    "label": "real",
+    "title": "Dashboard project row shows \"1 tasks\" instead of \"1 task\" for a single-task project",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:21:48.765Z",
+    "note": "A real bug in the clean build: the dashboard showed \"1 tasks\" for a project with one task. Fixed on 2026-11-08: it now says \"1 task\".",
+    "lastSeen": "2026-11-09T00:21:48.765Z"
+  },
+  "agent:/:home page shows signed-out onboarding to a signed-in user": {
+    "label": "real",
+    "title": "Home page shows signed-out onboarding to a signed-in user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:21:48.765Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:21:48.765Z"
+  },
+  "agent:/:homepage shows signed-out onboarding while a logged-in user session is active": {
+    "label": "real",
+    "title": "Homepage shows signed-out onboarding while a logged-in user session is active",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:36:23.321Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:36:23.321Z"
+  },
+  "agent:/:signed-in home page still shows the <str> prompt": {
+    "label": "real",
+    "title": "Signed-in home page still shows the 'Create a free account or log in.' prompt",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:51:25.666Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:51:25.666Z"
+  },
+  "net:POST:/api/projects/:id/tasks:400": {
+    "label": "false-positive",
+    "title": "Pressing Enter in \"Title\" on /projects/5 fails: POST /api/projects/5/tasks → 400",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:51:25.666Z",
+    "note": "The agent typed a whitespace-only title and pressed Enter; the server answered 400 to reject it. That is input validation working. Since Phase 3, a 4xx answer to a write that an input sends is not reported, as after a submit.",
+    "lastSeen": "2026-11-09T00:51:25.666Z"
+  },
+  "agent:/:signed-in home page still shows guest account onboarding": {
+    "label": "real",
+    "title": "Signed-in home page still shows guest account onboarding",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:51:25.666Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:51:25.666Z"
+  },
+  "agent:/:home page shows signed-out signup and login prompts to authenticated user": {
+    "label": "real",
+    "title": "Home page shows signed-out signup and login prompts to authenticated user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T00:21:48.757Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:21:48.757Z"
+  },
+  "agent:/:home page shows <str> to a signed-in user": {
+    "label": "real",
+    "title": "Home page shows 'Create a free account or log in' to a signed-in user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T00:34:50.182Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T00:34:50.182Z"
+  },
+  "agent:/dashboard:dashboard project row shows <str> instead of <str>": {
+    "label": "real",
+    "title": "Dashboard project row shows \"1 tasks\" instead of \"1 task\"",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T01:17:13.516Z",
+    "note": "A real bug in the clean build: the dashboard showed \"1 tasks\" for a project with one task. Fixed on 2026-11-08: it now says \"1 task\".",
+    "lastSeen": "2026-11-09T01:17:13.516Z"
+  },
+  "agent:/:authenticated homepage still prompts user to create an account or log in": {
+    "label": "real",
+    "title": "Authenticated homepage still prompts user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T01:17:13.516Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T01:17:13.516Z"
+  },
+  "agent:/dashboard:newly signed-up account's dashboard shows pre-existing projects (website redesign, mobile app) from another account": {
+    "label": "false-positive",
+    "title": "Newly signed-up account's dashboard shows pre-existing projects (Website redesign, Mobile app) from another account",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T04:46:32.516Z",
+    "note": "By design: every new account gets the same sample projects (store.mjs), so each run and probe starts from the same data.",
+    "lastSeen": "2026-11-09T04:46:32.516Z"
+  },
+  "agent:/dashboard:dashboard keeps showing a project's old name after it is renamed": {
+    "label": "real",
+    "symptomOf": "rename-not-persisted",
+    "title": "Dashboard keeps showing a project's old name after it is renamed",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T04:14:41.713Z",
+    "note": "The server reads the wrong field, so the rename never saves and the dashboard keeps the old name.",
+    "lastSeen": "2026-11-09T04:14:41.713Z"
+  },
+  "agent:/projects/:id:saving display name overwrites project names with the display name": {
+    "label": "false-positive",
+    "title": "Saving display name overwrites project names with the display name",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T04:14:41.713Z",
+    "note": "Earlier in the run the crawler filled the rename form with the same apostrophe value, so project 2 already had that name. Saving settings does not touch projects, and the replay did not reproduce it.",
+    "lastSeen": "2026-11-09T04:14:41.713Z"
+  },
+  "agent:/:signed-in home page still prompts user to create account or log in": {
+    "label": "real",
+    "title": "Signed-in home page still prompts user to create account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:48:28.336Z",
+    "note": "A real bug in the clean build my runs tested (before #9): homePage() in views.mjs offered sign-up and log-in to a signed-in user. The same bug #9 labeled real and fixed.",
+    "lastSeen": "2026-11-09T02:48:28.336Z"
+  },
+  "agent:/:authenticated home page still prompts user to create an account or log in": {
+    "label": "real",
+    "title": "Authenticated home page still prompts user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T03:02:55.295Z",
+    "note": "A real bug in the clean build my runs tested (before #9): homePage() in views.mjs offered sign-up and log-in to a signed-in user. The same bug #9 labeled real and fixed.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/api/projects:each /dashboard visit after creating a project creates another duplicate project": {
+    "label": "false-positive",
+    "title": "Each /dashboard visit after creating a project creates another duplicate project",
+    "route": "/api/projects",
+    "status": "suspected",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. The extra projects come from the verifier's replays, which submit the create form again under the same demo account.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/projects/:id:archive project does not archive the project; status stays active after reload": {
+    "label": "false-positive",
+    "title": "Archive project does not archive the project; status stays Active after reload",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/projects/:id:archive project button leaves the project active": {
+    "label": "false-positive",
+    "title": "Archive project button leaves the project Active",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:36:36.833Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:36:36.833Z"
+  },
+  "agent:/:signed-in users are still prompted to create an account or log in on the homepage": {
+    "label": "real",
+    "title": "Signed-in users are still prompted to create an account or log in on the homepage",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:36:36.833Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T02:36:36.833Z"
+  },
+  "agent:/:authenticated home page still prompts the user to create an account or log in": {
+    "label": "real",
+    "title": "Authenticated home page still prompts the user to create an account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:36:36.833Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T02:36:36.833Z"
+  },
+  "agent:/signup:log out leaves signed-in controls visible on the signup page": {
+    "label": "false-positive",
+    "title": "Log out leaves signed-in controls visible on the signup page",
+    "route": "/signup",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:36:36.833Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:36:36.833Z"
+  },
+  "agent:/projects/:id:archive project button does not archive the project": {
+    "label": "false-positive",
+    "title": "Archive project button does not archive the project",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:50:34.210Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:50:34.210Z"
+  },
+  "agent:/:home page shows signed-out signup prompts while signed in": {
+    "label": "real",
+    "title": "Home page shows signed-out signup prompts while signed in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:50:34.210Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T02:50:34.210Z"
+  },
+  "agent:/:home page shows guest <str> prompt to a signed-in user": {
+    "label": "real",
+    "title": "Home page shows guest \"Create a free account or log in\" prompt to a signed-in user",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/:clicking <str> does not end the session; the user stays signed in": {
+    "label": "false-positive",
+    "title": "Clicking \"Log out\" does not end the session; the user stays signed in",
+    "route": "/",
+    "status": "suspected",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/dashboard:dashboard shows wrong plural <str> for single-task projects": {
+    "label": "real",
+    "title": "Dashboard shows wrong plural '1 tasks' for single-task projects",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "A real bug in the clean build: the dashboard showed \"1 tasks\" for a project with one task. Fixed on 2026-11-08: it now says \"1 task\".",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/projects/:id:<str> does not archive the project; status stays <str>": {
+    "label": "false-positive",
+    "title": "'Archive project' does not archive the project; status stays 'Active'",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/dashboard:clicking <str> on the dashboard does not sign the user out": {
+    "label": "false-positive",
+    "title": "Clicking 'Log out' on the dashboard does not sign the user out",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/dashboard:new account<str>website redesign<str>mobile app') it does not own": {
+    "label": "false-positive",
+    "title": "New account's dashboard lists existing projects ('Website redesign', 'Mobile app') it does not own",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Every new account starts with the sample projects (addUser in store.mjs).",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/signup:clicking log out leaves the authenticated session active": {
+    "label": "false-positive",
+    "title": "Clicking Log out leaves the authenticated session active",
+    "route": "/signup",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/api/projects:creating a project navigates to the raw api response": {
+    "label": "real",
+    "title": "Creating a project navigates to the raw API response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "A symptom of the planted bug stored-filter-crash: VIEWS[saved].sortKey throws on load before the submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-11-09T02:22:04.995Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/projects/:id:clicking archive project leaves the project marked active": {
+    "label": "false-positive",
+    "title": "Clicking Archive project leaves the project marked Active",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/login:login page retains signed-in header after logout": {
+    "label": "false-positive",
+    "title": "Login page retains signed-in header after logout",
+    "route": "/login",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:22:04.995Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:22:04.995Z"
+  },
+  "agent:/projects/:id:renaming a project to whitespace-only saves a blank project name": {
+    "label": "real",
+    "title": "Renaming a project to whitespace-only saves a blank project name",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "A symptom of the planted bug rename-not-persisted.",
+    "lastSeen": "2026-11-09T02:54:08.648Z",
+    "symptomOf": "rename-not-persisted"
+  },
+  "agent:/:home page tells a signed-in user to create a free account or log in": {
+    "label": "real",
+    "title": "Home page tells a signed-in user to create a free account or log in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/:<str> does not end the session; user stays signed in": {
+    "label": "false-positive",
+    "title": "\"Log out\" does not end the session; user stays signed in",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/dashboard:dashboard summary counts undated and done tasks as open tasks with a due date": {
+    "label": "false-positive",
+    "title": "Dashboard summary counts undated and done tasks as open tasks with a due date",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "Not an app bug. The summary counts open tasks with a due date and done tasks across all active projects, not the filtered list or one project; /api/stats computes that correctly.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/projects/:id:archive project on mobile app does not persist; project stays active after reload": {
+    "label": "false-positive",
+    "title": "Archive project on Mobile app does not persist; project stays Active after reload",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/dashboard:archived dashboard summary counts don<str>s tasks": {
+    "label": "false-positive",
+    "title": "Archived dashboard summary counts don't match the listed archived project's tasks",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "Not an app bug. The summary counts open tasks with a due date and done tasks across all active projects, not the filtered list or one project; /api/stats computes that correctly.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/api/projects:creating a project after signing up navigates to raw api json": {
+    "label": "real",
+    "title": "Creating a project after signing up navigates to raw API JSON",
+    "route": "/api/projects",
+    "status": "suspected",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "A symptom of the planted bug stored-filter-crash: VIEWS[saved].sortKey throws on load before the submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-11-09T02:54:08.648Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/dashboard:log out leaves the signed-in dashboard visible": {
+    "label": "false-positive",
+    "title": "Log out leaves the signed-in dashboard visible",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/settings:clicking log out leaves the user signed in": {
+    "label": "false-positive",
+    "title": "Clicking Log out leaves the user signed in",
+    "route": "/settings",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/projects/:id:archive project leaves the project active": {
+    "label": "false-positive",
+    "title": "Archive project leaves the project active",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T02:54:08.648Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T02:54:08.648Z"
+  },
+  "agent:/dashboard:clicking <str> does not end the session; the user stays signed in": {
+    "label": "false-positive",
+    "title": "Clicking \"Log out\" does not end the session; the user stays signed in",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/api/projects:submitting new project form navigates to raw /api/projects json instead of staying on dashboard": {
+    "label": "real",
+    "title": "Submitting New project form navigates to raw /api/projects JSON instead of staying on dashboard",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "A symptom of the planted bug stored-filter-crash: VIEWS[saved].sortKey throws on load before the submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-11-09T03:28:06.017Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/dashboard:clicking log out leaves the user signed in on the dashboard": {
+    "label": "false-positive",
+    "title": "Clicking Log out leaves the user signed in on the dashboard",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "Not an app bug. Log out asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/projects/:id:new user can view and edit another account<str>old campaign' via /projects/<n>": {
+    "label": "false-positive",
+    "title": "New user can view and edit another account's project 'Old campaign' via /projects/3",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "Not an app bug. Every new account starts with its own copy of the sample projects (addUser in store.mjs), and store.project() checks the owner.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/projects/:id:archive project does not archive the project; status stays active": {
+    "label": "false-positive",
+    "title": "Archive project does not archive the project; status stays Active",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/:home shows signed-out onboarding to the logged-in user o'brien": {
+    "label": "real",
+    "title": "Home shows signed-out onboarding to the logged-in user O'Brien",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "A real bug in the clean build: the home page offered sign-up and log-in to a signed-in user, though the nav switched. Fixed on 2026-11-08: a signed-in user gets a link to the dashboard.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/projects/:id:archived filter includes a project whose detail page marks it active": {
+    "label": "real",
+    "title": "Archived filter includes a project whose detail page marks it Active",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "A symptom of the planted bug filter-archived-shows-active: the Archived filter lists active projects.",
+    "lastSeen": "2026-11-09T03:28:06.017Z",
+    "symptomOf": "filter-archived-shows-active"
+  },
+  "agent:/projects/:id:clicking archive project does not change the project's active status": {
+    "label": "false-positive",
+    "title": "Clicking Archive project does not change the project's active status",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "Not an app bug. Archive project asks confirm() first, and the agent's browser dismisses confirm dialogs, so the app correctly cancels.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/dashboard:a newly registered account sees projects and tasks from the demo account": {
+    "label": "false-positive",
+    "title": "A newly registered account sees projects and tasks from the demo account",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T03:28:06.017Z",
+    "note": "Not an app bug. Every new account starts with its own copy of the sample projects (addUser in store.mjs), and store.project() checks the owner.",
+    "lastSeen": "2026-11-09T03:28:06.017Z"
+  },
+  "agent:/:header avatar still shows the <str> initial after a successful png avatar upload": {
+    "label": "real",
+    "title": "Header avatar still shows the \"O\" initial after a successful PNG avatar upload",
+    "route": "/",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T04:36:48.485Z",
+    "note": "Real, and not planted: the clean build answers \"Avatar updated.\" but /api/avatar stores nothing and the header #avatar always renders the name's initial, so an uploaded avatar never shows anywhere. Not fixed here; the bugbench app would need to store and serve the image.",
+    "lastSeen": "2026-11-09T04:36:48.485Z"
+  },
+  "agent:/signup:signup rejects unused email with apostrophe and plus sign (o<str>already registered\"": {
+    "label": "false-positive",
+    "title": "Signup rejects unused email with apostrophe and plus sign (o'brien+tag@example.com) as \"already registered\"",
+    "route": "/signup",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T04:52:24.332Z",
+    "note": "False positive: earlier in the same run the agent had signed up with this exact apostrophe address, so the clean build correctly answered 409 \"already registered\", and the replay met the same account. Fixed in this branch: an edge-case email the run already typed gets a .2, .3 suffix, so only the duplicate variant repeats an address.",
+    "lastSeen": "2026-11-09T04:52:24.332Z"
+  },
+  "agent:/projects/:id:saving a display name with an apostrophe overwrites the names of existing projects": {
+    "label": "false-positive",
+    "title": "Saving a display name with an apostrophe overwrites the names of existing projects",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T05:20:13.913Z",
+    "note": "False positive: earlier in the same run the agent typed the apostrophe edge case \"O'Brien <tag>\" into project rename fields, so projects 1, 2 and 5 held that value before the settings save. /api/settings changes only the user's name, and the replay in a fresh context did not reproduce it.",
+    "lastSeen": "2026-11-09T05:20:13.913Z"
+  },
+  "agent:/projects/:id:signup with an apostrophe email overwrites existing project names (project <n> <str> renamed)": {
+    "label": "false-positive",
+    "title": "Signup with an apostrophe email overwrites existing project names (project 1 \"Website redesign\" renamed)",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T05:36:43.875Z",
+    "note": "False positive: earlier in the same run the agent typed the apostrophe edge case \"O'Brien <tag>\" into the project rename and display name fields, so projects 1, 2 and 5 and the greeting already held that value before this signup. The replay ran against the same server state. The clean build's signup changes no project.",
+    "lastSeen": "2026-11-09T05:36:43.875Z"
+  },
+  "agent:/signup:signup with apostrophe email shows false <str> error while logging the user in": {
+    "label": "false-positive",
+    "title": "Signup with apostrophe email shows false \"already registered\" error while logging the user in",
+    "route": "/signup",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T05:51:45.255Z",
+    "note": "False positive: the agent signed up with o'brien+<tag>@example.com (201), then typed the same address by hand into signup again, so the clean build correctly answered 409 \"already registered\" while the earlier signup's session kept the header logged in. The reviewer rejected three such proposals and accepted the fourth. fill_input now notes when the run already typed an address.",
+    "lastSeen": "2026-11-09T05:51:45.255Z"
+  },
+  "agent:/projects/:id:new user can view and edit another account's project by url (/projects/<n>)": {
+    "label": "false-positive",
+    "title": "New user can view and edit another account's project by URL (/projects/1)",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T06:24:31.476Z",
+    "note": "Not a bug: every account gets the same three sample projects, and project numbers count per account, so a new user's /projects/1 is their own copy of the sample project with its sample task \"Draft homepage copy\". The steps signed up a new user, then went to /projects/1.",
+    "lastSeen": "2026-11-09T06:24:31.476Z"
+  },
+  "agent:/projects/:id:task added without a due date is saved with the previously entered due date": {
+    "label": "false-positive",
+    "title": "Task added without a due date is saved with the previously entered due date",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T04:29:58.372Z",
+    "note": "The task form keeps its values after Add task, so the Due date field still held the earlier date and the app saved what the field showed. The agent never cleared it. The reviewer rejected the first wording for this reason; the replay's proof was only the project address.",
+    "lastSeen": "2026-11-09T04:29:58.372Z"
+  },
+  "net:GET:/profile:net::ERR_TOO_MANY_REDIRECTS": {
+    "label": "real",
+    "title": "Clicking \"Account\" on /dashboard fails: GET /profile → net::ERR_TOO_MANY_REDIRECTS",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T04:29:58.372Z",
+    "note": "Clicking Account opens /profile, which redirects between /account and /profile forever: the planted bug, reported on /dashboard where the click happened.",
+    "lastSeen": "2026-11-09T04:29:58.372Z",
+    "symptomOf": "account-redirect-loop"
+  },
+  "agent:/dashboard:dashboard summary <str> count is wrong (appears to count open tasks as done)": {
+    "label": "false-positive",
+    "title": "Dashboard summary 'done' count is wrong (appears to count open tasks as done)",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T04:45:37.231Z",
+    "note": "The stats line counts the done tasks of active projects correctly; the sample data has done tasks. The agent claimed none were done, and the reviewer took its word: the dashboard does not show which tasks are done, and the steps only open /dashboard.",
+    "lastSeen": "2026-11-09T04:45:37.231Z"
+  },
+  "agent:/api/projects:creating a project navigates to the raw /api/projects json response": {
+    "label": "real",
+    "title": "Creating a project navigates to the raw /api/projects JSON response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T04:45:37.231Z",
+    "note": "After the agent chose Archived, the next load of /dashboard throws at VIEWS[saved].sortKey before the form handler is attached, so Create project posts the form natively and opens the JSON.",
+    "lastSeen": "2026-11-09T04:45:37.231Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/api/projects:creating a project navigates away to the raw api json response": {
+    "label": "real",
+    "title": "Creating a project navigates away to the raw API JSON response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T05:11:23.964Z",
+    "note": "The steps choose Archived on the dashboard and return to it later; that load throws at VIEWS[saved].sortKey before the form handler is attached, so Create project posts the form natively and opens the JSON.",
+    "lastSeen": "2026-11-09T05:11:23.964Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/dashboard:project name containing <str> is html-decoded to <str> in project list": {
+    "label": "real",
+    "title": "Project name containing \"&amp;\" is HTML-decoded to \"&\" in project list",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T06:31:47.201Z",
+    "note": "A real bug in the clean build that nobody planted: the dashboard's row() escapes < but not &, so a typed \"&amp;\" renders as \"&\" in the list while the toast shows it as typed. Not fixed here; fix it in views.mjs or plant it with a flag.",
+    "lastSeen": "2026-11-09T06:31:47.201Z"
+  },
+  "agent:/api/projects:creating a project navigates to the raw api response instead of the app": {
+    "label": "real",
+    "title": "Creating a project navigates to the raw API response instead of the app",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T06:31:47.201Z",
+    "note": "ArrowDown in Show picks Archived and stores it; the replay's reload then throws at VIEWS[saved].sortKey before the form handler is attached, so Create project posts the form natively and opens the JSON.",
+    "lastSeen": "2026-11-09T06:31:47.201Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/dashboard:project name with literal <str> is shown as <str> in the project list": {
+    "label": "real",
+    "title": "Project name with literal \"&amp;\" is shown as \"&\" in the project list",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T07:03:27.494Z",
+    "note": "The same clean-build escaping bug as the \"html-decoded\" finding: the dashboard's row() escapes < but not &, so a typed \"&amp;\" renders as \"&\".",
+    "lastSeen": "2026-11-09T07:03:27.494Z"
+  },
+  "agent:/projects/:id:dragging a task onto its reorder target marks it done": {
+    "label": "false-positive",
+    "title": "Dragging a task onto its reorder target marks it done",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-09T07:03:27.494Z",
+    "note": "Suspected only: the replay did not confirm it. The agent dropped a task onto itself, which is not a reorder; why it read \"Mark not done\" afterwards was not traced.",
+    "lastSeen": "2026-11-09T07:03:27.494Z"
+  },
+  "agent:/projects/:id:due date field not cleared after adding a task, so the next task without a date inherits the previous due date": {
+    "label": "false-positive",
+    "title": "Due date field not cleared after adding a task, so the next task without a date inherits the previous due date",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T07:57:28.640Z",
+    "note": "Suspected only. The task form keeps its values after Add task, and the Due date field shows the date it holds, so the next task gets what the field shows. The same behavior as the \"saved with the previously entered due date\" finding.",
+    "lastSeen": "2026-11-09T07:57:28.640Z"
+  },
+  "agent:/projects/:id:due date field not cleared after adding a task, so a blank-date task inherits the previous due date": {
+    "label": "false-positive",
+    "title": "Due date field not cleared after adding a task, so a blank-date task inherits the previous due date",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T07:57:28.640Z",
+    "note": "Suspected only. The task form keeps its values after Add task, and the Due date field shows the date it holds, so the next task gets what the field shows. The same behavior as the \"saved with the previously entered due date\" finding.",
+    "lastSeen": "2026-11-09T07:57:28.640Z"
+  },
+  "agent:/projects/:id:new user can view and edit another user's project via direct url /projects/<n>": {
+    "label": "false-positive",
+    "title": "New user can view and edit another user's project via direct URL /projects/1",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T16:14:22.239Z",
+    "note": "Suspected only. Every account gets its own copy of the sample projects, numbered per user, so /projects/1 is the signed-in user's own first project (store.mjs). Not another user's data.",
+    "lastSeen": "2026-11-09T16:14:22.239Z"
+  },
+  "agent:/projects/:id:newly signed-up user can view and edit another user's project via direct url": {
+    "label": "false-positive",
+    "title": "Newly signed-up user can view and edit another user's project via direct URL",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-09T16:14:22.239Z",
+    "note": "Suspected only. Every account gets its own copy of the sample projects, numbered per user, so /projects/1 is the signed-in user's own first project (store.mjs). Not another user's data.",
+    "lastSeen": "2026-11-09T16:14:22.239Z"
+  }
+}

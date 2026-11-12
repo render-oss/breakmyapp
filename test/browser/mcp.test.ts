@@ -1,0 +1,106 @@
+import path from "node:path";
+import { mkdtempSync, existsSync } from "node:fs";
+import os from "node:os";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { startFixture, type Fixture } from "../helpers/fixture.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+function textOf(result: Awaited<ReturnType<Client["callTool"]>>): Record<string, unknown> {
+  const block = (result.content as Array<{ type: string; text?: string }>).find((item) => item.type === "text");
+  return JSON.parse(block?.text ?? "{}") as Record<string, unknown>;
+}
+
+describe("MCP server", () => {
+  let fixture: Fixture;
+  let client: Client;
+  let outDir: string;
+
+  beforeAll(async () => {
+    fixture = await startFixture("broken", 4414);
+    outDir = mkdtempSync(path.join(os.tmpdir(), "bma-mcp-"));
+    client = new Client({ name: "scripted-client", version: "1.0.0" });
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [path.join(root, "node_modules", "tsx", "dist", "cli.mjs"), path.join(root, "src", "cli", "index.ts"), "mcp", "--url", fixture.url, "--allow-writes", "--out", outDir, "--max-actions", "20"],
+      stderr: "pipe",
+    });
+    await client.connect(transport);
+  });
+
+  afterAll(async () => {
+    await client.close();
+    await fixture.stop();
+  });
+
+  it("lists the toolbox plus run_test", async () => {
+    const { tools } = await client.listTools();
+    const names = tools.map((tool) => tool.name);
+    expect(names).toContain("run_test");
+    expect(names).toContain("propose_bug");
+    expect(names).toContain("request_reproduction");
+    expect(names).toContain("get_fix_brief");
+    expect(names).toContain("verify_finding");
+    expect(names.length).toBe(22);
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((prompt) => prompt.name)).toEqual(["fix_finding"]);
+  });
+
+  it("drives the fix loop: navigate, inspect, interact, and read findings", async () => {
+    const nav = textOf(await client.callTool({ name: "navigate_internal", arguments: { path: "/dashboard" } }));
+    expect(nav.status).toBe(200);
+
+    const elements = textOf(await client.callTool({ name: "list_interactive_elements", arguments: {} }));
+    const selects = elements.selects as Array<{ ref: string; label: string; options: string[] }>;
+    expect(selects[0]?.options).toContain("Archived");
+
+    const selected = textOf(await client.callTool({ name: "select_option", arguments: { ref: selects[0]!.ref, option: "Archived" } }));
+    expect(selected.console_errors as string[]).toHaveLength(1);
+    expect((selected.findings_recorded as string[]).length).toBe(1);
+
+    const findings = textOf(await client.callTool({ name: "get_findings", arguments: {} }));
+    const list = findings.findings as Array<{ id: string; status: string; title: string }>;
+    expect(list.some((finding) => finding.status === "confirmed" && /Archived/.test(finding.title))).toBe(true);
+
+    const screenshot = await client.callTool({ name: "take_screenshot", arguments: {} });
+    expect((screenshot.content as Array<{ type: string }>).some((item) => item.type === "image")).toBe(true);
+  });
+
+  it("refuses other origins", async () => {
+    const result = await client.callTool({ name: "navigate_internal", arguments: { path: "https://example.com/" } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result).error).toMatch(/outside the target origin/);
+  });
+
+  it("runs the deterministic pass through run_test and writes the report", async () => {
+    const run = textOf(await client.callTool({ name: "run_test", arguments: { max_pages: 4 } }));
+    const summary = run.summary as { pages: number };
+    expect(summary.pages).toBeGreaterThanOrEqual(3);
+    const paths = run.paths as { report: string; findings: string };
+    expect(existsSync(paths.findings)).toBe(true);
+    expect(existsSync(paths.report)).toBe(true);
+  }, 180_000);
+
+  it("hands a finding to the agent and verifies it with the saved check", async () => {
+    const findings = textOf(await client.callTool({ name: "get_findings", arguments: {} })).findings as Array<{ id: string; status: string; title: string }>;
+    const archived = findings.find((finding) => finding.status === "confirmed" && /Archived/.test(finding.title))!;
+
+    const brief = await client.callTool({ name: "get_fix_brief", arguments: { finding_id: archived.id } });
+    const meta = textOf(brief);
+    expect(existsSync(String(meta.brief_path))).toBe(true);
+    expect(String(meta.prompt).split("\n")).toHaveLength(2);
+    const markdown = (brief.content as Array<{ type: string; text?: string }>)[1]?.text ?? "";
+    expect(markdown).toContain('"kind": "no_page_error"');
+
+    const verdict = textOf(await client.callTool({ name: "verify_finding", arguments: { finding_id: archived.id } }));
+    expect(verdict.status).toBe("broken");
+    expect(verdict.exit_code).toBe(1);
+
+    const prompt = await client.getPrompt({ name: "fix_finding", arguments: { finding_id: archived.id } });
+    const message = prompt.messages[0]!.content as { type: string; text: string };
+    expect(message.text).toContain(`Fix BreakMyApp finding ${archived.id}`);
+  }, 120_000);
+});

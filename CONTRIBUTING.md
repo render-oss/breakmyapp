@@ -1,0 +1,87 @@
+# Contributing to BreakMyApp
+
+Thanks for helping. This guide covers the setup, the rules that keep the
+engine honest, and how to send a change.
+
+## Setup
+
+```bash
+git clone https://github.com/renderinc/breakmyapp.git
+cd breakmyapp
+npm install
+npx playwright install chromium
+npm test
+```
+
+Node 22 or newer. The tests start the two fixture applications themselves
+and need no API key.
+
+## The two rules
+
+1. **No fabricated findings.** A finding exists only when its steps reproduce
+   in a fresh browser context and a detector or a visible-text check sees the
+   failure. A model's assertion is never enough. If you add a detector, add the
+   defect to `fixtures/broken` and the assertion to `test/browser`.
+2. **No noise.** `fixtures/healthy` must stay at zero findings and zero
+   accessibility violations on both viewports. When a user reports a false
+   positive, add the pattern to the healthy fixture first, then fix the
+   detector.
+
+## Where things live
+
+| Directory | What it owns |
+| --- | --- |
+| `src/cli` | Commands and flags |
+| `src/core` | The run orchestrator, the recorder, scope policy, terminal output |
+| `src/browser` | The Playwright session and the action executor |
+| `src/explorer` | Discovery, the exploration loop, form probing, the mobile pass |
+| `src/detectors` | Console, network, navigation, form, responsive, and axe-core detection |
+| `src/findings` | Schema, reproduction, deduplication, scoring, redaction |
+| `src/report` | findings.json, the HTML report, cards, badge, Playwright export |
+| `src/agent` | The toolbox, policy gate, provider adapters, planning loop |
+| `src/mcp` | The MCP server |
+| `action/` | The GitHub Action |
+| `plugins/` | Claude Code and Codex plugins |
+| `fixtures/` | The broken and healthy applications |
+| `benchmark/` | The launch benchmark harness |
+| `site/` | The website, a static site deployed from `render.yaml` on every push to `main` |
+
+`docs/architecture.md` explains how a run flows through these.
+
+## Running things
+
+```bash
+npm run fixture:broken                                   # http://127.0.0.1:4310
+npm run dev -- test http://127.0.0.1:4310 --allow-writes # the CLI from source
+npm run test:unit                                        # fast
+npm run test:browser                                     # both fixtures, about 20 minutes
+npx vitest run test/browser --shard=1/4                  # a quarter of them, as one CI job runs
+npm run typecheck
+```
+
+## Sending a change
+
+- One concern per pull request. Keep detectors, report, and agent changes apart.
+- Add or update a test. A detector change without a fixture defect will not be merged.
+- Run `npm run typecheck` and `npm test` before you push. CI runs the same.
+  CI skips the jobs a change can't affect, so a docs-only pull request finishes
+  in seconds. The lists are in `.github/scripts/changes.mjs`. If you add a test
+  that reads a file on one of those lists, take the file off the list.
+- CI runs the browser tests in four parallel shards per engine, balanced by each
+  file's running time in `test/helpers/sequencer.ts`. A new browser test file
+  that takes more than a minute or two should get its time there, or it can
+  make one shard the slowest. Split a file that grows past about five minutes.
+- Write commit messages and PR descriptions in plain, direct English: what
+  changed and why.
+- User-facing text uses American English and never claims BreakMyApp finds
+  every bug or performs a security assessment.
+
+## Reporting a false positive
+
+Open an issue with the "False positive" template. Include the finding's title,
+the `findings.json` entry, and what the application actually does. A minimal
+page that triggers it is the fastest path to a fix.
+
+## Security
+
+See `SECURITY.md`. Do not open public issues for vulnerabilities.

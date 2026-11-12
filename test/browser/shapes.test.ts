@@ -1,0 +1,69 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MAX_PAGES_PER_ROUTE } from "../../src/explorer/explore.js";
+import type { RunResult } from "../../src/core/run.js";
+import { startFixture, type Fixture } from "../helpers/fixture.js";
+import { runAgainst } from "../helpers/run.js";
+
+// The shapes fixture has what the first AI-built benchmark apps had and the crawler could not get
+// through: hash routes, forms in <details> and dialogs, disabled fields, and one-button forms.
+describe("shapes fixture", () => {
+  let fixture: Fixture;
+  let result: RunResult & { log: string };
+  let requests: string[];
+
+  beforeAll(async () => {
+    fixture = await startFixture("shapes", 4426);
+    result = await runAgainst(fixture.url);
+    requests = (await (await fetch(new URL("/__log", fixture.url))).json()) as string[];
+  });
+
+  afterAll(async () => {
+    await fixture.stop();
+  });
+
+  const routes = () => result.pages.filter((page) => page.viewport === "desktop").map((page) => page.route);
+
+  it("explores each hash route as a page of its own", () => {
+    expect(routes()).toEqual(expect.arrayContaining(["/spa", "/spa#/archive", "/spa#/reports"]));
+    // "#top" points inside the page: it is not a page.
+    expect(result.pages.some((page) => page.url.includes("#top"))).toBe(false);
+  });
+
+  it("confirms the bug on a hash route, and nothing else", () => {
+    expect(result.findings.map((finding) => `${finding.status} ${finding.route}`)).toEqual(["confirmed /spa#/reports"]);
+    // The message differs by engine: "Cannot read properties of undefined", "can't access property", "undefined is not an object".
+    expect(result.findings[0]?.evidence.summary).toContain("TypeError");
+    expect(result.findings[0]?.steps[0]).toMatchObject({ kind: "navigate", url: expect.stringContaining("/spa#/reports") });
+  });
+
+  it("fills the form that a button opens in a dialog", () => {
+    expect(requests).toContain("POST /spa/notes");
+  });
+
+  it("opens a closed <details> to fill the form in it", () => {
+    expect(requests).toContain("POST /board/rename");
+  });
+
+  it("fills a form around its disabled field", () => {
+    expect(requests).toContain("POST /board/profile");
+  });
+
+  it("reaches the fifth form of a page when two before it have no fields", () => {
+    expect(requests).toContain("POST /board/cards");
+  });
+
+  it("clicks the one-button form and the checkbox of a row that a form added", () => {
+    expect(requests.some((request) => /^POST \/board\/cards\/\d+\/toggle$/.test(request))).toBe(true);
+    expect(requests.some((request) => /^POST \/board\/cards\/\d+\/pin$/.test(request))).toBe(true);
+  });
+
+  it("submits a one-button form, and never the one that logs out", () => {
+    expect(requests).toContain("POST /board/archive");
+    expect(requests).not.toContain("POST /logout");
+  });
+
+  it("explores two pages of one template, not all five", () => {
+    expect(routes().filter((route) => route === "/items/:id")).toHaveLength(MAX_PAGES_PER_ROUTE);
+    expect(result.log).not.toContain("reached the limit");
+  });
+});

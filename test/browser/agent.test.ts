@@ -1,0 +1,295 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { startFixture, type Fixture } from "../helpers/fixture.js";
+import { runAgainst } from "../helpers/run.js";
+import { ScriptedProvider } from "../helpers/scriptedprovider.js";
+
+// The scripted-agent tests are split across agent*.test.ts so that CI can run them in parallel shards.
+describe("AI exploration with a scripted provider", () => {
+  let fixture: Fixture;
+
+  beforeAll(async () => {
+    fixture = await startFixture("broken", 4413);
+  });
+
+  afterAll(async () => {
+    await fixture.stop();
+  });
+
+  it("asks the reviewing model before each hypothesis: a rejection spends no replay, an accepted one is sharpened", async () => {
+    const fill = [
+      { name: "fill_input", input: { ref: "f1.name", value: "Ada" } },
+      { name: "fill_input", input: { ref: "f1.email", value: "ada@example.com" } },
+      { name: "fill_input", input: { ref: "f1.password", value: "Rock'n'Roll1!" } },
+      { name: "click_element", input: { ref: "f1.submit" } },
+    ];
+    const proposal = { title: "Signing up with a quote in the password fails", severity: "high", expected: "The account is created.", actual: "An error shows.", visible_text: "went wrong" };
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      { calls: fill },
+      { calls: [{ name: "propose_bug", input: { ...proposal, title: "The signup page looks plain" } }] },
+      { calls: [{ name: "propose_bug", input: proposal }] },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-5");
+    const verdict = (fields: Record<string, string>) =>
+      JSON.stringify({ verdict: "accept", reason: "ok", title: "", severity: "", expected: "", actual: "", visible_text: "", url_contains: "", ...fields });
+    // The first answer is the survey of /signup, the page the agent opens first.
+    reviewer.answers.push(
+      JSON.stringify({ leads: ["The password field may reject quotes."] }),
+      verdict({ verdict: "reject", reason: "Cosmetic opinion." }),
+      verdict({ visible_text: "Something went wrong." }),
+    );
+
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, reviewer, maxSteps: 20, maxTokens: 1_000_000, maxActions: 30 },
+    });
+
+    expect(provider.resultData(0, 0).reviewer_leads).toEqual(["The password field may reject quotes."]);
+    // A navigation returns the start of the page, and an action the text it made appear, so no get_page_state is needed.
+    expect(provider.resultData(0, 0).text).toContain("Create your account");
+    expect(provider.resultData(2, 3).appeared).toContain("Something went wrong.");
+    expect(reviewer.completions[0]).toContain("Create your account");
+    // Every request is in the usage log: one per step for the exploring model, and the survey and the reviews.
+    const log = JSON.parse(readFileSync(path.join(result.dir, "agent-usage.json"), "utf8")) as { calls: Array<{ role: string; tools?: string[]; sent?: Array<[string, number]> }> };
+    expect(log.calls.filter((call) => call.role === "explore").length).toBeGreaterThanOrEqual(6);
+    expect(log.calls.filter((call) => call.role !== "explore").map((call) => call.role)).toEqual(["survey", "review", "review"]);
+    expect(log.calls.find((call) => call.sent?.[0]?.[0] === "fill_input")?.sent?.map(([tool]) => tool)).toEqual(["fill_input", "fill_input", "fill_input", "click_element"]);
+    expect(provider.resultData(3, 0).error).toMatch(/reviewer rejected this hypothesis: Cosmetic opinion/);
+    const accepted = provider.resultData(4, 0);
+    expect(accepted.hypothesis_id).toBe("H-1");
+    expect(accepted.reviewer_changed).toEqual({ visible_text: "Something went wrong." });
+    // The reviewer sees the evidence: the failed request and the page text.
+    expect(reviewer.completions[2]).toContain("POST /api/signup → 500");
+    expect(reviewer.completions[2]).toContain("Something went wrong.");
+    // A later review on the page sees what was rejected there, so a reworded hypothesis meets the same reason.
+    expect(reviewer.completions[1]).not.toContain("Rejected before on this page");
+    expect(reviewer.completions[2]).toContain("Rejected before on this page:\n- The signup page looks plain: Cosmetic opinion.");
+    expect(provider.resultData(5, 0).status).toBe("confirmed");
+    expect(result.summary.agent).toMatch(/scripted script-v1 \+ review claude-opus-5-5 · .* · 2 reviews \(1 rejected\) · 1 page surveyed/);
+    expect(result.summary.agentConfirmed).toBeGreaterThanOrEqual(1);
+  });
+
+  it("goes on unreviewed when the review fails", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },
+      { calls: [{ name: "propose_bug", input: { title: "Reports never finish loading", severity: "high", expected: "A list", actual: "Loading forever" } }] },
+    ]);
+    const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-5");
+    await runAgainst(fixture.url, { maxPages: 1, agent: { provider, reviewer, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 } });
+    expect(provider.resultData(1, 0).hypothesis_id).toBe("H-1");
+  });
+
+  it("confirms a hypothesis by reproduction, and records deterministic failures the agent triggers", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      {
+        calls: [
+          { name: "fill_input", input: { ref: "f1.name", value: "Ada" } },
+          { name: "fill_input", input: { ref: "f1.email", value: "ada@example.com" } },
+          { name: "fill_input", input: { ref: "f1.password", value: "Rock'n'Roll1!" } },
+          { name: "click_element", input: { ref: "f1.submit" } },
+        ],
+      },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "Signing up with a quote in the password shows a generic error",
+              severity: "high",
+              expected: "The account is created.",
+              actual: 'The page shows "Something went wrong."',
+              visible_text: "Something went wrong.",
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+      { calls: [{ name: "get_findings", input: {} }] },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 20, maxTokens: 1_000_000, maxActions: 30 },
+    });
+
+    const confirmed = result.findings.filter((finding) => finding.status === "confirmed");
+    const agentFinding = confirmed.find((finding) => finding.title.startsWith("Signing up with a quote"));
+    expect(agentFinding, confirmed.map((f) => f.title).join(" | ")).toBeDefined();
+    expect(agentFinding?.steps.map((step) => step.kind)).toEqual(["navigate", "fill", "fill", "fill", "submit"]);
+    expect(agentFinding?.evidence.summary).toMatch(/500|Something went wrong/);
+    expect(agentFinding?.signature.startsWith("agent:")).toBe(true);
+
+    const reproduction = provider.resultData(4, 0);
+    expect(reproduction.status).toBe("confirmed");
+    expect(reproduction.finding_id).toBe(agentFinding?.id);
+
+    const submitResult = provider.resultData(2, 3);
+    expect(submitResult.network_failures).toEqual(["POST /api/signup → 500"]);
+    expect((submitResult.findings_recorded as string[]).length).toBe(1);
+    expect(result.summary.agent).toContain("scripted script-v1");
+  });
+
+  it("types tagged edge-case values from fill_input variants, and replays them as plain fills", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      {
+        calls: [
+          { name: "fill_input", input: { ref: "f1.name", variant: "apostrophe" } },
+          { name: "fill_input", input: { ref: "f1.email", variant: "duplicate" } },
+          { name: "fill_input", input: { ref: "f1.password", value: "Rock'n'Roll1!" } },
+          { name: "click_element", input: { ref: "f1.submit" } },
+        ],
+      },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "Signing up with an apostrophe in the name shows a generic error",
+              severity: "high",
+              expected: "The account is created.",
+              actual: 'The page shows "Something went wrong."',
+              visible_text: "Something went wrong.",
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      {
+        calls: [
+          { name: "fill_input", input: { ref: "f1.email", variant: "apostrophe" } },
+          { name: "fill_input", input: { ref: "f1.email", variant: "apostrophe" } },
+          { name: "fill_input", input: { ref: "f1.email", value: "first@example.com" } },
+          { name: "fill_input", input: { ref: "f1.email", value: "first@example.com" } },
+        ],
+      },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 20, maxTokens: 1_000_000, maxActions: 30 },
+    });
+
+    const list = provider.resultData(1, 0) as { forms: { fields: { ref: string; edge_cases?: string[] }[] }[] };
+    const fields = Object.fromEntries(list.forms[0]!.fields.map((field) => [field.ref, field.edge_cases]));
+    expect(fields["f1.email"]).toEqual(["apostrophe", "duplicate"]);
+    // The apostrophe goes to the email, the riskier field; the name gets the next text variants.
+    expect(fields["f1.name"]).toEqual(["html", "long"]);
+    expect(fields["f1.password"]).toBeUndefined();
+
+    // With no address typed before, duplicate reuses the run's default address, the one the crawler signs up with.
+    const name = provider.resultData(2, 0).typed as string;
+    const email = provider.resultData(2, 1).typed as string;
+    expect(name).toMatch(/^O'Brien bma-[0-9a-f]{6}$/);
+    expect(email).toMatch(/^qa\.tester\+bma-[0-9a-f]{6}@example\.com$/);
+
+    const finding = result.findings.find((item) => item.title.startsWith("Signing up with an apostrophe"));
+    expect(finding?.status).toBe("confirmed");
+    expect(finding?.steps.filter((step) => step.kind === "fill").map((step) => step.value)).toEqual([name, email, "Rock'n'Roll1!"]);
+    expect(finding?.steps[1]?.description).toContain("apostrophe edge case");
+
+    // A second apostrophe address is fresh, and an address typed again by hand comes with a note.
+    expect(provider.resultData(7, 0).typed).toMatch(/^o'brien\+bma-[0-9a-f]{6}@example\.com$/);
+    expect(provider.resultData(7, 1).typed).toMatch(/^o'brien\+bma-[0-9a-f]{6}\.2@example\.com$/);
+    expect(provider.resultData(7, 2).note).toBeUndefined();
+    expect(provider.resultData(7, 3).note).toContain("already typed this address");
+  });
+
+  it("confirms state that does not persist across a reload, with field values as evidence", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/settings" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      {
+        calls: [
+          { name: "fill_input", input: { ref: "f1.display", value: "Zoë Tester" } },
+          { name: "click_element", input: { ref: "f1.submit" } },
+        ],
+      },
+      { calls: [{ name: "navigate_internal", input: { path: "/settings" } }] },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "Saving the display name shows Saved but the value reverts after a reload",
+              steps_from: "all",
+              severity: "medium",
+              expected: "The new display name is still there after a reload.",
+              actual: 'The field shows "Ada" again.',
+              visible_text: "Ada",
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 20, maxTokens: 1_000_000, maxActions: 30 },
+    });
+    const finding = result.findings.find((item) => item.title.startsWith("Saving the display name"));
+    expect(finding?.status).toBe("confirmed");
+    expect(finding?.steps.map((step) => step.description)).toEqual(["/settings", 'fill Display name "Zoë Tester"', 'click "Save"', "/settings"]);
+    expect(finding?.evidence.summary).toBe('The page shows "Ada"');
+    expect(provider.resultData(5, 0).status).toBe("confirmed");
+  });
+
+  it("enforces scope, destructive-action, and budget policy on every tool call", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "https://example.com/" } }] },
+      { calls: [{ name: "navigate_internal", input: { path: "/dashboard" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      { calls: [{ name: "click_element", input: { ref: "b1" } }] },
+      { calls: [{ name: "click_element", input: { ref: "b1" } }] },
+      { calls: [{ name: "fill_input", input: { ref: "nope", value: "x" } }] },
+      { calls: [{ name: "propose_bug", input: { title: "Too short", severity: "low", expected: "a", actual: "b" } }] },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 20, maxTokens: 1_000_000, maxActions: 1 },
+    });
+    expect(provider.results[0]![0]!.isError).toBe(true);
+    expect(provider.resultData(0, 0).error).toMatch(/outside the target origin/);
+    expect(provider.results[1]![0]!.isError).toBe(false);
+    expect(provider.results[3]![0]!.isError).toBe(false);
+    expect(provider.resultData(4, 0).error).toMatch(/action budget/);
+    expect(provider.resultData(5, 0).error).toMatch(/Unknown ref/);
+    expect(provider.resultData(6, 0).error).toMatch(/Invalid input/);
+    expect(result.summary.agent).toContain("1 actions");
+  });
+
+  it("does not record a 404 for a path the agent typed, and says why", async () => {
+    const provider = new ScriptedProvider([{ calls: [{ name: "navigate_internal", input: { path: "/no-such-page" } }] }]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 },
+    });
+    const data = provider.resultData(0, 0);
+    expect(data.status).toBe(404);
+    expect(String(data.note)).toMatch(/not a finding/);
+    expect(result.findings.filter((finding) => finding.title.includes("no-such-page"))).toEqual([]);
+  });
+
+  it("trims a reproduction to the steps since the last navigation when those alone reproduce it", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      { calls: [{ name: "fill_input", input: { ref: "f1.name", value: "Ada" } }] },
+      { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+    });
+    const finding = result.findings.find((item) => item.title.startsWith("Loading /reports fails"));
+    expect(finding?.status).toBe("confirmed");
+    expect(finding?.steps.map((step) => step.description)).toEqual(["/reports"]);
+  });
+});

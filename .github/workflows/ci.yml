@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  # Which jobs this change needs, from the files it touches (see .github/scripts/changes.mjs).
+  # A docs-only change, for example, needs none.
+  #
+  # A job the change does not need is skipped. The required checks on main (test, engines (firefox),
+  # engines (webkit), bench) still report, and pass when what they stand for passed or wasn't needed.
+  # If this job fails, every job runs in full.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      test: ${{ steps.jobs.outputs.test }}
+      browser: ${{ steps.jobs.outputs.browser }}
+      bench: ${{ steps.jobs.outputs.bench }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: jobs
+        run: node .github/scripts/changes.mjs
+        env:
+          CHANGES_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CHANGES_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  # Typecheck and the unit tests. They take about a minute, so a type or unit failure shows fast.
+  unit:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.test == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run test:unit
+
+  # The browser tests, four shards per engine (see browser-tests.yml). A file runs serially within
+  # its shard, as before. Chromium runs whenever the tests do; Firefox and WebKit skip unit-test-only changes.
+  chromium:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.test == 'true') }}
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      browser: chromium
+
+  firefox:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.browser == 'true') }}
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      browser: firefox
+
+  webkit:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.browser == 'true') }}
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      browser: webkit
+
+  # The required checks on main: test, engines (firefox), engines (webkit). Each passes when the jobs
+  # behind it passed, or were skipped because the change does not need them. A cancelled run reports
+  # none of them, so it can't pass by skipping.
+  test:
+    needs: [changes, unit, chromium]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "unit: $UNIT, chromium: $CHROMIUM, needed: $NEEDED"
+          [ "$UNIT" = success ] && [ "$CHROMIUM" = success ] && exit 0
+          [ "$NEEDED" = false ] && [ "$UNIT" = skipped ] && [ "$CHROMIUM" = skipped ] && exit 0
+          exit 1
+        env:
+          UNIT: ${{ needs.unit.result }}
+          CHROMIUM: ${{ needs.chromium.result }}
+          NEEDED: ${{ needs.changes.result == 'success' && needs.changes.outputs.test || 'unknown' }}
+
+  engines-firefox:
+    name: engines (firefox)
+    needs: [changes, firefox]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "firefox: $RESULT, needed: $NEEDED"
+          [ "$RESULT" = success ] && exit 0
+          [ "$NEEDED" = false ] && [ "$RESULT" = skipped ] && exit 0
+          exit 1
+        env:
+          RESULT: ${{ needs.firefox.result }}
+          NEEDED: ${{ needs.changes.result == 'success' && needs.changes.outputs.browser || 'unknown' }}
+
+  engines-webkit:
+    name: engines (webkit)
+    needs: [changes, webkit]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "webkit: $RESULT, needed: $NEEDED"
+          [ "$RESULT" = success ] && exit 0
+          [ "$NEEDED" = false ] && [ "$RESULT" = skipped ] && exit 0
+          exit 1
+        env:
+          RESULT: ${{ needs.webkit.result }}
+          NEEDED: ${{ needs.changes.result == 'success' && needs.changes.outputs.browser || 'unknown' }}
+
+  # The planted-bug benchmark, crawler pass only. It costs nothing and fails when the crawler
+  # misses a bug it found before or reports a false positive on the clean build.
+  # The AI pass needs API keys and money, so it runs by hand: npm run bench (see benchmark/README.md).
+  bench:
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RUN: ${{ needs.changes.result != 'success' || needs.changes.outputs.bench == 'true' }}
+    steps:
+      - if: env.RUN != 'true'
+        run: echo "No change this job depends on; skipping."
+      - if: env.RUN == 'true'
+        uses: actions/checkout@v4
+      - if: env.RUN == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: env.RUN == 'true'
+        run: npm ci
+      - if: env.RUN == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: env.RUN == 'true'
+        run: npm run bench -- --crawler-only --check --no-history
+        env:
+          # Keep the results in the checkout, so the step below can upload them.
+          BUGBENCH_RESULTS_DIR: benchmark/bugbench/results
+      - if: always() && env.RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bugbench-results
+          path: benchmark/bugbench/results/
+          if-no-files-found: ignore

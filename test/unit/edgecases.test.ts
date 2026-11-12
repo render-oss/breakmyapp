@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, suggestedVariants } from "../../src/agent/edgecases.js";
+import { anchorOf, matchEchoes, watchValue, type WatchedValue } from "../../src/agent/echoes.js";
+import { checkFill } from "../../src/agent/policy.js";
+import { toolByName } from "../../src/agent/tools.js";
+
+const TAG = "bma-7f3a1c";
+
+describe("edge-case field kinds", () => {
+  it("reads the kind from the type first, then the name and label", () => {
+    expect(fieldKind({ name: "email", label: "Email", type: "text" })).toBe("email");
+    expect(fieldKind({ label: "Work address", type: "email" })).toBe("email");
+    expect(fieldKind({ name: "due", label: "Due date (optional)", type: "text" })).toBe("date");
+    expect(fieldKind({ label: "Starts", type: "date" })).toBe("date");
+    expect(fieldKind({ label: "Quantity", type: "text" })).toBe("number");
+    expect(fieldKind({ label: "Seats", type: "number" })).toBe("number");
+    expect(fieldKind({ name: "name", label: "Display name", type: "text" })).toBe("text");
+    expect(fieldKind({ label: "Notes", type: "textarea" })).toBe("text");
+  });
+
+  it("gives passwords, phones, files, and search boxes no edge cases", () => {
+    for (const field of [
+      { label: "Password", type: "password" },
+      { label: "Phone number", type: "text" },
+      { label: "Avatar", type: "file" },
+      { label: "Search", type: "search" },
+      { label: "Website", type: "url" },
+    ]) {
+      expect(fieldKind(field), field.label).toBe("other");
+      expect(suggestedVariants(fieldKind(field))).toEqual([]);
+    }
+  });
+
+  it("suggests two variants per field, the telling ones first", () => {
+    expect(suggestedVariants("email")).toEqual(["apostrophe", "duplicate"]);
+    expect(suggestedVariants("text")).toEqual(["apostrophe", "html"]);
+    // Today comes right after the impossible date: no other value shows an application that is a day off.
+    expect(suggestedVariants("date")).toEqual(["feb_30", "today"]);
+    expect(suggestedVariants("number")).toEqual(["negative", "non_numeric"]);
+  });
+
+  it("gives each variant in a form to its riskiest field, so the apostrophe goes in the email", () => {
+    // Signup: name, email, password.
+    expect(formVariants(["text", "email", "other"])).toEqual([["html", "long"], ["apostrophe", "duplicate"], []]);
+    // Settings: a display name alone keeps the apostrophe.
+    expect(formVariants(["text"])).toEqual([["apostrophe", "html"]]);
+    // Two text fields share out the text variants in field order.
+    expect(formVariants(["text", "text", "date"])).toEqual([["apostrophe", "html"], ["long", "whitespace"], ["feb_30", "today"]]);
+  });
+
+  it("falls back to a kind's own variants once the form has used them all", () => {
+    const many = formVariants(["email", "email", "email"]);
+    expect(many[0]).toEqual(["apostrophe", "duplicate"]);
+    expect(many[1]).toEqual(["plus", "missing_at"]);
+    expect(many[2]).toEqual(["apostrophe", "duplicate"]);
+  });
+
+  it("covers every variant in some kind, and the tool accepts each of them", () => {
+    const covered = new Set(Object.values(KIND_VARIANTS).flat());
+    const schema = toolByName("fill_input")!.schema;
+    for (const variant of EDGE_VARIANTS) {
+      expect(covered.has(variant), variant).toBe(true);
+      expect(schema.safeParse({ ref: "f1.email", variant }).success, variant).toBe(true);
+    }
+    expect(schema.safeParse({ ref: "f1.email", variant: "sql_injection" }).success).toBe(false);
+  });
+});
+
+describe("edge-case values", () => {
+  it("tags every value the application may store", () => {
+    for (const variant of ["apostrophe", "plus", "duplicate", "missing_at", "html", "long", "non_latin"] as const) {
+      for (const kind of ["email", "text"] as const) {
+        const value = edgeValue(variant, kind, { tag: TAG });
+        expect(value, `${variant} ${kind}`).toContain(TAG);
+        expect(checkFill(value).allowed).toBe(true);
+      }
+    }
+  });
+
+  it("makes emails with an apostrophe, plus addressing, or no @", () => {
+    expect(edgeValue("apostrophe", "email", { tag: TAG })).toBe(`o'brien+${TAG}@example.com`);
+    expect(edgeValue("plus", "email", { tag: TAG })).toBe(`qa.tester+edge+${TAG}@example.com`);
+    expect(edgeValue("missing_at", "email", { tag: TAG })).not.toContain("@");
+    expect(edgeValue("apostrophe", "text", { tag: TAG })).toBe(`O'Brien ${TAG}`);
+  });
+
+  it("makes a fresh address when the run already typed this edge-case email", () => {
+    const first = `o'brien+${TAG}@example.com`;
+    expect(edgeValue("apostrophe", "email", { tag: TAG, usedEmails: new Set([first]) })).toBe(`o'brien+${TAG}.2@example.com`);
+    expect(edgeValue("apostrophe", "email", { tag: TAG, usedEmails: new Set([first, `o'brien+${TAG}.2@example.com`]) })).toBe(`o'brien+${TAG}.3@example.com`);
+    // duplicate repeats on purpose.
+    expect(edgeValue("duplicate", "email", { tag: TAG, lastEmail: first, usedEmails: new Set([first]) })).toBe(first);
+  });
+
+  it("reuses an address or value the run already typed for duplicate, else the default", () => {
+    const used = `qa.tester+${TAG}@example.com`;
+    expect(edgeValue("duplicate", "email", { tag: TAG, lastEmail: "first@example.com", fallback: used })).toBe("first@example.com");
+    expect(edgeValue("duplicate", "email", { tag: TAG, fallback: used })).toBe(used);
+    expect(edgeValue("duplicate", "text", { tag: TAG, lastValue: `Launch ${TAG}`, lastEmail: "first@example.com" })).toBe(`Launch ${TAG}`);
+  });
+
+  it("makes boundary dates and numbers, a long value, and whitespace", () => {
+    expect(edgeValue("feb_30", "date", {})).toBe("2026-02-30");
+    expect(edgeValue("leap_day", "date", {})).toBe("2028-02-29");
+    expect(edgeValue("past_date", "date", {})).toBe("2020-01-15");
+    // Today is the browser's day when the session gives it, and this process's day otherwise.
+    expect(edgeValue("today", "date", { today: "2026-11-09" })).toBe("2026-11-09");
+    const now = new Date();
+    expect(edgeValue("today", "date", {})).toBe(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`);
+    expect(["zero", "negative", "huge", "non_numeric"].map((variant) => edgeValue(variant as "zero", "number", {}))).toEqual(["0", "-5", "99999999999999999999", "abc"]);
+    expect(edgeValue("long", "text", { tag: TAG })).toHaveLength(300);
+    expect(edgeValue("whitespace", "text", { tag: TAG }).trim()).toBe("");
+    expect(edgeValue("html", "text", { tag: TAG })).toBe(`<b>Bold ${TAG}</b>`);
+  });
+});
+
+describe("edge-case values shown again", () => {
+  const watched: WatchedValue[] = [
+    { value: `O'Brien ${TAG}`, variant: "apostrophe", field: "Display name" },
+    { value: `<b>Bold ${TAG}</b>`, variant: "html", field: "Title" },
+  ];
+
+  it("anchors on the letters just before the tag", () => {
+    expect(anchorOf(`O'Brien ${TAG}`, TAG)).toBe("obrien");
+    expect(anchorOf(`o'brien+${TAG}@example.com`, TAG)).toBe("obrien");
+    expect(anchorOf(`<b>Bold ${TAG}</b>`, TAG)).toBe("bold");
+    expect(anchorOf("2026-02-30", TAG)).toBe("");
+  });
+
+  it("flags a greeting that shows the apostrophe as an HTML entity", () => {
+    const echoes = matchEchoes([{ where: "#greeting in header", text: `Hi, O&#39;Brien ${TAG}` }], watched, TAG);
+    expect(echoes).toEqual([{ typed: `O'Brien ${TAG}`, where: "#greeting in header", shown: `Hi, O&#39;Brien ${TAG}`, differs: true }]);
+  });
+
+  it("reports a faithful sighting without differs, and skips a field that holds what was typed", () => {
+    const echoes = matchEchoes(
+      [
+        { where: "li in ul", text: `O'Brien  ${TAG} — added today` },
+        { where: 'field "Display name"', text: `O'Brien ${TAG}`, field: true },
+        { where: 'field "Display name"', text: `O&#39;Brien ${TAG}`, field: true },
+      ],
+      watched,
+      TAG,
+    );
+    expect(echoes).toEqual([
+      { typed: `O'Brien ${TAG}`, where: "li in ul", shown: `O'Brien ${TAG} — added today` },
+      { typed: `O'Brien ${TAG}`, where: 'field "Display name"', shown: `O&#39;Brien ${TAG}`, differs: true },
+    ]);
+  });
+
+  it("flags markup the page rendered instead of showing, and ignores other tagged text", () => {
+    const echoes = matchEchoes(
+      [
+        { where: "h1", text: `Bold ${TAG}` },
+        { where: "td in table", text: `Test value ${TAG}` },
+      ],
+      watched,
+      TAG,
+    );
+    expect(echoes).toEqual([{ typed: `<b>Bold ${TAG}</b>`, where: "h1", shown: `Bold ${TAG}`, differs: true }]);
+  });
+
+  it("watches only the latest few values that carry the tag", () => {
+    let list: WatchedValue[] = [];
+    list = watchValue(list, { value: "2026-02-30", variant: "feb_30", field: "Due" }, TAG);
+    expect(list).toEqual([]);
+    for (const name of ["A", "B", "C", "D", "E"]) list = watchValue(list, { value: `${name}'x ${TAG}`, variant: "apostrophe", field: "Name" }, TAG);
+    expect(list.map((item) => item.value[0])).toEqual(["B", "C", "D", "E"]);
+    expect(watchValue([], { value: "O'Brien", variant: "apostrophe", field: "Name" }, undefined)).toEqual([]);
+  });
+});

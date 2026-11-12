@@ -1,0 +1,139 @@
+import type { BrowserAction, FormField, FormRecord } from "../core/types.js";
+import { routePath } from "../core/scope.js";
+
+export function isEmailField(field: FormField): boolean {
+  return field.type === "email" || /mail/i.test(`${field.name} ${field.label}`);
+}
+
+export interface FormVariant {
+  name: string;
+  label: string;
+  /** The value to type, or undefined to leave the field alone. `tag` marks the run, for example "bma-7f3a1c". */
+  value(field: FormField, tag?: string): string | undefined;
+}
+
+/** Add the run tag to a value that the application may store, so leftovers are easy to find. */
+const tagged = (value: string, tag: string | undefined, separator = " ") => (tag ? `${value}${separator}${tag}` : value);
+const taggedEmail = (local: string, tag: string | undefined) => `${tagged(local, tag, "+")}@example.com`;
+
+/**
+ * The one source of synthetic test data, for the crawler's form variants and the agent's
+ * fill_input tool. Names, emails, titles, and free text carry the run tag; passwords,
+ * numbers, dates, and search terms do not, because the application does not show them as data.
+ */
+export function syntheticValue(field: Pick<FormField, "name" | "label" | "type" | "required">, tag?: string): string | undefined {
+  switch (field.type) {
+    case "email":
+      return taggedEmail("qa.tester", tag);
+    case "password":
+      return "Passw0rd!Test";
+    case "number":
+    case "range":
+      return "42";
+    case "tel":
+      return "+1 555 010 0100";
+    case "url":
+      return "https://example.com";
+    case "date":
+      return "2026-01-15";
+    case "time":
+      return "10:30";
+    case "datetime-local":
+      return "2026-01-15T10:30";
+    case "month":
+      return "2026-01";
+    case "week":
+      return "2026-W03";
+    case "color":
+      return "#3366ff";
+    case "checkbox":
+      return field.required ? "true" : undefined;
+    case "radio":
+      return "true";
+    case "select":
+      return "";
+    case "textarea":
+      return tag ? `Test message written by BreakMyApp (${tag}).` : "Test message written by BreakMyApp.";
+    case "search":
+      return "test";
+    default: {
+      const name = `${field.name} ${field.label}`.toLowerCase();
+      if (/mail/.test(name)) return taggedEmail("qa.tester", tag);
+      if (/pass/.test(name)) return "Passw0rd!Test";
+      if (/phone|tel/.test(name)) return "+1 555 010 0100";
+      // A date typed into a plain text field, as "Due date (YYYY-MM-DD)" asks for.
+      if (/\b(date|due|birthday|deadline|dob)\b/.test(name)) return "2026-01-15";
+      if (/title|subject|heading/.test(name)) return tagged("Test title", tag);
+      if (/name/.test(name)) return tagged("Test User", tag);
+      if (/zip|postal/.test(name)) return "94105";
+      if (/url|site/.test(name)) return "https://example.com";
+      return tagged("Test value", tag);
+    }
+  }
+}
+
+export const VARIANTS: FormVariant[] = [
+  { name: "valid", label: "valid input", value: syntheticValue },
+  {
+    name: "apostrophe",
+    label: "an apostrophe",
+    value(field, tag) {
+      if (field.type === "password") return "O'Brien1!";
+      if (isEmailField(field)) return taggedEmail("o'brien", tag);
+      if (field.type === "text" || field.type === "textarea" || field.type === "search") return tagged("O'Brien", tag);
+      return syntheticValue(field, tag);
+    },
+  },
+  {
+    name: "invalid-email",
+    label: "an invalid email address",
+    value(field, tag) {
+      // The other fields of the form carry the tag, so a record saved with this address is still easy to find.
+      if (isEmailField(field)) return "not-an-email";
+      return syntheticValue(field, tag);
+    },
+  },
+];
+
+export function applicableVariants(form: FormRecord): FormVariant[] {
+  const hasEmail = form.fields.some(isEmailField);
+  const hasText = form.fields.some((field) => ["text", "password", "email", "textarea", "search"].includes(field.type));
+  return VARIANTS.filter((variant) => {
+    if (variant.name === "apostrophe") return hasText;
+    if (variant.name === "invalid-email") return hasEmail;
+    return true;
+  });
+}
+
+export function formLabel(form: FormRecord, pageUrl: string): string {
+  const submit = form.submitLocator?.name;
+  if (submit && submit.toLowerCase() !== "submit") return `"${submit}" form`;
+  return `form on ${routePath(pageUrl)}`;
+}
+
+export function fillActions(form: FormRecord, variant: FormVariant, tag?: string): BrowserAction[] {
+  const actions: BrowserAction[] = [];
+  for (const field of form.fields) {
+    // A file field takes an upload, not typed text.
+    if (field.type === "file") continue;
+    const value = variant.value(field, tag);
+    if (value === undefined) continue;
+    if (field.type === "select" && value === "") continue;
+    actions.push({
+      kind: "fill",
+      locator: field.locator,
+      value,
+      description: field.type === "checkbox" || field.type === "radio" ? `check ${field.label}` : `fill ${field.label} "${value}"`,
+    });
+  }
+  return actions;
+}
+
+export function submitAction(form: FormRecord): BrowserAction {
+  return {
+    kind: "submit",
+    locator: form.submitLocator,
+    description: form.submitLocator?.name ? `click "${form.submitLocator.name}"` : "press Enter",
+  };
+}
+

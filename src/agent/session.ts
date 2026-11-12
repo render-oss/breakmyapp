@@ -1,0 +1,1319 @@
+import path from "node:path";
+import type { Page } from "playwright";
+import { readFileSync } from "node:fs";
+import type { DialogInfo, SessionContext } from "../browser/session.js";
+import { browserToday, linkTo, navigate, performAction, resolveLocator, settlesItself, uploadTarget, type NavigationResult } from "../browser/actions.js";
+import type { Recorder } from "../core/recorder.js";
+import { canonicalUrl, namesRecord, routePath, routePattern } from "../core/scope.js";
+import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, NetworkEvent, Severity, Category } from "../core/types.js";
+import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
+import { readVisibleText } from "../browser/visibletext.js";
+import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
+import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
+import { submitAccepted, type ReplayValues } from "../findings/identity.js";
+import { replayOptions, type Account } from "../explorer/explore.js";
+import { discover, listedAs, type Discovery } from "../explorer/discover.js";
+import { redactString } from "../findings/redact.js";
+import { inScope } from "../core/scope.js";
+import { checkBudget, checkClick, checkDialog, checkFill, checkKey, checkNavigation } from "./policy.js";
+import { toolByName } from "./tools.js";
+import { isIgnored } from "../detectors/thirdparty.js";
+import type { ReviewRequest, ReviewVerdict, SurveyRequest } from "./review.js";
+import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
+import { ownedDeleteLocator } from "../explorer/deletes.js";
+import { syntheticValue } from "../explorer/forms.js";
+import { edgeValue, fieldKind, type EdgeVariant } from "./edgecases.js";
+import { collectSightings, matchEchoes, watchValue, type Echo, type WatchedValue } from "./echoes.js";
+import { isDeleteControl, isSafeToFollow } from "../explorer/priority.js";
+import type { ScrollDirection } from "../browser/actions.js";
+import type { UploadKind } from "../core/types.js";
+
+/** How each synthetic file reads in a step. */
+const FILE_LABELS: Record<UploadKind, string> = {
+  image: "a PNG image",
+  pdf: "a PDF",
+  csv: "a CSV file",
+  empty: "an empty file",
+  too_large: "a 12 MB PNG",
+};
+
+/** The controls of a page that need more than a click, one line per kind, for the reviewing model's survey. */
+export function describeInputs(discovery: Discovery): string[] {
+  const names = (list: string[]) => [...new Set(list)].slice(0, 8).map((name) => `"${name.slice(0, 40)}"`).join(", ");
+  const lines: string[] = [];
+  const add = (label: string, list: string[]) => {
+    if (list.length > 0) lines.push(`${label}: ${names(list)}`);
+  };
+  add("opens a menu or popup", discovery.buttons.filter((button) => button.popup).map((button) => button.name));
+  add("reacts to hover", [...discovery.buttons.filter((button) => button.hover).map((button) => button.name), ...discovery.targets.filter((target) => target.hover).map((target) => target.name)]);
+  add("draggable", discovery.targets.filter((target) => target.draggable).map((target) => target.name));
+  add("takes a file", [
+    ...discovery.forms.flatMap((form) => form.fields.filter((field) => field.type === "file").map((field) => field.label)),
+    ...discovery.targets.filter((target) => target.file).map((target) => target.name),
+  ]);
+  if (discovery.keys) lines.push("the page listens for keyboard shortcuts");
+  return lines;
+}
+
+/** Tools that may run while a dialog is open. Every other tool dismisses it first. */
+const DIALOG_SAFE_TOOLS = new Set(["respond_dialog", "get_page_state", "get_findings", "get_console_errors", "get_network_failures"]);
+
+export { linkSelector } from "./elements.js";
+
+export interface ToolResult {
+  ok: boolean;
+  data: unknown;
+  image?: { base64: string; mediaType: "image/png" };
+}
+
+interface Hypothesis {
+  id: string;
+  title: string;
+  severity: Severity;
+  category: Category;
+  expected: string;
+  actual: string;
+  description: string;
+  visibleText?: string;
+  urlContains?: string;
+  /** Every check the agent stated, combined: the replay confirms the hypothesis when all of them hold. */
+  assertion?: Assertion;
+  url: string;
+  steps: BrowserAction[];
+  /** What the detectors saw during the agent's own steps, in load context like the replay. */
+  seen: Candidate[];
+}
+
+function summarizeCapture(capture: Capture, origin: string, ignore: readonly string[] = []) {
+  return {
+    console_errors: [...capture.pageErrors, ...capture.consoleErrors].map((event) => redactString(event.text.split("\n")[0] ?? "")).slice(0, 10),
+    network_failures: capture.network
+      .filter((event) => inScope(event.url, origin) && !isIgnored(event.url, ignore) && ((event.status ?? 0) >= 400 || event.failure))
+      .map((event) => redactString(`${event.method} ${routePath(event.url)} → ${event.status ?? event.failure}`))
+      .slice(0, 10),
+  };
+}
+
+function mergeCapture(into: Capture, from: Capture): void {
+  into.pageErrors.push(...from.pageErrors);
+  into.consoleErrors.push(...from.consoleErrors);
+  into.network.push(...from.network);
+  into.navigations.push(...from.navigations);
+}
+
+const emptyCapture = (): Capture => ({ pageErrors: [], consoleErrors: [], network: [], navigations: [] });
+
+/**
+ * True when a detector failure is a 4xx answer to a request that is not a GET, such as a form that
+ * rejects a blank name. The crawler ignores these after a submit for the same reason.
+ */
+function rejectsInput(candidate: Candidate): boolean {
+  const event = candidate.signature.startsWith("net:") ? candidate.evidence.network[0] : undefined;
+  const status = event?.status ?? 0;
+  return event !== undefined && event.method.toUpperCase() !== "GET" && status >= 400 && status < 500;
+}
+
+// Words that say nothing about which failure it is.
+const COMMON_WORDS = new Set(["get", "post", "put", "patch", "delete", "head", "the", "and", "for", "with", "from", "http", "https", "api", "net", "err", "error", "uncaught"]);
+
+function failureWords(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word.length >= 3 && !COMMON_WORDS.has(word))
+      .map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word)),
+  );
+}
+
+/**
+ * How much of a detected failure a hypothesis names, from 0 to 1: the share of the failure's words
+ * (the request's path and status, or the error message) that the hypothesis uses. 0 when it names
+ * fewer than two of them, so a hypothesis about something else on a page with a known failure stays its own.
+ */
+export function describes(hypothesis: string, failure: Candidate): number {
+  const event = failure.evidence.network[0];
+  const keys = failureWords([failure.evidence.summary, event ? `${routePath(event.url)} ${event.status ?? ""}` : ""].join(" "));
+  if (keys.size === 0) return 0;
+  const words = failureWords(hypothesis);
+  let named = 0;
+  for (const key of keys) if (words.has(key)) named += 1;
+  return named >= Math.min(2, keys.size) ? named / keys.size : 0;
+}
+
+interface ProposeInput {
+  title: string;
+  severity: Severity;
+  category: Category;
+  expected: string;
+  actual: string;
+  description: string;
+  visible_text?: string;
+  url_contains?: string;
+  element?: { ref?: string; text?: string };
+  element_state?: ElementState;
+  element_count?: number;
+  field_value?: string;
+  console_error?: string;
+  request?: { method: string; path: string; status: number };
+  steps_from?: "last_navigation" | "all";
+}
+
+/** The evidence a replay showed for the checks the agent stated: a summary, and the console and network lines they are about. */
+function statedEvidence(stated: Assertion, capture: Capture, url: string): { console: ConsoleEvent[]; network: NetworkEvent[]; summary: string } {
+  const checks = checksOf(stated);
+  const summary = checks
+    .map((check) => {
+      if (check.kind === "visible_text") return `The page shows "${check.value}"`;
+      if (check.kind === "url_contains") return `The steps end on ${routePath(url)}`;
+      return describeAssertion(check).replace(/\.$/, "");
+    })
+    .join("; ");
+  const errors = checks.filter((check) => check.kind === "console_error").map((check) => check.value.replace(/\s+/g, " ").trim());
+  const requests = checks.filter((check) => check.kind === "http_status").map((check) => `${(check.method ?? "GET").toUpperCase()} ${routePath(check.url ?? "")}`);
+  return {
+    summary,
+    console: [...capture.pageErrors, ...capture.consoleErrors].filter((event) => errors.some((text) => event.text.replace(/\s+/g, " ").includes(text))).slice(0, 5),
+    network: capture.network.filter((event) => requests.includes(`${event.method.toUpperCase()} ${routePath(event.url)}`)).slice(0, 5),
+  };
+}
+
+/** What the steps type, into a field or an accepted prompt. */
+function typedValues(steps: BrowserAction[]): string[] {
+  return steps
+    .filter((step) => step.kind === "fill" || step.kind === "dialog")
+    .map((step) => (step.kind === "fill" ? step.value : step.text) ?? "")
+    .filter((value) => value.length > 0);
+}
+
+/**
+ * Why a check on an element proves nothing for these steps, or undefined when it can stand. Text the
+ * steps type shows because they typed it, and a field that holds what was typed into it is no bug.
+ * Text that is gone, or shows twice, is evidence all the same: the control check before the last
+ * step makes sure the last step caused it.
+ */
+export function elementCheckError(steps: BrowserAction[], check: Assertion): string | undefined {
+  const text = check.element?.text;
+  if (check.kind === "element_state" && check.value === "visible" && text && typedValues(steps).some((value) => value.includes(text) || text.includes(value))) {
+    return `element "${text}" is text the steps type, so seeing it proves nothing. Give an element the application produces.`;
+  }
+  if (check.kind === "field_value") {
+    const typed = steps.filter((step) => step.kind === "fill" && sameTarget(step.locator, check.element)).map((step) => step.value ?? "");
+    if (typed.includes(check.value)) return `field_value "${check.value}" is what the steps type into that field, so it proves nothing. Give the value the field holds instead when it differs.`;
+  }
+  return undefined;
+}
+
+function sameTarget(a: ElementTarget | undefined, b: ElementTarget | undefined): boolean {
+  if (!a || !b) return false;
+  return (a.css ?? "") === (b.css ?? "") && (a.label ?? "") === (b.label ?? "") && (a.role ?? "") === (b.role ?? "") && (a.name ?? "") === (b.name ?? "");
+}
+
+/** Why an assertion proves nothing for these steps, or undefined when it can stand. */
+export function assertionError(steps: BrowserAction[], visibleText: string | undefined, urlContains: string | undefined): string | undefined {
+  if (visibleText) {
+    const typed = steps.filter((step) => step.kind === "fill" || step.kind === "dialog").map((step) => (step.kind === "fill" ? step.value : step.text) ?? "");
+    if (typed.some((value) => value.length > 0 && (value.includes(visibleText) || visibleText.includes(value)))) {
+      return `visible_text "${visibleText}" is text the steps type into a field, so the page showing it proves nothing. Give text the application produces, such as an error message, or leave it out.`;
+    }
+  }
+  if (urlContains) {
+    if (!steps.some((step) => step.kind !== "navigate")) {
+      return "url_contains needs a click or a submit in the steps. Going to an address and finding it in the address bar proves nothing. Click the link instead, or pass steps_from: \"all\".";
+    }
+    if (steps.some((step) => step.kind === "navigate" && (step.url ?? "").includes(urlContains))) {
+      return `url_contains "${urlContains}" is part of an address the steps go to directly, so it proves nothing. Click the link instead of going to its address, or give the part of the address that only the bug produces.`;
+    }
+  }
+  return undefined;
+}
+
+/** The hypothesis with the reviewer's corrections. A sharpened assertion that proves nothing is dropped for the agent's own. */
+export function sharpen(input: ProposeInput, verdict: ReviewVerdict, steps: BrowserAction[]): ProposeInput {
+  const out: ProposeInput = {
+    ...input,
+    title: verdict.title.length >= 8 ? verdict.title.slice(0, 160) : input.title,
+    severity: verdict.severity || input.severity,
+    expected: verdict.expected.length >= 4 ? verdict.expected.slice(0, 500) : input.expected,
+    actual: verdict.actual.length >= 4 ? verdict.actual.slice(0, 500) : input.actual,
+  };
+  // An error proves itself in the replay. Text that a working page also shows, such as the heading, would confirm the bug forever.
+  if (verdict.proof === "error") return { ...out, visible_text: undefined, url_contains: undefined };
+  const visible = verdict.visible_text ? verdict.visible_text.slice(0, 300) : input.visible_text;
+  const url = verdict.url_contains ? verdict.url_contains.slice(0, 200) : input.url_contains;
+  if (!assertionError(steps, visible, url)) {
+    out.visible_text = visible;
+    out.url_contains = url;
+  }
+  return out;
+}
+
+function changedFields(before: ProposeInput, after: ProposeInput): string[] {
+  return (["title", "severity", "expected", "actual", "visible_text", "url_contains"] as const).filter((key) => before[key] !== after[key]);
+}
+
+export interface AgentSessionOptions {
+  /** Reviews each hypothesis before it is recorded. Undefined means no review: the hypothesis goes on as proposed. */
+  review?: (request: ReviewRequest) => Promise<ReviewVerdict | undefined>;
+  /** Reads a page the first time the agent lands on it and returns leads to test. Undefined means no survey. */
+  survey?: (request: SurveyRequest) => Promise<string[]>;
+}
+
+/** How much of a new page's text an action that opened it returns. get_page_state returns more. */
+const PAGE_EXCERPT_CHARS = 600;
+/** How many earlier steps of the session the reviewer gets with a hypothesis that comes back with fewer steps, and how much of each. */
+const RETRY_STEPS = 60;
+const RETRY_STEP_CHARS = 160;
+/** What fill_input says with the "today" variant: what to look for, and how to state the check. */
+const TODAY_NOTE =
+  "This is today's date in the browser's timezone. After saving, the application must treat it as today: not overdue, not due tomorrow, not on another day. In a check, give the wrong word the page shows (such as Overdue) with the record's title, not the date: a replay on another day types that day's date.";
+/** How much text that appeared after an action its result returns. */
+const APPEARED_CHARS = 400;
+
+/** The most pages the reviewing model surveys in one session. */
+export const MAX_SURVEYS = 20;
+
+/** One agent-driven browser session. Every tool call passes through the policy gate and the recorder. */
+export class AgentSession {
+  private ctx!: SessionContext;
+  private refs = new Map<string, ElementRef>();
+  private readonly lists = new ElementLists();
+  /** The model step the current tool calls belong to. The loop sets it; element lists use it to know what the transcript still holds. */
+  turn = 0;
+  private steps: BrowserAction[] = [];
+  private sinceNavigate: Capture = emptyCapture();
+  private hypotheses = new Map<string, Hypothesis>();
+  private hypothesisCount = 0;
+  /** The plain values this run typed, for the "duplicate" edge case: the last email, and the last value per field label. */
+  private lastEmail?: string;
+  private readonly usedEmails = new Set<string>();
+  private readonly lastValues = new Map<string, string>();
+  /** The account this context is signed in to, when a form the agent submitted signed it up. */
+  private readonly account: Account = {};
+  /** The context's cookies and local storage before the agent typed a password on this page: a signup or login changes them. */
+  private beforePassword?: string;
+  /** Edge-case values this run typed, and the sightings of them already reported, so each is reported once. */
+  private watched: WatchedValue[] = [];
+  private readonly echoesSent = new Set<string>();
+  private screenshotCount = 0;
+  actionsUsed = 0;
+  private readonly reportedFailures = new Set<string>();
+  /** Hypotheses the reviewing model accepted and rejected, and the pages it surveyed. */
+  readonly reviews = { accepted: 0, rejected: 0, surveyed: 0 };
+  private readonly surveyedRoutes = new Set<string>();
+  /** The hypotheses the reviewing model rejected, per route, so a reworded one meets the same reason. */
+  private readonly rejections = new Map<string, string[]>();
+  /** Canonical URLs of the in-scope pages the agent has been on. */
+  readonly visited = new Set<string>();
+
+  private constructor(
+    private readonly recorder: Recorder,
+    private readonly maxActions: number,
+    private readonly options: AgentSessionOptions,
+  ) {}
+
+  static async start(recorder: Recorder, maxActions: number, options: AgentSessionOptions = {}): Promise<AgentSession> {
+    const session = new AgentSession(recorder, maxActions, options);
+    session.ctx = await recorder.session.newContext();
+    // A dialog stays open for the agent to read and answer with respond_dialog.
+    session.ctx.holdDialogs = true;
+    return session;
+  }
+
+  get origin(): string {
+    return this.recorder.config.origin;
+  }
+
+  get currentUrl(): string {
+    return this.ctx.page.url();
+  }
+
+  async close(): Promise<void> {
+    await this.ctx.close();
+  }
+
+  async call(name: string, rawInput: unknown): Promise<ToolResult> {
+    const tool = toolByName(name);
+    if (!tool) return { ok: false, data: { error: `Unknown tool ${name}` } };
+    const parsed = tool.schema.safeParse(rawInput ?? {});
+    if (!parsed.success) return { ok: false, data: { error: `Invalid input for ${name}: ${parsed.error.issues.map((issue) => issue.message).join("; ")}` } };
+    const input = parsed.data as Record<string, string>;
+    try {
+      // Only a few tools can run while a dialog is open: the page cannot do anything else until it is answered.
+      const open = !DIALOG_SAFE_TOOLS.has(name) ? this.ctx.pendingDialog : undefined;
+      if (open) await this.dismissOpenDialog();
+      const result = await this.dispatch(name, input, parsed.data);
+      if (open && result.data && typeof result.data === "object") (result.data as Record<string, unknown>).dialog_dismissed_first = open.message;
+      return result;
+    } catch (error) {
+      const message = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
+      return { ok: false, data: { error: redactString(message) } };
+    }
+  }
+
+  private async dispatch(name: string, input: Record<string, string>, data: unknown): Promise<ToolResult> {
+    const parsed = { data };
+    {
+      switch (name) {
+        case "get_page_state":
+          return { ok: true, data: await this.pageState() };
+        case "list_interactive_elements":
+          return { ok: true, data: await this.listElements(parsed.data as ListRequest) };
+        case "click_element":
+          return await this.click(input.ref ?? "");
+        case "fill_input":
+          return await this.fill(input.ref ?? "", input.value, input.variant as EdgeVariant | undefined);
+        case "select_option":
+          return await this.select(input.ref ?? "", input.option ?? "");
+        case "hover_element":
+          return await this.hover(input.ref ?? "");
+        case "press_key":
+          return await this.press(input.key ?? "", input.ref);
+        case "scroll":
+          return await this.scroll((input.direction ?? "down") as ScrollDirection, input.ref);
+        case "drag_element":
+          return await this.drag(input.ref ?? "", input.to ?? "");
+        case "upload_file":
+          return await this.upload(input.ref ?? "", input.kind as UploadKind);
+        case "respond_dialog":
+          return await this.respondDialog(input.action === "accept", input.text);
+        case "navigate_internal":
+          return await this.navigateTo(input.path ?? "");
+        case "take_screenshot":
+          return await this.screenshot();
+        case "get_console_errors":
+          return { ok: true, data: { console_errors: summarizeCapture(this.sinceNavigate, this.origin, this.recorder.config.ignore).console_errors } };
+        case "get_network_failures":
+          return { ok: true, data: { network_failures: summarizeCapture(this.sinceNavigate, this.origin, this.recorder.config.ignore).network_failures } };
+        case "inspect_element":
+          return await this.inspect(input.ref ?? "");
+        case "propose_bug":
+          return await this.propose(parsed.data as unknown as ProposeInput);
+        case "request_reproduction":
+          return await this.requestReproduction(input.hypothesis_id ?? "");
+        case "get_findings":
+          return { ok: true, data: this.findings() };
+        default:
+          return { ok: false, data: { error: `Unknown tool ${name}` } };
+      }
+    }
+  }
+
+  /** Dismiss the dialog the agent left open, and keep what the action that opened it went on to do. */
+  private async dismissOpenDialog(): Promise<void> {
+    await this.ctx.answerDialog(false);
+    await this.ctx.settle(1_000);
+    mergeCapture(this.sinceNavigate, this.ctx.flushCapture());
+    this.ctx.takeDialogs();
+  }
+
+  /** What the agent needs to answer a dialog that an action left open. */
+  private dialogNote(dialog: DialogInfo): Record<string, unknown> {
+    return {
+      dialog_open: { type: dialog.type, message: redactString(dialog.message) },
+      next: "The page waits for an answer. Call respond_dialog with dismiss or accept. Any other action dismisses it first.",
+    };
+  }
+
+  /**
+   * Console and network failures, without the ones already reported in this session: a site-wide
+   * error repeats on every page, and the agent saw it the first time. get_console_errors and
+   * get_network_failures still return every one.
+   */
+  private newFailures(capture: Capture) {
+    const all = summarizeCapture(capture, this.origin, this.recorder.config.ignore);
+    const fresh = (lines: string[]) => lines.filter((line) => !this.reportedFailures.has(line));
+    const console_errors = fresh(all.console_errors);
+    const network_failures = fresh(all.network_failures);
+    const repeated = all.console_errors.length + all.network_failures.length - console_errors.length - network_failures.length;
+    for (const line of [...console_errors, ...network_failures]) this.reportedFailures.add(line);
+    return { console_errors, network_failures, ...(repeated ? { failures_reported_before: repeated } : {}) };
+  }
+
+  private async settleAndCapture(): Promise<Capture> {
+    const capture = this.ctx.flushCapture();
+    mergeCapture(this.sinceNavigate, capture);
+    return capture;
+  }
+
+  /** New places on this page where an edge-case value the run typed shows up again. */
+  private async echoes(): Promise<Echo[]> {
+    const tag = this.recorder.config.runTag;
+    if (!tag || !this.watched.length || this.ctx.pendingDialog) return [];
+    const page = canonicalUrl(this.ctx.page.url());
+    const fresh = matchEchoes(await collectSightings(this.ctx.page, tag), this.watched, tag).filter((echo) => {
+      const key = `${page} ${echo.where} ${echo.shown}`;
+      if (this.echoesSent.has(key)) return false;
+      this.echoesSent.add(key);
+      return true;
+    });
+    return fresh.slice(0, 4).map((echo) => ({ ...echo, typed: redactString(echo.typed), shown: redactString(echo.shown) }));
+  }
+
+  private async pageState() {
+    const page = this.ctx.page;
+    const dialog = this.ctx.pendingDialog;
+    // The page can run nothing while a dialog is open, so the dialog is the state.
+    if (dialog) return { url: redactString(page.url()), path: routePath(page.url()), ...this.dialogNote(dialog), actions_remaining: Math.max(0, this.maxActions - this.actionsUsed) };
+    const state = await page
+      .evaluate(() => {
+        const clean = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+        return {
+          title: document.title,
+          headings: Array.from(document.querySelectorAll("h1, h2, h3")).map((el) => clean(el.textContent)).filter(Boolean).slice(0, 12),
+          counts: {
+            links: document.querySelectorAll("a[href]").length,
+            buttons: document.querySelectorAll("button, [role=button]").length,
+            forms: document.querySelectorAll("form").length,
+            selects: document.querySelectorAll("select").length,
+          },
+        };
+      })
+      .catch(() => ({ title: "", headings: [], counts: { links: 0, buttons: 0, forms: 0, selects: 0 } }));
+    const text = await this.readableText(1500);
+    return {
+      url: redactString(page.url()),
+      path: routePath(page.url()),
+      ...state,
+      text: redactString(text),
+      ...this.newFailures(this.sinceNavigate),
+      actions_used: this.actionsUsed,
+      actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+      steps_since_navigation: this.steps.map((step) => step.description),
+    };
+  }
+
+  private async listElements(request: ListRequest) {
+    const discovery = await discover(this.ctx.page, this.origin);
+    const pageUrl = canonicalUrl(this.currentUrl);
+    const { data, refs } = this.lists.list(pageUrl, discovery, this.turn, this.visited, request, this.recorder.config.allowWrites);
+    this.refs = refs;
+    return { url: redactString(this.ctx.page.url()), ...data };
+  }
+
+  private requireRef(ref: string, kinds: ElementRef["kind"][]): ElementRef {
+    const element = this.refs.get(ref);
+    if (!element) throw new Error(`Unknown ref "${ref}". Call list_interactive_elements first; refs change after navigation.`);
+    if (!kinds.includes(element.kind)) throw new Error(`Ref "${ref}" is a ${element.kind}, which this tool cannot act on.`);
+    return element;
+  }
+
+  /**
+   * The element of a ref, once the page still has it where the list found it. A ref with a selector
+   * names a place on the page, such as the button of the third row, and the page may have changed
+   * since the list: a form that reloads the page, or a view that renders again, puts another row
+   * third. Acting on what is there now would click one control and record a click on another, and
+   * the policy would judge the name of the wrong one. So the element is read again, the way the
+   * list reads it, and a ref whose element has another name, or is no longer listed, is refused.
+   */
+  private async currentRef(ref: string, kinds: ElementRef["kind"][]): Promise<ElementRef> {
+    const element = this.requireRef(ref, kinds);
+    // A link is found by its address, and a label or a role and name find an element by what it is called.
+    if (element.kind === "link" || !element.locator.css) return element;
+    const page = this.ctx.page;
+    // A file input is often hidden, and an upload takes it hidden.
+    const listed = (await listedAs(resolveLocator(page, element.locator))) ?? (element.file ? await listedAs(uploadTarget(page, element.locator)) : undefined);
+    // Nothing is there now: the action waits for the element, and fails when it does not come.
+    if (!listed) return element;
+    const same = listed.filter((item) => item.kind === element.kind);
+    // The name of a rich text editor is the text in it, which the run itself changes.
+    if (same.some((item) => item.name === element.name || (item.typed && element.editable))) return element;
+    const word = (kind: ElementRef["kind"]) => (kind === "submit" ? "submit button" : kind);
+    const other = same[0] ?? listed[0];
+    const now = other ? `the ${word(other.kind)} "${other.name}"` : `not a ${word(element.kind)} the page offers: it may be disabled, or another element took its place`;
+    throw new Error(
+      `Ref "${ref}" was listed as the ${word(element.kind)} "${element.name}", and the element there is now ${now}. Nothing was done. Call list_interactive_elements again and use the ref it gives.`,
+    );
+  }
+
+  private async afterAction(
+    action: BrowserAction,
+    context: DetectContext,
+    pageUrl: string,
+    extra: { navigation?: NavigationResult | void; linkText?: string; before?: Set<string> } = {},
+  ): Promise<Record<string, unknown>> {
+    this.actionsUsed += 1;
+    this.recorder.interactions += 1;
+    this.steps.push(action);
+    // A select or fill returns without settling, and the errors or dialogs its handlers cause can
+    // arrive just after it, in Firefox above all. Wait for them before reading either.
+    if (!settlesItself(action.kind)) await this.ctx.waitForQuietCapture();
+    // A confirm accepted by the run itself, as for a permitted delete, is a step too: a replay must accept it again.
+    const dialogs = this.ctx.takeDialogs();
+    for (const dialog of dialogs) {
+      if (dialog.answer === "accept" && (dialog.type === "confirm" || dialog.type === "prompt")) {
+        this.steps.push({ kind: "dialog", value: "accept", description: `accept the dialog "${dialog.message}"` });
+      }
+    }
+    const dismissed = dialogs.filter((dialog) => dialog.answer === "dismiss" && dialog.type !== "beforeunload").map((dialog) => redactString(dialog.message));
+    const capture = await this.settleAndCapture();
+    if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
+    const now = this.ctx.page.url();
+    const navigated = canonicalUrl(now) !== canonicalUrl(pageUrl);
+    const landed = navigated && inScope(now, this.origin);
+    if (landed) this.visited.add(canonicalUrl(now));
+    // The page of a record, as after a form that creates one: in a replay it has another number.
+    if (landed && namesRecord(now)) action.lands = canonicalUrl(now);
+    const effectiveContext: DetectContext = landed ? { kind: "load", sourceUrl: pageUrl, linkText: extra.linkText } : context;
+    const candidates = detect({
+      capture,
+      pageUrl: landed ? canonicalUrl(now) : pageUrl,
+      origin: this.origin,
+      steps: [...this.steps],
+      context: effectiveContext,
+      navigation: landed && extra.navigation ? extra.navigation : undefined,
+      isLanding: false,
+      ignore: this.recorder.config.ignore,
+    });
+    const recorded: string[] = [];
+    for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, effectiveContext, await replayOptions(this.ctx, this.account))));
+    if (navigated) this.refs.clear();
+    const leads = landed ? await this.surveyOnce() : undefined;
+    // What the action did to the page, so the agent need not call get_page_state after every action:
+    // the start of the new page after a navigation, or the lines of text that appeared.
+    let page: Record<string, unknown> = {};
+    if (landed) {
+      page = { title: await this.ctx.page.title().catch(() => ""), text: redactString(await this.readableText(PAGE_EXCERPT_CHARS)) };
+    } else if (extra.before && !this.ctx.pendingDialog) {
+      const appeared = [...(await this.visibleLines())].filter((line) => !extra.before?.has(line));
+      if (appeared.length > 0) page = { appeared: redactString(appeared.join(" | ").slice(0, APPEARED_CHARS)) };
+    }
+    const echoes = await this.echoes();
+    return {
+      url: redactString(now),
+      navigated,
+      ...page,
+      ...(echoes.length ? { shown_again: echoes } : {}),
+      ...(leads ? { reviewer_leads: leads } : {}),
+      ...(dismissed.length ? { dialogs_dismissed: dismissed } : {}),
+      ...this.newFailures(capture),
+      findings_recorded: recorded,
+      actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+    };
+  }
+
+  /**
+   * After an action that sent something the application accepted: the addresses typed since the
+   * page loaded are now registered. The steps that typed them are marked, so a replay types an
+   * address of its own, and with a password in the form the context is signed in to that account.
+   */
+  private async noteSignup(capture: Capture): Promise<void> {
+    if (!submitAccepted(capture, (url) => inScope(url, this.origin))) return;
+    const sinceLoad = reproductionSequences(this.steps)[0] ?? this.steps;
+    const signedIn = this.beforePassword !== undefined && (await this.ctx.storedState()) !== this.beforePassword;
+    const signedUp = this.recorder.signups.submitted(sinceLoad, { accepted: true, signedIn });
+    if (signedUp) this.account.setup = signedUp;
+  }
+
+  private async click(ref: string): Promise<ToolResult> {
+    const element = await this.currentRef(ref, ["button", "link", "submit"]);
+    const budget = checkBudget(this.actionsUsed, this.maxActions);
+    if (!budget.allowed) return { ok: false, data: { error: budget.reason } };
+    if (element.kind === "link" && element.href) {
+      if (!inScope(element.href, this.origin)) return { ok: false, data: { error: `Link "${element.name}" leaves the target origin and is not followed.` } };
+      if (!isSafeToFollow(element.href, element.name, this.recorder.config.allowWrites)) {
+        return { ok: false, data: { error: `Link "${element.name}" looks destructive. BreakMyApp never follows it.` } };
+      }
+      return this.clickLink(element);
+    }
+    const { allowWrites, allowDeletes } = this.recorder.config;
+    // A delete is allowed only on a record this run created, and is clicked by a locator scoped to that record.
+    const owned =
+      allowDeletes && element.kind === "button" && isDeleteControl(element.name)
+        ? await ownedDeleteLocator(this.ctx.page, element.locator, this.recorder.session.ledger?.createdRecords() ?? [])
+        : undefined;
+    const decision = checkClick(element.name, { allowWrites, allowDeletes, ownedRecord: owned !== undefined, submitsStateChangingForm: element.submitsStateChangingForm === true });
+    if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
+    const locator = owned ?? element.locator;
+    const action: BrowserAction =
+      element.kind === "submit"
+        ? { kind: "submit", locator, description: `click "${element.name}"` }
+        : { kind: "click", locator, description: `click "${element.name}"` };
+    const pageUrl = canonicalUrl(this.currentUrl);
+    const before = await this.visibleLines();
+    this.ctx.resetCapture();
+    this.ctx.acceptDialogs = owned !== undefined;
+    const { result: navigation, dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action)).finally(() => {
+      this.ctx.acceptDialogs = false;
+    });
+    const context: DetectContext =
+      element.kind === "submit"
+        ? { kind: "submit", formLabel: `"${element.name}" form`, variant: "the agent's input", variantName: "agent", formIndex: 0 }
+        : { kind: "click", elementName: element.name };
+    const data = await this.afterAction(action, context, pageUrl, { navigation, before });
+    return { ok: true, data: dialog ? { ...data, ...this.dialogNote(dialog) } : data };
+  }
+
+  /**
+   * Clicks a link as a user would, so the page the link really opens is what gets tested, and a
+   * link to the wrong or a missing page reproduces as "click the link". Falls back to going to
+   * the link's address when the link cannot be clicked by its text or opens a new tab.
+   */
+  private async clickLink(element: ElementRef): Promise<ToolResult> {
+    const href = element.href ?? "";
+    if (element.visible === false) {
+      return {
+        ok: false,
+        data: {
+          error: `Link "${element.name}" is not visible, probably inside a closed menu. Open the menu and call list_interactive_elements again, or go to ${routePath(href)} with navigate_internal.`,
+        },
+      };
+    }
+    const action: BrowserAction = { kind: "click", locator: element.locator, description: `click "${element.name}"` };
+    const pageUrl = canonicalUrl(this.currentUrl);
+    const before = await this.visibleLines();
+    this.ctx.resetCapture();
+    this.ctx.takePopups();
+    let navigation: NavigationResult | void;
+    let dialog: DialogInfo | undefined;
+    try {
+      ({ result: navigation, dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action)));
+    } catch {
+      return this.navigateTo(href, true);
+    }
+    if (!dialog && this.ctx.takePopups() > 0 && canonicalUrl(this.ctx.page.url()) === pageUrl) return this.navigateTo(href, true);
+    const data = await this.afterAction(action, { kind: "click", elementName: element.name }, pageUrl, { navigation, linkText: element.name, before });
+    return { ok: true, data: dialog ? { ...data, ...this.dialogNote(dialog) } : data };
+  }
+
+  private async fill(ref: string, given: string | undefined, variant?: EdgeVariant): Promise<ToolResult> {
+    const element = await this.currentRef(ref, ["field", "target"]);
+    if (element.kind === "target" && !element.editable) return { ok: false, data: { error: `"${element.name}" takes no typed text. Give a field, or a target marked editable.` } };
+    const budget = checkBudget(this.actionsUsed, this.maxActions);
+    if (!budget.allowed) return { ok: false, data: { error: budget.reason } };
+    const tag = this.recorder.config.runTag;
+    const kind = element.fieldKind ?? fieldKind({ label: element.name, type: element.type });
+    // Without a value, type the same tagged synthetic value the crawler would.
+    const fallback = syntheticValue({ name: element.name, label: element.name, type: element.type ?? "text", required: true }, tag);
+    // A variant makes a concrete value, so the step replays and exports like any other fill.
+    // Today is the browser's day, which is the day the application's user is in.
+    const today = variant === "today" ? await browserToday(this.ctx.page).catch(() => undefined) : undefined;
+    const value = variant
+      ? edgeValue(variant, kind, { tag, lastEmail: this.lastEmail, lastValue: this.lastValues.get(element.name), fallback, usedEmails: this.usedEmails, today })
+      : (given ?? fallback);
+    if (!value) return { ok: false, data: { error: `Give a value for "${element.name}"; there is no synthetic default for a ${element.type ?? "field"}.` } };
+    const decision = checkFill(value);
+    if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
+    if (element.file) return { ok: false, data: { error: `"${element.name}" takes a file. Use upload_file.` } };
+    const shown = value.length > 80 ? `${value.slice(0, 60)}… (${value.length} characters)` : value;
+    const action: BrowserAction = { kind: "fill", locator: element.locator, value, description: `fill ${element.name} "${shown}"${variant ? ` (${variant.replace("_", " ")} edge case)` : ""}` };
+    // A replay on another day types the date of its own day.
+    if (today) action.today = true;
+    const pageUrl = canonicalUrl(this.currentUrl);
+    const before = await this.visibleLines();
+    this.ctx.resetCapture();
+    let dialog: DialogInfo | undefined;
+    try {
+      ({ dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action)));
+    } catch (error) {
+      // A date or number input refuses some edge values outright, which is the browser's doing, not a bug.
+      const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
+      return { ok: false, data: { error: `The field refused "${shown}": ${message}` } };
+    }
+    // "duplicate" reuses a plain value, not an edge case the application probably rejected.
+    // An address typed again by hand is often one the application already registered in this run.
+    const retyped = kind === "email" && variant !== "duplicate" && (this.usedEmails.has(value) || this.recorder.signups.has(value));
+    if (kind === "email") this.usedEmails.add(value);
+    if (element.type === "password") this.beforePassword ??= await this.ctx.storedState();
+    if (!variant || variant === "duplicate") {
+      if (kind === "email" && value.includes("@")) this.lastEmail = value;
+      if (value.trim()) this.lastValues.set(element.name, value);
+    } else {
+      this.watched = watchValue(this.watched, { value, variant, field: element.name }, tag);
+    }
+    const data = {
+      ...(variant ? { typed: shown } : {}),
+      ...(today ? { note: TODAY_NOTE } : {}),
+      ...(retyped ? { note: "This run already typed this address, so a signup with it may meet an account the run created. That is not a bug. For a fresh address pass a variant." } : {}),
+      ...(await this.afterAction(action, { kind: "click", elementName: element.name }, pageUrl, { before })),
+    };
+    return { ok: true, data: dialog ? { ...data, ...this.dialogNote(dialog) } : data };
+  }
+
+  private async select(ref: string, option: string): Promise<ToolResult> {
+    const element = await this.currentRef(ref, ["select"]);
+    const budget = checkBudget(this.actionsUsed, this.maxActions);
+    if (!budget.allowed) return { ok: false, data: { error: budget.reason } };
+    if (element.options && !element.options.includes(option)) {
+      return { ok: false, data: { error: `"${option}" is not an option. Options: ${element.options.join(", ")}` } };
+    }
+    const action: BrowserAction = { kind: "select", locator: element.locator, value: option, description: `select ${element.name} "${option}"` };
+    const pageUrl = canonicalUrl(this.currentUrl);
+    const before = await this.visibleLines();
+    this.ctx.resetCapture();
+    const { dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action));
+    const data = await this.afterAction(action, { kind: "select", label: element.name, option }, pageUrl, { before });
+    return { ok: true, data: dialog ? { ...data, ...this.dialogNote(dialog) } : data };
+  }
+
+  /** The lines of text a user can see, to tell what an input made appear. */
+  private async visibleLines(): Promise<Set<string>> {
+    const text = await readVisibleText(this.ctx.page, false).catch(() => "");
+    return new Set(text.split("\n").map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean));
+  }
+
+  /**
+   * Perform a hover, key, scroll, drag, or upload, and report what changed: the detected failures,
+   * the text that appeared, a dialog it opened, and the writes that were blocked without --allow-writes.
+   */
+  private async input(action: BrowserAction, label: string): Promise<ToolResult> {
+    const budget = checkBudget(this.actionsUsed, this.maxActions);
+    if (!budget.allowed) return { ok: false, data: { error: budget.reason } };
+    const pageUrl = canonicalUrl(this.currentUrl);
+    const before = await this.visibleLines();
+    this.ctx.resetCapture();
+    const { result: navigation, dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action));
+    const blocked = this.ctx.takeBlockedWrites();
+    const data = await this.afterAction(action, { kind: "input", action: label }, pageUrl, { navigation, before });
+    if (dialog) Object.assign(data, this.dialogNote(dialog));
+    if (blocked.length > 0) {
+      data.blocked_writes = blocked;
+      data.note = "The run may not write (no --allow-writes), so these requests were blocked before they reached the server. They are not failures of the application.";
+    }
+    return { ok: true, data };
+  }
+
+  private async hover(ref: string): Promise<ToolResult> {
+    const element = await this.currentRef(ref, ["button", "link", "field", "submit", "select", "target"]);
+    return this.input({ kind: "hover", locator: element.locator, description: `hover "${element.name}"` }, `Hovering "${element.name}"`);
+  }
+
+  private async press(key: string, ref: string | undefined): Promise<ToolResult> {
+    const element = ref ? await this.currentRef(ref, ["button", "link", "field", "submit", "select", "target"]) : undefined;
+    const decision = checkKey(key, { editable: element?.editable === true });
+    if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
+    const where = element ? ` in "${element.name}"` : "";
+    return this.input({ kind: "press", value: key, ...(element ? { locator: element.locator } : {}), description: `press ${key}${where}` }, `Pressing ${key}${where}`);
+  }
+
+  private async scroll(direction: ScrollDirection, ref: string | undefined): Promise<ToolResult> {
+    const element = ref ? await this.currentRef(ref, ["button", "link", "field", "submit", "select", "target"]) : undefined;
+    const where = element ? ` in "${element.name}"` : "";
+    return this.input({ kind: "scroll", value: direction, ...(element ? { locator: element.locator } : {}), description: `scroll ${direction}${where}` }, `Scrolling ${direction}${where}`);
+  }
+
+  private async drag(ref: string, to: string): Promise<ToolResult> {
+    const source = await this.currentRef(ref, ["button", "link", "field", "select", "target"]);
+    const target = await this.currentRef(to, ["button", "link", "field", "submit", "select", "target"]);
+    if (ref === to) return { ok: false, data: { error: "Drop it on a different element." } };
+    return this.input(
+      { kind: "drag", locator: source.locator, target: target.locator, description: `drag "${source.name}" onto "${target.name}"` },
+      `Dragging "${source.name}" onto "${target.name}"`,
+    );
+  }
+
+  private async upload(ref: string, kind: UploadKind): Promise<ToolResult> {
+    const element = await this.currentRef(ref, ["field", "target"]);
+    if (!element.file) return { ok: false, data: { error: `"${element.name}" is not a file input. Give a field or target marked takes_file.` } };
+    const file = FILE_LABELS[kind];
+    return this.input({ kind: "upload", value: kind, locator: element.locator, description: `upload ${file} to "${element.name}"` }, `Uploading ${file} to "${element.name}"`);
+  }
+
+  private async respondDialog(accept: boolean, text: string | undefined): Promise<ToolResult> {
+    const dialog = this.ctx.pendingDialog;
+    if (!dialog) return { ok: false, data: { error: "No dialog is open. When an action opens one, its result says dialog_open." } };
+    const decision = checkDialog(accept, dialog, this.recorder.config.allowWrites);
+    if (!decision.allowed) return { ok: false, data: { error: decision.reason, ...this.dialogNote(dialog) } };
+    if (accept && text !== undefined) {
+      const fill = checkFill(text);
+      if (!fill.allowed) return { ok: false, data: { error: fill.reason } };
+    }
+    const answer = accept ? "accept" : "dismiss";
+    const action: BrowserAction = {
+      kind: "dialog",
+      value: answer,
+      ...(accept && text !== undefined ? { text } : {}),
+      description: `${answer} the dialog "${dialog.message}"`,
+    };
+    const pageUrl = canonicalUrl(this.currentUrl);
+    // What the action that opened the dialog does next belongs to this answer, so it is not reset.
+    await this.ctx.answerDialog(accept, accept ? text : undefined);
+    await this.ctx.settle();
+    const label = `${accept ? "Accepting" : "Dismissing"} the dialog "${dialog.message.slice(0, 60)}"`;
+    return { ok: true, data: await this.afterAction(action, { kind: "input", action: label }, pageUrl) };
+  }
+
+  private async navigateTo(target: string, viaLink = false): Promise<ToolResult> {
+    const decision = checkNavigation(target, this.origin);
+    if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
+    if (!isSafeToFollow(target, "", this.recorder.config.allowWrites)) return { ok: false, data: { error: `${routePath(new URL(target, this.origin).toString())} looks destructive. BreakMyApp never opens it.` } };
+    const url = canonicalUrl(new URL(target, this.origin).toString());
+    // The address of a record, read from a link on this page: a replay in a new account finds the
+    // record through that link, where it has another number.
+    const via = namesRecord(url) ? await linkTo(this.ctx.page, url) : undefined;
+    this.ctx.resetCapture();
+    // A dialog that opens while a page loads would stop the load, so it is dismissed as it opens.
+    this.ctx.holdDialogs = false;
+    const nav = await navigate(this.ctx, url).finally(() => {
+      this.ctx.holdDialogs = true;
+    });
+    this.sinceNavigate = emptyCapture();
+    this.beforePassword = undefined;
+    const capture = await this.settleAndCapture();
+    this.visited.add(url);
+    // A navigation after interactions extends the sequence so a reload can show state that did not persist.
+    // A navigation after nothing but navigations starts a new sequence.
+    const navigateStep: BrowserAction = { kind: "navigate", url, description: routePath(url) };
+    // The link is on the page the steps before this one end on, so it is of use only with them.
+    if (this.steps.some((step) => step.kind !== "navigate")) this.steps.push(via ? { ...navigateStep, via } : navigateStep);
+    else this.steps = [navigateStep];
+    this.refs.clear();
+    const context: DetectContext = { kind: "load" };
+    // A 404 for a path the agent typed is expected: it probes for pages that may not exist.
+    // A 404 behind a link the site shows is a broken link, so it stays a finding.
+    const probe = !viaLink && (nav.status === 404 || nav.status === 410);
+    const candidates = detect({
+      capture,
+      pageUrl: url,
+      origin: this.origin,
+      steps: [...this.steps],
+      context,
+      navigation: probe ? undefined : nav,
+      isLanding: false,
+      ignore: this.recorder.config.ignore,
+    });
+    const recorded: string[] = [];
+    for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, context, await replayOptions(this.ctx, this.account))));
+    const title = await this.ctx.page.title().catch(() => "");
+    const leads = !nav.error && !probe ? await this.surveyOnce() : undefined;
+    const echoes = nav.error ? [] : await this.echoes();
+    return {
+      ok: !nav.error,
+      data: {
+        url: redactString(this.ctx.page.url()),
+        status: nav.status,
+        error: nav.error,
+        title,
+        ...(nav.error ? {} : { text: redactString(await this.readableText(PAGE_EXCERPT_CHARS)) }),
+        ...(echoes.length ? { shown_again: echoes } : {}),
+        ...(leads ? { reviewer_leads: leads } : {}),
+        ...this.newFailures(capture),
+        findings_recorded: recorded,
+        ...(probe ? { note: `A ${nav.status} for a path you typed is expected and is not a finding. Report a missing page only when a link on the site points to it.` } : {}),
+      },
+    };
+  }
+
+  private async screenshot(): Promise<ToolResult> {
+    this.screenshotCount += 1;
+    const file = path.join(this.recorder.dir, "screenshots", `agent-${this.screenshotCount}.png`);
+    const saved = await this.ctx.screenshot(file);
+    if (!saved) return { ok: false, data: { error: "Could not capture a screenshot of this page." } };
+    return { ok: true, data: { path: saved }, image: { base64: readFileSync(saved).toString("base64"), mediaType: "image/png" } };
+  }
+
+  private async inspect(ref: string): Promise<ToolResult> {
+    const element = await this.currentRef(ref, ["button", "link", "field", "submit", "select", "target"]);
+    const locator = resolveLocator(this.ctx.page, element.locator);
+    const info = await locator.evaluate((el) => {
+      const rect = (el as HTMLElement).getBoundingClientRect();
+      const attributes: Record<string, string> = {};
+      for (const name of ["id", "class", "type", "name", "href", "disabled", "aria-label", "aria-disabled", "role", "placeholder", "value"]) {
+        const value = el.getAttribute(name);
+        if (value !== null) attributes[name] = value.slice(0, 200);
+      }
+      return {
+        tag: el.tagName.toLowerCase(),
+        attributes,
+        text: (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 200),
+        box: { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) },
+        visible: rect.width > 0 && rect.height > 0,
+        in_viewport: rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth,
+      };
+    });
+    if (info.attributes.value && /pass|secret|token/i.test(`${info.attributes.type} ${info.attributes.name}`)) info.attributes.value = "[redacted]";
+    return { ok: true, data: info };
+  }
+
+  private async propose(input: ProposeInput): Promise<ToolResult> {
+    if (this.steps.length === 0) return { ok: false, data: { error: "Navigate and interact first. A hypothesis needs a reproduction sequence." } };
+    const steps = input.steps_from === "all" ? this.steps : (reproductionSequences(this.steps)[0] ?? this.steps);
+    const invalid = assertionError(steps, input.visible_text, input.url_contains);
+    if (invalid) return { ok: false, data: { error: invalid } };
+    let stated: Assertion[];
+    try {
+      stated = await this.statedChecks(input);
+    } catch (error) {
+      return { ok: false, data: { error: error instanceof Error ? error.message : String(error) } };
+    }
+    const elementInvalid = stated.map((check) => elementCheckError(steps, check)).find(Boolean);
+    if (elementInvalid) return { ok: false, data: { error: elementInvalid } };
+    let proposal = input;
+    let review: { reason: string; changed: string[] } | undefined;
+    if (this.options.review) {
+      const verdict = await this.options.review({ ...(await this.reviewRequest(input, steps)), ...this.retryContext(input.title, steps) });
+      if (verdict?.verdict === "reject") {
+        this.reviews.rejected += 1;
+        const route = routePattern(this.currentUrl);
+        this.rejections.set(route, [...(this.rejections.get(route) ?? []), `${input.title}: ${verdict.reason}`].slice(-5));
+        return { ok: false, data: { error: `The reviewer rejected this hypothesis: ${verdict.reason} Gather stronger evidence, or move on.` } };
+      }
+      if (verdict) {
+        this.reviews.accepted += 1;
+        proposal = sharpen(input, verdict, steps);
+        if (verdict.proof === "error") stated = stated.filter((check) => check.kind === "console_error" || check.kind === "http_status");
+        review = { reason: verdict.reason, changed: changedFields(input, proposal) };
+      }
+    }
+    const similar = this.similarSuspected(proposal.title);
+    this.hypothesisCount += 1;
+    const id = `H-${this.hypothesisCount}`;
+    this.hypotheses.set(id, {
+      id,
+      title: proposal.title,
+      severity: proposal.severity,
+      category: proposal.category,
+      expected: proposal.expected,
+      actual: proposal.actual,
+      description: proposal.description,
+      visibleText: proposal.visible_text,
+      urlContains: proposal.url_contains,
+      assertion: allOf([
+        ...(proposal.url_contains ? [{ kind: "url_contains", value: proposal.url_contains } as Assertion] : []),
+        ...(proposal.visible_text ? [{ kind: "visible_text", value: proposal.visible_text } as Assertion] : []),
+        ...stated,
+      ]),
+      url: canonicalUrl(this.currentUrl),
+      steps: steps.map((step) => ({ ...step })),
+      seen: detect({
+        capture: this.sinceNavigate,
+        pageUrl: canonicalUrl(this.currentUrl),
+        origin: this.origin,
+        steps,
+        context: { kind: "load" },
+        isLanding: false,
+        ignore: this.recorder.config.ignore,
+      }),
+    });
+    return {
+      ok: true,
+      data: {
+        hypothesis_id: id,
+        steps: steps.map((step) => step.description),
+        ...(review ? { review: review.reason, ...(review.changed.length ? { reviewer_changed: Object.fromEntries(review.changed.map((key) => [key, proposal[key as keyof ProposeInput]])) } : {}) } : {}),
+        next: `Call request_reproduction with ${id} to verify it.`,
+        ...(similar ? { note: `${similar.id} ("${similar.title}") on this page was already proposed and did not reproduce. Reproduce it with different evidence, or move on.` } : {}),
+      },
+    };
+  }
+
+  /** The checks beyond visible_text and url_contains that a proposal states, in the order the replay runs them. Throws when one cannot be used. */
+  private async statedChecks(input: ProposeInput): Promise<Assertion[]> {
+    const checks: Assertion[] = [];
+    const wantsElement = input.element_state !== undefined || input.element_count !== undefined || input.field_value !== undefined;
+    let element: ElementTarget | undefined;
+    if (wantsElement) {
+      if (input.element?.ref) {
+        const found = await this.currentRef(input.element.ref, ["button", "link", "field", "submit", "select", "target"]);
+        const holdsValue = found.kind === "field" || found.kind === "select" || (found.kind === "target" && found.editable === true);
+        if (input.field_value !== undefined && !holdsValue) throw new Error(`field_value needs a field or a select as element.ref; "${found.name}" is a ${found.kind}.`);
+        element = { ...found.locator };
+      } else if (input.element?.text) {
+        if (input.field_value !== undefined) throw new Error("field_value needs element.ref: the field from list_interactive_elements.");
+        element = { text: input.element.text };
+      } else {
+        throw new Error("element_state, element_count, and field_value need element: a ref, or the exact text the element shows.");
+      }
+    }
+    if (input.element_state) checks.push({ kind: "element_state", value: input.element_state, element });
+    if (input.element_count !== undefined) {
+      if (!element?.text && !element?.css) throw new Error("element_count needs element.text: the exact text of each added element, such as the title of a list row.");
+      checks.push({ kind: "element_count", value: String(input.element_count), element });
+    }
+    if (input.field_value !== undefined) checks.push({ kind: "field_value", value: input.field_value, element });
+    if (input.console_error) checks.push({ kind: "console_error", value: input.console_error });
+    if (input.request) {
+      const url = new URL(input.request.path, this.origin);
+      if (!inScope(url.toString(), this.origin)) throw new Error(`request.path ${input.request.path} is not on the target origin.`);
+      checks.push({ kind: "http_status", method: input.request.method.toUpperCase(), url: url.toString(), value: String(input.request.status) });
+    }
+    return checks;
+  }
+
+  /** The text a user can see on the page, on one line: screen-reader-only labels and other hidden text stay out. */
+  private async readableText(max: number): Promise<string> {
+    const text = await readVisibleText(this.ctx.page, false).catch(() => "");
+    return text.replace(/\s+/g, " ").trim().slice(0, max);
+  }
+
+  /**
+   * Asks the reviewing model for leads the first time the agent lands on a route, so the cheap
+   * exploring model gets a strong model's reading of the page once. Returns undefined when no
+   * survey ran or it found nothing.
+   */
+  private async surveyOnce(): Promise<string[] | undefined> {
+    if (!this.options.survey || this.reviews.surveyed >= MAX_SURVEYS) return undefined;
+    const route = routePattern(this.currentUrl);
+    if (this.surveyedRoutes.has(route)) return undefined;
+    this.surveyedRoutes.add(route);
+    const page = await this.ctx.page
+      .evaluate(() => ({
+        title: document.title,
+        selects: Array.from(document.querySelectorAll("select"))
+          .slice(0, 10)
+          .map((select) => `${select.getAttribute("name") ?? select.id ?? "select"}: ${Array.from(select.options).map((option) => option.text.trim()).slice(0, 30).join(" | ")}`.slice(0, 600)),
+      }))
+      .catch(() => undefined);
+    const text = await this.readableText(4000);
+    if (!page || !text) return undefined;
+    this.reviews.surveyed += 1;
+    const inputs = describeInputs(await discover(this.ctx.page, this.origin));
+    const leads = await this.options.survey({
+      url: redactString(this.currentUrl),
+      title: page.title,
+      text: redactString(text),
+      selects: page.selects.map(redactString),
+      inputs: inputs.map(redactString),
+    });
+    return leads.length ? leads : undefined;
+  }
+
+  /** The evidence the reviewing model gets: the hypothesis, the steps, and what the page shows now. */
+  private async reviewRequest(input: ProposeInput, steps: BrowserAction[]): Promise<ReviewRequest> {
+    const page = await this.ctx.page
+      .evaluate(() => ({
+        title: document.title,
+        values: Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select"))
+          .filter((el) => !["password", "hidden"].includes(el.getAttribute("type") ?? "") && el.value)
+          .map((el) => `${el.getAttribute("name") ?? el.id ?? el.tagName.toLowerCase()}: ${el.value}`.slice(0, 200))
+          .slice(0, 20),
+      }))
+      .catch(() => ({ title: "", values: [] as string[] }));
+    const text = await this.readableText(4000);
+    const failures = summarizeCapture(this.sinceNavigate, this.origin, this.recorder.config.ignore);
+    return {
+      title: input.title,
+      severity: input.severity,
+      expected: input.expected,
+      actual: input.actual,
+      description: input.description,
+      visibleText: input.visible_text,
+      urlContains: input.url_contains,
+      checks: (await this.statedChecksOrNone(input)).map(describeAssertion),
+      steps: steps.map((step) => step.description),
+      ...(steps.some((step) => step.today) ? { typesToday: true } : {}),
+      url: redactString(this.ctx.page.url()),
+      pageTitle: page.title,
+      pageText: redactString(text),
+      fieldValues: page.values.map(redactString),
+      consoleErrors: failures.console_errors,
+      networkFailures: failures.network_failures,
+      rejectedBefore: this.rejections.get(routePattern(this.currentUrl)),
+    };
+  }
+
+  private async statedChecksOrNone(input: ProposeInput): Promise<Assertion[]> {
+    try {
+      return await this.statedChecks(input);
+    } catch {
+      return [];
+    }
+  }
+
+  /** A suspected finding on the current page whose title says much the same thing. */
+  /**
+   * For the reviewer, when the agent proposes with the steps since the last navigation what the
+   * replay of the whole session could not perform: the finding it restates, and the steps left out.
+   * Request_reproduction recommends exactly this after such a replay, and the short replay can use
+   * the session's cookies. Without the earlier steps the reviewer sees a claim about state that
+   * nothing in its evidence creates, and rejects what it accepted a moment before.
+   */
+  private retryContext(title: string, steps: BrowserAction[]): Pick<ReviewRequest, "retryOf"> {
+    const left = this.steps.length - steps.length;
+    if (left <= 0) return {};
+    const earlier = this.similarSuspected(title);
+    if (!earlier || !earlier.reproduction.note.startsWith(CANNOT_REPLAY) || earlier.steps.length <= steps.length) return {};
+    const shorten = (text: string) => (text.length > RETRY_STEP_CHARS ? `${text.slice(0, RETRY_STEP_CHARS)}…` : text);
+    return { retryOf: { title: earlier.title, earlierSteps: this.steps.slice(Math.max(0, left - RETRY_STEPS), left).map((step) => shorten(step.description)) } };
+  }
+
+  private similarSuspected(title: string): Finding | undefined {
+    const words = (text: string) => new Set(normalizeMessage(text).split(/[^a-z0-9]+/).filter((word) => word.length > 3));
+    const mine = words(title);
+    if (mine.size === 0) return undefined;
+    const route = routePattern(this.currentUrl);
+    return this.recorder.findings.find((finding) => {
+      if (finding.status !== "suspected" || routePattern(finding.url) !== route) return false;
+      const theirs = words(finding.title);
+      let shared = 0;
+      for (const word of mine) if (theirs.has(word)) shared += 1;
+      return shared / Math.min(mine.size, Math.max(theirs.size, 1)) >= 0.6;
+    });
+  }
+
+  /**
+   * The failure among these that the run already holds as a finding and that the hypothesis
+   * describes, with that finding. A third-party failure, or a 4xx answer to a submit, is never it.
+   */
+  private knownFailure(hypothesis: Hypothesis, failures: Candidate[]): { failure: Candidate; finding: Finding } | undefined {
+    const text = [hypothesis.title, hypothesis.actual, hypothesis.description].join(" ");
+    let best: { failure: Candidate; finding: Finding; score: number } | undefined;
+    for (const failure of failures) {
+      if (failure.signature.startsWith("net:thirdparty:") || rejectsInput(failure)) continue;
+      const finding = this.recorder.holder(failure);
+      const score = finding ? describes(text, failure) : 0;
+      if (finding && score > (best?.score ?? 0)) best = { failure, finding, score };
+    }
+    return best && { failure: best.failure, finding: best.finding };
+  }
+
+  private async requestReproduction(id: string): Promise<ToolResult> {
+    const hypothesis = this.hypotheses.get(id);
+    if (!hypothesis) return { ok: false, data: { error: `Unknown hypothesis ${id}.` } };
+    const route = routePattern(hypothesis.url);
+    const candidate: Candidate = {
+      title: hypothesis.title,
+      category: hypothesis.category,
+      severity: hypothesis.severity,
+      url: hypothesis.url,
+      description: hypothesis.description || `Proposed by the AI QA agent and verified by replaying the recorded steps in a fresh browser context.`,
+      expected: hypothesis.expected,
+      actual: hypothesis.actual,
+      steps: hypothesis.steps,
+      evidence: { console: [], network: [], summary: hypothesis.actual },
+      signature: `agent:${route}:${normalizeMessage(hypothesis.title)}`,
+      // The check the agent stated. A suspected finding keeps it, so `verify` can try it again.
+      assertion: hypothesis.assertion,
+    };
+    const stated = hypothesis.assertion;
+    // The control check: right before the last step, the bug must not show yet. Otherwise the page
+    // was like that already, and the last step did not cause it. Steps with one action skip it.
+    let baseline: Baseline | undefined;
+    let control: boolean | undefined;
+    // True when a replay's control check showed the bug already, for the note to the agent.
+    let controlShowed = false;
+    const controlSteps = hypothesis.steps.slice(0, Math.max(0, lastActionIndex(hypothesis.steps)));
+    let observed: { console: ConsoleEvent[]; network: NetworkEvent[]; summary: string } | undefined;
+    // The signature of the detected failure that confirmed the hypothesis, if one did.
+    let detected: string | undefined;
+    // A failure the run already holds, which the replay showed and the hypothesis describes.
+    let known: { failure: Candidate; finding: Finding } | undefined;
+    // The finding the hypothesis was attached to instead of becoming a new one, and its status before.
+    let attached: { id: string; status: Finding["status"] } | undefined;
+    const origin = this.origin;
+    const verifier = async (seen: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues): Promise<Assertion | boolean> => {
+      // A replay that signed up with an address of its own shows that address. The detectors and the
+      // evidence get what it saw in the recorded values; the stated checks are held against the page in the replay's.
+      const capture = values.recorded(seen);
+      const deterministic = detect({
+        capture,
+        pageUrl: hypothesis.url,
+        origin,
+        steps: hypothesis.steps,
+        // Load context, so site-wide failures that are already recorded keep their known signature.
+        context: { kind: "load" },
+        navigation: values.recorded(navigation),
+        isLanding: false,
+        ignore: this.recorder.config.ignore,
+      });
+      // The checks the agent stated come first, and all must hold. A failure that the detectors find is proof only when they do not.
+      if (stated && control !== true && (await bugShows(values.fresh(stated), { capture: seen, navigation, page, steps: values.steps(hypothesis.steps), baseline }))) {
+        // A stated console error or request that the run already holds is that finding seen again, as for the detectors below.
+        const failuresOnly = checksOf(stated).every((check) => check.kind === "console_error" || check.kind === "http_status");
+        known = failuresOnly ? this.knownFailure(hypothesis, deterministic) : undefined;
+        if (known) {
+          observed = { console: known.failure.evidence.console, network: known.failure.evidence.network, summary: known.failure.evidence.summary };
+          return known.failure.assertion ?? true;
+        }
+        observed = statedEvidence(stated, capture, values.recorded(page.url()));
+        return stated;
+      }
+      // Failures already recorded in this run are not evidence for a new hypothesis. This includes
+      // suspected failures: the agent's own steps already went to `record`, which replays a
+      // suspected failure again in each new context, so it does not need this hypothesis to confirm it.
+      // A 4xx answer to a submit is the application rejecting the input, usually from an earlier step,
+      // so it is not proof either.
+      const fresh = deterministic.find((item) => !this.recorder.holder(item) && !item.signature.startsWith("net:thirdparty:") && !rejectsInput(item));
+      if (fresh) {
+        detected = fresh.signature;
+        observed = { console: fresh.evidence.console, network: fresh.evidence.network, summary: fresh.evidence.summary };
+        return fresh.assertion ?? true;
+      }
+      // A hypothesis about a failure the run already holds is that finding seen again, not a new one.
+      known = this.knownFailure(hypothesis, deterministic);
+      if (known) {
+        observed = { console: known.failure.evidence.console, network: known.failure.evidence.network, summary: known.failure.evidence.summary };
+        return known.failure.assertion ?? true;
+      }
+      return false;
+    };
+    const verify = Object.assign(
+      async (capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues) => {
+        try {
+          return await verifier(capture, navigation, page, values);
+        } finally {
+          // Each replay runs its own control check.
+          baseline = undefined;
+          control = undefined;
+        }
+      },
+      {
+        beforeLast: async (page: Page, capture: Capture, values: ReplayValues) => {
+          if (!stated) return;
+          const check = values.fresh(stated);
+          baseline = await baselineOf(check, page);
+          control = await bugShows(check, { capture, page, steps: values.steps(controlSteps), baseline, once: true });
+          if (control) controlShowed = true;
+        },
+      },
+    );
+    const ids = await this.recorder.recordWith(candidate, verify, {
+      storageState: await this.ctx.context.storageState(),
+      belongsTo: () => {
+        // A hypothesis proved by its own check or by a new failure is a finding of its own. One that
+        // did not reproduce still belongs to a known failure that the agent's own steps showed.
+        const owner = known?.finding ?? (observed ? undefined : this.knownFailure(hypothesis, hypothesis.seen)?.finding);
+        if (!owner) return undefined;
+        attached = { id: owner.id, status: owner.status };
+        return { id: owner.id, evidence: known && observed };
+      },
+    });
+    const finding = this.recorder.findings.find((item) => ids.includes(item.id));
+    if (finding && attached) {
+      const confirmedNow = attached.status === "suspected" && finding.status === "confirmed";
+      return {
+        ok: true,
+        data: {
+          finding_id: finding.id,
+          status: finding.status,
+          note: `The run already records this failure as ${finding.id} ("${finding.title}"). The hypothesis was added to it, not recorded as a new finding.${confirmedNow ? " Its replay confirmed the finding." : ""}`,
+          evidence: finding.evidence.summary,
+        },
+      };
+    }
+    if (finding && detected && finding.status === "confirmed") this.recorder.alias(detected, finding.id);
+    if (finding && observed) {
+      finding.evidence.console = observed.console;
+      finding.evidence.network = observed.network;
+      finding.evidence.summary = observed.summary;
+      this.recorder.persist();
+    }
+    if (!finding) return { ok: true, data: { status: "duplicate", note: "A finding with the same signature already exists." } };
+    return {
+      ok: true,
+      data: {
+        finding_id: finding.id,
+        status: finding.status,
+        note:
+          finding.status !== "confirmed" && controlShowed
+            ? `${finding.reproduction.note} Your checks already held right before the last step, so that step did not cause them: the page was like that before. Give a check that only the last step makes true, or, for a bug that shows as the page loads, propose it right after navigating there.`
+            : finding.status === "confirmed"
+              ? finding.reproduction.note
+              : hypothesis.steps.length !== this.steps.length
+                ? `${finding.reproduction.note} The replay used only the steps since the last navigation. If the bug depends on earlier state, propose it again with steps_from: "all".`
+                : finding.reproduction.note.startsWith(CANNOT_REPLAY) && (reproductionSequences(this.steps)[0] ?? this.steps).length < this.steps.length
+                  ? `${finding.reproduction.note} A step of the session could not be performed again, as happens with a step that goes to a record by its number from a page with no link to it: in the replay's new account the record has another number. Click the link to the record, or go to it from the page that links to it, and propose again. Or, if the bug shows on the page as it loads, whatever came before, propose it again with steps_from: "last_navigation": that replay starts on the page, with this session's cookies.`
+                  : finding.reproduction.note,
+        evidence: finding.evidence.summary,
+      },
+    };
+  }
+
+  private findings() {
+    return {
+      findings: this.recorder.findings.map((finding) => ({ id: finding.id, status: finding.status, severity: finding.severity, title: finding.title, route: finding.route })),
+      pages_explored: this.recorder.pages.map((page) => ({ path: routePath(page.url), title: page.title, status: page.status, findings: page.findingIds })),
+      actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+    };
+  }
+}

@@ -1,0 +1,655 @@
+# Changelog
+
+## Unreleased
+
+A run can be compared with an earlier one, so a pull request shows what it
+changed and not every bug the app already had (roadmap phase 6).
+
+- `--baseline <run>` labels each finding new, still open, or flaky (confirmed
+  in the baseline, only suspected now). A confirmed finding of the baseline
+  that this run did not see is replayed against this run's target with its
+  saved check, as `breakmyapp verify` does: fixed when the check no longer
+  holds, still open when it does, and not checked when its steps no longer
+  run. Two findings match by signature, then by page pattern, viewport, and
+  saved check, after the origin, the run tag, and record numbers are taken
+  out, so a preview address compares with another. `--baseline` takes
+  `latest`, a run ID, a run folder, or a `findings.json`. The terminal
+  summary, the report, and `findings.json` (`summary.changes`, `baseline`, and
+  each finding's `change` and `baselineId`) show the result. On the
+  planted-bug benchmark, two crawler runs with one bug turned off in the
+  second report that bug fixed and nothing new.
+- `breakmyapp ignore <id> --reason "…"` writes `.breakmyapp/ignore.json` in the
+  project folder, keyed by signature, for the team to commit. Ignored findings
+  stay in the report under a fold with their reason, and leave the counts, the
+  score, `fail-on`, the PR comment, and `fix --all`. `--remove` undoes it.
+- The GitHub Action downloads the latest `breakmyapp-report` artifact of the
+  pull request's base branch as the baseline (`baseline: auto`, the default;
+  it needs `actions: read` and runs of the workflow on that branch). The
+  comment leads with new and fixed findings and folds the ones still open.
+  `fail-on` gains `new-critical`, `new-high`, `new-medium`, and `new-low`, so
+  an old bug does not block an unrelated pull request. New outputs: `new` and
+  `fixed`.
+- The MCP `run_test` tool takes a `baseline` and reads the ignore file too.
+- `breakmyapp verify --auth <file>` starts from a storage state, for a finding
+  behind a login that saved no cookies of its own. Before, a finding of a run
+  with `--auth` replayed on the login page and exited 2. The baseline replays
+  use the run's own storage state the same way.
+- The report's row of numbers at the top lays out in a row again. Its grid
+  rule was invalid CSS, so current browsers dropped it and stacked every
+  number in one column.
+
+The crawler checks what the application keeps, without a model. Until now it
+found a bug only when something threw or a request failed, so a save that was
+lost, one Enter that saved twice, and a view that broke the next visit went by
+unseen. On the planted-bug benchmark the crawler alone goes from 12 to 18 of
+30 bugs, with no false positive on the clean build.
+
+- A saved value must be there after a reload. On a form that edits a record
+  (every text field is filled in when the page loads, and the button says
+  Save, Update, Rename, Apply, Change, Edit, or Set), the crawler types a new
+  value, chooses another option in each select, submits, and loads the page
+  again. When the application accepted the form without showing an error and
+  a field holds its old value again, that is a finding: `The "Rename" form
+  does not save Project name: the old value is back after a reload`. Emails,
+  passwords, numbers, and selects for a language, role, plan, or status are
+  left as they are. A typed value that the page shows somewhere else after the
+  reload was kept as a new row, so that is not a finding.
+- A click or a choice that changes the cookies or the local storage is
+  followed by a reload of the page, at most four times per page. What fails on
+  that visit and did not fail on the first one is a finding whose steps hold
+  the click, such as a filter kept in local storage that the page cannot read
+  back. The crawler then puts the storage back and goes on with a page that
+  works. Before, the crawler's own reloads threw away what they saw.
+- Enter in a form. After a form added a row with its button, the crawler
+  fills it again and presses Enter, in the field with a key handler of its
+  own when there is one. When the Enter sends more requests than the button
+  did and adds more rows, that is a finding: `Pressing Enter in Title submits
+  the "Add task" form twice`. At most two forms per page.
+- A drag. The first draggable item of a page is dragged onto the third of its
+  list, and a failed request or an exception is recorded like one from a
+  click.
+- A confirm dialog that is dismissed must send nothing. The crawler always
+  dismissed a confirm, and a page that archived or deleted anyway did so
+  unnoticed. Now the state-changing requests that a page sends to its own
+  origin after the crawler dismisses a confirm are held back before they reach
+  the server, and are a finding: `Dismissing "Archive this project?" still
+  sends POST /api/projects/1/archive`. Nothing is changed, so the finding can
+  be replayed: its dismissal step carries `"guard": true` in `findings.json`,
+  and the replay, `breakmyapp verify`, and the exported Playwright test hold
+  the request back the same way. A request to a path that names tracking,
+  analytics, events, or logs is held back too, and is not a finding. The agent
+  answers dialogs itself and is not guarded.
+- A text field whose name or label says date, due, deadline, birthday, or dob
+  gets `2026-01-15` instead of `Test value bma-7f3a1c`. A form with a due date
+  typed as text was refused every time before, so nothing after it was tried.
+- These checks run once per page, in the desktop pass, and only with
+  `--allow-writes`, except the reload after a change of stored state and the
+  drag, which a run without it also makes with its writes blocked.
+
+A finding that a run sees while signed in to an account it created itself can
+be confirmed. Before, its replay met the login page, or signed up with the
+run's email address again and was refused, so the finding stayed suspected.
+The first AI pass on an app built by an AI app builder lost its one real
+finding this way.
+
+- A replay signs up with an email address of its own. When the application
+  accepts a form with an address the run made up, the step that typed it is
+  marked `unique` in `findings.json`. Every replay of those steps types a new
+  address there (`qa.tester+bma-7f3a1c-k3x9aa@example.com` for
+  `qa.tester+bma-7f3a1c@example.com`), and the same one wherever the steps use
+  the address again, such as a later login. This holds for the replay that
+  confirms a finding, `breakmyapp verify`, `breakmyapp replay`, and the
+  exported Playwright test, so they also work against a reset database. A signup the application
+  refused, and a login with an address registered earlier in the run, replay
+  as recorded.
+- A failure the crawler or the agent's own steps hit behind a login the run
+  made: when a fresh context does not show it, the replay first signs up for
+  a new account with the run's signup steps, then runs the finding's steps.
+  The signup becomes part of the finding's steps, so `verify` and the exported
+  test need nothing from the run. This is only for failures the detectors
+  find again by their signature (an exception, a failed request, a missing
+  page). A check an agent stated about what the page shows is never replayed
+  in another account, where it could hold for another reason.
+- When that does not show it either, as for a failure on a record of the run's
+  own account, the replay uses the run's cookies and local storage. The agent's
+  hypotheses already did this; the crawler now does too, once it has signed up.
+- `verify` no longer reports such a finding as fixed when its saved cookies
+  have stopped signing in. A finding confirmed with the run's cookies records
+  where the same steps end without them, usually the login page. A later replay
+  that ends there exits 2 and says the session expired or the database was
+  reset; the exported test fails with the same reason instead of passing.
+- A signup counts as signing the run in only when the application accepted it,
+  the form had a password, and the context's cookies or local storage changed.
+- The agent is told when it types an address that the crawler already
+  registered, and when a hypothesis with every step of the session could not
+  be replayed, that it can propose it again from the last navigation.
+
+Steps that open a record they created by its address, such as `/projects/4`
+or `/#/projects/4`, replay in a new account or a reset database, where the
+record has another number. Before, the replay opened an address that held
+nothing there, the next step failed, and the finding stayed suspected.
+
+- The agent records how it came to the address of a record. A `navigate` step
+  to such an address keeps the link on the page before it that pointed there,
+  by role and name (`via` in `findings.json`). A click or a submit that ends
+  on such an address keeps it (`lands`). Only addresses with a number or an id
+  in the path or the hash route get either.
+- A replay performs the same steps. For a `navigate` step with a link, it
+  goes to the recorded address when a visible link on the page still has it.
+  Otherwise it goes where the link with that role and name points, when that
+  is the same page with another number. The step is still a load of the
+  address, not a click.
+- When a step ends on the same page with another number than in the run, the
+  replay uses that number from there on: in later addresses, in link
+  selectors, and in the check, so a check on `POST /api/projects/4/done` is
+  held against the request for the replay's own project. What the replay saw
+  goes to the detectors in the run's numbers, so a failure keeps its
+  signature. A number is only changed together with the name before it
+  (`/projects/4`), never as part of a longer number, and nothing is learned
+  from a step that ends on another page, such as the login page.
+- This holds for the replay that confirms a finding, `breakmyapp verify`,
+  `breakmyapp replay`, and the exported Playwright test. The fix brief says
+  so for a finding whose steps open a record.
+
+Not covered: an address with the record's id in the query string, or with a
+slug instead of a number, replays as recorded.
+
+Findings on the page of a record the run created confirm without the run's
+cookies in two more cases. Before, both were confirmed with the cookies of the
+run's own account, so after a database reset `breakmyapp verify` said the
+cookies no longer sign in, and the exported test failed for the same reason.
+
+- The crawler's findings on such a page. When a form of the crawl creates a
+  record, the page of that record is explored with the steps that created it
+  first: the load of the page with the form, the fills, and the submit. When
+  the submit ended on the record's page, the submit keeps that address
+  (`lands`). When the crawl found the page through a link that appeared on the
+  page with the form, the steps load that page again and the load of the
+  record's page keeps the link (`via`). A replay, after the run's signup
+  steps, creates a record of its own and opens it. With several submits on
+  the page, the one that typed what the link says is used, and one the
+  application accepted before one it refused. Only addresses with a number or an id get these steps;
+  other pages, and the mobile and delete passes, are explored as before.
+- A failure the detectors see after the agent's own steps on such a page. Its
+  replay tries the steps since the last navigation first, and that short
+  sequence starts at the record's address, which only the run's account can
+  open. Every step sequence is now tried without the cookies before any is
+  tried with them, so the whole sequence, which signs up and creates the
+  record, confirms the finding in a fresh context. The whole sequence is
+  replayed only when the short one did not show the failure, as before; a
+  finding whose short sequence reproduces costs no extra replay. This holds
+  for the crawler's findings too.
+- A finding confirmed after the run's signup steps says so when a record of
+  the steps had another number in the replay, as other findings do.
+- Firefox runs without its form history: the run, every replay, `verify`, and
+  the exported test of a finding in Firefox. Firefox lists what earlier forms
+  sent under a field with the same name. A run types the same value into many
+  forms, so the list opened under the second field, over the button below it,
+  and took the click meant for the button: the form was not sent. The longer
+  steps above type a name into the signup and into the form that creates the
+  record, and their exported test lost that click in about one run in five
+  with every processor busy, and once in CI. The exported test adds the setting
+  (`browser.formfill.enable`) to the launch options of the Playwright config
+  and keeps the rest of them.
+- An exported test no longer fails when it goes to an address while the page
+  is still going somewhere itself. The steps above click "Sign up" and go to
+  `/app` on the next line, and the application redirects to `/app` after the
+  signup. When the two overlapped, the test's `page.goto` failed with
+  "Navigation to /app is interrupted by another navigation to /app" (once in
+  CI, in WebKit), or with `net::ERR_ABORTED` in Chromium and
+  `NS_BINDING_ABORTED` in Firefox. BreakMyApp's own replay waits after every
+  step; a test did not. Every navigation of an exported test after its first
+  step now goes through a small `visit` function in the test: on one of these
+  three errors it waits until no page has loaded for half a second and goes
+  again, at most twice. Any other error fails the test as before.
+
+Three changes from the first AI pass on the builder apps.
+
+- The default `--ai-max-steps` with OpenAI is 60, the same as with Anthropic
+  (was 30). On both builder apps, 30 steps ended after signup, a project, and
+  a few tasks, before the agent reached settings, archive, or a reload.
+- An application that stops answering during a run is one finding, "The
+  application stopped answering during the run", and the run stops there.
+  Before, every address the crawler and the agent tried next became its own
+  high finding. BreakMyApp checks the origin for a few seconds first, so a dev
+  server that restarts is not an outage.
+- A run with a suspected finding no longer reads as a clean run. The score
+  still deducts only confirmed findings, but the terminal summary, the report,
+  and the badge show the number of suspected findings next to it, and the
+  green "No confirmed bugs" line and the green badge are kept for runs with
+  nothing suspected.
+
+Three changes from the second AI pass, on the rebuilt builder apps. That pass
+found the sidebar-count bug of the earlier Codex build again and still left it
+suspected, and reported nothing on an app that calls a task due today overdue.
+
+- A project card is found again in a replay. The link the agent came through
+  (`via`) is now looked up by the same text it was recorded with. Before, the
+  lookup went by role and accessible name, and for a card that is one link
+  around a heading and a paragraph the two differ: the text is
+  `Roadmap0 tasks`, the accessible name `Roadmap 0 tasks`. No such link ever
+  got a `via`, so the replay opened the run's project number in a new account
+  and the finding stayed suspected. The exported Playwright test looks the
+  link up the same way.
+- A hypothesis that comes back with the steps since the last navigation is
+  reviewed with the steps that are left out. `request_reproduction` recommends
+  this after a replay of the whole session could not perform a step, and the
+  shorter replay can use the session's cookies. The reviewer saw only the
+  short steps, read the claim as one about state nothing creates, and rejected
+  what it had accepted a moment before. It now gets the title of the finding
+  that is restated and up to 60 earlier steps of the session, and is told that
+  what they created still exists for this replay. Any other hypothesis is
+  reviewed as before.
+- A new edge case for date fields, `today`: the date of the day in the
+  browser's timezone. It is suggested second, after `feb_30`, in place of
+  `leap_day`, which the agent can still ask for. An application that keeps its
+  own idea of the day, such as UTC for every new account, calls a task due
+  today overdue for part of every day, and no other value shows it. The step
+  is marked `today` in `findings.json`, and a replay on another day
+  (`verify`, `replay`, the exported test) types the date of its own day. The
+  agent and the reviewer are told to keep the date out of the check, so the
+  check still holds on that day.
+
+The agent no longer acts on an element other than the one it listed. A ref
+with a selector names a place on the page, such as the button of the third
+row, and it was forgotten only when the address changed. A form that answers
+with a redirect to the same address reloads the page and kept the refs. On a
+task list, the agent added a task and then clicked its ref for "Mark as not
+done"; the new task was in that row by then, the click marked it done, the
+step was recorded as `click "Mark as not done"`, the replay clicked the same
+row, and a finding that the button raises the done count was confirmed
+against a correct application.
+
+- Every tool that takes a ref reads the element again before it acts, the way
+  `list_interactive_elements` reads it. When the element at the selector has
+  another name, or is no longer one the list would show, the tool does
+  nothing and says what was listed, what is there now, and to list again.
+  This covers a page that reloads and one that renders again without a
+  request. The destructive-action policy judged the listed name, so it too
+  could pass a click on a button with another name; it no longer can.
+  A ref found by a label, by a role and name, or by a link's address is not
+  read again: those find the element by what it is. The text in a rich text
+  editor, which the run itself changes, does not count as its name.
+- A replay does not click a button whose name changed. A click or submit step
+  with a selector and a name uses the selector while the button there has the
+  name. Otherwise it clicks the button with that role and name, and fails when
+  there is none, so the finding stays suspected. This holds for the replay
+  that confirms a finding, `breakmyapp verify`, `breakmyapp replay`, and the
+  crawler. The exported Playwright test still clicks by the selector first.
+
+## 0.3.0
+
+The crawler gets through the shapes of the first two AI-built benchmark apps.
+Before, it explored one page of the Codex app, and on the Claude Code app it
+never added a task, renamed or archived a project, or saved the settings.
+
+- A hash route is a page. `#/projects` and `#/settings` are explored as
+  separate pages, a link to `#/projects/3` is followed, and findings show the
+  route as `/#/projects/:id`. A hash that points inside a page, such as
+  `#pricing`, is still ignored. Before, every view of a hash-routed
+  single-page app counted as the page already seen.
+- Forms the crawler skipped are filled and submitted:
+  - a form in a closed `<details>`: the crawler clicks its summary first, and
+    the click is one of the finding's steps;
+  - a form with a disabled or read-only field: the other fields are filled;
+  - a form that a button shows, such as the form in a New project dialog, at
+    most two per page;
+  - the fourth and later forms of a page, when earlier ones have no fields.
+    The cap of three forms per page now counts only forms with fields.
+- With `--allow-writes`, a form that is one button, such as Archive or Mark
+  done, is submitted. After a page's forms are submitted, the crawler reads
+  the page again and tries what the new row brought: its one-button forms,
+  buttons, and checkboxes, at most four per page, and it follows the link to
+  the new record. A checkbox or switch outside a form is clicked like a button.
+- At most two pages of one route with an identifier, such as `/projects/:id`,
+  are explored, plus one of a record the run created when neither of the two
+  is. `--unlimited` explores them all. The mobile pass takes one page of each
+  route before a second page of the same template.
+- A page that two addresses redirect to, such as the dashboard after `/login`
+  and `/signup`, is explored once.
+- The crawler and the agent never log out, with or without `--allow-writes`:
+  a Log out or Sign out button is not clicked and a `/logout` link is not
+  followed. Before, `--allow-writes` allowed both, which ended the session
+  that the rest of the run and every replay needed.
+
+- AI exploration costs less per step. An action's result now says what
+  changed (the start of the new page after a navigation, or the text that
+  appeared), so the agent rarely needs `get_page_state`, and it batches
+  independent tool calls into one turn. The reviewer caches its system prompt,
+  answers page surveys and reviews without extended thinking, and sees the
+  hypotheses it already rejected on the same page. Each run writes
+  `agent-usage.json` with the tokens and cost of every model call.
+- The default `--ai-max-steps` is now 60 with Anthropic and 30 with OpenAI
+  (was 40 for both). Haiku's cheaper steps buy more of them for less per
+  confirmed bug; gpt-6-luna runs several actions per step now, so 30 steps do
+  the work 40 did.
+- The agent can authenticate without an API key in GitHub Actions, through
+  workload identity federation. With `ANTHROPIC_FEDERATION_RULE_ID` and
+  `ANTHROPIC_ORGANIZATION_ID`, or `OPENAI_IDENTITY_PROVIDER_ID` and
+  `OPENAI_SERVICE_ACCOUNT_ID`, in a job with `id-token: write`, the client
+  exchanges a GitHub OIDC token for a short-lived access token and mints a
+  fresh one before it expires. `--ai auto` counts these as credentials. An API
+  key still wins when both are set.
+- A hypothesis can state what the agent saw go wrong, not only text on the
+  page or the address. `propose_bug` takes `element` (a ref, or the exact text
+  an element shows) with `element_state` (enabled, disabled, visible, hidden,
+  checked, unchecked, focused), `element_count` (how many matching elements the
+  last step adds, such as two rows for one Enter), or `field_value` (a value
+  other than the one typed), plus `console_error` and `request` (method, path,
+  and status). Every check given must hold. Each kind works in the live
+  verifier, `breakmyapp verify`, and the exported Playwright test, and a
+  finding with several checks saves them as one `all` assertion.
+- The control check: before it confirms the agent's checks, the replay runs
+  them right before the last step. When they already hold there, the page was
+  like that before the step, so the hypothesis is not confirmed by them, and
+  the agent is told why. Steps with a single action skip it.
+- A stated console error or request that the run already records is added to
+  that finding instead of becoming a second one.
+
+- The agent gets six inputs beyond click and type: `hover_element`,
+  `press_key` (one key, with an optional target), `scroll` (the page or an
+  element), `drag_element`, `upload_file` (an image, PDF, CSV, empty, or
+  12 MB file that BreakMyApp makes; never a file from disk), and
+  `respond_dialog`. A native dialog now stays open for the agent: the action
+  that opened it and `get_page_state` name it, and the agent accepts or
+  dismisses it. Dismiss is the default; accepting needs `--allow-writes` and
+  never confirms a delete or a payment. Without `--allow-writes`, the
+  state-changing requests a hover, key, scroll, drag, or upload sends are
+  blocked. Each input is an action kind in `findings.json`, replays in
+  reproduction and `breakmyapp verify`, and exports to the Playwright test; a
+  dialog answer becomes a `page.once("dialog")` handler before the step that
+  opens it.
+- The element list marks what each control needs: `opens_popup` on a button
+  that declares a menu, `takes_file` on a file field, and a new `targets` list
+  of other elements marked `hover`, `draggable`, `accepts_drop`, `editable`,
+  or `takes_file`. It finds them by the events they listen for, so a span
+  with a hover handler counts. A page with keyboard shortcuts says so.
+- The crawler opens menus. It clicks each control that declares a popup, or
+  hovers one with its own hover handler, lists what appeared, clicks up to four
+  new items in it, and presses Escape. A menu in the site header is opened once
+  per run and viewport.
+
+- AI exploration uses two models. A cheap exploring model drives the browser:
+  `claude-haiku-5-5` for Anthropic, `gpt-6-luna` for OpenAI. A stronger
+  reviewing model gets one call for each `propose_bug`, rejects weak
+  hypotheses before a replay is spent, and sharpens the assertion. It also
+  reads each new page once, at most 20 per run, and returns up to three leads
+  for the exploring model to check: `claude-opus-5-5` for Anthropic,
+  `gpt-6.1-sol` for OpenAI. `--ai-model`
+  sets the exploring model (`--model` stays as the same flag), and
+  `--ai-review-model` sets the reviewing model, or `none` to turn the review
+  off. A failed review lets the hypothesis go on as proposed.
+- The run summary and the HTML report show the dollars per confirmed finding
+  beside the total cost. `findings.json` adds `summary.agentConfirmed`.
+  `--ai-max-cost` counts both models.
+- Element lists send only what changed. Refs stay the same on a page, an
+  element sent on the same page in the last four turns is left out, and so
+  are links listed on another page, such as the site navigation. The rest
+  comes ranked, and `list_interactive_elements` takes `match` and `full` for
+  the rest. Page results count console and network failures already reported
+  in the session instead of repeating them.
+- Text that no one sees no longer counts as visible. The `visible_text`
+  check in the verifier, `breakmyapp verify`, and the exported test, and the
+  page text the agent and the reviewing model read, leave out screen-reader-only
+  labels, clipped or collapsed boxes, closed `<details>` content,
+  `<noscript>` text, and SVG text in `<defs>` that an animation copies. Before, a hidden "Body" section label confirmed as a
+  stray-text bug. The text keeps CSS text transforms and tabs between table
+  cells, as `innerText` does.
+- The `visible_text` check counts each run of white space as one space, as
+  Playwright's `toHaveText` does. Before, text across two lines, such as two
+  options of one select, never matched, and a real overlap of price ranges
+  stayed suspected.
+- The reviewing model says what proves a bug. For a console error, an
+  uncaught exception such as a hydration error, or a failed request, it
+  removes the text and address checks, so only the error itself confirms the
+  finding. Before, a hydration error was confirmed by the page heading, which
+  a fixed page also shows, so `verify` could never report it fixed.
+- An exception whose message contains a link, such as "Minified React error
+  #418; visit https://react.dev/...", counts as the application's own. The
+  detector read the source of an exception from the first URL in its stack,
+  so it took the link in the message for a third-party script and dropped
+  every minified React error, hydration errors included.
+- A failure that confirmed an agent's hypothesis is not recorded again when a
+  later click logs it. Before, one failed request showed as two confirmed
+  findings.
+- A hypothesis about a failure the run already holds, such as a failed
+  request or an exception a detector recorded, is added to that finding
+  instead of becoming a new one. When its replay reproduces the failure, a
+  suspected finding becomes confirmed and keeps its ID. An exception first
+  logged by a click counts as the same failure when the replay sees it at
+  load. Before, the hypothesis showed as a second finding: suspected for a
+  failed request, confirmed for an exception. The hypothesis must name the
+  failure (two words of its path and status, or of its message), so a
+  hypothesis about something else on the same page stays its own finding.
+- Compaction runs above 60,000 tokens of context, at most once every 20 turns,
+  and keeps the last four turns. On Anthropic a second cache breakpoint keeps
+  the unchanged part of the transcript cached, so a compaction rewrites only
+  the turns since the last one.
+
+## 0.2.0
+
+- A telemetry endpoint: `telemetry/server.mjs` receives the
+  runs that the CLI sends after consent, and `render.yaml` deploys it to
+  `s2p.breakmyapp.ai` with a Postgres database on the private network.
+  It refuses any field that `docs/telemetry.md` does not list, and stores each
+  run with the day it arrived, no IP address, and no headers.
+- The CLI sends telemetry to `s2p.breakmyapp.ai` instead of
+  `telemetry.breakmyapp.ai`. DNS blocklists often block host names that
+  contain "telemetry".
+
+- `--browser firefox` and `--browser webkit` test in Firefox and WebKit.
+  Chromium stays the default. The findings file records the engine in each
+  finding's `browser` field, and `replay` and the exported Playwright tests
+  use it. Error text that differs by engine, such as `can't access property`
+  in Firefox and `undefined is not an object` in WebKit, and network error
+  codes such as `NS_ERROR_REDIRECT_LOOP`, are normalized, so one bug has the
+  same signature in every engine.
+- `breakmyapp mcp --browser` runs the MCP session in Firefox or WebKit.
+  `verify` and the MCP `verify_finding` tool replay each finding in the
+  engine that recorded it, as `replay` does.
+- The GitHub Action takes a `browser` input and installs only that engine.
+- CI runs the browser tests in Firefox and WebKit as well as Chromium.
+- The mobile pass clicks the buttons, chooses the select options, and fills
+  and submits the forms on its pages, with the same policy, per-page caps,
+  and action budget as the desktop pass. It finds them again at 390×844, so
+  a menu button or a filter drawer that only a phone shows is exercised.
+  Findings from it carry `viewport: "mobile"`.
+- An exported test for a mobile finding runs at 390×844 with touch.
+- Each finding saves the check that confirmed it, as an optional `assertion`
+  in `findings.json`: `visible_text`, `url_contains`, `no_page_error`,
+  `http_status`, or `layout` for the responsive checks. Schema version 1 is
+  unchanged; files without it still parse.
+- The exported Playwright test runs that saved check. Before, a test for an AI
+  finding checked only for page errors, so a wrong-link or wrong-text test
+  passed on the broken app.
+- `breakmyapp verify <id>` replays a finding's steps in a fresh browser and
+  runs its saved check. It exits 0 when the bug is fixed, 1 when it still
+  shows, and 2 when the steps no longer run. `--url` retargets the steps to
+  another origin. It uses BreakMyApp's own Playwright, so the project needs no
+  Playwright install. A finding that needed stored state replays with the
+  cookies and local storage saved in `state/<id>.json`.
+- `breakmyapp fix <id>` writes `fixes/<id>.md` in the run folder and hands a
+  two-line prompt that names it to `--agent claude`, `codex`, `vscode`,
+  `copy`, or `none`. The default is Claude Code when `claude` is on the PATH,
+  else the clipboard. `--all` hands over every confirmed finding.
+  Every run writes a brief per confirmed finding.
+- The brief lists likely source locations: stack frames mapped to project
+  files through the app's source maps, and git-tracked lines that contain the
+  wrong text, address, or request path.
+- The HTML report has Fix in Claude Code, Fix in Codex, Copy prompt, and Fix
+  all. The run records its project folder for the links; shared cards and the
+  report's embedded data leave it out.
+- The MCP server has `get_fix_brief` and `verify_finding` tools and a
+  `fix_finding` prompt. The Claude Code plugin has a `/breakmyapp:fix`
+  command, and the Codex plugin has the same instructions as the
+  `breakmyapp-fix` skill. The fix-loop skill proves fixes with `verify` instead
+  of installing Playwright.
+- The GitHub Action's PR comment shows each confirmed finding with its fix
+  prompt in a code block.
+- `fixtures/broken` has a wrong link for the AI tests, and `FIXED=1` serves
+  the same app with every defect fixed, for the fix and verify tests.
+- Safe writes on staging. `--setup "<command>"` runs before the crawl and
+  writes a storage state for a fresh test account to
+  `$BREAKMYAPP_STORAGE_STATE`. `--teardown "<command>"` runs after the report
+  is written, also when the run or the setup fails or is interrupted.
+- Every POST, PUT, PATCH, and DELETE to the target origin goes to
+  `writes.json` in the run folder, with the record ID from the response. The
+  teardown command gets its path in `$BREAKMYAPP_WRITES`.
+- Synthetic names, emails, titles, and free text carry a run tag such as
+  `bma-7f3a1c`. The crawler and the agent's `fill_input` share one source of
+  test data; `fill_input` types a tagged value when the agent gives none.
+- `--allow-deletes` permits delete controls only on records the run created
+  and listed in the ledger, and clicks them with a locator scoped to that
+  record. The crawler deletes after the crawl. Financial controls stay
+  blocked.
+- `--allow-writes` against a remote origin needs that origin in
+  `writeOrigins` in `breakmyapp.config.json`. Local origins are unchanged.
+- The crawler and the agent no longer follow a link whose text or short path
+  segment names a delete, such as `/items/17/delete`, and treat sign-out
+  links like sign-out buttons.
+- Ctrl-C or SIGTERM while the setup command runs stops that command, runs
+  teardown, and exits with 130.
+- The GitHub Action takes `allow-deletes`, `setup`, and `teardown`. `breakmyapp
+  mcp` takes `--allow-deletes`, keeps the ledger, and checks `writeOrigins`.
+
+- Standalone AI mode runs on OpenAI models: `--ai openai`, or `--ai auto` when
+  only `OPENAI_API_KEY` is set. The default model is `gpt-6.1-sol`. The adapter
+  uses the Responses API without server-side storage, sends screenshots as
+  images, reads cache hits and writes from the usage report, and elides old
+  tool results by the same rule as the Anthropic adapter.
+- The price table covers OpenAI models, so `--ai-max-cost` works for them. A
+  model ID matches a table entry only exactly or with a dated suffix, so
+  `gpt-5` never prices `gpt-5.6-sol`.
+- A Codex plugin in `plugins/codex` bundles the same MCP server and fix-loop
+  skill as the Claude Code plugin. `codex plugin marketplace add
+  renderinc/breakmyapp` makes it installable from `/plugins`.
+- The GitHub Action and the benchmark script accept `openai` as the AI
+  provider.
+- The Cursor rule in `plugins/cursor` is removed. Cursor can still connect to
+  `breakmyapp mcp` as an MCP client.
+- A planted-bug benchmark in `benchmark/bugbench`: the task tracker from
+  `benchmark/prompt.md` with 30 bugs that `BUGS=` turns on by name.
+  `npm run bench` runs the crawler and an AI pass per provider key against the
+  all-bugs and clean builds, scores findings against `bugs.json` without an
+  LLM judge, and appends recall, precision, false positives on the clean build,
+  dollars per confirmed finding, and minutes to the first confirmed finding to
+  `history.jsonl`. A gate fails a change that lowers recall or precision or
+  raises the cost per finding. CI runs the crawler pass on every pull request.
+
+## 0.1.3
+
+- A Sentry tunnel on the application's own origin counts as Sentry traffic,
+  so a rate-limited envelope post is not an application failure.
+- A console error or exception that already shows when a page loads is one
+  finding, whatever interaction logs it again on that page.
+- A hypothesis can name the address its steps end on with `url_contains`, so
+  a link that opens the wrong page confirms by the page it opens. The page
+  title counts as visible text.
+- Large tool results in old turns of the AI transcript are elided once the
+  transcript passes 120,000 tokens, at most once every ten turns so the
+  prompt cache keeps serving the steps between. A long run no longer grows by
+  a page of elements every step.
+- When a fresh browser context does not show a hypothesis, reproduction tries
+  again with the cookies and local storage of the context that found it, and
+  says so in the note. Bugs that depend on stored state now confirm.
+- `propose_bug` refuses visible text that the steps typed into a field, and an
+  address check that the steps' own navigation would satisfy, since neither
+  proves anything. A hypothesis much like a suspected finding on the same page
+  gets a note saying so.
+- Reproduction waits up to three seconds for visible text, so a validation
+  message that shows after an asynchronous check can confirm a hypothesis.
+- Reproduction waits a moment after the steps for errors thrown once the page
+  has settled, such as a React hydration mismatch.
+- `--ai-max-tokens` counts tokens not served from the prompt cache. Cache reads
+  are most of a long run and cost a tenth, so the cost cap is the better guard.
+
+- The agent is told its action budget and asked to use it. When it stops with
+  most of the budget left, the loop lists the crawled pages it has not visited
+  and asks it to go on, up to twice.
+
+- A `beforeunload` prompt is accepted instead of dismissed. Dismissing it kept
+  the tab on a page with unsaved changes, and every later navigation failed
+  with ERR_ABORTED, which reported every page of an authenticated app as broken.
+- Pages may write to the clipboard, as they can for a real user, so "Copy"
+  buttons no longer log a permission error.
+- A failed request is one finding wherever it was triggered. The same endpoint
+  failing with the same status from several pages or clicks is recorded once,
+  with the other pages as occurrences.
+- A failed Next.js prefetch (a request with the `_rsc` parameter) is rated low.
+- Reproduction of a failed request or exception first replays only the steps
+  since the last navigation, and falls back to the whole sequence. Findings
+  carry the shorter sequence when it is enough. An AI hypothesis uses the steps
+  since the last navigation unless the agent passes `steps_from: "all"`.
+- AI exploration no longer ends when the crawl time cap runs out. `--timeout`
+  bounds the crawl; the `--ai-max-*` flags bound the exploration.
+- The AI transcript is cached between steps. A long session pays the full
+  input rate only for what is new on each step.
+- A 404 for a path the agent typed is not a finding. A missing page counts
+  only when the site links to it.
+- The agent sees which links are hidden, for example inside a closed menu,
+  and is told to open the menu or go to the address instead of clicking them.
+- An AI hypothesis's visible text is checked in every frame of the page, so a
+  message inside an embedded widget, such as a CAPTCHA badge, can confirm it.
+- The agent clicks links as a user would instead of going to their address,
+  so a link that opens the wrong page or a missing page reproduces as a click.
+  A click that lands on an error page now records the page's status.
+- An AI hypothesis belongs to the page where the agent saw it, not the first
+  page in its sequence.
+
+## 0.1.2
+
+- Accessibility checks are off by default. `--a11y` on `test` and `mcp`, and
+  the `a11y` Action input, turn axe-core on. Only WCAG rules run, and the same
+  rule on the same elements counts once across pages.
+- A control covered by a sibling block in normal flow is no longer reported as
+  blocked on mobile; only a positioned cover counts. Controls inside collapsed
+  sections are no longer treated as visible.
+- Console messages that name only vendor or foreign URLs, such as a CSP block
+  of an ad pixel, are no longer findings.
+- Console errors logged from another origin, such as a third-party iframe, or
+  by a known vendor script are no longer findings, and exceptions whose stack
+  starts in such a script are dropped too.
+- The mobile menu check accepts any newly visible links, an opened menu or
+  dialog, or an aria-expanded toggle as the menu opening, not only header links.
+- `--unlimited` lifts the page, action, depth, and time caps. `--timeout`
+  still applies when given, and the AI cost cap always applies. `run_test`
+  over MCP takes `unlimited` too.
+- `--ai-max-cost <usd>` stops AI exploration at an estimated dollar amount,
+  5 by default, from a built-in price table for Anthropic models. The AI
+  summary line and `findings.json` report the estimate.
+- The AI summary line splits tokens into input, cached input, and output, and
+  `findings.json` carries the same numbers under `summary.agentTokens`.
+
+## 0.1.1
+
+- A failure seen while a page loads is one finding across the site, with the
+  other pages listed as occurrences, instead of one finding per page.
+- Known analytics, consent, and monitoring vendors are recognized by host and
+  by proxied path, rated low, and grouped per vendor.
+- `--ignore <pattern>` on `test` and `mcp`, and an `ignore` input on the Action,
+  leave out failed requests by substring or glob.
+- An unhandled exception is merged into a failed request only when that request
+  is the single candidate cause.
+- The GitHub Action runs npx with `--prefix` so the checked-out project's
+  `package.json` can no longer stop it (`EOVERRIDE`). The README, site, and
+  plugins document `bunx`, `pnpm dlx`, `--prefix`, and a global install for the
+  same reason.
+
+## 0.1.0
+
+First working release.
+
+- `breakmyapp test`: deterministic exploration of a running web app with
+  console, network, navigation, form, responsive, and accessibility detection;
+  every finding reproduced in a fresh browser context; live terminal output;
+  `findings.json`, an HTML report, a Playwright test per finding, screenshots
+  and traces.
+- `breakmyapp mcp`: the toolbox for coding agents over MCP, plus `run_test`.
+- `--ai anthropic`: the standalone planning loop with step, action, and token caps.
+- `breakmyapp card`, `breakmyapp badge`, `breakmyapp replay`, `breakmyapp report`.
+- The GitHub Action, the Claude Code plugin, Cursor rules, and the Codex snippet.
+- Opt-in telemetry, asked once after the first report.
+
+## 0.0.2, 0.0.1
+
+Placeholder releases that reserved the package name.

@@ -1,0 +1,164 @@
+// A small application with working routes, forms, and interactions.
+// BreakMyApp must report zero confirmed functional findings against it.
+import { createServer } from "node:http";
+
+const port = Number(process.env.PORT ?? 4311);
+const attr = (value) => String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+// The settings the application keeps, so a saved value is there on the next visit.
+const settings = { display: "Ada", tz: "UTC" };
+const zones = () => ["UTC", "Europe/Berlin"].map((zone) => `<option value="${zone}"${zone === settings.tz ? " selected" : ""}>${zone}</option>`).join("");
+
+const layout = (title, body) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Lumen Notes</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;color:#222}header{display:flex;gap:16px;padding:12px 20px;border-bottom:1px solid #ddd}header a{color:#2563eb;text-decoration:none}main{padding:20px;max-width:900px}label{display:block;margin:10px 0 4px}input,select,textarea{padding:6px 8px;font:inherit}button{padding:8px 14px;font:inherit;cursor:pointer}
+#menu-btn{display:none}aside#drawer{display:none;padding:12px 20px;border-bottom:1px solid #ddd}aside#drawer.open{display:block}aside#drawer a{display:block;padding:6px 0}
+.more{max-height:0;overflow:hidden;transition:max-height .2s}.more.open{max-height:200px}
+@media (max-width:600px){#menu-btn{display:inline-block}header nav{display:none}}</style></head><body>
+<header><strong>Lumen Notes</strong><button id="menu-btn" type="button" aria-expanded="false" aria-controls="drawer">Open menu</button><nav><a href="/">Home</a> <a href="/signup">Sign up</a> <a href="/login">Log in</a> <a href="/notes">Notes</a> <a href="/contact">Contact</a> <a href="/settings">Settings</a> <a href="/about">About</a></nav></header>
+<aside id="drawer"><a href="/notes">Notes</a><a href="/contact">Contact</a><a href="/settings">Settings</a></aside>
+<main>${body}</main>
+<script>document.getElementById('menu-btn').addEventListener('click',function(){var d=document.getElementById('drawer');var open=d.classList.toggle('open');this.setAttribute('aria-expanded',String(open));});</script>
+<script src="/seg/cdn/analytics.min.js"></script>
+<iframe title="embedded widget" srcdoc="&lt;script&gt;console.error('requestStorageAccess denied in a third-party frame')&lt;/script&gt;" style="width:1px;height:1px;border:0"></iframe>
+</body></html>`;
+
+const formScript = (formId, resultId, successText, failText) => `<script>
+document.getElementById('${formId}').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const payload = Object.fromEntries(new FormData(form));
+  const response = await fetch(form.action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  const result = document.getElementById('${resultId}');
+  if (response.ok) { result.textContent = '${successText}'; } else { const data = await response.json(); result.textContent = data.error || '${failText}'; }
+});
+</script>`;
+
+const pages = {
+  "/": () =>
+    layout(
+      "Home",
+      `<h1>Lumen Notes</h1><p>Simple notes for small teams.</p><p><a href="/signup">Create an account</a></p>
+<button type="button" id="more-btn" aria-expanded="false">More options</button>
+<div class="more" id="more"><button type="button" id="import">Import notes</button> <a href="/about">Learn more</a></div>
+<div class="flex items-center">The collapsed block above keeps its children in layout; this block sits where they would be.</div>
+<script>
+document.getElementById('more-btn').addEventListener('click', function () { var m = document.getElementById('more'); var open = m.classList.toggle('open'); this.setAttribute('aria-expanded', String(open)); });
+console.error("Loading the script 'https://static.ads-twitter.com/uwt.js' violates the following Content Security Policy directive: script-src self. The action has been blocked.");
+</script>`,
+    ),
+  "/signup": () =>
+    layout(
+      "Sign up",
+      `<h1>Create your account</h1><form id="signup" method="post" action="/api/signup">
+<label for="name">Name</label><input id="name" name="name" type="text" required>
+<label for="email">Email</label><input id="email" name="email" type="email" required>
+<label for="password">Password</label><input id="password" name="password" type="password" required minlength="8">
+<button type="submit">Sign up</button></form><p id="signup-result"></p>${formScript("signup", "signup-result", "Welcome!", "Could not sign up.")}`,
+    ),
+  "/login": () =>
+    layout(
+      "Log in",
+      `<h1>Log in</h1><form id="login" method="post" action="/api/login">
+<label for="email">Email</label><input id="email" name="email" type="email" required>
+<label for="password">Password</label><input id="password" name="password" type="password" required>
+<button type="submit">Log in</button></form><p id="login-result"></p>${formScript("login", "login-result", "Logged in.", "Invalid credentials.")}`,
+    ),
+  "/notes": () =>
+    layout(
+      "Notes",
+      `<h1>Notes</h1><p><label for="filter">Show</label><select id="filter"><option value="all">All</option><option value="pinned">Pinned</option><option value="archived">Archived</option></select></p>
+<button type="button" id="refresh">Refresh</button><ul id="list"></ul>
+<script>
+const notes = { all: ['Roadmap', 'Groceries'], pinned: ['Roadmap'], archived: [] };
+function render(kind) { const items = notes[kind] || []; document.getElementById('list').innerHTML = items.length ? items.map((n) => '<li>' + n + '</li>').join('') : '<li>No notes</li>'; }
+document.getElementById('filter').addEventListener('change', (e) => render(e.target.value));
+document.getElementById('refresh').addEventListener('click', () => render(document.getElementById('filter').value));
+render('all');
+</script>`,
+    ),
+  "/contact": () =>
+    layout(
+      "Contact",
+      `<h1>Contact us</h1><form id="contact" method="post" action="/api/contact">
+<label for="email">Email</label><input id="email" name="email" type="email" required>
+<label for="message">Message</label><textarea id="message" name="message" required></textarea>
+<button type="submit">Send message</button></form><p id="contact-result"></p>${formScript("contact", "contact-result", "Thanks! We will reply soon.", "Could not send.")}`,
+    ),
+  "/settings": () =>
+    layout(
+      "Settings",
+      `<h1>Settings</h1><form id="settings" method="post" action="/api/settings">
+<label for="display">Display name</label><input id="display" name="display" type="text" value="${attr(settings.display)}" required>
+<label for="tz">Timezone</label><select id="tz" name="tz">${zones()}</select>
+<button type="submit">Save</button></form><p id="settings-result"></p>
+<button type="button" id="copy-link">Copy link</button>
+<script>
+var dirty = false;
+document.getElementById('settings').addEventListener('input', function () { dirty = true; });
+window.addEventListener('beforeunload', function (event) { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+document.getElementById('copy-link').addEventListener('click', function () {
+  navigator.clipboard.writeText(location.href).catch(function (error) { console.error('Failed to copy link: ' + error); });
+});
+</script>${formScript("settings", "settings-result", "Saved.", "Could not save.")}`,
+    ),
+  "/about": () => layout("About", `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a></p>`),
+};
+
+const emailOk = (value) => /^[^\s@']+@[^\s@]+\.[^\s@]+$/.test(String(value ?? ""));
+
+function readBody(request) {
+  return new Promise((resolve) => {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => resolve(body));
+  });
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url, `http://${request.headers.host}`);
+  const send = (status, body, type = "text/html; charset=utf-8") => {
+    response.writeHead(status, { "content-type": type });
+    response.end(body);
+  };
+  if (request.method === "GET") {
+    if (url.pathname === "/favicon.ico") return send(204, "");
+    if (url.pathname === "/seg/cdn/analytics.min.js") {
+      // A vendor script that loads fine but logs an error, like Segment does when its settings request fails.
+      return send(200, "console.error('Internal Server Error');", "text/javascript");
+    }
+    const page = pages[url.pathname];
+    if (page) return send(200, page());
+    return send(404, layout("Not found", "<h1>Page not found</h1><p><a href='/'>Home</a></p>"));
+  }
+  if (request.method === "POST") {
+    let body = {};
+    try {
+      body = JSON.parse(await readBody(request));
+    } catch {
+      body = {};
+    }
+    const json = (status, data) => send(status, JSON.stringify(data), "application/json");
+    switch (url.pathname) {
+      case "/api/signup":
+        if (!body.name || !emailOk(body.email) || String(body.password ?? "").length < 8) return json(400, { error: "Please check the form." });
+        return json(201, { ok: true });
+      case "/api/login":
+        return emailOk(body.email) && body.password ? json(200, { ok: true }) : json(401, { error: "Invalid credentials." });
+      case "/api/contact":
+        if (!emailOk(body.email) || !body.message) return json(400, { error: "Email and message are required." });
+        return json(200, { ok: true });
+      case "/api/settings":
+        if (!body.display) return json(400, { error: "Display name is required." });
+        settings.display = String(body.display);
+        if (["UTC", "Europe/Berlin"].includes(body.tz)) settings.tz = body.tz;
+        return json(200, { ok: true });
+      default:
+        return json(404, { error: "not found" });
+    }
+  }
+  send(405, "Method not allowed");
+});
+
+server.listen(port, "127.0.0.1", () => {
+  console.log(`healthy fixture listening on http://127.0.0.1:${port}`);
+});

@@ -1,0 +1,66 @@
+{
+  "name": "breakmyapp",
+  "version": "0.3.0",
+  "description": "Find the bugs in your web app before your users do.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "breakmyapp": "bin/breakmyapp.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx src/cli/index.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run test/unit",
+    "test:browser": "vitest run test/browser",
+    "fixture:broken": "node fixtures/broken/server.mjs",
+    "fixture:healthy": "node fixtures/healthy/server.mjs",
+    "bugbench": "node benchmark/bugbench/server.mjs",
+    "bench": "npm run build && node benchmark/bugbench/bench.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "testing",
+    "qa",
+    "playwright",
+    "bugs",
+    "exploratory-testing",
+    "cli"
+  ],
+  "homepage": "https://breakmyapp.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renderinc/breakmyapp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/renderinc/breakmyapp/issues"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
+    "@jridgewell/trace-mapping": "^0.3.31",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "axe-core": "^4.14.0",
+    "commander": "^15.0.0",
+    "openai": "^7.43.0",
+    "picocolors": "^1.1.1",
+    "playwright": "^1.65.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

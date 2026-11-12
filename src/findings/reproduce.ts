@@ -1,0 +1,222 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import type { Page } from "playwright";
+import type { BrowserSession, StorageState } from "../browser/session.js";
+import { performSteps, type NavigationResult } from "../browser/actions.js";
+import { lastActionIndex } from "./assertion.js";
+import { replayValues, uniqueValues, type ReplayValues } from "./identity.js";
+import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
+import { canonicalUrl } from "../core/scope.js";
+import type { Assertion, BrowserAction, Candidate, Capture } from "../core/types.js";
+
+/** Errors thrown after the page settles, such as a React hydration mismatch, need a moment to show. */
+export const LATE_ERROR_GRACE_MS = 1_500;
+
+export interface ReproductionResult {
+  succeeded: boolean;
+  note: string;
+  screenshot?: string;
+  trace?: string;
+  /** The check that showed the bug. */
+  assertion?: Assertion;
+  /** The storage state file the reproduction needed. */
+  storageState?: string;
+  /** With `storageState`: where the same steps ended without it, when that is another address. */
+  signedOutUrl?: string;
+  /** The steps the replay performed, when they are more than the candidate's: the signup first. */
+  steps?: BrowserAction[];
+  /** Where the replay ended. */
+  endedOn?: string;
+}
+
+/**
+ * Replays nothing itself: it gets what a replay observed and says whether the bug showed.
+ * Returns the check that showed it, `true` when it showed without a check to save, or `false`.
+ *
+ * A replay of steps that registered an address types an address of its own (see identity.ts), and
+ * a record the steps created has another number in it (see records.ts), so the capture and the page
+ * hold the replay's values. `values.recorded` puts what the replay saw in
+ * the recorded values, for the detectors; `values.fresh` puts a recorded check in the replay's
+ * values, to hold against the page. The check a verifier returns is in the recorded values.
+ */
+export type Verifier = ((capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues) => Promise<Assertion | boolean>) & {
+  /**
+   * Runs right before the last step (see `lastActionIndex`), with what the replay has seen so far.
+   * A verifier with a check of its own uses it for the control check: the bug must not show yet.
+   */
+  beforeLast?: (page: Page, capture: Capture, values: ReplayValues) => Promise<void>;
+};
+
+export function deterministicVerifier(candidate: Candidate, context: DetectContext, origin: string, isLanding: boolean, ignore: readonly string[] = []): Verifier {
+  return async (seen, navigated, _page, values) => {
+    // In the recorded values, so a failure that names the signup's address has the signature it had in the run.
+    const capture = values.recorded(seen);
+    const navigation = values.recorded(navigated);
+    const match = detect({ capture, pageUrl: candidate.url, origin, steps: candidate.steps, context, navigation, isLanding, ignore }).find(
+      (item) => item.signature === candidate.signature,
+    );
+    if (match) return match.assertion ?? candidate.assertion ?? true;
+    // The replay sees every step at once. When the page also failed a request as it loaded, the
+    // detectors fold the exception into that request's finding, so its own signature is missing.
+    // The same exception after the same steps is the bug all the same.
+    const assertion = candidate.assertion;
+    if (candidate.signature.startsWith("js:") && assertion?.kind === "no_page_error") {
+      const thrown = normalizeMessage(assertion.value.split("\n")[0] ?? "");
+      if (capture.pageErrors.some((error) => normalizeMessage(error.text.split("\n")[0] ?? "") === thrown)) return assertion;
+    }
+    return false;
+  };
+}
+
+/**
+ * The step sequences to replay, shortest first. A bug seen after a navigation usually needs only
+ * the steps from that navigation on; the earlier steps are the agent's wandering. The whole
+ * sequence is the fallback for bugs that depend on state built up before the navigation.
+ */
+export function reproductionSequences(steps: BrowserAction[]): BrowserAction[][] {
+  let last = -1;
+  steps.forEach((step, index) => {
+    if (step.kind === "navigate") last = index;
+  });
+  if (last <= 0) return [steps];
+  const short = steps.slice(last);
+  // The link that led to a record's address is on the page before it, which the short steps do not load.
+  if (short[0]?.via) {
+    short[0] = { ...short[0] };
+    delete short[0].via;
+  }
+  return [short, steps];
+}
+
+export interface ReproduceOptions {
+  /** Cookies and local storage of the context that found the bug, for a second attempt when a fresh context does not show it. */
+  storageState?: StorageState;
+  /**
+   * The steps that signed the run up for the account it was signed in to when it saw the failure.
+   * When a fresh context does not show the failure, a replay signs up for an account of its own
+   * with these steps first. Only for a failure the detectors find again by its signature: an
+   * exception or a failed request is the same bug in a new account, but a check on what the page
+   * shows could hold there for another reason, such as an empty list.
+   */
+  setup?: BrowserAction[];
+  /**
+   * The result of `reproduce` for the same steps without `storageState`, when the caller has it:
+   * those replays are not run again. The recorder tries every step sequence without the cookies
+   * before it tries any with them.
+   */
+  tried?: ReproductionResult;
+}
+
+/** How the note of a replay that could not perform a step starts. */
+export const CANNOT_REPLAY = "Could not replay the steps";
+const REPLAYED = "Reproduced in a fresh browser context.";
+const SIGNED_UP = "Reproduced in a fresh browser context, after signing up for a new account with the steps the run signed up with. Without an account the steps do not reach the failure.";
+const OWN_RECORD = "A record the steps created has another number there, and the replay opened it where the link or the step that led to it did.";
+const OWN_ADDRESS = "The replay signed up with an email address of its own, because the application accepts each address once.";
+
+export async function reproduce(
+  session: BrowserSession,
+  candidate: Candidate,
+  verify: Verifier,
+  artifactDir: string,
+  id: string,
+  options: ReproduceOptions = {},
+): Promise<ReproductionResult> {
+  const fresh = options.tried ?? (await withoutState(session, candidate, verify, artifactDir, id, options.setup));
+  if (fresh.succeeded || !options.storageState) return fresh;
+  // A bug that needs state the run built up, such as a collapsed sidebar kept in local storage, shows only with that state.
+  const withState = await attempt(session, candidate, verify, artifactDir, id, { storageState: options.storageState });
+  if (!withState.succeeded) return fresh;
+  // Keep the state, so `breakmyapp verify` replays with it too. It stays in the run folder, like the trace.
+  const stateFile = path.join(artifactDir, "state", `${id}.json`);
+  mkdirSync(path.dirname(stateFile), { recursive: true });
+  writeFileSync(stateFile, JSON.stringify(options.storageState));
+  return {
+    ...withState,
+    storageState: stateFile,
+    // Where a visitor without the state ends up, usually the login page. A later replay that ends there has lost its session.
+    signedOutUrl: endedElsewhere(fresh.endedOn, withState.endedOn),
+    note: "Reproduced in a fresh browser context with the session's cookies and local storage. It did not reproduce without them, so it depends on stored state.",
+  };
+}
+
+/** The replays that need nothing from the context that saw the failure: the steps alone, then the run's signup and the steps. */
+async function withoutState(
+  session: BrowserSession,
+  candidate: Candidate,
+  verify: Verifier,
+  artifactDir: string,
+  id: string,
+  setup: BrowserAction[] | undefined,
+): Promise<ReproductionResult> {
+  const fresh = await attempt(session, candidate, verify, artifactDir, id);
+  if (fresh.succeeded) return fresh;
+  // A failure behind a login the run made for itself: sign up again, for a new account, then run the steps.
+  // Steps that sign up themselves need no help.
+  if (setup?.length && uniqueValues(candidate.steps).length === 0) {
+    const signedUp = await attempt(session, candidate, verify, artifactDir, id, { setup });
+    if (signedUp.succeeded) return { ...signedUp, steps: [...setup, ...candidate.steps] };
+  }
+  return fresh;
+}
+
+/** Where the replay without the state ended, when the replay with it ended on another page of the site. */
+function endedElsewhere(without: string | undefined, withState: string | undefined): string | undefined {
+  if (!without || !withState || !/^https?:/.test(without)) return undefined;
+  return canonicalUrl(without) === canonicalUrl(withState) ? undefined : canonicalUrl(without);
+}
+
+async function attempt(
+  session: BrowserSession,
+  candidate: Candidate,
+  verify: Verifier,
+  artifactDir: string,
+  id: string,
+  options: ReproduceOptions = {},
+): Promise<ReproductionResult> {
+  const setup = options.setup ?? [];
+  const recorded = [...setup, ...candidate.steps];
+  // Steps that registered an address get an address of their own for this replay.
+  const values = replayValues(recorded);
+  const steps = values.typed(recorded);
+  const ctx = await session.newContext({ trace: true, viewport: candidate.viewport, storageState: options.storageState });
+  try {
+    let navigation;
+    try {
+      const last = verify.beforeLast ? lastActionIndex(candidate.steps) : -1;
+      const split = last < 0 ? -1 : setup.length + last;
+      navigation = await performSteps(
+        ctx,
+        steps,
+        async (index) => {
+          // What signing up shows is not what the candidate's steps show.
+          if (setup.length > 0 && index === setup.length) ctx.resetCapture();
+          if (index === split) await verify.beforeLast?.(ctx.page, ctx.peekCapture(), values);
+        },
+        // A record the steps created has another number here: the replay finds where it is as it goes.
+        values.records,
+      );
+      await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
+    } catch (error) {
+      const message = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
+      return { succeeded: false, note: `${CANNOT_REPLAY} in a fresh browser context: ${message}`, endedOn: ctx.page.url() };
+    }
+    const capture = ctx.flushCapture();
+    const verdict = await verify(capture, navigation, ctx.page, values);
+    const succeeded = verdict !== false;
+    const screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `${id}.png`));
+    const trace = await ctx.stopTrace(path.join(artifactDir, "traces", `${id}.zip`));
+    return {
+      succeeded,
+      note: succeeded
+        ? [...(setup.length > 0 ? [SIGNED_UP, OWN_ADDRESS] : [REPLAYED, ...(values.changed ? [OWN_ADDRESS] : [])]), ...(values.records.changed ? [OWN_RECORD] : [])].join(" ")
+        : "The steps ran in a fresh browser context, but the failure did not occur again. It may depend on state or timing.",
+      screenshot,
+      trace,
+      assertion: typeof verdict === "object" ? verdict : undefined,
+      endedOn: ctx.page.url(),
+    };
+  } finally {
+    await ctx.close();
+  }
+}
