@@ -5,7 +5,8 @@ import type { DialogInfo, SessionContext } from "../browser/session.js";
 import { browserToday, linkTo, navigate, performAction, resolveLocator, settlesItself, uploadTarget, type NavigationResult } from "../browser/actions.js";
 import type { Recorder } from "../core/recorder.js";
 import { canonicalUrl, namesRecord, routePath, routePattern } from "../core/scope.js";
-import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, NetworkEvent, Severity, Category } from "../core/types.js";
+import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
+import { SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
@@ -70,6 +71,8 @@ interface Hypothesis {
   id: string;
   title: string;
   severity: Severity;
+  /** Why the expected behavior is right, as the agent said it. */
+  rationale: Rationale;
   category: Category;
   expected: string;
   actual: string;
@@ -143,9 +146,11 @@ export function describes(hypothesis: string, failure: Candidate): number {
 
 interface ProposeInput {
   title: string;
-  severity: Severity;
+  impact: Impact;
   category: Category;
   expected: string;
+  why_expected: string;
+  basis: RationaleBasis;
   actual: string;
   description: string;
   visible_text?: string;
@@ -233,7 +238,7 @@ export function sharpen(input: ProposeInput, verdict: ReviewVerdict, steps: Brow
   const out: ProposeInput = {
     ...input,
     title: verdict.title.length >= 8 ? verdict.title.slice(0, 160) : input.title,
-    severity: verdict.severity || input.severity,
+    impact: verdict.impact || input.impact,
     expected: verdict.expected.length >= 4 ? verdict.expected.slice(0, 500) : input.expected,
     actual: verdict.actual.length >= 4 ? verdict.actual.slice(0, 500) : input.actual,
   };
@@ -249,7 +254,7 @@ export function sharpen(input: ProposeInput, verdict: ReviewVerdict, steps: Brow
 }
 
 function changedFields(before: ProposeInput, after: ProposeInput): string[] {
-  return (["title", "severity", "expected", "actual", "visible_text", "url_contains"] as const).filter((key) => before[key] !== after[key]);
+  return (["title", "impact", "expected", "actual", "visible_text", "url_contains"] as const).filter((key) => before[key] !== after[key]);
 }
 
 export interface AgentSessionOptions {
@@ -961,7 +966,8 @@ export class AgentSession {
     this.hypotheses.set(id, {
       id,
       title: proposal.title,
-      severity: proposal.severity,
+      severity: SEVERITY_OF[proposal.impact],
+      rationale: { basis: proposal.basis, text: proposal.why_expected },
       category: proposal.category,
       expected: proposal.expected,
       actual: proposal.actual,
@@ -1083,8 +1089,10 @@ export class AgentSession {
     const failures = summarizeCapture(this.sinceNavigate, this.origin, this.recorder.config.ignore);
     return {
       title: input.title,
-      severity: input.severity,
+      impact: input.impact,
       expected: input.expected,
+      whyExpected: input.why_expected,
+      basis: input.basis,
       actual: input.actual,
       description: input.description,
       visibleText: input.visible_text,
@@ -1165,6 +1173,7 @@ export class AgentSession {
       title: hypothesis.title,
       category: hypothesis.category,
       severity: hypothesis.severity,
+      rationale: hypothesis.rationale,
       url: hypothesis.url,
       description: hypothesis.description || `Proposed by the AI QA agent and verified by replaying the recorded steps in a fresh browser context.`,
       expected: hypothesis.expected,

@@ -29,11 +29,18 @@ function fence(text) {
   return `${ticks}text\n${text}\n${ticks}`;
 }
 
+/** Text for a table cell: no pipe ends the cell, and no angle bracket opens a tag. */
+function cell(text) {
+  return oneLine(text).replace(/\|/g, "\\|").replace(/[<>]/g, "");
+}
+
 function findingRows(findings) {
   return findings
     .map((finding) => {
       const repro = finding.steps.map((step) => step.description).join(" → ").replace(/`/g, "'");
-      return `| ${finding.severity} | ${finding.id} | ${finding.title.replace(/\|/g, "\\|")} | \`${repro.slice(0, 120)}\` |`;
+      // What the replay saw, under the title: the line a reviewer checks the finding against.
+      const seen = finding.proof?.observed?.length ? `<br><sub>Seen: ${cell(finding.proof.observed.join("; ")).slice(0, 200)}</sub>` : "";
+      return `| ${finding.severity} | ${finding.id} | ${cell(finding.title)}${seen} | \`${repro.slice(0, 120)}\` |`;
     })
     .join("\n");
 }

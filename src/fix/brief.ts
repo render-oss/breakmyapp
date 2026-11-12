@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Finding } from "../core/types.js";
 import { describeAssertion } from "../findings/assertion.js";
+import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 import { uniqueValues } from "../findings/identity.js";
 import { briefFile, fixPrompt, projectPath, verifyCommand, type FixContext } from "./prompt.js";
 import { sourceHints, type SourceHint } from "./sources.js";
@@ -21,10 +22,11 @@ function inline(text: string): string {
 
 /** The console and network lines that matter: the ones the check names first, then failures. */
 function keyLines(finding: Finding): { console: string[]; network: string[] } {
-  const consoleLines = finding.evidence.console.map((event) => event.text.split("\n")[0] ?? "").filter(Boolean);
-  const network = finding.evidence.network
-    .filter((event) => event.failure || (event.status ?? 0) >= 400 || finding.assertion?.kind === "http_status")
-    .map((event) => `${event.method} ${event.url} → ${event.status ?? event.failure}`);
+  const key = keyEvidence(finding);
+  const consoleLines = [...key.console.key, ...key.console.rest].map((event) => event.text.split("\n")[0] ?? "").filter(Boolean);
+  const network = [...key.network.key, ...key.network.rest.filter((event) => event.failure || (event.status ?? 0) >= 400)].map(
+    (event) => `${event.method} ${event.url} → ${event.status ?? event.failure}`,
+  );
   return { console: [...new Set(consoleLines)].slice(0, MAX_EVIDENCE_LINES), network: [...new Set(network)].slice(0, MAX_EVIDENCE_LINES) };
 }
 
@@ -34,10 +36,11 @@ export function renderBrief(finding: Finding, ctx: FixContext, hints: SourceHint
   const verify = verifyCommand(ctx, finding.id);
   const viewport = finding.viewport === "mobile" ? "mobile 390×844" : "desktop 1440×900";
   const own = uniqueValues(finding.steps);
+  const impact = finding.impact ?? IMPACT_OF[finding.severity];
   const sections: string[] = [
     `# Fix ${finding.id}: ${inline(finding.title)}`,
     ``,
-    `${finding.severity} · ${finding.category} · ${finding.status} · route \`${finding.route}\` · ${viewport} · ${finding.url}`,
+    `${finding.severity}${impact ? ` (${IMPACT_LABEL[impact]})` : ""} · ${finding.category} · ${finding.status} · route \`${finding.route}\` · ${viewport} · ${finding.url}`,
     ``,
     `## Rules`,
     ``,
@@ -57,6 +60,8 @@ export function renderBrief(finding: Finding, ctx: FixContext, hints: SourceHint
     ``,
     fence(finding.description),
     ``,
+    ...(finding.proof ? [`Proof, from the replay that ${finding.status === "confirmed" ? "confirmed" : "last tried"} it:`, ``, fence(finding.proof.line), ``] : []),
+    ...(finding.rationale ? [`Why this is a bug (${BASIS_LABEL[finding.rationale.basis]}):`, ``, fence(finding.rationale.text), ``] : []),
     `## Steps`,
     ``,
     `A fresh browser context at ${viewport}${finding.reproduction.storageState ? `, with the cookies and local storage saved in \`${projectPath(ctx, path.join(ctx.runDir, finding.reproduction.storageState))}\`` : ""}:`,
@@ -86,6 +91,7 @@ export function renderBrief(finding: Finding, ctx: FixContext, hints: SourceHint
   if (lines.console.length) sections.push(`Console:`, ``, fence(lines.console.join("\n")), ``);
   if (lines.network.length) sections.push(`Network:`, ``, fence(lines.network.join("\n")), ``);
   const files = [
+    finding.evidence.marked ? `- Marked screenshot, cropped to the element: \`${projectPath(ctx, path.join(ctx.runDir, finding.evidence.marked))}\`` : undefined,
     finding.evidence.screenshot ? `- Screenshot: \`${projectPath(ctx, path.join(ctx.runDir, finding.evidence.screenshot))}\`` : undefined,
     finding.evidence.trace ? `- Trace: \`${projectPath(ctx, path.join(ctx.runDir, finding.evidence.trace))}\` (open with \`npx playwright show-trace\`)` : undefined,
     finding.testFile ? `- Exported test: \`${projectPath(ctx, path.join(ctx.runDir, finding.testFile))}\`` : undefined,

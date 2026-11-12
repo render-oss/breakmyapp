@@ -64,7 +64,7 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
     let tasks: Listed | undefined;
     const propose = (title: string, visible_text: string): ScriptCall => ({
       name: "propose_bug",
-      input: { title, severity: "medium", expected: "The page behaves correctly.", actual: `The page shows "${visible_text}".`, visible_text },
+      input: { title, impact: "wrong_information", why_expected: "The page should do what it says it does.", basis: "convention", expected: "The page behaves correctly.", actual: `The page shows "${visible_text}".`, visible_text },
     });
     const provider = new ScriptedProvider([
       // 0-1: a page-wide shortcut with no target.

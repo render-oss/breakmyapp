@@ -255,6 +255,8 @@ export interface Assertion {
 
 export interface Evidence {
   screenshot?: string;
+  /** The screenshot cropped to the element the check names, or the one the last step used, with a box drawn around it. */
+  marked?: string;
   trace?: string;
   console: ConsoleEvent[];
   network: NetworkEvent[];
@@ -303,6 +305,42 @@ export interface Finding {
   baselineId?: string;
   /** The reason in .breakmyapp/ignore.json. An ignored finding leaves the counts, the score, and fail-on. */
   ignored?: string;
+  /** What the replays saw: the observed value beside the check, and for a suspected finding why it stayed one. */
+  proof?: Proof;
+  /** Why the expected behavior is right, and what that rests on. */
+  rationale?: Rationale;
+  /** The rule of the severity rubric the severity follows. */
+  impact?: Impact;
+}
+
+/**
+ * The severity rubric. Each impact has one severity, so a reviewer can disagree with a rule rather
+ * than with a number. The README lists the rules.
+ */
+export type Impact = "data_loss" | "blocked_task" | "wrong_information" | "cosmetic";
+
+/** What the expected behavior rests on: text on the page, a convention such as HTML validation, or another page of the same app. */
+export type RationaleBasis = "page_text" | "convention" | "other_page";
+
+export interface Rationale {
+  basis: RationaleBasis;
+  /** One sentence on why the expected behavior is right. */
+  text: string;
+}
+
+/** What the replays of a finding saw, for a reviewer who did not run BreakMyApp. */
+export interface Proof {
+  /** One sentence: what was expected, and what the replay saw instead. */
+  line: string;
+  /** Each check of the saved check as the deciding replay saw it after the steps, such as `the button "Save" was enabled`. */
+  observed: string[];
+  /** The same checks right before the last step, when the steps have one: the page before the step that causes the bug. */
+  before?: string[];
+  /** The replays of the steps in a fresh browser context, and how many of them showed the bug. */
+  replays: number;
+  shown: number;
+  /** A suspected finding only: why the replays did not confirm it, in one sentence. */
+  suspected?: string;
 }
 
 export type FindingChange = "new" | "open" | "flaky";
@@ -353,6 +391,8 @@ export interface Candidate {
   assertion?: Assertion;
   /** For an error seen during an interaction: the signature the same error has when it shows at page load. */
   loadSignature?: string;
+  /** Why the expected behavior is right. A finding without one gets the rule of its check (see proof.ts). */
+  rationale?: Rationale;
 }
 
 export interface A11yViolation {

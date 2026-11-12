@@ -88,6 +88,47 @@ the link or the step that led to it does. Only a failure that none of these
 shows is replayed with the run's cookies; the report says what confirmed a
 finding.
 
+## How to read a finding
+
+Each finding leads with its proof, so you can judge it without opening a
+trace:
+
+- **Proof.** What was expected beside what the replay saw, such as
+  `Expected: Save is disabled until a field changes. After the steps, the
+  button "Save" was enabled, and right before the last step, the button
+  "Save" was disabled.` The value comes from the same check that confirmed
+  the bug, read once more after the replay.
+- **Why it is suspected.** For a finding no replay confirmed: how many
+  replays ran, how each ran, and what the page held instead, such as `the
+  page did not show "Overdue"`. A check that already held before the last
+  step, a step that could not run again, and a failure that did not come back
+  each say so, which tells you whether to rerun or dismiss it.
+- **Why this is a bug.** One sentence on why the expected behavior is right,
+  and what it rests on: text on the page, a convention such as HTML
+  validation, or another page of the same app that behaves differently. The
+  AI agent must give one with every hypothesis; a crawler finding carries the
+  rule of its check.
+- **The marked screenshot.** The screen cropped to the element the check is
+  about, or the control the last step used, with a box around it. The whole
+  screen follows.
+- **The key line.** The console message or request the check is about comes
+  first; the other lines are folded.
+
+### Severity
+
+Severity follows one rule per impact. The AI agent names the impact and the
+severity follows from it; the crawler's checks use the same rules.
+
+| Impact | Severity | When |
+| --- | --- | --- |
+| Data loss | critical | Saved data is lost, changed, or shown to someone who should not see it, such as a form that says it saved and shows the old value after a reload. |
+| Blocked task | high | A main task cannot be finished, or the app does something the user did not ask for: a page or request fails, a save is refused, a dismissed confirm dialog goes ahead. |
+| Wrong information | medium | The page shows a wrong value, total, date, or message, or a secondary feature misbehaves, such as a form that accepts an invalid email address or a control a phone cannot reach. |
+| Cosmetic | low | A minor problem that changes nothing the user learns or can do, such as a console error with no visible effect or a third-party script that fails. |
+
+To disagree with a severity, point at the rule. To leave a finding out
+altogether, use `breakmyapp ignore`.
+
 ## What you get
 
 Each run writes to `./breakmyapp-results/<run-id>/`, with `latest` pointing at
@@ -103,9 +144,12 @@ the newest run:
   the same check that confirmed the bug, so it fails today and turns green
   when the bug is fixed.
 - `fixes/BMA-0001.md`: a fix brief per confirmed finding for a coding agent:
-  expected and actual, the steps, the saved check, the key console and network
-  lines, the screenshot, likely source locations, and the verify command.
-- `screenshots/` and `traces/`: a screenshot and a Playwright trace per finding.
+  expected and actual, the proof and why it is a bug, the steps, the saved
+  check, the key console and network lines, the screenshots, likely source
+  locations, and the verify command.
+- `screenshots/` and `traces/`: a screenshot and a Playwright trace per
+  finding, and a marked screenshot cropped to the element of each confirmed
+  one.
 - `cards/`: 1200×675 PNG cards from `npx breakmyapp card`, made to post.
 
 ## Fix a finding
@@ -238,8 +282,10 @@ The agent uses two models. The exploring model drives the browser on every
 step, so it is a cheap one: `claude-haiku-5-5` for Anthropic and `gpt-6-luna`
 for OpenAI. The reviewing model gets one call for each `propose_bug`, with the
 hypothesis, the steps, the page text, and the console and network failures. It
-rejects a weak hypothesis before a replay is spent, and it sharpens the
-assertion, for example to the exact error text on the page. The first time the
+rejects a weak hypothesis before a replay is spent, such as one whose
+`why_expected` rests on no text on the page, convention, or other page of the
+app, and it sharpens the assertion, for example to the exact error text on the
+page, and corrects the impact by the [severity rubric](#severity). The first time the
 agent opens a page, at most 20 pages per run, the reviewing model also reads
 the page once and returns up to three leads to check there, such as two price
 ranges that overlap. It is the stronger model: `claude-opus-5-5` for Anthropic

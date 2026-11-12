@@ -69,7 +69,7 @@ function signUpAndCreateProject(email: string): ScriptStep[] {
 const NO_ACTIVITY = {
   title: "The Activity page of a new project says there is no activity",
   steps_from: "all",
-  severity: "medium",
+  impact: "wrong_information", why_expected: "The page should do what it says it does.", basis: "convention",
   expected: "The Activity page lists that the project was created.",
   actual: 'The page says "No activity yet."',
   visible_text: "No activity yet.",
@@ -171,7 +171,7 @@ describe("findings seen while signed in to an account the run created", () => {
             input: {
               title: "The sidebar counts 0 projects on Settings although the account has one",
               steps_from: "all",
-              severity: "medium",
+              impact: "wrong_information", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "The sidebar shows Projects 1, as on the Projects page.",
               actual: 'The sidebar shows "Projects 0".',
               visible_text: "Projects 0",
@@ -518,7 +518,7 @@ class AcceptingReviewer extends ScriptedProvider {
     const review = message.startsWith("Hypothesis:");
     if (review) this.completions.push(message);
     const text = review
-      ? JSON.stringify({ verdict: "accept", reason: "The project was created, so its activity cannot be empty.", proof: "text", title: "", severity: "", expected: "", actual: "", visible_text: "", url_contains: "" })
+      ? JSON.stringify({ verdict: "accept", reason: "The project was created, so its activity cannot be empty.", proof: "text", title: "", impact: "", expected: "", actual: "", visible_text: "", url_contains: "" })
       : JSON.stringify({ leads: [] });
     return { text, usage: { input: 1000, cachedInput: 0, cacheWrite: 0, output: 50 } };
   }

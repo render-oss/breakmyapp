@@ -24,7 +24,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "The reports list never loads because GET /api/reports returns 500",
-              severity: "high",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
               category: "http-failure",
               expected: "The reports load.",
               actual: "GET /api/reports answers 500 and the list stays on Loading.",
@@ -59,7 +59,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "Selecting Archived on the dashboard throws a TypeError",
-              severity: "high",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
               category: "javascript-error",
               expected: "An empty list.",
               actual: "Uncaught TypeError: Cannot read properties of undefined (reading 'length'), and the table does not change.",
@@ -163,7 +163,7 @@ describe("AI verification against the fixed application", () => {
             name: "propose_bug",
             input: {
               title: "The signup form forgets the typed name after a failed submit",
-              severity: "medium",
+              impact: "wrong_information", why_expected: "The page should do what it says it does.", basis: "convention",
               category: "form",
               expected: "The name field keeps its value.",
               actual: "The name field is empty.",

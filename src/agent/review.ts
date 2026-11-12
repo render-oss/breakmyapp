@@ -1,10 +1,15 @@
+import type { Impact } from "../core/types.js";
+import { RUBRIC } from "../findings/proof.js";
 import type { Provider, TokenUsage } from "./provider.js";
 
 /** What the reviewing model sees: the hypothesis and the evidence the session has for it. */
 export interface ReviewRequest {
   title: string;
-  severity: string;
+  impact: string;
   expected: string;
+  /** Why the agent says the expected behavior is right, and what that rests on. */
+  whyExpected?: string;
+  basis?: string;
   actual: string;
   description: string;
   visibleText?: string;
@@ -35,7 +40,7 @@ export interface ReviewVerdict {
   verdict: "accept" | "reject";
   reason: string;
   title: string;
-  severity: "" | "critical" | "high" | "medium" | "low";
+  impact: "" | Impact;
   expected: string;
   actual: string;
   visible_text: string;
@@ -50,7 +55,8 @@ The replay confirms a finding only when, after the steps, one of these holds:
 - a new console error or a failed request to the application appears,
 - every check the agent stated holds, and they did not all hold right before the last step. You can give two of them: the page shows visible_text (page text, title, or a field value), and the address contains url_contains, after a click or a submit opened it. The agent can also state the state of an element (enabled, hidden, checked, ...), how many elements the last step adds, the value a field holds, a console error, or a request and its status. Those are listed under other_checks and stay as given.
 
-Accept a hypothesis when it describes behavior or content that is wrong for a user and one of the checks can prove it. A minor but real error is a bug: overlapping or contradictory ranges, a wrong value or total, a malformed identifier, a duplicated option. Accept it with low severity; severity, not rejection, says how much it matters.
+Accept a hypothesis when it describes behavior or content that is wrong for a user and one of the checks can prove it. A minor but real error is a bug: overlapping or contradictory ranges, a wrong value or total, a malformed identifier, a duplicated option. Accept it as cosmetic or wrong_information; impact, not rejection, says how much it matters.
+The agent says why the expected behavior is right in why_expected, resting on text on the page, a convention users rely on, or another page of the same app. When the page text in the evidence contradicts it, or it rests on none of these, the expected behavior is a guess.
 Reject it when the expected behavior is a guess or an opinion, the issue is only visual style such as spacing, colors, or fonts, the evidence shows that the application behaved correctly, or no check can prove it.
 Judge from the evidence, not from the agent's account. When the hypothesis depends on state that the evidence does not show and the steps do not create, such as which tasks are done on another page or what an earlier action saved, it is a guess: reject it. A value that is wrong on its face, such as a negative count, needs no such state.
 
@@ -62,7 +68,7 @@ When you accept, say what proves the bug in proof:
 Then sharpen the hypothesis:
 - visible_text must be an exact, short substring (under 80 characters) of the page text or a field value in the evidence. The application must produce it, and it must show only when the bug occurs. A heading, a label, or other content that a working page also shows proves nothing. Never use text that the steps type.
 - url_contains must be part of the address that a click or a submit opened, not an address that the steps go to directly.
-- Correct the title, severity, expected, or actual when they are wrong or vague. Severity: critical for data loss or a security issue, high for a blocked task, medium for wrong information or a broken secondary feature, low for a minor problem.
+- Correct the title, impact, expected, or actual when they are wrong or vague. Impact, by the severity rubric: data_loss when ${RUBRIC.data_loss}; blocked_task when ${RUBRIC.blocked_task}; wrong_information when ${RUBRIC.wrong_information}; cosmetic for ${RUBRIC.cosmetic}.
 Give an empty string for each field that you keep as it is.
 
 A hypothesis can come back with fewer steps, after a replay of the whole session could not perform one of its steps again. It is then listed under "Accepted before on this page", with the steps of the session that are no longer replayed. The shorter replay runs in a fresh browser and then with the session's cookies, where everything those earlier steps created still exists. So count the earlier steps as steps that create the state, and judge the claim as if the replay ran them.
@@ -76,13 +82,13 @@ const text = { type: "string" } as const;
 export const REVIEW_SCHEMA: Record<string, unknown> = {
   type: "object",
   additionalProperties: false,
-  required: ["verdict", "reason", "proof", "title", "severity", "expected", "actual", "visible_text", "url_contains"],
+  required: ["verdict", "reason", "proof", "title", "impact", "expected", "actual", "visible_text", "url_contains"],
   properties: {
     verdict: { type: "string", enum: ["accept", "reject"] },
     reason: { type: "string", description: "One sentence of at most 30 words: why the hypothesis is accepted or rejected." },
     proof: { type: "string", enum: ["", "error", "text", "address"], description: "What proves the bug. Empty when you reject." },
     title: text,
-    severity: { type: "string", enum: ["", "critical", "high", "medium", "low"] },
+    impact: { type: "string", enum: ["", "data_loss", "blocked_task", "wrong_information", "cosmetic"] },
     expected: text,
     actual: text,
     visible_text: text,
@@ -104,8 +110,10 @@ export function reviewMessage(request: ReviewRequest): string {
     JSON.stringify(
       {
         title: request.title,
-        severity: request.severity,
+        impact: request.impact,
         expected: request.expected,
+        why_expected: request.whyExpected,
+        basis: request.basis,
         actual: request.actual,
         description: request.description || undefined,
         visible_text: request.visibleText,
@@ -163,13 +171,13 @@ export function parseVerdict(raw: string): ReviewVerdict | undefined {
   const record = value as Record<string, unknown>;
   if (record.verdict !== "accept" && record.verdict !== "reject") return undefined;
   const field = (name: string) => (typeof record[name] === "string" ? (record[name] as string).trim() : "");
-  const severity = field("severity");
+  const impact = field("impact");
   const proof = field("proof");
   return {
     verdict: record.verdict,
     reason: field("reason"),
     title: field("title"),
-    severity: ["critical", "high", "medium", "low"].includes(severity) ? (severity as ReviewVerdict["severity"]) : "",
+    impact: ["data_loss", "blocked_task", "wrong_information", "cosmetic"].includes(impact) ? (impact as ReviewVerdict["impact"]) : "",
     expected: field("expected"),
     actual: field("actual"),
     visible_text: field("visible_text"),

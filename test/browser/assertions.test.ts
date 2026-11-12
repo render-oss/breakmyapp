@@ -35,7 +35,7 @@ const submitRef = (list: Listed) => list.forms[0]!.submit!.ref;
 
 const propose = (title: string, checks: Record<string, unknown>): ScriptCall => ({
   name: "propose_bug",
-  input: { title, severity: "medium", expected: "The page behaves correctly.", actual: "It does not.", ...checks },
+  input: { title, impact: "wrong_information", why_expected: "The page should do what it says it does.", basis: "convention", expected: "The page behaves correctly.", actual: "It does not.", ...checks },
 });
 const reproduce = (n: number): ScriptStep => ({ calls: [{ name: "request_reproduction", input: { hypothesis_id: `H-${n}` } }] });
 const open = (page: string): ScriptStep => ({ calls: [{ name: "navigate_internal", input: { path: page } }, { name: "list_interactive_elements", input: {} }] });
@@ -182,6 +182,37 @@ describe("richer assertions: element state, counts, field values, console errors
     const control = provider.resultData(27, 0);
     expect(control.status).toBe("suspected");
     expect(control.note).toMatch(/already held right before the last step/);
+    // The finding says so too, for a reviewer who reads the report and not the agent's transcript.
+    const suspected = result.findings.find((finding) => finding.id === control.finding_id);
+    expect(suspected?.proof?.suspected).toMatch(/already held right before the last step/);
+  });
+
+  it("records what the replay saw beside each check, what the page held before the last step, and a marked screenshot", () => {
+    const [rename, enter, save, date, widget, archive] = mine.map((finding) => finding.proof);
+    expect(rename?.observed).toEqual(['no visible element matched "Launch plan"']);
+    expect(rename?.before).toEqual(['"Launch plan" was visible']);
+    expect(enter?.observed).toEqual(['the last step added 2 visible elements that match "Buy milk"']);
+    // Before the last step the count is how many rows there were: the fixture keeps the ones earlier replays added.
+    expect(enter?.before?.[0]).toMatch(/^\d+ visible elements? matched "Buy milk"$/);
+    expect(enter?.line).toMatch(
+      /^Expected: The page behaves correctly\. After the steps, the last step added 2 visible elements that match "Buy milk", and right before the last step, \d+ visible elements? matched "Buy milk"\.$/,
+    );
+    expect(save?.observed[0]).toMatch(/ was enabled$/);
+    expect(save?.before?.[0]).toMatch(/ was disabled$/);
+    expect(date?.observed[0]).toMatch(/ held "2026-03-02"$/);
+    expect(widget?.observed).toEqual(['the page showed "Could not load the widget."', expect.stringMatching(/^the page logged "Widget failed:/)]);
+    expect(archive?.observed[0]).toMatch(/^the page sent POST \/\S+ after the dialog was dismissed$|^POST \/\S+ got 200$/);
+    for (const finding of mine) {
+      expect(finding.proof?.shown, finding.title).toBeGreaterThanOrEqual(1);
+      expect(finding.rationale?.text, finding.title).toBe("The page should do what it says it does.");
+      expect(finding.impact).toBe("wrong_information");
+      expect(finding.severity).toBe("medium");
+    }
+    // The element the check names, boxed: a crop of the screen, not the whole of it.
+    const marked = mine[2]!.evidence.marked;
+    expect(marked).toBe(`screenshots/${mine[2]!.id}-marked.png`);
+    const png = readFileSync(path.join(path.dirname(result.paths.findings), marked!));
+    expect(png.readUInt32BE(16)).toBeLessThan(1440);
   });
 
   it("refuses checks that prove nothing: a field holding what was typed, a field_value without a field", async () => {

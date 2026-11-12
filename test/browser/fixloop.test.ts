@@ -76,7 +76,7 @@ describe("fix and verify on the broken fixture", () => {
         calls: [
           {
             name: "propose_bug",
-            input: { title: "Signing up with a quote in the password shows a generic error", severity: "high", expected: "The account is created.", actual: "Something went wrong.", visible_text: "Something went wrong." },
+            input: { title: "Signing up with a quote in the password shows a generic error", impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention", expected: "The account is created.", actual: "Something went wrong.", visible_text: "Something went wrong." },
           },
         ],
       },
@@ -94,7 +94,7 @@ describe("fix and verify on the broken fixture", () => {
         calls: [
           {
             name: "propose_bug",
-            input: { title: "The See plans link opens the settings page", severity: "medium", category: "navigation", expected: "The pricing page opens.", actual: "Settings opens.", url_contains: "/settings" },
+            input: { title: "The See plans link opens the settings page", impact: "wrong_information", why_expected: "The page should do what it says it does.", basis: "convention", category: "navigation", expected: "The pricing page opens.", actual: "Settings opens.", url_contains: "/settings" },
           },
         ],
       },
@@ -105,7 +105,7 @@ describe("fix and verify on the broken fixture", () => {
         calls: [
           {
             name: "propose_bug",
-            input: { title: "Loading /late throws Late boom after the page shows", severity: "high", category: "javascript-error", expected: "No exception.", actual: "An uncaught exception." },
+            input: { title: "Loading /late throws Late boom after the page shows", impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention", category: "javascript-error", expected: "No exception.", actual: "An uncaught exception." },
           },
         ],
       },

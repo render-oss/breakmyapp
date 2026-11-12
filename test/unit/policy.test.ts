@@ -51,6 +51,8 @@ describe("tool definitions", () => {
     }
     const schema = toolJsonSchema(TOOLS.find((tool) => tool.name === "propose_bug")!);
     expect(schema.type).toBe("object");
-    expect((schema.properties as Record<string, unknown>).severity).toBeDefined();
+    expect((schema.properties as Record<string, unknown>).impact).toBeDefined();
+    expect((schema.properties as Record<string, unknown>).why_expected).toBeDefined();
+    expect(schema.required).toEqual(expect.arrayContaining(["impact", "why_expected", "basis"]));
   });
 });

@@ -3,7 +3,7 @@ import path from "node:path";
 import { BrowserSession } from "../browser/session.js";
 import { performStepAt, type NavigationResult } from "../browser/actions.js";
 import type { BrowserAction, Finding } from "../core/types.js";
-import { baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, retarget, retargetAssertion, type Baseline } from "./assertion.js";
+import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, retarget, retargetAssertion, type Baseline } from "./assertion.js";
 import { replayValues } from "./identity.js";
 import { LATE_ERROR_GRACE_MS } from "./reproduce.js";
 import { canonicalUrl, routePath } from "../core/scope.js";
@@ -114,14 +114,16 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     if (lost) return lost;
     await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
     const capture = ctx.flushCapture();
-    const shows = await bugShows(check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
+    const { shows, observed } = await inspect(check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
+    // What the page held, in the recorded values: the reader compares it with the check.
+    const seen = observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : "";
     const dir = path.join(runDir, "verify");
     mkdirSync(dir, { recursive: true });
     const screenshot = await ctx.screenshot(path.join(dir, `${finding.id}.png`));
     const what = describeAssertion(saved);
     return shows
-      ? { status: "broken", exitCode: 1, message: `${finding.id} still shows. ${what}`, screenshot }
-      : { status: "fixed", exitCode: 0, message: `${finding.id} is fixed. The steps ran, and this no longer happens: ${what}`, screenshot };
+      ? { status: "broken", exitCode: 1, message: `${finding.id} still shows. ${what}${seen}`, screenshot }
+      : { status: "fixed", exitCode: 0, message: `${finding.id} is fixed. The steps ran, and this no longer happens: ${what}${seen}`, screenshot };
   } finally {
     await ctx.close();
     await session.close();

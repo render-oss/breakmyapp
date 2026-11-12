@@ -26,7 +26,14 @@ vi.mock("../../src/findings/reproduce.js", async (importOriginal) => {
       writeFileSync(screenshot, "");
       writeFileSync(trace, "");
       const succeeded = reproducesWhen(steps, withState);
-      return { succeeded, note: succeeded ? "Reproduced in a fresh browser context." : "Did not occur again.", screenshot, trace };
+      const how = `${candidate.steps.length} steps${withState ? " with the session's cookies and local storage" : " in a fresh browser context"}`;
+      return {
+        succeeded,
+        note: succeeded ? "Reproduced in a fresh browser context." : "Did not occur again.",
+        screenshot,
+        trace,
+        attempts: [{ how, shown: succeeded, observed: [succeeded ? "the page logged \"boom\"" : "the page logged no error"] }],
+      };
     },
   };
 });

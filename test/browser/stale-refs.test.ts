@@ -81,7 +81,7 @@ describe("refs after the page changed", () => {
         calls: [
           {
             name: "propose_bug",
-            input: { title: "Mark as not done leaves the task done", severity: "high", expected: "0 of 2 done", actual: "1 of 2 done", visible_text: "1 of 2 done" },
+            input: { title: "Mark as not done leaves the task done", impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention", expected: "0 of 2 done", actual: "1 of 2 done", visible_text: "1 of 2 done" },
           },
         ],
       },

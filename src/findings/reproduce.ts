@@ -3,7 +3,8 @@ import path from "node:path";
 import type { Page } from "playwright";
 import type { BrowserSession, StorageState } from "../browser/session.js";
 import { performSteps, type NavigationResult } from "../browser/actions.js";
-import { lastActionIndex } from "./assertion.js";
+import { markElement } from "../browser/mark.js";
+import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, type Baseline, type Inspection } from "./assertion.js";
 import { replayValues, uniqueValues, type ReplayValues } from "./identity.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
 import { canonicalUrl } from "../core/scope.js";
@@ -27,6 +28,25 @@ export interface ReproductionResult {
   steps?: BrowserAction[];
   /** Where the replay ended. */
   endedOn?: string;
+  /** The screenshot cropped to the element the check is about, with a box around it. */
+  marked?: string;
+  /** The replays this call ran, in order, as the proof of the finding reports them. */
+  attempts: ReplayAttempt[];
+}
+
+/** One replay of the steps, as the proof of a finding reports it. */
+export interface ReplayAttempt {
+  /** How the replay ran, such as "4 steps in a fresh browser context". */
+  how: string;
+  shown: boolean;
+  /** What each check found after the steps. */
+  observed?: string[];
+  /** What each check found right before the last step. Only when the check after the steps is the same one. */
+  before?: string[];
+  /** True when every check already held right before the last step, so that step did not cause it. */
+  heldBefore?: boolean;
+  /** Why the steps could not run, when they could not. */
+  error?: string;
 }
 
 /**
@@ -123,16 +143,20 @@ export async function reproduce(
   options: ReproduceOptions = {},
 ): Promise<ReproductionResult> {
   const fresh = options.tried ?? (await withoutState(session, candidate, verify, artifactDir, id, options.setup));
-  if (fresh.succeeded || !options.storageState) return fresh;
+  // The replays this call ran: a result passed in as `tried` was counted by the caller.
+  const ran = options.tried ? [] : fresh.attempts;
+  if (fresh.succeeded || !options.storageState) return { ...fresh, attempts: ran };
   // A bug that needs state the run built up, such as a collapsed sidebar kept in local storage, shows only with that state.
   const withState = await attempt(session, candidate, verify, artifactDir, id, { storageState: options.storageState });
-  if (!withState.succeeded) return fresh;
+  const attempts = [...ran, ...withState.attempts];
+  if (!withState.succeeded) return { ...fresh, attempts };
   // Keep the state, so `breakmyapp verify` replays with it too. It stays in the run folder, like the trace.
   const stateFile = path.join(artifactDir, "state", `${id}.json`);
   mkdirSync(path.dirname(stateFile), { recursive: true });
   writeFileSync(stateFile, JSON.stringify(options.storageState));
   return {
     ...withState,
+    attempts,
     storageState: stateFile,
     // Where a visitor without the state ends up, usually the login page. A later replay that ends there has lost its session.
     signedOutUrl: endedElsewhere(fresh.endedOn, withState.endedOn),
@@ -155,7 +179,9 @@ async function withoutState(
   // Steps that sign up themselves need no help.
   if (setup?.length && uniqueValues(candidate.steps).length === 0) {
     const signedUp = await attempt(session, candidate, verify, artifactDir, id, { setup });
-    if (signedUp.succeeded) return { ...signedUp, steps: [...setup, ...candidate.steps] };
+    const attempts = [...fresh.attempts, ...signedUp.attempts];
+    if (signedUp.succeeded) return { ...signedUp, attempts, steps: [...setup, ...candidate.steps] };
+    return { ...fresh, attempts };
   }
   return fresh;
 }
@@ -179,11 +205,17 @@ async function attempt(
   // Steps that registered an address get an address of their own for this replay.
   const values = replayValues(recorded);
   const steps = values.typed(recorded);
+  const how = describeReplay(candidate.steps.length, options);
+  // The check to read right before the last step, for the proof: what the page held before the step that causes the bug.
+  // A layout check runs the whole responsive scan, so it is read only after the steps.
+  const watched = candidate.assertion && !checksOf(candidate.assertion).some((check) => check.kind === "layout") ? candidate.assertion : undefined;
+  let baseline: Baseline | undefined;
+  let before: Inspection | undefined;
   const ctx = await session.newContext({ trace: true, viewport: candidate.viewport, storageState: options.storageState });
   try {
     let navigation;
     try {
-      const last = verify.beforeLast ? lastActionIndex(candidate.steps) : -1;
+      const last = lastActionIndex(candidate.steps);
       const split = last < 0 ? -1 : setup.length + last;
       navigation = await performSteps(
         ctx,
@@ -191,7 +223,14 @@ async function attempt(
         async (index) => {
           // What signing up shows is not what the candidate's steps show.
           if (setup.length > 0 && index === setup.length) ctx.resetCapture();
-          if (index === split) await verify.beforeLast?.(ctx.page, ctx.peekCapture(), values);
+          if (index !== split) return;
+          if (watched) {
+            const check = values.fresh(watched);
+            baseline = await baselineOf(check, ctx.page);
+            // Without the counts: before the last step a count reads as how many elements match, not how many the step added.
+            before = await inspect(check, { capture: ctx.peekCapture(), page: ctx.page, steps: values.steps(candidate.steps.slice(0, last)), once: true }).catch(() => undefined);
+          }
+          await verify.beforeLast?.(ctx.page, ctx.peekCapture(), values);
         },
         // A record the steps created has another number here: the replay finds where it is as it goes.
         values.records,
@@ -199,12 +238,30 @@ async function attempt(
       await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
     } catch (error) {
       const message = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
-      return { succeeded: false, note: `${CANNOT_REPLAY} in a fresh browser context: ${message}`, endedOn: ctx.page.url() };
+      return {
+        succeeded: false,
+        note: `${CANNOT_REPLAY} in a fresh browser context: ${message}`,
+        endedOn: ctx.page.url(),
+        attempts: [{ how, shown: false, error: message }],
+      };
     }
     const capture = ctx.flushCapture();
     const verdict = await verify(capture, navigation, ctx.page, values);
     const succeeded = verdict !== false;
+    // What each check found, in the recorded values, as the finding stores its check. A failed replay says what was there instead.
+    const decided = typeof verdict === "object" ? verdict : candidate.assertion;
+    const same = decided !== undefined && watched !== undefined && JSON.stringify(decided) === JSON.stringify(watched);
+    const after = decided
+      ? await inspect(values.fresh(decided), { capture, navigation, page: ctx.page, steps: values.steps(candidate.steps), baseline: same ? baseline : undefined, once: true }).catch(() => undefined)
+      : undefined;
+    const record: ReplayAttempt = {
+      how,
+      shown: succeeded,
+      ...(after?.observed.length ? { observed: values.recorded(after.observed) } : {}),
+      ...(same && before?.observed.length ? { before: values.recorded(before.observed), heldBefore: before.shows } : {}),
+    };
     const screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `${id}.png`));
+    const marked = succeeded ? await markTarget(ctx.page, decided, values.steps(candidate.steps), path.join(artifactDir, "screenshots", `${id}-marked.png`)) : undefined;
     const trace = await ctx.stopTrace(path.join(artifactDir, "traces", `${id}.zip`));
     return {
       succeeded,
@@ -212,11 +269,42 @@ async function attempt(
         ? [...(setup.length > 0 ? [SIGNED_UP, OWN_ADDRESS] : [REPLAYED, ...(values.changed ? [OWN_ADDRESS] : [])]), ...(values.records.changed ? [OWN_RECORD] : [])].join(" ")
         : "The steps ran in a fresh browser context, but the failure did not occur again. It may depend on state or timing.",
       screenshot,
+      marked,
       trace,
       assertion: typeof verdict === "object" ? verdict : undefined,
       endedOn: ctx.page.url(),
+      attempts: [record],
     };
   } finally {
     await ctx.close();
   }
+}
+
+/** How a replay ran, for the proof: "4 steps in a fresh browser context, after a new signup". */
+function describeReplay(count: number, options: ReproduceOptions): string {
+  const steps = `${count} step${count === 1 ? "" : "s"}`;
+  if (options.storageState) return `${steps} with the session's cookies and local storage`;
+  if (options.setup?.length) return `${steps} in a fresh browser context, after a new signup`;
+  return `${steps} in a fresh browser context`;
+}
+
+/**
+ * The marked screenshot of a replay that showed the bug: the element the check names, or the text
+ * it looks for, or else the control the last step used.
+ */
+async function markTarget(page: Page, assertion: Assertion | undefined, steps: BrowserAction[], file: string): Promise<string | undefined> {
+  const checks = assertion ? checksOf(assertion) : [];
+  const element = checks.find((check) => check.element && !(check.kind === "element_state" && check.value === "hidden"))?.element;
+  const text = checks.find((check) => check.kind === "visible_text")?.value;
+  const step = [...steps].reverse().find((item) => item.locator && item.kind !== "navigate" && item.kind !== "dialog");
+  const locator = element
+    ? elementLocator(page, element)
+    : text
+      ? page.getByText(text).filter({ visible: true })
+      : step?.locator
+        ? elementLocator(page, step.locator)
+        : undefined;
+  if (!locator) return undefined;
+  mkdirSync(path.dirname(file), { recursive: true });
+  return markElement(page, locator, file);
 }

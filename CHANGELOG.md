@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+Each finding carries its own proof, so a reviewer who did not run BreakMyApp
+can judge it without opening a trace (roadmap phase 5).
+
+- A proof line puts what was expected beside what the replay saw, read by
+  the check that confirmed the bug: `the button "Save" was enabled`, `POST
+  /api/save got 500`, `the field "Due" held "2026-03-02"`. When the steps have
+  a last step that causes the bug, it also says what the page held right
+  before it. The report, the fix brief, the terminal, the PR comment, and the
+  MCP `run_test` result show it; `findings.json` has it as `proof`.
+  `breakmyapp verify`, and the baseline replays that use it, end with what
+  they saw too.
+- A suspected finding says why no replay confirmed it: how many replays ran
+  and how, and what the page held instead, or that the check already held
+  before the last step, or that a step could not run again.
+- Each confirmed finding gets a marked screenshot: the screen cropped to the
+  element the check is about, or the control the last step used, with a box
+  around it (`evidence.marked`). The whole screen follows it in the report.
+- The report shows the console message or request the check is about first
+  and folds the other lines.
+- Every finding says why the expected behavior is right (`rationale`), and
+  what that rests on: text on the page, a convention, or another page of the
+  app. The AI agent's `propose_bug` requires `why_expected` and `basis`, and
+  the reviewing model rejects a hypothesis whose expected behavior rests on
+  none of these. Crawler findings carry the rule of their check.
+- Severity follows a written rubric of four impacts: data loss is critical, a
+  blocked task high, wrong information medium, and cosmetic low. The agent
+  names the `impact` and the severity follows; the reviewer corrects the
+  impact, not the severity. The README lists the rules. A form that says it
+  saved and shows the old value after a reload is data loss, so the crawler
+  now reports it as critical instead of high.
+
 A run can be compared with an earlier one, so a pull request shows what it
 changed and not every bug the app already had (roadmap phase 6).
 

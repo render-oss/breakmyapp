@@ -106,94 +106,172 @@ export async function pageText(page: Page): Promise<string> {
 
 /** True when the bug the assertion describes shows in this observation. Every check of an `all` must hold. */
 export async function bugShows(assertion: Assertion, observation: Observation): Promise<boolean> {
-  const checks = checksOf(assertion);
-  if (checks.length === 0) return false;
-  const polls = observation.once || !checks.some((check) => POLLED.has(check.kind)) ? 1 : TEXT_POLLS;
-  for (let poll = 0; poll < polls; poll += 1) {
-    if (poll > 0) await observation.page.waitForTimeout(500);
-    let all = true;
-    for (const [index, check] of checks.entries()) {
-      if (!(await checkShows(check, index, observation))) {
-        all = false;
-        break;
-      }
-    }
-    if (all) return true;
-  }
-  return false;
+  return (await inspect(assertion, observation)).shows;
 }
 
-async function checkShows(assertion: Assertion, index: number, observation: Observation): Promise<boolean> {
+/** Whether the bug showed, and what the page held for each check, in `checksOf` order. */
+export interface Inspection {
+  shows: boolean;
+  /** One short clause per check, such as `the button "Save" was enabled` or `GET /api/export.csv got 500`. */
+  observed: string[];
+}
+
+/** How long an observed value may be in a clause. */
+const MAX_OBSERVED = 200;
+
+function clip(text: string): string {
+  const one = collapseSpace(text);
+  return one.length > MAX_OBSERVED ? `${one.slice(0, MAX_OBSERVED - 1)}…` : one;
+}
+
+/**
+ * The checks of `bugShows`, with what the page held for each: the value a reviewer compares with the
+ * expectation. The last poll reads every check, so a check that failed says what was there instead.
+ */
+export async function inspect(assertion: Assertion, observation: Observation): Promise<Inspection> {
+  const checks = checksOf(assertion);
+  if (checks.length === 0) return { shows: false, observed: [] };
+  const polls = observation.once || !checks.some((check) => POLLED.has(check.kind)) ? 1 : TEXT_POLLS;
+  let observed: string[] = [];
+  for (let poll = 0; poll < polls; poll += 1) {
+    if (poll > 0) await observation.page.waitForTimeout(500);
+    const last = poll === polls - 1;
+    observed = [];
+    let all = true;
+    for (const [index, check] of checks.entries()) {
+      const result = await observeCheck(check, index, observation);
+      observed.push(result.observed);
+      if (result.shows) continue;
+      all = false;
+      if (!last) break;
+    }
+    if (all) return { shows: true, observed };
+  }
+  return { shows: false, observed };
+}
+
+interface CheckResult {
+  shows: boolean;
+  observed: string;
+}
+
+async function observeCheck(assertion: Assertion, index: number, observation: Observation): Promise<CheckResult> {
   const { capture, navigation, page, steps } = observation;
   switch (assertion.kind) {
-    case "visible_text":
-      return collapseSpace(await pageText(page)).includes(collapseSpace(assertion.value));
+    case "visible_text": {
+      const shows = collapseSpace(await pageText(page)).includes(collapseSpace(assertion.value));
+      return { shows, observed: `the page ${shows ? "showed" : "did not show"} "${clip(assertion.value)}"` };
+    }
     case "url_contains": {
       // An address the steps go to directly is not evidence: only a click or a submit that ends there is.
       const navigatedTo = steps.filter((step) => step.kind === "navigate").map((step) => step.url ?? "");
-      return page.url().includes(assertion.value) && !navigatedTo.some((url) => url.includes(assertion.value));
+      const shows = page.url().includes(assertion.value) && !navigatedTo.some((url) => url.includes(assertion.value));
+      return { shows, observed: `the steps ended on ${clip(addressOf(page.url()))}` };
     }
     case "no_page_error": {
       const wanted = normalizeMessage(firstLine(assertion.value));
-      return [...capture.pageErrors, ...capture.consoleErrors].some((event) => normalizeMessage(firstLine(event.text)) === wanted);
+      return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => normalizeMessage(firstLine(event.text)) === wanted);
     }
     case "console_error": {
       const wanted = collapseSpace(assertion.value);
-      return wanted.length > 0 && [...capture.pageErrors, ...capture.consoleErrors].some((event) => collapseSpace(event.text).includes(wanted));
+      return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => wanted.length > 0 && collapseSpace(event.text).includes(wanted));
     }
     case "http_status": {
-      if (navigation?.error && navigation.error === assertion.value) return true;
-      const failed = isFailure(assertion.value);
       const method = (assertion.method ?? "GET").toUpperCase();
       const target = pathOf(assertion.url ?? "");
-      return capture.network.some((event) => {
-        if (event.method.toUpperCase() !== method || pathOf(event.url) !== target) return false;
-        const outcome = event.status !== undefined ? String(event.status) : (event.failure ?? "failed");
-        return isFailure(outcome) === failed;
-      });
+      if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
+      const failed = isFailure(assertion.value);
+      const outcomes = capture.network
+        .filter((event) => event.method.toUpperCase() === method && pathOf(event.url) === target)
+        .map((event) => (event.status !== undefined ? String(event.status) : (event.failure ?? "failed")));
+      const shows = outcomes.some((outcome) => isFailure(outcome) === failed);
+      if (outcomes.length === 0) return { shows, observed: `the page sent no ${method} ${target}` };
+      if (outcomes.includes(HELD_AFTER_DISMISS)) return { shows, observed: `the page sent ${method} ${target} after the dialog was dismissed` };
+      return { shows, observed: `${method} ${target} got ${[...new Set(outcomes)].map(clip).join(", then ")}` };
     }
     case "layout": {
       const wanted = assertion.value.toLowerCase();
       const candidates = await detectResponsive(page, page.url());
-      return candidates.some((candidate) => candidate.assertion?.value.toLowerCase() === wanted);
+      const match = candidates.find((candidate) => candidate.assertion?.value.toLowerCase() === wanted);
+      // The detector's sentence goes mid-sentence in the proof: "After the steps, no navigation link becomes visible".
+      const actual = match ? clip(match.actual.replace(/\.$/, "")).replace(/^[A-Z](?=[a-z ])/, (letter) => letter.toLowerCase()) : undefined;
+      return { shows: match !== undefined, observed: actual ?? "the layout check passed" };
     }
     case "element_state":
-      return elementInState(elementLocator(page, assertion.element), assertion.value);
+      return elementState(elementLocator(page, assertion.element), assertion.value, nameElement(assertion.element));
     case "element_count": {
       const count = await elementLocator(page, assertion.element).count().catch(() => 0);
-      return count - (observation.baseline?.counts[index] ?? 0) === Number(assertion.value);
+      const before = observation.baseline?.counts[index];
+      const added = count - (before ?? 0);
+      const name = nameElement(assertion.element);
+      return {
+        shows: added === Number(assertion.value),
+        observed:
+          before === undefined
+            ? `${count} visible element${count === 1 ? "" : "s"} matched ${name}`
+            : added >= 0
+              ? `the last step added ${added} visible element${added === 1 ? "" : "s"} that match ${name}`
+              : `the last step removed ${-added} visible element${added === -1 ? "" : "s"} that match ${name}`,
+      };
     }
     case "field_value": {
+      const name = nameElement(assertion.element);
       const field = elementLocator(page, assertion.element).first();
-      if ((await field.count().catch(() => 0)) === 0) return false;
-      return (await field.inputValue({ timeout: 2_000 }).catch(() => undefined)) === assertion.value;
+      if ((await field.count().catch(() => 0)) === 0) return { shows: false, observed: `no visible element matched ${name}` };
+      const value = await field.inputValue({ timeout: 2_000 }).catch(() => undefined);
+      return { shows: value === assertion.value, observed: value === undefined ? `${name} has no value to read` : `${name} held "${clip(value)}"` };
     }
-    case "all":
-      return bugShows(assertion, { ...observation, once: true });
+    case "all": {
+      const result = await inspect(assertion, { ...observation, once: true });
+      return { shows: result.shows, observed: result.observed.join("; ") };
+    }
   }
 }
 
-async function elementInState(locator: PwLocator, state: string): Promise<boolean> {
+/** The path and query of an address, which is what tells two pages of one site apart. */
+function addressOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.pathname}${parsed.search}`;
+  } catch {
+    return url;
+  }
+}
+
+function errorResult(events: Capture["pageErrors"], matches: (event: Capture["pageErrors"][number]) => boolean): CheckResult {
+  const match = events.find(matches);
+  if (match) return { shows: true, observed: `the page logged "${clip(firstLine(match.text))}"` };
+  if (events.length === 0) return { shows: false, observed: "the page logged no error" };
+  return { shows: false, observed: `the page logged ${events.length} other error${events.length === 1 ? "" : "s"}, not this one` };
+}
+
+async function elementState(locator: PwLocator, state: string, name: string): Promise<CheckResult> {
   const count = await locator.count().catch(() => 0);
-  if (state === "hidden") return count === 0;
-  if (count === 0) return false;
+  if (count === 0) return { shows: state === "hidden", observed: `no visible element matched ${name}` };
+  if (state === "hidden" || state === "visible") return { shows: state === "visible", observed: `${name} was visible` };
   const first = locator.first();
   const options = { timeout: 2_000 };
+  const unread = { shows: false, observed: `${name} could not be read` };
   switch (state) {
-    case "visible":
-      return true;
     case "enabled":
-      return first.isEnabled(options).catch(() => false);
-    case "disabled":
-      return first.isDisabled(options).catch(() => false);
+    case "disabled": {
+      const disabled = await first.isDisabled(options).catch(() => undefined);
+      if (disabled === undefined) return unread;
+      return { shows: disabled === (state === "disabled"), observed: `${name} was ${disabled ? "disabled" : "enabled"}` };
+    }
     case "checked":
-      return first.isChecked(options).catch(() => false);
-    case "unchecked":
-      return first.isChecked(options).then((checked) => !checked).catch(() => false);
-    case "focused":
-      return first.evaluate((el) => el === document.activeElement).catch(() => false);
+    case "unchecked": {
+      const checked = await first.isChecked(options).catch(() => undefined);
+      if (checked === undefined) return unread;
+      return { shows: checked === (state === "checked"), observed: `${name} was ${checked ? "checked" : "unchecked"}` };
+    }
+    case "focused": {
+      const focused = await first.evaluate((el) => el === document.activeElement).catch(() => undefined);
+      if (focused === undefined) return unread;
+      return { shows: focused, observed: `${name} ${focused ? "had" : "did not have"} focus` };
+    }
     default:
-      return false;
+      return { shows: false, observed: `${name} was visible` };
   }
 }
 

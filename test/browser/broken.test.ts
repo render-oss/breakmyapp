@@ -16,7 +16,8 @@ const EXPECTED: Array<{ name: string; severity: string; category: string; match:
   { name: "filter throws on empty data", severity: "high", category: "javascript-error", match: /Selecting "Archived" for Show on \/dashboard throws TypeError/ },
   { name: "unhandled failed API request", severity: "high", category: "http-failure", match: /Loading \/reports fails: GET \/api\/reports → 500, then throws TypeError/ },
   { name: "site-wide failing script", severity: "low", category: "resource-failure", match: /^Loading \/ fails: GET \/vendor\/flags\.js → 500$/ },
-  { name: "settings that are not kept", severity: "high", category: "form", match: /^The "Save" form does not save Display name and Timezone: the old value is back after a reload$/ },
+  // Data loss by the severity rubric.
+  { name: "settings that are not kept", severity: "critical", category: "form", match: /^The "Save" form does not save Display name and Timezone: the old value is back after a reload$/ },
   { name: "proxied third-party vendor", severity: "low", category: "resource-failure", match: /^Segment request fails: GET \/seg\/cdn\/v1\/projects\/abc123def456\/settings → 500$/ },
 ];
 
@@ -74,7 +75,8 @@ describe("broken fixture", () => {
       expect(finding?.occurrences).toContain("/signup");
     }
     expect(result.findings.filter((finding) => /flags\.js|Segment/.test(finding.title))).toHaveLength(2);
-    expect(result.log.match(/flags\.js/g)?.length).toBe(2);
+    // Printed once: its title, its summary, and what the replay saw.
+    expect(result.log.match(/flags\.js/g)?.length).toBe(3);
   });
 
   it("prints the first confirmed finding within the time-to-first-finding target", () => {

@@ -11,7 +11,9 @@ const steps: BrowserAction[] = [
 
 const proposal = {
   title: "Signing up with an apostrophe fails",
-  severity: "high" as const,
+  impact: "blocked_task" as const,
+  why_expected: "A save that the server accepted should not show an error.",
+  basis: "convention" as const,
   category: "form" as const,
   expected: "The account is created",
   actual: "An error shows",
@@ -20,14 +22,14 @@ const proposal = {
 };
 
 const verdict = (fields: Record<string, string>) =>
-  parseVerdict(JSON.stringify({ verdict: "accept", reason: "ok", title: "", severity: "", expected: "", actual: "", visible_text: "", url_contains: "", ...fields }))!;
+  parseVerdict(JSON.stringify({ verdict: "accept", reason: "ok", title: "", impact: "", expected: "", actual: "", visible_text: "", url_contains: "", ...fields }))!;
 
 describe("review", () => {
   it("parses a verdict and refuses anything that is not one", () => {
-    expect(verdict({ severity: "medium" }).severity).toBe("medium");
+    expect(verdict({ impact: "wrong_information" }).impact).toBe("wrong_information");
     expect(parseVerdict("not json")).toBeUndefined();
     expect(parseVerdict(JSON.stringify({ verdict: "maybe" }))).toBeUndefined();
-    expect(verdict({ severity: "urgent" }).severity).toBe("");
+    expect(verdict({ impact: "urgent" }).impact).toBe("");
   });
 
   it("requires every property, as strict structured output needs", () => {
@@ -36,7 +38,7 @@ describe("review", () => {
 
   it("keeps the agent's values where the reviewer gives empty strings", () => {
     expect(sharpen(proposal, verdict({}), steps)).toEqual(proposal);
-    expect(sharpen(proposal, verdict({ visible_text: "Something went wrong." , severity: "medium" }), steps)).toMatchObject({ visible_text: "Something went wrong.", severity: "medium" });
+    expect(sharpen(proposal, verdict({ visible_text: "Something went wrong." , impact: "wrong_information" }), steps)).toMatchObject({ visible_text: "Something went wrong.", impact: "wrong_information" });
   });
 
   it("drops a sharpened assertion that proves nothing", () => {

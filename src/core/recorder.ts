@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import type { BrowserSession } from "../browser/session.js";
 import type { DetectContext } from "../detectors/index.js";
 import { Deduper, nextId } from "../findings/dedup.js";
+import { buildProof, defaultRationale, IMPACT_OF } from "../findings/proof.js";
 import { redactFinding } from "../findings/redact.js";
 import { Signups } from "../findings/identity.js";
 import { deterministicVerifier, reproduce, reproductionSequences, type ReproduceOptions, type ReproductionResult, type Verifier } from "../findings/reproduce.js";
@@ -85,18 +86,24 @@ export interface RecorderOptions {
 
 /** Delete the files a replay wrote. */
 function removeArtifacts(reproduction: Replay): void {
-  for (const file of [reproduction.screenshot, reproduction.trace, reproduction.storageState]) if (file) rmSync(file, { force: true });
+  for (const file of [reproduction.screenshot, reproduction.marked, reproduction.trace, reproduction.storageState]) if (file) rmSync(file, { force: true });
 }
 
 /** Rename the files a replay wrote to `name`, keeping their folders and extensions. */
 function moveArtifacts(reproduction: Replay, name: string): Replay {
-  const move = (file: string | undefined) => {
+  const move = (file: string | undefined, suffix = "") => {
     if (!file || !existsSync(file)) return file;
-    const target = path.join(path.dirname(file), `${name}${path.extname(file)}`);
+    const target = path.join(path.dirname(file), `${name}${suffix}${path.extname(file)}`);
     renameSync(file, target);
     return target;
   };
-  return { ...reproduction, screenshot: move(reproduction.screenshot), trace: move(reproduction.trace), storageState: move(reproduction.storageState) };
+  return {
+    ...reproduction,
+    screenshot: move(reproduction.screenshot),
+    marked: move(reproduction.marked, "-marked"),
+    trace: move(reproduction.trace),
+    storageState: move(reproduction.storageState),
+  };
 }
 
 /** Owns the findings of one run: reproduction, deduplication, persistence, and live output. */
@@ -252,6 +259,7 @@ export class Recorder {
           ? `${origin} stopped accepting connections after ${answered} page${answered === 1 ? "" : "s"} had loaded. ${lastWrite ? `The last write it answered was ${lastWrite.method} ${routePath(lastWrite.url)} → ${lastWrite.status}. ` : ""}Either the server crashed or it was stopped from outside. The run stopped here, because nothing else could be tested.`
           : `${origin} does not accept connections. Start the application and run again.`,
       expected: "The application keeps answering for the whole run.",
+      rationale: { basis: "convention", text: "A running application answers every request until it is stopped." },
       actual: `Every request to ${origin} fails with ${error}. It was first seen on ${routePath(candidate.url)}.`,
       steps: [{ kind: "navigate", url: targetUrl, description: routePath(targetUrl) }],
       evidence: { console: [], network: [], summary: `${error}: ${origin} no longer accepts connections` },
@@ -393,13 +401,16 @@ export class Recorder {
    * only when the short one did not show the failure, as it always did.
    */
   private async replay(candidate: Candidate, verify: Verifier, artifactId: string, options: RecordOptions): Promise<{ reproduction: Replay; steps: Candidate["steps"] }> {
-    let reproduction: Replay = { attempted: false, succeeded: false, note: "Reproduction was not attempted because the run was stopping." };
+    let reproduction: Replay = { attempted: false, succeeded: false, note: "Reproduction was not attempted because the run was stopping.", attempts: [] };
+    // Every replay of this call, for the proof: a sequence that did not show the bug counts as a replay too.
+    const attempts: ReproductionResult["attempts"] = [];
     let steps = candidate.steps;
     if (this.shouldStop()) return { reproduction, steps };
     const sequences = options.minimize ? reproductionSequences(candidate.steps) : [candidate.steps];
     const run = async (sequence: Candidate["steps"], how: ReproduceOptions): Promise<ReproductionResult> => {
       const attempt = await reproduce(this.options.session, { ...candidate, steps: sequence }, verify, this.dir, artifactId, how);
-      reproduction = { attempted: true, ...attempt };
+      attempts.push(...attempt.attempts);
+      reproduction = { attempted: true, ...attempt, attempts: [...attempts] };
       steps = attempt.steps ?? sequence;
       return attempt;
     };
@@ -418,13 +429,16 @@ export class Recorder {
   }
 
   private buildFinding(id: string, candidate: Candidate, reproduction: Replay, steps: Candidate["steps"]): Finding {
+    const status = reproduction.succeeded ? "confirmed" : "suspected";
+    const proof = buildProof(reproduction.attempts, { status, expected: candidate.expected, actual: candidate.actual });
+    const impact = IMPACT_OF[candidate.severity];
     return redactFinding({
       id,
       title: candidate.title,
       category: candidate.category,
       severity: candidate.severity,
       confidence: reproduction.succeeded ? "high" : reproduction.attempted ? "low" : "medium",
-      status: reproduction.succeeded ? "confirmed" : "suspected",
+      status,
       url: candidate.url,
       route: routePattern(candidate.url),
       browser: this.options.config.browser ?? "chromium",
@@ -436,6 +450,7 @@ export class Recorder {
       evidence: {
         ...candidate.evidence,
         screenshot: reproduction.screenshot ? path.relative(this.dir, reproduction.screenshot) : undefined,
+        marked: reproduction.marked ? path.relative(this.dir, reproduction.marked) : undefined,
         trace: reproduction.trace ? path.relative(this.dir, reproduction.trace) : undefined,
       },
       timestamp: new Date().toISOString(),
@@ -448,6 +463,9 @@ export class Recorder {
       },
       assertion: reproduction.succeeded ? (reproduction.assertion ?? candidate.assertion) : candidate.assertion,
       signature: candidate.signature,
+      ...(proof ? { proof } : {}),
+      rationale: candidate.rationale ?? defaultRationale(candidate),
+      ...(impact ? { impact } : {}),
     });
   }
 

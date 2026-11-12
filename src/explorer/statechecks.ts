@@ -218,7 +218,9 @@ export function notSavedCandidate(input: { form: FormRecord; formLabel: string; 
   return {
     title: `The ${formLabel} does not save ${names.join(" and ")}: the old value is back after a reload`,
     category: "form",
-    severity: "high",
+    // Data loss by the severity rubric: the user saved a value and the application dropped it.
+    severity: "critical",
+    rationale: { basis: "page_text", text: "The application accepted the form without an error, so the saved values are what a reload should show." },
     url: pageUrl,
     description: `The form was submitted with a new value and the application accepted it${answered ? ` (${answered})` : ""}, without showing an error. After a reload of the page the field holds the value it had before, so the change was lost.`,
     expected: `After a reload, ${reverted.map((entry, index) => `${names[index]} holds "${entry.saved}"`).join(" and ")}.`,
@@ -296,6 +298,7 @@ export function enterCandidate(input: {
     title: `Pressing Enter in ${name} submits the ${formLabel} ${times}`,
     category: "form",
     severity: "medium",
+    rationale: { basis: "convention", text: "Enter in a field submits a form the way its own button does, and that button submits the same values once." },
     url: pageUrl,
     description: `The same values were submitted two ways. A click on the form's button added ${buttonAdded} element${buttonAdded === 1 ? "" : "s"} that show${buttonAdded === 1 ? "s" : ""} "${probe.text}". One Enter in ${name} added ${enterAdded}, so the Enter key saves the form more than once.${sent}`,
     expected: `Enter in ${name} submits the form once, as the button does.`,
@@ -341,6 +344,7 @@ export function dismissedCandidate(input: { pageUrl: string; steps: BrowserActio
     title: `Dismissing "${message}" still sends ${first.method} ${routePath(first.url)}`,
     category: "interaction",
     severity: "high",
+    rationale: { basis: "convention", text: "Cancel on a confirm dialog means do nothing: the page asked, and the user said no." },
     url: pageUrl,
     description: `Clicking "${control}" opened the dialog "${message}". It was dismissed, as by a user who clicks Cancel, and the page sent ${sent} all the same. BreakMyApp held the request back before it reached the server, so nothing was changed. For a user it goes through: Cancel does what OK does.`,
     expected: "Dismissing the dialog sends nothing, and leaves things as they are.",

@@ -84,6 +84,9 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
       const status = `${finding.viewport === "mobile" ? paint.dim(" @ mobile") : ""}${finding.status === "suspected" ? paint.dim(" (suspected)") : ""}`;
       write(`${stamp()}  ${severityPaint(finding.severity, `${mark} ${label}`)}  ${paint.bold(finding.title)}${status}`);
       write(`               ${paint.dim(finding.evidence.summary)}`);
+      // What the replay saw, or why it did not confirm the finding: the line that says whether to trust it.
+      if (finding.status === "suspected" && finding.proof?.suspected) write(`               ${paint.dim(`why suspected: ${finding.proof.suspected}`)}`);
+      else if (finding.proof?.observed.length) write(`               ${paint.dim(`seen: ${finding.proof.observed.join("; ")}`)}`);
       write(`               ${paint.dim(`repro: ${describeSteps(finding)}`)}`);
     },
     info(message) {

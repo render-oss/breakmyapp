@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FindingsFile } from "../findings/schema.js";
 import { claudeLink, codexLink, fixAllPrompt, fixContext, fixPrompt, type FixContext } from "../fix/prompt.js";
+import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 
 export interface HtmlOptions {
   footer: boolean;
@@ -58,6 +59,9 @@ a.action{font-weight:500;padding:6px 10px;border-radius:var(--radius-button);bor
 a.action:hover{background:var(--text);color:var(--bg)}a.action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .chip.change-new{color:var(--err);border-color:currentColor}.chip.change-flaky{color:var(--warn);border-color:currentColor}.chip.change-fixed{color:var(--ok);border-color:currentColor}
 .summary.changes{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}details.ignored{margin:16px 0}details.ignored>summary{cursor:pointer;color:var(--text-secondary);font-weight:500;margin-bottom:12px}
+.proof{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px;color:var(--text)}.proof.suspected{border-left-color:var(--warn)}
+details.more{margin-top:6px}details.more>summary{cursor:pointer;color:var(--text-faint);font-size:13px;line-height:20px}details.more pre{margin-top:6px}
+figure{margin:0 0 12px}figcaption{color:var(--text-faint);font-size:12px;line-height:16px;margin-top:4px}
 .actions button{font-size:14px;line-height:20px}.fixall{border:1px solid var(--border);border-radius:var(--radius-card);padding:16px 20px;margin:0 0 16px}
 @media(max-width:1000px){.summary{grid-template-columns:repeat(4,1fr)}.stat.score{grid-column:span 2}}
 @media(max-width:560px){.summary{grid-template-columns:repeat(2,1fr)}}
@@ -145,31 +149,49 @@ export function renderHtml(file: FindingsFile, options: HtmlOptions): string {
 
   const card = (finding: FindingsFile["findings"][number]) => {
       const steps = finding.steps.map((step) => `<li>${esc(step.description)}</li>`).join("");
-      const consoleLines = finding.evidence.console.map((event) => esc(event.text)).join("\n");
-      const networkLines = finding.evidence.network
-        .map((event) => esc(`${event.method} ${event.url} → ${event.status ?? event.failure}`))
-        .join("\n");
-      const screenshot = finding.evidence.screenshot ? `<img src="${esc(finding.evidence.screenshot)}" alt="Screenshot for ${esc(finding.id)}">` : "";
+      // The lines the check is about come first; the rest fold away.
+      const key = keyEvidence(finding);
+      const consoleLine = (event: { text: string }) => esc(event.text);
+      const networkLine = (event: { method: string; url: string; status?: number; failure?: string }) => esc(`${event.method} ${event.url} → ${event.status ?? event.failure}`);
+      const evidenceBlock = (title: string, shown: string[], folded: string[]) =>
+        shown.length + folded.length === 0
+          ? ""
+          : `<div class="block"><h4>${title}</h4>${shown.length ? `<pre>${shown.join("\n")}</pre>` : ""}${folded.length ? `<details class="more"${shown.length ? "" : " open"}><summary>${shown.length ? `${folded.length} more line${folded.length === 1 ? "" : "s"}` : `${folded.length} line${folded.length === 1 ? "" : "s"}, none about the check`}</summary><pre>${folded.join("\n")}</pre></details>` : ""}</div>`;
+      const consoleBlock = evidenceBlock("Console", key.console.key.map(consoleLine), key.console.rest.map(consoleLine));
+      const networkBlock = evidenceBlock("Network", key.network.key.map(networkLine), key.network.rest.map(networkLine));
+      const marked = finding.evidence.marked ? `<figure><img src="${esc(finding.evidence.marked)}" alt="The element of ${esc(finding.id)}, marked"><figcaption>The element the check is about, marked</figcaption></figure>` : "";
+      const screenshot = finding.evidence.screenshot
+        ? `<figure><img src="${esc(finding.evidence.screenshot)}" alt="Screenshot for ${esc(finding.id)}">${marked ? "<figcaption>The whole screen after the steps</figcaption>" : ""}</figure>`
+        : "";
+      const impact = finding.impact ?? IMPACT_OF[finding.severity];
+      const proof = finding.proof
+        ? finding.status === "suspected" && finding.proof.suspected
+          ? `<div class="block"><h4>Why it is suspected</h4><div class="proof suspected">${esc(finding.proof.suspected)}</div></div>`
+          : `<div class="block"><h4>Proof</h4><div class="proof">${esc(finding.proof.line)}</div></div>`
+        : "";
+      const rationale = finding.rationale ? `<div class="block"><h4>Why this is a bug</h4><div>${esc(finding.rationale.text)} <span class="note">(${BASIS_LABEL[finding.rationale.basis]})</span></div></div>` : "";
       const change = finding.change
         ? ` · <span class="chip change-${finding.change}">${CHANGE_LABEL[finding.change]}</span>${finding.baselineId ? ` <span class="note">${esc(finding.baselineId)} in the baseline</span>` : ""}`
         : "";
       return `<article class="finding" data-severity="${finding.severity}" data-category="${finding.category}" data-status="${finding.status}" data-change="${finding.change ?? ""}" id="${finding.id}">
   <div>
-    <h3><span class="sev-${finding.severity}">${finding.severity.toUpperCase()}</span> · ${esc(finding.title)}</h3>
+    <h3><span class="sev-${finding.severity}">${finding.severity.toUpperCase()}</span>${impact ? ` <span class="note">${IMPACT_LABEL[impact]}</span>` : ""} · ${esc(finding.title)}</h3>
     <div class="meta">${finding.id} · ${esc(finding.category)} · confidence ${finding.confidence} · ${finding.status} · ${esc(finding.route)} · <span class="chip">${finding.viewport === "mobile" ? "mobile 390×844" : "desktop 1440×900"}</span>${change}</div>
     ${finding.ignored !== undefined ? `<div class="block"><h4>Ignored</h4><div class="note">${esc(finding.ignored)} · <code>npx breakmyapp ignore ${finding.id} --remove</code></div></div>` : ""}
-    <p>${esc(finding.description)}</p>
+    ${proof}
+    ${rationale}
+    ${finding.description ? `<div class="block"><h4>What happened</h4><p>${esc(finding.description)}</p></div>` : ""}
     <div class="block"><h4>Expected</h4><div>${esc(finding.expected)}</div></div>
     <div class="block"><h4>Actual</h4><div><code>${esc(finding.actual)}</code></div></div>
     <div class="block"><h4>Reproduction</h4><ol class="steps">${steps}</ol></div>
     ${finding.occurrences?.length ? `<div class="block"><h4>Also seen on</h4><div class="note">${finding.occurrences.slice(0, 12).map((route) => `<code>${esc(route)}</code>`).join(" ")}${finding.occurrences.length > 12 ? ` and ${finding.occurrences.length - 12} more` : ""}</div></div>` : ""}
-    ${consoleLines ? `<div class="block"><h4>Console</h4><pre>${consoleLines}</pre></div>` : ""}
-    ${networkLines ? `<div class="block"><h4>Network</h4><pre>${networkLines}</pre></div>` : ""}
+    ${consoleBlock}
+    ${networkBlock}
     <div class="block"><h4>Reproduction result</h4><div class="note">${esc(finding.reproduction.note)}</div></div>
     ${ctx && finding.status === "confirmed" && finding.ignored === undefined ? `<div class="block"><h4>Fix with a coding agent</h4><div class="actions">${fixActions(fixPrompt(finding, ctx), summary.projectDir)}</div></div>` : ""}
     <div class="block"><h4>Verify, replay, and share</h4><code>npx breakmyapp verify ${finding.id}</code> · <code>npx breakmyapp replay ${finding.id}</code> · <code>npx breakmyapp card ${finding.id}</code>${finding.testFile ? ` · <code>${esc(finding.testFile)}</code>` : ""}</div>
   </div>
-  <div>${screenshot}</div>
+  <div>${marked}${screenshot}</div>
 </article>`;
   };
   const findingCards = findings.map(card).join("\n");

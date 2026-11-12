@@ -69,6 +69,7 @@ export const findingSchema = z.object({
   steps: z.array(actionSchema).min(1),
   evidence: z.object({
     screenshot: z.string().optional(),
+    marked: z.string().optional(),
     trace: z.string().optional(),
     console: z.array(consoleEventSchema),
     network: z.array(networkEventSchema),
@@ -90,6 +91,18 @@ export const findingSchema = z.object({
   change: z.enum(["new", "open", "flaky"]).optional(),
   baselineId: z.string().optional(),
   ignored: z.string().optional(),
+  proof: z
+    .object({
+      line: z.string(),
+      observed: z.array(z.string()),
+      before: z.array(z.string()).optional(),
+      replays: z.number(),
+      shown: z.number(),
+      suspected: z.string().optional(),
+    })
+    .optional(),
+  rationale: z.object({ basis: z.enum(["page_text", "convention", "other_page"]), text: z.string() }).optional(),
+  impact: z.enum(["data_loss", "blocked_task", "wrong_information", "cosmetic"]).optional(),
 });
 
 export const pageRecordSchema = z.object({

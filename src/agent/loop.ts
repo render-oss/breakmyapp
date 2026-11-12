@@ -61,6 +61,7 @@ Rules:
 - Use synthetic test data. Never type real credentials or secrets.
 - When you believe you found a bug, call propose_bug, then request_reproduction. Only a successful reproduction confirms a finding. If it fails to reproduce, move on.
 - In propose_bug, state what you saw go wrong as a check, so reproduction can verify it: visible_text for wrong text, element_state, element_count, or field_value for a wrong control state, a duplicated row, or a changed value.
+- In propose_bug, say in why_expected why the expected behavior is right: text on the page that promises it, a convention users rely on, or another page of the app that behaves differently. Name the impact by the rubric in the tool; the severity follows from it.
 - Do not report the findings that already exist, cosmetic issues, or opinions. Report behavior that is wrong for a user.
 - Prefer breadth over repetition. Avoid actions equivalent to ones you already took.
 - Some controls need more than a click. list_interactive_elements marks them: hover a target marked hover or a button marked opens_popup, drag one marked draggable onto one marked accepts_drop, give a takes_file field a file with upload_file, and try press_key (Enter in a field, Escape, arrows, a page shortcut such as /) when the page lists keyboard_shortcuts. When an action opens a dialog, answer it with respond_dialog: Cancel must leave things unchanged.
@@ -72,7 +73,7 @@ Rules:
  * the cheaper one, so it proposes freely and the stronger model filters before a replay is spent.
  */
 export const REVIEW_PROMPT = `
-A stronger reviewing model checks every propose_bug before the replay, and it can correct the title, severity, and assertion. The first time you open a page, it also reads the page and may return reviewer_leads: suspicions to check there. Test each lead, and propose it when the page proves it. A rejected hypothesis costs one call, so propose whenever the evidence suggests a bug: an exception or console error from the application, a failed request to the application, a broken link, or text or a value that is wrong. Do not hold back a hypothesis because you are not sure.`;
+A stronger reviewing model checks every propose_bug before the replay, and it can correct the title, impact, and assertion. The first time you open a page, it also reads the page and may return reviewer_leads: suspicions to check there. Test each lead, and propose it when the page proves it. A rejected hypothesis costs one call, so propose whenever the evidence suggests a bug: an exception or console error from the application, a failed request to the application, a broken link, or text or a value that is wrong. Do not hold back a hypothesis because you are not sure.`;
 
 /** How many times the loop asks the model to go on after it stops with most of the budget left. */
 const MAX_NUDGES = 2;

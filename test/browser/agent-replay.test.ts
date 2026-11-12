@@ -79,7 +79,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "The home page embeds a widget marked for testing purposes only",
-              severity: "low",
+              impact: "cosmetic", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "No test-mode notice on a production page.",
               actual: 'An embedded widget says "This widget is for testing purposes only."',
               visible_text: "for testing purposes only",
@@ -107,7 +107,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "The notice page greets a visitor who never signed in",
-              severity: "low",
+              impact: "cosmetic", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "No greeting for an anonymous visitor.",
               actual: 'The page says "Welcome back".',
               visible_text: "Welcome back",
@@ -138,7 +138,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "The display name field keeps the typed value",
-              severity: "low",
+              impact: "cosmetic", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "Something else.",
               actual: "The field shows the typed name.",
               visible_text: "Zoë Tester",
@@ -170,7 +170,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "The Docs link in the header opens the docs path",
-              severity: "low",
+              impact: "cosmetic", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "Another page.",
               actual: "The docs path opens.",
               url_contains: "/docs",
@@ -198,7 +198,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "Opening the signup link lands on the signup page",
-              severity: "low",
+              impact: "cosmetic", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "Another page.",
               actual: "The signup page opens.",
               url_contains: "/signup",
@@ -242,7 +242,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "Loading /late throws Late boom shortly after the page shows",
-              severity: "high",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
               category: "javascript-error",
               expected: "No exception.",
               actual: "An uncaught exception is thrown after about a second.",

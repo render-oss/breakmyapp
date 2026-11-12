@@ -24,7 +24,7 @@ describe("AI exploration with a scripted provider", () => {
       { name: "fill_input", input: { ref: "f1.password", value: "Rock'n'Roll1!" } },
       { name: "click_element", input: { ref: "f1.submit" } },
     ];
-    const proposal = { title: "Signing up with a quote in the password fails", severity: "high", expected: "The account is created.", actual: "An error shows.", visible_text: "went wrong" };
+    const proposal = { title: "Signing up with a quote in the password fails", impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention", expected: "The account is created.", actual: "An error shows.", visible_text: "went wrong" };
     const provider = new ScriptedProvider([
       { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
       { calls: [{ name: "list_interactive_elements", input: {} }] },
@@ -35,7 +35,7 @@ describe("AI exploration with a scripted provider", () => {
     ]);
     const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-5");
     const verdict = (fields: Record<string, string>) =>
-      JSON.stringify({ verdict: "accept", reason: "ok", title: "", severity: "", expected: "", actual: "", visible_text: "", url_contains: "", ...fields });
+      JSON.stringify({ verdict: "accept", reason: "ok", title: "", impact: "", expected: "", actual: "", visible_text: "", url_contains: "", ...fields });
     // The first answer is the survey of /signup, the page the agent opens first.
     reviewer.answers.push(
       JSON.stringify({ leads: ["The password field may reject quotes."] }),
@@ -76,7 +76,7 @@ describe("AI exploration with a scripted provider", () => {
   it("goes on unreviewed when the review fails", async () => {
     const provider = new ScriptedProvider([
       { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },
-      { calls: [{ name: "propose_bug", input: { title: "Reports never finish loading", severity: "high", expected: "A list", actual: "Loading forever" } }] },
+      { calls: [{ name: "propose_bug", input: { title: "Reports never finish loading", impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention", expected: "A list", actual: "Loading forever" } }] },
     ]);
     const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-5");
     await runAgainst(fixture.url, { maxPages: 1, agent: { provider, reviewer, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 } });
@@ -101,7 +101,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "Signing up with a quote in the password shows a generic error",
-              severity: "high",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "The account is created.",
               actual: 'The page shows "Something went wrong."',
               visible_text: "Something went wrong.",
@@ -152,7 +152,7 @@ describe("AI exploration with a scripted provider", () => {
             name: "propose_bug",
             input: {
               title: "Signing up with an apostrophe in the name shows a generic error",
-              severity: "high",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "The account is created.",
               actual: 'The page shows "Something went wrong."',
               visible_text: "Something went wrong.",
@@ -220,7 +220,7 @@ describe("AI exploration with a scripted provider", () => {
             input: {
               title: "Saving the display name shows Saved but the value reverts after a reload",
               steps_from: "all",
-              severity: "medium",
+              impact: "wrong_information", why_expected: "The page should do what it says it does.", basis: "convention",
               expected: "The new display name is still there after a reload.",
               actual: 'The field shows "Ada" again.',
               visible_text: "Ada",
@@ -249,7 +249,7 @@ describe("AI exploration with a scripted provider", () => {
       { calls: [{ name: "click_element", input: { ref: "b1" } }] },
       { calls: [{ name: "click_element", input: { ref: "b1" } }] },
       { calls: [{ name: "fill_input", input: { ref: "nope", value: "x" } }] },
-      { calls: [{ name: "propose_bug", input: { title: "Too short", severity: "low", expected: "a", actual: "b" } }] },
+      { calls: [{ name: "propose_bug", input: { title: "Too short", impact: "cosmetic", why_expected: "The page should do what it says it does.", basis: "convention", expected: "a", actual: "b" } }] },
     ]);
     const result = await runAgainst(fixture.url, {
       maxPages: 1,

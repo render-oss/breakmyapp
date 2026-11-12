@@ -182,6 +182,8 @@ export async function serveMcp(options: McpOptions): Promise<void> {
                 test: finding.testFile,
                 ...(finding.change ? { change: finding.change } : {}),
                 ...(finding.ignored !== undefined ? { ignored: finding.ignored } : {}),
+                ...(finding.proof ? { proof: finding.proof.suspected ?? finding.proof.line } : {}),
+                ...(finding.rationale ? { why: finding.rationale.text } : {}),
               })),
               ...(file.baseline ? { baseline: { runId: file.baseline.runId, fixed: file.baseline.fixed, open: file.baseline.open, unchecked: file.baseline.unchecked } } : {}),
               paths,
