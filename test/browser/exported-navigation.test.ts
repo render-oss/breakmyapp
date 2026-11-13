@@ -22,6 +22,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
  *              the test's navigation is then dropped, and one started at once after it is
  *              interrupted too. Firefox and WebKit stop the page's request when the test
  *              navigates, so there the page never goes and nothing overlaps.
+ *   /signup    a form whose page is busy for a moment once it is sent, as a page is that renders or
+ *              runs its scripts on a loaded machine. The account exists, and /account shows it, only
+ *              once the browser has stored the cookie of the answer to the form.
  */
 function startApp(): Promise<Server> {
   let asked = 0;
@@ -37,6 +40,18 @@ function startApp(): Promise<Server> {
   };
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://overlap.test");
+    if (url.pathname === "/signup" && request.method === "POST") {
+      request.resume();
+      return void request.on("end", () => {
+        response.writeHead(303, { location: "/account", "set-cookie": "session=new; Path=/" });
+        response.end();
+      });
+    }
+    if (url.pathname === "/signup") {
+      const busy = "setTimeout(() => { const until = Date.now() + 300; while (Date.now() < until); })";
+      return html(response, `<form method="post" action="/signup" onsubmit="${busy}"><input name="name" aria-label="Name"><button type="submit">Create account</button></form>`);
+    }
+    if (url.pathname === "/account") return html(response, /session=new/.test(request.headers.cookie ?? "") ? "<h1>Account</h1>" : "<h1>Log in</h1>");
     if (url.pathname === "/timed") return start(response, "setTimeout(() => { location.href = '/app?from=page'; }, 1000)");
     if (url.pathname === "/released") return start(response, "fetch('/when-asked').then(() => { location.href = '/app?from=page'; })");
     if (url.pathname === "/when-asked") {
@@ -114,5 +129,18 @@ describe("an exported test whose navigation overlaps one the page started", () =
 
   it("waits until nothing loads before it goes again, so its own dropped navigation cannot interrupt the next", async () => {
     expect(await runSpec("released", [...stepsCode(steps("/released")), ...arrived])).toBe("passed");
+  });
+
+  // WebKit sends a form a moment after the click, and Playwright's click can return before WebKit says
+  // it is navigating. The test's navigation then stops the form's without an error, and the cookie of
+  // the answer is never stored: the account is not signed in, and every later step fails.
+  it("lets a form the last step sent finish before it goes, so the account the form created is signed in", async () => {
+    const signUp: BrowserAction[] = [
+      { kind: "navigate", url: `${base}/signup`, description: "/signup" },
+      { kind: "click", locator: { role: "button", name: "Create account" }, description: 'click "Create account"' },
+      { kind: "navigate", url: `${base}/account`, description: "/account" },
+    ];
+    const signedIn = [`  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible({ timeout: 2000 });`];
+    for (const round of [1, 2, 3]) expect(await runSpec(`signup-${round}`, [...stepsCode(signUp), ...signedIn]), `round ${round}`).toBe("passed");
   });
 });

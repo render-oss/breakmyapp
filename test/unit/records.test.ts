@@ -224,7 +224,8 @@ describe("the exported test of steps that open a record", () => {
   it("goes where the link points, waits for the page a step ended on, and puts the number in what follows", () => {
     const spec = renderTest(finding(steps(), check));
     expect(spec).toContain(`import { test, expect, type Page } from "@playwright/test";`);
-    expect(spec).toContain(`  await visit(await through(page, here("${APP}/app/projects/4"), "link", "Roadmap"));`);
+    // It reads the links once the page the last step left has stopped loading.
+    expect(spec).toContain(`  await visit(() => through(page, here("${APP}/app/projects/4"), "link", "Roadmap"));`);
     expect(spec).toContain(`  await page.waitForURL((url) => opened(here("${APP}/app/projects/4/tasks"), url.href), { timeout: 5000 }).catch(() => undefined);`);
     // The later visit by address, the link's selector, and the request the check waits for.
     expect(spec).toContain(`  await visit(here("${APP}/app/projects/4"));`);
