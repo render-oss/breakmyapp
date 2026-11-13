@@ -189,7 +189,7 @@ the same `breakmyapp-fix-loop` skill as the Claude Code plugin, and a
 server by hand:
 
 ```bash
-codex plugin marketplace add renderinc/breakmyapp
+codex plugin marketplace add render-oss/breakmyapp
 codex mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
 ```
 
@@ -381,7 +381,7 @@ critical findings that the pull request brought, so a bug already on the base
 branch does not block an unrelated change. See `action/README.md`.
 
 ```yaml
-- uses: renderinc/breakmyapp/action@main
+- uses: render-oss/breakmyapp/action@main
   with:
     url: https://pr-${{ github.event.pull_request.number }}.example.com
     fail-on: new-high

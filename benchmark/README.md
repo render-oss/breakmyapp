@@ -275,18 +275,18 @@ until at least one is.
 
 This needs an admin on each provider's organization. The trust rules must accept only this
 workflow on `main`, so pull requests, other branches, and forks cannot mint tokens. Scheduled and
-manual runs on `main` carry the subject `repo:renderinc/breakmyapp:ref:refs/heads/main` and the
-workflow reference `renderinc/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`.
+manual runs on `main` carry the subject `repo:render-oss/breakmyapp:ref:refs/heads/main` and the
+workflow reference `render-oss/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`.
 
 **Anthropic.** In the Claude Console, open Settings → Workload identity, click **Connect workload**,
 and choose **GitHub Actions**. The wizard creates the issuer, a service account, and a federation
 rule. Use:
 
 - issuer `https://token.actions.githubusercontent.com`, with discovery for the keys;
-- subject prefix `repo:renderinc/breakmyapp:ref:refs/heads/main` (exact, with no `*`);
+- subject prefix `repo:render-oss/breakmyapp:ref:refs/heads/main` (exact, with no `*`);
 - audience `https://api.anthropic.com`;
-- claims `repository_owner` = `renderinc`, `ref` = `refs/heads/main`, and `workflow_ref` =
-  `renderinc/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`;
+- claims `repository_owner` = `render-oss`, `ref` = `refs/heads/main`, and `workflow_ref` =
+  `render-oss/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`;
 - scope `workspace:developer`, in the workspace the benchmark should bill to.
 
 Note the rule ID (`fdrl_...`), the service account ID (`svac_...`), and the organization ID from
@@ -301,10 +301,10 @@ these exact key and value rows:
 
 - `iss` = `https://token.actions.githubusercontent.com`
 - `aud` = `https://api.openai.com/v1`
-- `sub` = `repo:renderinc/breakmyapp:ref:refs/heads/main`
-- `repository` = `renderinc/breakmyapp`
+- `sub` = `repo:render-oss/breakmyapp:ref:refs/heads/main`
+- `repository` = `render-oss/breakmyapp`
 - `ref` = `refs/heads/main`
-- `workflow_ref` = `renderinc/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`
+- `workflow_ref` = `render-oss/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`
 
 Set **Permissions** to `api.model.request` (the benchmark only calls models). Note the provider ID
 and the service account ID.
