@@ -1,7 +1,7 @@
 name: Benchmark (AI pass)
 
-# The AI pass of the planted-bug benchmark, nightly and on demand. It spends up to the budget per
-# provider that is configured.
+# The AI passes of the planted-bug benchmark, nightly and on demand. Each pass runs as its own job,
+# in parallel, and spends up to the budget for its provider.
 #
 # There are no API keys. The job asks GitHub for an OIDC token, and each agent client exchanges it
 # for a short-lived Anthropic or OpenAI access token (workload identity federation), then mints a
@@ -13,6 +13,11 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
+      passes:
+        description: "Which passes to run"
+        type: choice
+        options: [all, anthropic, openai, crawler]
+        default: all
       budget:
         description: "Spend cap per provider in US dollars, over both builds"
         default: "15"
@@ -22,11 +27,39 @@ permissions:
   contents: read
 
 jobs:
-  bench:
+  plan:
     # Skip until at least one provider's workload identity is configured.
     if: vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    outputs:
+      passes: ${{ steps.pick.outputs.passes }}
+    steps:
+      # The passes asked for (every pass on the nightly run), less any provider without its IDs.
+      - id: pick
+        env:
+          WANT: ${{ inputs.passes || 'all' }}
+          ANTHROPIC_READY: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID != '' }}
+          OPENAI_READY: ${{ vars.OPENAI_IDENTITY_PROVIDER_ID != '' }}
+        run: |
+          passes=()
+          for pass in crawler anthropic openai; do
+            if [ "$WANT" != all ] && [ "$WANT" != "$pass" ]; then continue; fi
+            if [ "$pass" = anthropic ] && [ "$ANTHROPIC_READY" != true ]; then echo "::warning::Skipping anthropic: its workload identity variables are not set."; continue; fi
+            if [ "$pass" = openai ] && [ "$OPENAI_READY" != true ]; then echo "::warning::Skipping openai: its workload identity variables are not set."; continue; fi
+            passes+=("\"$pass\"")
+          done
+          if [ ${#passes[@]} -eq 0 ]; then echo "::error::No pass to run."; exit 1; fi
+          echo "passes=[$(IFS=,; echo "${passes[*]}")]" >> "$GITHUB_OUTPUT"
+
+  bench:
+    needs: plan
+    name: ${{ matrix.pass }}
+    strategy:
+      fail-fast: false
+      matrix:
+        pass: ${{ fromJSON(needs.plan.outputs.passes) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,8 +68,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run bench -- --budget "${{ inputs.budget || '15' }}"
+      - run: npm run bench -- --passes "$PASS" --budget "$BUDGET"
         env:
+          PASS: ${{ matrix.pass }}
+          BUDGET: ${{ inputs.budget || '15' }}
           # Keep the results in the checkout, so the step below can upload them.
           BUGBENCH_RESULTS_DIR: benchmark/bugbench/results
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
@@ -49,7 +84,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bugbench-ai-results
+          name: bugbench-ai-results-${{ matrix.pass }}
           path: |
             benchmark/bugbench/results/
             benchmark/bugbench/history.jsonl
