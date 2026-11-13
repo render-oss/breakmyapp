@@ -10,7 +10,8 @@ import { Signups, submitAccepted } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
 import { responsiveVerifier } from "./mobile.js";
-import { applicableVariants, fillActions, formLabel, submitAction } from "./forms.js";
+import { applicableVariants, fillActions, formLabel, isEmailField, submitAction } from "./forms.js";
+import { brokenText, brokenTextCandidate, IMPOSSIBLE_DATE, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
@@ -122,6 +123,10 @@ const MAX_MENU_ITEMS = 4;
 const MAX_STATE_RELOADS_PER_PAGE = 4;
 /** Forms per page that are submitted once more with Enter. */
 const MAX_ENTER_CHECKS_PER_PAGE = 2;
+/** Findings of broken text a page may report, so one bad template does not fill the report. */
+const MAX_BROKEN_TEXT_PER_PAGE = 3;
+/** Text that names a PNG file, to read the message an upload of one gets. */
+const NAMES_PNG = "\\b[Pp][Nn][Gg]\\b";
 
 export async function explore(session: BrowserSession, config: TestConfig, artifactDir: string, hooks: ExploreHooks): Promise<ExploreResult> {
   const pages: PageRecord[] = [];
@@ -396,6 +401,18 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     if (!checks) return;
     record.findingIds.push(...(await checks({ ...candidate, viewport }, verify, await replayOptions(ctx, input.account))));
   };
+  let brokenReported = 0;
+  /** Report the broken text the page shows now and did not show in `before`. */
+  const reportBroken = async (before: Shown[], steps: BrowserAction[], action: string, category: Candidate["category"], skipEntities = false) => {
+    if (!checks || brokenReported >= MAX_BROKEN_TEXT_PER_PAGE || !inScope(ctx.page.url(), config.origin)) return;
+    const fresh = newMatches(before, await brokenText(ctx.page)).filter((entry) => !(skipEntities && entry.match.startsWith("&")));
+    for (const shown of fresh) {
+      if (brokenReported >= MAX_BROKEN_TEXT_PER_PAGE) break;
+      brokenReported += 1;
+      input.log(`after ${action}, ${routePath(ctx.page.url())} shows "${shown.match}"`);
+      await reportChecked(brokenTextCandidate({ pageUrl: canonicalUrl(ctx.page.url()), steps, action, shown, category }));
+    }
+  };
   /**
    * After a click: a confirm that the click opened was dismissed, and the page sent a
    * state-changing request anyway. The request was held back, and is a finding. True when a
@@ -491,11 +508,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   const tryForm = async (form: FormRecord, reveal: BrowserAction[]): Promise<string | undefined> => {
     const canSubmit = Boolean(form.submitLocator) && (!form.stateChanging || config.allowWrites);
     const variants = canSubmit ? applicableVariants(form) : applicableVariants(form).slice(0, 1);
+    // The steps of a submit of the valid values that the application accepted. A finding of another
+    // variant starts with them, so each replay begins from the same saved values.
+    let validSteps: BrowserAction[] | undefined;
     for (const variant of variants) {
       let stop = budget();
       if (stop) return stop;
       if (needsReload) await reload();
       const fills = fillActions(form, variant, config.runTag);
+      // The valid values go with a valid image in each file field.
+      if (variant.name === "valid" && canSubmit) fills.push(...uploadActions(form));
       if (fills.length === 0) continue;
       const steps: BrowserAction[] = navigateSteps(pageUrl);
       ctx.resetCapture();
@@ -554,6 +576,15 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const shownBefore = enter ? await countText(ctx.page, enter.text) : 0;
       const submit = submitAction(form);
       steps.push(submit);
+      // What the page shows before the submit, to tell what the submit made it show.
+      const content = checks
+        ? {
+            broken: await brokenText(ctx.page),
+            escaped: await escapedCounts(ctx.page, fills),
+            rolled: variant.name === "impossible-date" ? await rolledBefore(ctx.page) : [],
+            png: fills.some((fill) => fill.kind === "upload") ? await shownMatches(ctx.page, NAMES_PNG) : [],
+          }
+        : undefined;
       // A form with a password may sign the visitor in: its cookies or local storage then change.
       const before = input.signups && form.fields.some((field) => field.type === "password") ? await ctx.storedState() : undefined;
       try {
@@ -581,6 +612,43 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         submitContext,
       );
       const now = ctx.page.url();
+      if (content && inScope(now, config.origin)) {
+        const shownUrl = canonicalUrl(now);
+        const label = formLabel(form, pageUrl);
+        const escaped = await escapedValues(ctx.page, fills, content.escaped);
+        for (const entry of escaped.slice(0, 1)) {
+          input.log(`the ${label} on ${routePath(pageUrl)} shows "${entry.typed}" escaped`);
+          await reportChecked(escapedCandidate({ formLabel: label, pageUrl: shownUrl, steps: [...(variant.name === "valid" ? [] : (validSteps ?? [])), ...steps], escaped: entry }));
+        }
+        await reportBroken(content.broken, [...steps], `submitting the ${label}`, "form", escaped.length > 0);
+        if (variant.name === "impossible-date" && accepted && !(await rejectionShown(ctx.page))) {
+          const rolled = await rolledDate(ctx.page, content.rolled);
+          const field = form.fields.find((candidate) => fills.some((fill) => fill.locator === candidate.locator && fill.value === IMPOSSIBLE_DATE));
+          if (rolled && field) {
+            input.log(`the ${label} on ${routePath(pageUrl)} saved ${IMPOSSIBLE_DATE} as ${rolled.match}`);
+            await reportChecked(rolledDateCandidate({ formLabel: label, pageUrl: shownUrl, steps, field: field.label || field.name || "the date", shown: rolled }));
+          }
+        }
+        // A valid address with an apostrophe, refused by a form that accepted the plain one.
+        const address = fills.find((fill) => fill.kind === "fill" && form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value;
+        if (variant.name === "apostrophe" && validSteps && !accepted && address?.includes("'")) {
+          const message = (await rejectionTexts(ctx.page)).find(refusesEmailFormat);
+          if (message) {
+            input.log(`the ${label} on ${routePath(pageUrl)} refused ${address}`);
+            await reportChecked(refusedEmailCandidate({ formLabel: label, pageUrl, steps, address, message }));
+          }
+        }
+        // An image refused with a message that names its own type as allowed.
+        if (content.png.length > 0 || fills.some((fill) => fill.kind === "upload")) {
+          const before = new Set(content.png.map((entry) => entry.text));
+          const refusal = (await shownMatches(ctx.page, NAMES_PNG)).find((entry) => !before.has(entry.text) && refusesAllowedType(entry.text, "png"));
+          if (refusal) {
+            input.log(`the ${label} on ${routePath(pageUrl)} refused a PNG: ${refusal.text}`);
+            await reportChecked(refusedUploadCandidate({ formLabel: label, pageUrl, steps, file: "breakmyapp-test.png", message: refusal.text }));
+          }
+        }
+      }
+      if (variant.name === "valid" && accepted) validSteps = [...steps];
       // Where a submit leads is often the page of the record it created. A replay that submits the
       // same form ends on the page of its own record.
       if (canonicalUrl(now) !== pageUrl && inScope(now, config.origin)) {
@@ -611,6 +679,31 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
     return undefined;
   };
+
+  // Keys that pages often bind to a shortcut, pressed with nothing focused, on a page that listens for keys. Once per page, in the desktop crawl.
+  if (checks && needsReload) await reload();
+  const shortcuts = checks && (await listensForKeys(ctx.page)) ? SHORTCUT_KEYS : [];
+  for (const key of shortcuts) {
+    stopped = budget();
+    if (stopped) return stopped;
+    if (needsReload) await reload();
+    await ctx.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.()).catch(() => undefined);
+    const press: BrowserAction = { kind: "press", value: key, description: `press "${key}"` };
+    ctx.resetCapture();
+    try {
+      await performAction(ctx, press);
+    } catch {
+      ctx.flushCapture();
+      continue;
+    }
+    count();
+    await ctx.waitForQuietCapture(200, 1_000);
+    const keyCapture = ctx.flushCapture();
+    const keyContext: DetectContext = { kind: "input", action: `Pressing "${key}" on the page` };
+    await report(detect({ capture: keyCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), press], context: keyContext, isLanding: false, ignore: config.ignore }), keyContext);
+    await ctx.page.keyboard.press("Escape").catch(() => undefined);
+    needsReload = true;
+  }
 
   // Menus first: open each one, try what appears in it, and close it with Escape.
   const opened = new Set<string>();
@@ -709,6 +802,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     if (needsReload) await reload();
     const action: BrowserAction = { kind: "click", locator: button.locator, description: `click "${button.name}"` };
     const stored = await storedBefore();
+    const brokenBefore = checks && brokenReported < MAX_BROKEN_TEXT_PER_PAGE ? await brokenText(ctx.page) : undefined;
     ctx.resetCapture();
     try {
       await performAction(ctx, action);
@@ -735,6 +829,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }),
       clickContext,
     );
+    if (brokenBefore && canonicalUrl(now) === pageUrl) await reportBroken(brokenBefore, [...navigateSteps(pageUrl), action], `clicking "${button.name}"`, "interaction");
     if (canonicalUrl(now) !== pageUrl) {
       if (inScope(now, config.origin)) input.onDestination?.(now, button.name);
       needsReload = true;

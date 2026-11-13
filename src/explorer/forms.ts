@@ -1,5 +1,6 @@
 import type { BrowserAction, FormField, FormRecord } from "../core/types.js";
 import { routePath } from "../core/scope.js";
+import { IMPOSSIBLE_DATE, isDateTextField } from "./contentchecks.js";
 
 export function isEmailField(field: FormField): boolean {
   return field.type === "email" || /mail/i.test(`${field.name} ${field.label}`);
@@ -93,6 +94,15 @@ export const VARIANTS: FormVariant[] = [
       return syntheticValue(field, tag);
     },
   },
+  {
+    name: "impossible-date",
+    label: `the date ${IMPOSSIBLE_DATE}, which does not exist`,
+    value(field, tag) {
+      // Only a date typed as text: a date picker cannot hold a day that does not exist.
+      if (isDateTextField(field)) return IMPOSSIBLE_DATE;
+      return syntheticValue(field, tag);
+    },
+  },
 ];
 
 export function applicableVariants(form: FormRecord): FormVariant[] {
@@ -101,6 +111,7 @@ export function applicableVariants(form: FormRecord): FormVariant[] {
   return VARIANTS.filter((variant) => {
     if (variant.name === "apostrophe") return hasText;
     if (variant.name === "invalid-email") return hasEmail;
+    if (variant.name === "impossible-date") return form.fields.some(isDateTextField);
     return true;
   });
 }
