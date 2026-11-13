@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+An AI benchmark pass whose agent did not run, or stopped on an error such as
+refused credentials, now fails with the error instead of reporting the
+crawler's numbers as its own, and adds no history line. `findings.json` records
+the error in `summary.agentError`.
+
 The repository moved to `render-oss/breakmyapp`. Workflows use
 `render-oss/breakmyapp/action@main`, the Codex plugin installs with `codex plugin
 marketplace add render-oss/breakmyapp`, and the workload identity rules in

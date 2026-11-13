@@ -120,6 +120,22 @@ describe("AI exploration with a scripted provider", () => {
     expect(provider.results.length).toBe(2);
   });
 
+  it("records the error when the model refuses the credentials, and keeps the crawl's results", async () => {
+    class RefusingProvider extends ScriptedProvider {
+      override async start(): Promise<never> {
+        throw new Error("Anthropic rejected the credentials. Set ANTHROPIC_API_KEY, run `ant auth login`, or check the workload identity settings.\nmore detail");
+      }
+    }
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider: new RefusingProvider([]), maxSteps: 5, maxTokens: 1_000_000, maxActions: 30 },
+    });
+    expect(result.summary.agentError).toBe("Anthropic rejected the credentials. Set ANTHROPIC_API_KEY, run `ant auth login`, or check the workload identity settings.");
+    expect(result.summary.agent).toMatch(/^scripted script-v1 .*· failed: Anthropic rejected the credentials/);
+    expect(result.summary.agentCostUsd).toBeUndefined();
+    expect(result.pages.length).toBeGreaterThan(0);
+  });
+
   it("stops at the token budget", async () => {
     const provider = new ScriptedProvider(
       Array.from({ length: 10 }, () => ({ calls: [{ name: "get_page_state", input: {} }] })),
