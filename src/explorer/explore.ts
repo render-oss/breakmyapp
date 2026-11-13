@@ -699,7 +699,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     count();
     await ctx.waitForQuietCapture(200, 1_000);
     const keyCapture = ctx.flushCapture();
-    const keyContext: DetectContext = { kind: "input", action: `Pressing "${key}" on the page` };
+    const keyContext: DetectContext = { kind: "input", action: `Pressing ${key}` };
     await report(detect({ capture: keyCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), press], context: keyContext, isLanding: false, ignore: config.ignore }), keyContext);
     await ctx.page.keyboard.press("Escape").catch(() => undefined);
     needsReload = true;
