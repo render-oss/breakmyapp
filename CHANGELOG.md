@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 An AI benchmark pass whose agent did not run, or stopped on an error such as
 refused credentials, now fails with the error instead of reporting the
