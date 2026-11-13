@@ -378,3 +378,19 @@ function round(value, digits) {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
 }
+
+/**
+ * Why an AI pass did not run as asked: one line per build whose agent never ran or stopped on an
+ * error, such as refused credentials. Such a build keeps only the crawler's findings, so its numbers
+ * would pass for an AI result. A run saved before `agentError` existed carries the error at the end
+ * of its agent summary. `runs` is a list of { build, run }, where run is a findings.json.
+ */
+export function agentFailures(pass, runs) {
+  if (pass === "crawler") return [];
+  return runs.flatMap(({ build, run }) => {
+    const { agent, agentError } = run.summary;
+    if (!agent) return [`${pass}: the agent did not run on the ${build} build`];
+    const error = agentError ?? agent.match(/ · failed: (.*)$/)?.[1];
+    return error ? [`${pass}: the agent stopped on the ${build} build: ${error}`] : [];
+  });
+}

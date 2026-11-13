@@ -441,6 +441,8 @@ export interface RunSummary {
   agentCostUsd?: number;
   /** Confirmed findings recorded during AI exploration, the divisor of the cost per confirmed finding. */
   agentConfirmed?: number;
+  /** Set when AI exploration was asked for and stopped on an error, such as refused credentials: the first line of the error. The deterministic results are kept. */
+  agentError?: string;
   /** The folder of the project under test, where a coding agent opens to fix a finding. Local only: shared cards leave it out. */
   projectDir?: string;
 }

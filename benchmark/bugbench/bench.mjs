@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { manifest } from "./flags.mjs";
 import { writeHistoryChart, readHistory } from "./chart.mjs";
 import { findingsPath, findLine, findSavedRun, readSummary, resolveRun, resultsRoot, runName, updateHistory } from "./results.mjs";
-import { baselineRuns, gate, passMetrics, updateReview } from "./score.mjs";
+import { agentFailures, baselineRuns, gate, passMetrics, updateReview } from "./score.mjs";
 import { DEMO_USER } from "./store.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -424,6 +424,8 @@ async function main() {
   const replace = new Map();
   const append = [];
   let problems = [];
+  // AI passes whose agent never ran: always an error, with or without --check.
+  const broken = [];
 
   for (const pass of args.passes) {
     const costCap = args.budget / BUILDS.length;
@@ -441,6 +443,14 @@ async function main() {
     } else {
       allRun = await runBuild(BUILDS[0], pass, dir, costCap);
       cleanRun = await runBuild(BUILDS[1], pass, dir, costCap);
+    }
+    if (!rescoreDir) {
+      const failures = agentFailures(pass, [{ build: BUILDS[0].name, run: allRun }, { build: BUILDS[1].name, run: cleanRun }]);
+      if (failures.length) {
+        process.stdout.write(`\n${failures.join("\n")}\n  ${pass}: not scored and not added to the history, since its numbers would be the crawler's alone.\n`);
+        broken.push(...failures);
+        continue;
+      }
     }
     const metrics = passMetrics(manifest, allRun, cleanRun, review);
     updateReview(review, metrics.detail.toReview.all, { build: "all", pass, date });
@@ -468,6 +478,10 @@ async function main() {
   if (problems.length) {
     for (const problem of problems) process.stderr.write(`bench check failed: ${problem}\n`);
     if (args.check) process.exitCode = 1;
+  }
+  if (broken.length) {
+    for (const failure of broken) process.stderr.write(`bench failed: ${failure}\n`);
+    process.exitCode = 1;
   }
 }
 
