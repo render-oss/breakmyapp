@@ -52,10 +52,13 @@ function stepCode(step: BrowserAction, go = "page.goto"): string {
     }
     case "dialog":
       return `  // The dialog that opened was ${step.value === "accept" ? "accepted" : "dismissed"} by the handler set before the step that opened it.`;
-    case "navigate":
+    case "navigate": {
       // The address of a record: where the link that led to it points in this run of the test, when the page has no link with the recorded address.
-      if (step.via?.role && step.via.name) return `  await ${go}(await through(page, ${js(step.url ?? "/")}, ${js(step.via.role)}, ${js(step.via.name)}));`;
-      return `  await ${go}(${js(step.url ?? "/")});`;
+      if (!step.via?.role || !step.via.name) return `  await ${go}(${js(step.url ?? "/")});`;
+      const through = `through(page, ${js(step.url ?? "/")}, ${js(step.via.role)}, ${js(step.via.name)})`;
+      // `visit` reads the links once the page has stopped loading, not on the page the last step was leaving.
+      return go === "visit" ? `  await visit(() => ${through});` : `  await ${go}(await ${through});`;
+    }
     case "click": {
       const locator = step.locator;
       // A link is found by its address, or by its text when a fix changed the address, as in BreakMyApp's own replay.
@@ -79,24 +82,42 @@ function stepCode(step: BrowserAction, go = "page.goto"): string {
 
 /**
  * A navigation that follows another step. That step may still be taking the page somewhere: a form
- * that redirects once it is saved, a page that sends the visitor on. The two navigations then overlap
- * and the test's own fails: "interrupted by another navigation" when the other one loaded first,
- * ERR_ABORTED in Chromium and NS_BINDING_ABORTED in Firefox when the browser dropped it at once.
- * BreakMyApp's replay waits after every step; a test has no such wait. So it waits here until no
- * page has loaded for half a second, and goes again. Going again at once is not enough: a navigation
- * reported as interrupted can still load a moment later, and would interrupt the next one.
+ * that redirects once it is saved, a page that sends the visitor on. The two navigations then overlap.
+ * Either the test's own fails: "interrupted by another navigation" when the other one loaded first,
+ * ERR_ABORTED in Chromium and NS_BINDING_ABORTED in Firefox when the browser dropped it at once. Or,
+ * worse, the test's own wins and the page's is stopped without an error: WebKit sends a form a moment
+ * after the click, and Playwright's click can return before WebKit has said it is navigating. A sign-up
+ * stopped that way creates no session, and every later step fails on the login page.
+ *
+ * BreakMyApp's replay waits after every step; a test has no such wait. So `visit` first waits until
+ * the page has no navigation of its own under way and has started none for half a second. When its
+ * own is dropped all the same, it waits again and goes again. Going again at once is not enough: a
+ * navigation reported as interrupted can still load a moment later, and would interrupt the next one.
+ * The page's navigations are counted from the test's first step, so the helper comes before it.
  */
 const VISIT = [
   `  // A step before a navigation may still be taking the page somewhere, as a form does that redirects once it is saved.`,
-  `  // The browser then drops this navigation for that one. Wait until the page has stopped loading, and go again.`,
-  `  const visit = async (url: string) => {`,
+  `  // A navigation of the test's own would stop that one, or be dropped for it. So it waits until the page has stopped loading.`,
+  `  const loading = new Set<unknown>();`,
+  `  page.on("request", (request) => {`,
+  `    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loading.add(request);`,
+  `  });`,
+  `  page.on("requestfinished", (request) => loading.delete(request));`,
+  `  page.on("requestfailed", (request) => loading.delete(request));`,
+  `  const settled = async () => {`,
+  `    for (let quiet = 0, waited = 0; quiet < 5 && waited < 100; waited += 1) {`,
+  `      await page.waitForTimeout(100);`,
+  `      quiet = loading.size > 0 ? 0 : quiet + 1;`,
+  `    }`,
+  `    await page.waitForLoadState("load", { timeout: 5000 }).catch(() => undefined);`,
+  `  };`,
+  `  const visit = async (to: string | (() => Promise<string>)) => {`,
   `    for (let attempt = 0; ; attempt += 1) {`,
+  `      await settled();`,
   `      try {`,
-  `        return await page.goto(url);`,
+  `        return await page.goto(typeof to === "string" ? to : await to());`,
   `      } catch (error) {`,
   `        if (attempt === 2 || !/interrupted by another navigation|ERR_ABORTED|NS_BINDING_ABORTED/.test(String(error))) throw error;`,
-  `        for (let loads = 0, quiet = false; !quiet && loads < 10; loads += 1) quiet = await page.waitForEvent("framenavigated", { timeout: 500 }).then(() => false, () => true);`,
-  `        await page.waitForLoadState("load", { timeout: 5000 }).catch(() => undefined);`,
   `      }`,
   `    }`,
   `  };`,
@@ -109,9 +130,8 @@ const VISIT = [
  */
 export function stepsCode(steps: BrowserAction[], before?: { index: number; lines: string[] }, afterNavigate: string[] = []): string[] {
   const lines: string[] = [];
-  const firstVisit = steps.findIndex((step, index) => index > 0 && step.kind === "navigate");
+  if (steps.some((step, index) => index > 0 && step.kind === "navigate")) lines.push(...VISIT);
   steps.forEach((step, index) => {
-    if (index === firstVisit) lines.push(...VISIT);
     if (before && index === before.index) lines.push(...before.lines);
     const next = steps[index + 1];
     if (next?.kind === "dialog" && next.value !== "accept" && next.guard) {

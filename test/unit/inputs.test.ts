@@ -105,16 +105,25 @@ describe("a navigation in the exported steps", () => {
 
   it("goes through visit after another step, which waits out what that step started and goes again", () => {
     const code = stepsCode([to("/signup"), save, to("/app"), to("/app/settings")]);
-    expect(code.slice(0, 2)).toEqual(['  await page.goto("http://a.test/signup");', '  await page.getByRole("button", { name: "Save", exact: true }).first().click();']);
-    expect(code.slice(-2)).toEqual(['  await visit("http://a.test/app");', '  await visit("http://a.test/app/settings");']);
-    // Declared once, before its first use. It goes again only for a navigation another one took the place of, and at most twice.
-    const helper = code.slice(2, -2).join("\n");
+    expect(code.slice(-4)).toEqual([
+      '  await page.goto("http://a.test/signup");',
+      '  await page.getByRole("button", { name: "Save", exact: true }).first().click();',
+      '  await visit("http://a.test/app");',
+      '  await visit("http://a.test/app/settings");',
+    ]);
+    // Declared once, before the first step: it counts the page's own navigations from the start, and
+    // the click may start one before Playwright hears of it.
+    const helper = code.slice(0, -4).join("\n");
     expect(helper.match(/const visit = /g)).toHaveLength(1);
-    expect(helper).toContain("return await page.goto(url);");
+    expect(helper).toContain("if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loading.add(request);");
+    // It waits until the page has no navigation under way and has started none for half a second, at most ten seconds.
+    expect(helper).toContain("for (let quiet = 0, waited = 0; quiet < 5 && waited < 100; waited += 1) {");
+    expect(helper).toContain("return await page.goto(typeof to === \"string\" ? to : await to());");
+    // It goes again only for a navigation another one took the place of, and at most twice.
     expect(helper).toContain("if (attempt === 2 || !/interrupted by another navigation|ERR_ABORTED|NS_BINDING_ABORTED/.test(String(error))) throw error;");
-    expect(helper).toContain('page.waitForEvent("framenavigated", { timeout: 500 })');
     // The helper is the test's own code: valid as written.
-    expect(() => new Function("page", `return (async () => {\n${helper.replace("(url: string)", "(url)")}\n})`)).not.toThrow();
+    const js = helper.replace("new Set<unknown>()", "new Set()").replace("(to: string | (() => Promise<string>))", "(to)");
+    expect(() => new Function("page", `return (async () => {\n${js}\n})`)).not.toThrow();
   });
 });
 
