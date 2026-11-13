@@ -1,0 +1,172 @@
+name: BreakMyApp
+description: Test a deployed preview of your web app, upload the report, and keep one PR comment up to date with the score, the top findings, and a fix prompt for each.
+branding:
+  icon: alert-triangle
+  color: red
+inputs:
+  url:
+    description: URL of the preview deployment to test
+    required: true
+  fail-on:
+    description: Fail the job when a confirmed finding of this severity or higher exists (critical, high, medium, low, or none). new-critical, new-high, new-medium, and new-low count only findings the baseline does not have, so bugs already on the base branch do not block the pull request
+    default: none
+  baseline:
+    description: What to compare the run with. auto downloads the latest breakmyapp-report artifact from a run on the pull request's base branch (run this workflow on pushes to that branch too, and give the job actions read permission); none compares with nothing; anything else is the path of a run folder or a findings.json file
+    default: auto
+  comment:
+    description: Post or update the PR comment
+    default: "true"
+  ai:
+    description: AI provider for exploration (auto, anthropic, openai, or none). Set ANTHROPIC_API_KEY or OPENAI_API_KEY in the job env.
+    default: none
+  ai-max-cost:
+    description: Stop AI exploration when the estimated spend reaches this many US dollars
+    default: "5"
+  allow-writes:
+    description: Submit state-changing forms with synthetic data. Only for disposable preview or staging environments. A remote URL must be listed in writeOrigins in breakmyapp.config.json in the checked-out repository.
+    default: "false"
+  allow-deletes:
+    description: With allow-writes, click delete controls on records the run created and listed in writes.json. Nothing else is deleted.
+    default: "false"
+  setup:
+    description: Shell command to run before the crawl. It writes a Playwright storage state for a fresh test account to $BREAKMYAPP_STORAGE_STATE.
+    default: ""
+  teardown:
+    description: Shell command to run after the report is written, even when the run fails. It reads the write ledger at $BREAKMYAPP_WRITES.
+    default: ""
+  max-pages:
+    description: Maximum pages to explore
+    default: "25"
+  max-actions:
+    description: Maximum interactions
+    default: "100"
+  timeout:
+    description: Stop exploring after this many seconds
+    default: "300"
+  ignore:
+    description: Comma-separated URL substrings or globs of failed requests to leave out, for example analytics proxies
+    default: ""
+  a11y:
+    description: Run axe-core accessibility checks and list the violations in the report
+    default: "false"
+  browser:
+    description: Browser engine (chromium, firefox, or webkit). The Action installs only this engine.
+    default: chromium
+  version:
+    description: breakmyapp npm version to run
+    default: latest
+  github-token:
+    description: Token used to post the PR comment
+    default: ${{ github.token }}
+outputs:
+  score:
+    description: Quality score, or empty when coverage is too low
+    value: ${{ steps.run.outputs.score }}
+  confirmed:
+    description: Number of confirmed findings
+    value: ${{ steps.run.outputs.confirmed }}
+  report:
+    description: Path of the HTML report in the workspace
+    value: ${{ steps.run.outputs.report }}
+  new:
+    description: Number of new confirmed findings against the baseline, or empty without one
+    value: ${{ steps.run.outputs.new }}
+  fixed:
+    description: Number of baseline findings this run found fixed, or empty without a baseline
+    value: ${{ steps.run.outputs.fixed }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Install the browser
+      shell: bash
+      env:
+        BMA_BROWSER: ${{ inputs.browser }}
+      run: |
+        case "$BMA_BROWSER" in
+          chromium|firefox|webkit) ;;
+          *) echo "browser must be chromium, firefox, or webkit, not \"$BMA_BROWSER\"" >&2; exit 2 ;;
+        esac
+        npx --yes playwright@1.65.0 install --with-deps "$BMA_BROWSER"
+    - name: Download the baseline
+      id: baseline
+      if: inputs.baseline == 'auto' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        BASE_REF: ${{ github.base_ref }}
+        DEST: ${{ runner.temp }}/breakmyapp-baseline
+      run: echo "dir=$(node "$GITHUB_ACTION_PATH/baseline.mjs")" >> "$GITHUB_OUTPUT"
+    - name: Run BreakMyApp
+      id: run
+      shell: bash
+      env:
+        BMA_URL: ${{ inputs.url }}
+        BMA_AI: ${{ inputs.ai }}
+        BMA_ALLOW_WRITES: ${{ inputs.allow-writes }}
+        BMA_MAX_PAGES: ${{ inputs.max-pages }}
+        BMA_MAX_ACTIONS: ${{ inputs.max-actions }}
+        BMA_TIMEOUT: ${{ inputs.timeout }}
+        BMA_VERSION: ${{ inputs.version }}
+        BMA_IGNORE: ${{ inputs.ignore }}
+        BMA_AI_MAX_COST: ${{ inputs.ai-max-cost }}
+        BMA_A11Y: ${{ inputs.a11y }}
+        BMA_BROWSER: ${{ inputs.browser }}
+        BMA_ALLOW_DELETES: ${{ inputs.allow-deletes }}
+        BMA_SETUP: ${{ inputs.setup }}
+        BMA_TEARDOWN: ${{ inputs.teardown }}
+        BMA_BASELINE: ${{ inputs.baseline == 'auto' && steps.baseline.outputs.dir || inputs.baseline != 'none' && inputs.baseline != 'auto' && inputs.baseline || '' }}
+      run: |
+        set -o pipefail
+        writes=""
+        if [ "$BMA_ALLOW_WRITES" = "true" ]; then writes="--allow-writes"; fi
+        ignore=""
+        if [ -n "$BMA_IGNORE" ]; then ignore="--ignore $BMA_IGNORE"; fi
+        a11y=""
+        if [ "$BMA_A11Y" = "true" ]; then a11y="--a11y"; fi
+        # Commands go in an array, so their quotes and spaces reach the CLI unchanged.
+        hooks=()
+        if [ "$BMA_ALLOW_DELETES" = "true" ]; then hooks+=(--allow-deletes); fi
+        if [ -n "$BMA_SETUP" ]; then hooks+=(--setup "$BMA_SETUP"); fi
+        if [ -n "$BMA_TEARDOWN" ]; then hooks+=(--teardown "$BMA_TEARDOWN"); fi
+        # Chromium is the default. Leave the flag out for it, so versions before --browser still run.
+        browser=()
+        if [ "$BMA_BROWSER" != "chromium" ]; then browser=(--browser "$BMA_BROWSER"); fi
+        # --prefix keeps npx from reading the checked-out project's package.json, whose
+        # overrides or engines can make npm refuse to run anything (EOVERRIDE).
+        bma=(npx --yes --prefix "$RUNNER_TEMP" "breakmyapp@$BMA_VERSION")
+        # Versions before --baseline would refuse the flag, so it goes in only when the CLI has it.
+        baseline=()
+        if [ -n "$BMA_BASELINE" ]; then
+          if "${bma[@]}" test --help | grep -q -- "--baseline"; then baseline=(--baseline "$BMA_BASELINE")
+          else echo "breakmyapp@$BMA_VERSION has no --baseline; the run is not compared with the base branch." >&2; fi
+        fi
+        "${bma[@]}" test "$BMA_URL" --yes --ai "$BMA_AI" --ai-max-cost "$BMA_AI_MAX_COST" $writes $ignore $a11y "${hooks[@]}" "${browser[@]}" "${baseline[@]}" \
+          --max-pages "$BMA_MAX_PAGES" --max-actions "$BMA_MAX_ACTIONS" --timeout "$BMA_TIMEOUT" \
+          --out ./breakmyapp-results
+        node "$GITHUB_ACTION_PATH/summary.mjs" ./breakmyapp-results/latest/findings.json >> "$GITHUB_OUTPUT"
+    - name: Upload report
+      uses: actions/upload-artifact@v4
+      id: artifact
+      with:
+        name: breakmyapp-report
+        path: breakmyapp-results/latest
+        if-no-files-found: warn
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        RUN_ID: ${{ github.run_id }}
+      run: node "$GITHUB_ACTION_PATH/comment.mjs" ./breakmyapp-results/latest/findings.json
+    - name: Enforce fail-on
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: node "$GITHUB_ACTION_PATH/failon.mjs" ./breakmyapp-results/latest/findings.json "$FAIL_ON"

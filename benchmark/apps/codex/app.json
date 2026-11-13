@@ -1,0 +1,10 @@
+{
+  "builder": "codex",
+  "start": "PORT=4500 DATA_DIR=\"$(mktemp -d)\" npm start",
+  "generated": "2026-11-09",
+  "tool": "codex-cli 0.167.0",
+  "model": "gpt-6.1-sol",
+  "command": "codex exec --ignore-user-config --ignore-rules --disable plugins --disable hooks --disable apps --sandbox workspace-write -c sandbox_workspace_write.network_access=true \"$(sed '1,2d' benchmark/prompt.md)\"",
+  "buildMinutes": 9,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt.md without its heading. The user's Codex config, rules, plugins, hooks, and apps were off. While checking its work, Codex read one skill file from the user's home folder and tried its command, which was not installed; the app was already written. Files are as generated; the .data directory is left out. This replaces an earlier build of the same day that ran with an installed plugin skill."
+}

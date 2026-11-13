@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tgz
+breakmyapp-results/
+.breakmyapp/
+test-results/
+benchmark/bugbench/results/

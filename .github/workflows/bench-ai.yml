@@ -1,0 +1,57 @@
+name: Benchmark (AI pass)
+
+# The AI pass of the planted-bug benchmark, nightly and on demand. It spends up to the budget per
+# provider that is configured.
+#
+# There are no API keys. The job asks GitHub for an OIDC token, and each agent client exchanges it
+# for a short-lived Anthropic or OpenAI access token (workload identity federation), then mints a
+# fresh one before the access token expires. The IDs below are repo variables, not secrets: they
+# name the trust rules but grant nothing by themselves. The providers trust only this workflow file
+# on main, so a run from another branch is refused. Setup: "CI" in benchmark/README.md.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: "Spend cap per provider in US dollars, over both builds"
+        default: "15"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  bench:
+    # Skip until at least one provider's workload identity is configured.
+    if: vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run bench -- --budget "${{ inputs.budget || '15' }}"
+        env:
+          # Keep the results in the checkout, so the step below can upload them.
+          BUGBENCH_RESULTS_DIR: benchmark/bugbench/results
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          OPENAI_IDENTITY_PROVIDER_ID: ${{ vars.OPENAI_IDENTITY_PROVIDER_ID }}
+          OPENAI_SERVICE_ACCOUNT_ID: ${{ vars.OPENAI_SERVICE_ACCOUNT_ID }}
+          OPENAI_WIF_AUDIENCE: ${{ vars.OPENAI_WIF_AUDIENCE }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bugbench-ai-results
+          path: |
+            benchmark/bugbench/results/
+            benchmark/bugbench/history.jsonl
+            benchmark/bugbench/review.json
+          if-no-files-found: ignore

@@ -1,0 +1,648 @@
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { createInterface } from "node:readline/promises";
+import { Command, InvalidArgumentError } from "commander";
+import { BrowserSession } from "../browser/session.js";
+import { isBrowserName } from "../browser/engines.js";
+import { performSteps } from "../browser/actions.js";
+import { replayValues } from "../findings/identity.js";
+import { createOutput } from "../core/output.js";
+import { makeRunId, makeRunTag, runTest, VERSION, type RunOptions } from "../core/run.js";
+import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
+import { createRunHooks } from "../core/hooks.js";
+import { createProvider, createReviewer, defaultMaxSteps, detectProvider, NO_REVIEW } from "../agent/registry.js";
+import { describeModels } from "../agent/loop.js";
+import { serveMcp } from "../mcp/server.js";
+import { renderCards } from "../report/cards.js";
+import { badgeMarkdown, buildBadge, writeBadge } from "../report/badge.js";
+import { execFileSync } from "node:child_process";
+import { buildPayload, isDisabledByEnv, readConsent, send, writeConsent } from "../core/telemetry.js";
+import { checkTarget, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
+import type { Finding, RunSummary, TestConfig, ViewportChoice } from "../core/types.js";
+import { findFinding, loadRun, runFixContext } from "../core/runs.js";
+import { verifyFinding } from "../findings/verify.js";
+import { writeBrief, writeBriefs } from "../fix/brief.js";
+import { AGENTS, defaultAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
+import { fixAllPrompt, projectPath } from "../fix/prompt.js";
+import { sortFindings, writeHtml } from "../report/html.js";
+import { countChanges, resolveBaseline } from "../findings/baseline.js";
+import { addIgnore, applyIgnores, IGNORE_FILE, loadIgnores, removeIgnore } from "../findings/ignore.js";
+import { computeScore, countFindings } from "../findings/score.js";
+import { writeFindingsFile } from "../report/json.js";
+import { findProjectDir } from "../fix/prompt.js";
+import type { LoadedRun } from "../core/runs.js";
+
+function collect(value: string, previous: string[] = []): string[] {
+  return [...previous, ...value.split(",").map((item) => item.trim()).filter(Boolean)];
+}
+
+function positiveNumber(value: string): number {
+  const parsed = Number.parseFloat(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) throw new InvalidArgumentError("Expected a positive number.");
+  return parsed;
+}
+
+function positiveInt(value: string): number {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isInteger(parsed) || parsed <= 0) throw new InvalidArgumentError("Expected a positive integer.");
+  return parsed;
+}
+
+async function confirmAuthorization(origin: string): Promise<boolean> {
+  if (!process.stdin.isTTY) {
+    process.stderr.write(`Refusing to test ${origin} without authorization. Pass --yes to confirm you own it or have permission.\n`);
+    return false;
+  }
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = await rl.question(`You are authorizing BreakMyApp to test ${origin}. Confirm you own it or have permission (y/N) `);
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    rl.close();
+  }
+}
+
+async function reachable(url: string): Promise<string | undefined> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10_000);
+    await fetch(url, { method: "GET", redirect: "manual", signal: controller.signal });
+    clearTimeout(timer);
+    return undefined;
+  } catch (error) {
+    const cause = (error as { cause?: { code?: string } }).cause?.code ?? (error instanceof Error ? error.message : String(error));
+    return cause;
+  }
+}
+
+export function buildProgram(): Command {
+  const program = new Command();
+  program.name("breakmyapp").description("Find the bugs in your web app before your users do.").version(VERSION);
+
+  program
+    .command("test")
+    .description("Explore a running web application and report the bugs it finds.")
+    .argument("<url>", "URL of the application to test, for example http://localhost:3000")
+    .option("--max-pages <n>", "maximum number of pages to explore", positiveInt, 25)
+    .option("--max-actions <n>", "maximum number of interactions", positiveInt, 100)
+    .option("--max-depth <n>", "maximum link depth from the start URL", positiveInt, 4)
+    .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration is capped by the --ai-max-* flags instead", positiveInt, 300)
+    .option("--viewport <name>", "viewports to test: both, desktop, or mobile. both runs a mobile subset after the desktop pass", "both")
+    .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
+    .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
+    .option("--ai <provider>", "AI exploration provider: auto, anthropic, openai, or none. auto uses anthropic when ANTHROPIC_API_KEY (or Anthropic workload identity) is set, else openai when OPENAI_API_KEY (or OpenAI workload identity) is set", "auto")
+    .option("--ai-model <id>", "exploring model that drives the browser (default: claude-haiku-5-5 for anthropic, gpt-6-luna for openai)")
+    .option("--model <id>", "the same as --ai-model")
+    .option("--ai-review-model <id>", `reviewing model that checks each proposed bug before its replay, or ${NO_REVIEW} (default: claude-opus-5-5 for anthropic, gpt-6.1-sol for openai)`)
+    .option("--ai-max-steps <n>", "maximum model turns in AI exploration (default: 60)", positiveInt)
+    .option("--ai-max-tokens <n>", "maximum tokens the AI provider may use, not counting prompt-cache reads", positiveInt, 400_000)
+    .option("--ai-max-actions <n>", "maximum browser actions in AI exploration", positiveInt, 60)
+    .option("--ai-max-cost <usd>", "stop AI exploration when the estimated spend reaches this many US dollars", positiveNumber, 5)
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .option("--baseline <run>", "compare with an earlier run and label each finding new, still open, fixed, or flaky: latest, a run ID, a run folder, or a findings.json file")
+    .option("--json", "print the findings JSON to stdout at the end", false)
+    .option("--headed", "show the browser window", false)
+    .option("--yes", "accept the authorization prompt for a remote origin (for CI)", false)
+    .option("--allow-writes", "allow state-changing actions such as submitting signup and create forms; a remote origin must be in writeOrigins in breakmyapp.config.json", false)
+    .option("--allow-deletes", "with --allow-writes, allow delete controls on records this run created and listed in writes.json", false)
+    .option("--setup <command>", "shell command to run before the crawl; it writes a Playwright storage state for a fresh test account to $BREAKMYAPP_STORAGE_STATE")
+    .option("--teardown <command>", "shell command to run after the report is written, even when the run fails or is interrupted; $BREAKMYAPP_WRITES is the write ledger")
+    .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
+    .option("--unlimited", "no cap on pages, actions, depth, or time; --timeout still caps the crawl when given. The AI cost cap stays", false)
+    .option("--a11y", "run axe-core accessibility checks and list the violations in the report (off by default; never scored)", false)
+    .option("--no-footer", "omit the BreakMyApp footer from the HTML report")
+    .option("--verbose", "print skipped actions and other detail", false)
+    .action(async (rawUrl: string, opts, command: Command) => {
+      const check = checkTarget(rawUrl);
+      if (!check.ok) {
+        process.stderr.write(`${check.reason}\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (!["both", "desktop", "mobile"].includes(opts.viewport)) {
+        process.stderr.write(`--viewport must be both, desktop, or mobile, not "${opts.viewport}".\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (!isBrowserName(opts.browser)) {
+        process.stderr.write(`--browser must be chromium, firefox, or webkit, not "${opts.browser}".\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.auth && !existsSync(opts.auth)) {
+        process.stderr.write(`Storage state file not found: ${opts.auth}\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.auth && opts.setup) {
+        process.stderr.write("--setup writes the storage state for the run. Leave out --auth.\n");
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.allowDeletes && !opts.allowWrites) {
+        process.stderr.write("--allow-deletes deletes only records the run created, so it needs --allow-writes.\n");
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.allowWrites) {
+        let writeCheck: ReturnType<typeof checkWriteOrigin>;
+        try {
+          writeCheck = checkWriteOrigin(check.origin, check.local, loadProjectConfig());
+        } catch (error) {
+          process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+          process.exitCode = 2;
+          return;
+        }
+        if (!writeCheck.ok) {
+          process.stderr.write(`${writeCheck.reason}\n`);
+          process.exitCode = 2;
+          return;
+        }
+      }
+      const targetUrl = normalizeTargetUrl(rawUrl);
+      const output = createOutput(process.stderr);
+
+      // Read both before the run, so a wrong path fails in a second, and "latest" is the run before this one.
+      let baseline: LoadedRun | undefined;
+      let ignored: ReturnType<typeof loadIgnores>;
+      try {
+        baseline = opts.baseline ? resolveBaseline(opts.baseline, opts.out) : undefined;
+        ignored = loadIgnores(findProjectDir());
+      } catch (error) {
+        process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+        process.exitCode = 2;
+        return;
+      }
+      const baselineBrowser = baseline?.data.findings[0]?.browser;
+      if (baselineBrowser && baselineBrowser !== opts.browser) {
+        output.warn(`The baseline ran in ${baselineBrowser} and this run uses ${opts.browser}. Errors that only one engine shows will count as new or fixed.`);
+      }
+
+      let agent: RunOptions["agent"];
+      const providerName = opts.ai === "auto" ? detectProvider() : opts.ai === "none" ? undefined : opts.ai;
+      if (providerName) {
+        try {
+          agent = {
+            provider: createProvider(providerName, opts.aiModel ?? opts.model),
+            reviewer: createReviewer(providerName, opts.aiReviewModel),
+            maxSteps: opts.aiMaxSteps ?? defaultMaxSteps(providerName),
+            maxTokens: opts.aiMaxTokens,
+            maxActions: opts.aiMaxActions,
+            maxCostUsd: opts.aiMaxCost,
+            log: (message) => output.info(message),
+          };
+        } catch (error) {
+          process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+          process.exitCode = 2;
+          return;
+        }
+      }
+
+      if (check.local) {
+        process.stderr.write(`Testing local origin ${check.origin}. No authorization needed.\n`);
+      } else if (opts.yes) {
+        process.stderr.write(`Testing ${check.origin} with --yes. You confirmed you own it or have permission.\n`);
+      } else if (!(await confirmAuthorization(check.origin))) {
+        process.exitCode = 2;
+        return;
+      }
+
+      const unreachable = await reachable(targetUrl);
+      if (unreachable) {
+        process.stderr.write(`Cannot reach ${targetUrl} (${unreachable}). Start the application and try again.\n`);
+        process.exitCode = 2;
+        return;
+      }
+
+      // The run ID and tag exist before the run, so the setup and teardown commands can use them.
+      const runId = makeRunId();
+      const runTag = makeRunTag();
+      const runDir = path.resolve(opts.out, runId);
+      const hooks = opts.setup || opts.teardown ? createRunHooks(opts, { targetUrl, origin: check.origin, runId, runTag, runDir }) : undefined;
+      let storageStatePath: string | undefined = opts.auth;
+      if (hooks && opts.setup) {
+        const result = await hooks.setup();
+        if (!result.ok) {
+          await hooks.teardown();
+          process.exitCode = result.interrupted ? 130 : 2;
+          return;
+        }
+        storageStatePath = result.storageStatePath;
+      }
+
+      const timeoutGiven = command.getOptionValueSource("timeout") !== "default";
+      const config: TestConfig = {
+        targetUrl,
+        origin: check.origin,
+        maxPages: opts.unlimited ? NO_LIMIT : opts.maxPages,
+        maxActions: opts.unlimited ? NO_LIMIT : opts.maxActions,
+        maxDepth: opts.unlimited ? NO_LIMIT : opts.maxDepth,
+        timeoutMs: opts.unlimited && !timeoutGiven ? NO_LIMIT : opts.timeout * 1000,
+        viewport: opts.viewport as ViewportChoice,
+        storageStatePath,
+        outDir: opts.out,
+        headed: opts.headed,
+        allowWrites: opts.allowWrites,
+        allowDeletes: opts.allowDeletes,
+        runId,
+        runTag,
+        verbose: opts.verbose,
+        json: opts.json,
+        footer: opts.footer,
+        ignore: opts.ignore,
+        unlimited: opts.unlimited,
+        a11y: opts.a11y,
+        browser: opts.browser,
+      };
+      if (opts.unlimited) {
+        output.warn(`No limit on pages, actions, or depth${timeoutGiven ? `; stops after ${opts.timeout}s` : ", or time"}. Ctrl-C keeps everything found so far.`);
+      }
+
+      const controller = new AbortController();
+      let interrupts = 0;
+      const onInterrupt = () => {
+        interrupts += 1;
+        if (interrupts === 1) {
+          output.warn("Interrupted. Finishing the current step and writing the report. Press Ctrl-C again to quit immediately.");
+          controller.abort();
+        } else {
+          hooks?.teardownSync();
+          process.exit(130);
+        }
+      };
+      process.on("SIGINT", onInterrupt);
+      process.on("SIGTERM", onInterrupt);
+
+      const viewportLabel = opts.viewport === "both" ? "desktop 1440×900 + mobile 390×844" : opts.viewport === "mobile" ? "mobile 390×844" : "desktop 1440×900";
+      output.header(VERSION, targetUrl, `${viewportLabel}${agent ? `   AI  ${describeModels(agent)}` : ""}`, opts.browser);
+      try {
+        const result = await runTest(config, { output, signal: controller.signal, agent, baseline, ignored });
+        output.summary(result.summary, result.findings, result.paths, result.baseline);
+        if (opts.json) {
+          process.stdout.write(`${readFileSync(path.join(result.dir, "findings.json"), "utf8")}`);
+        }
+        if (result.ledger.writes.length > 0) {
+          process.stderr.write(`${result.ledger.writes.length} state-changing requests, data tagged ${runTag}: ${path.join(result.dir, "writes.json")}\n`);
+        }
+        await maybeSendTelemetry(result.summary, result.findings, agent ? { ran: true, mode: "standalone" } : { ran: false });
+      } finally {
+        if (hooks) await hooks.teardown();
+        process.off("SIGINT", onInterrupt);
+        process.off("SIGTERM", onInterrupt);
+      }
+    });
+
+  program
+    .command("report")
+    .description("Open the HTML report for a run. Defaults to the latest run.")
+    .argument("[run-id]", "run ID (a directory name under the output directory)")
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .option("--no-open", "print the path instead of opening the report")
+    .action((runId: string | undefined, opts) => {
+      const { dir } = loadRun(opts.out, runId);
+      const report = path.join(dir, "index.html");
+      process.stdout.write(`${report}\n`);
+      if (opts.open) openUrl(report);
+    });
+
+  program
+    .command("replay")
+    .description("Replay a finding's recorded steps in a visible browser.")
+    .argument("<finding-id>", "finding ID, for example BMA-0001")
+    .option("--run <run-id>", "run ID; defaults to the latest run")
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .option("--headless", "replay without showing the browser", false)
+    .action(async (findingId: string, opts) => {
+      const { data } = loadRun(opts.out, opts.run);
+      const finding = findFinding(data, findingId);
+      if (!finding) {
+        process.stderr.write(`No finding ${findingId} in run ${data.summary.runId}.\n`);
+        process.exitCode = 2;
+        return;
+      }
+      process.stderr.write(`Replaying ${finding.id}: ${finding.title}\n`);
+      for (const step of finding.steps) process.stderr.write(`  - ${step.description}\n`);
+      const session = await BrowserSession.launch({ headed: !opts.headless, viewport: finding.viewport, browser: finding.browser });
+      const ctx = await session.newContext();
+      try {
+        // Steps that signed up type an address of their own, as in the replay that confirmed the finding.
+        const values = replayValues(finding.steps);
+        const navigation = values.recorded(await performSteps(ctx, values.typed(finding.steps), undefined, values.records));
+        const capture = values.recorded(ctx.flushCapture());
+        const { detect } = await import("../detectors/index.js");
+        const context =
+          finding.steps.length === 1
+            ? ({ kind: "load" } as const)
+            : finding.steps.at(-1)?.kind === "submit"
+              ? ({ kind: "submit", formLabel: "form", variant: "valid input", variantName: finding.category === "form" ? "invalid-email" : "valid", formIndex: 0 } as const)
+              : finding.steps.at(-1)?.kind === "select"
+                ? ({ kind: "select", label: finding.steps.at(-1)?.locator?.label ?? "", option: finding.steps.at(-1)?.value ?? "" } as const)
+                : ({ kind: "click", elementName: finding.steps.at(-1)?.locator?.name ?? "" } as const);
+        const again = detect({
+          capture,
+          pageUrl: finding.url,
+          origin: new URL(finding.url).origin,
+          steps: finding.steps,
+          context,
+          navigation,
+          isLanding: false,
+        }).some((candidate) => candidate.signature === finding.signature);
+        if (again) {
+          process.stderr.write(`Reproduced: ${finding.evidence.summary}\n`);
+        } else {
+          process.stderr.write(
+            "The steps ran, but the failure did not occur this time. Application state, credentials, or data may have changed since the run.\n",
+          );
+          process.exitCode = 1;
+        }
+        if (!opts.headless) {
+          process.stderr.write("The browser stays open for 20 seconds so you can inspect the page.\n");
+          await ctx.page.waitForTimeout(20_000);
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
+        process.stderr.write(`Replay failed while running the steps: ${message}\nThe application may have changed since the run.\n`);
+        process.exitCode = 1;
+      } finally {
+        await ctx.close();
+        await session.close();
+      }
+    });
+
+  program
+    .command("verify")
+    .description("Replay a finding's steps in a fresh browser and run the check that confirmed it. Exit 0: fixed. Exit 1: the bug still shows. Exit 2: the steps no longer run.")
+    .argument("<finding-id>", "finding ID, for example BMA-0001")
+    .option("--run <run-id>", "run ID; defaults to the latest run")
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .option("--url <url>", "replay against this origin instead of the one the run tested, for example a dev server on a new port")
+    .option("--yes", "confirm you own or have permission to test a remote --url", false)
+    .option("--headed", "show the browser window", false)
+    .option("--auth <file>", "Playwright storage state to start from, for a finding behind a login that saved no cookies of its own")
+    .option("--json", "print the result as JSON to stdout", false)
+    .action(async (findingId: string, opts) => {
+      // Exit 1 means "still broken", so every other failure exits 2.
+      try {
+        const { dir, data } = loadRun(opts.out, opts.run);
+        const finding = findFinding(data, findingId);
+        if (!finding) {
+          process.stderr.write(`No finding ${findingId} in run ${data.summary.runId}.\n`);
+          process.exitCode = 2;
+          return;
+        }
+        if (opts.url) {
+          const check = checkTarget(opts.url);
+          if (!check.ok) {
+            process.stderr.write(`${check.reason}\n`);
+            process.exitCode = 2;
+            return;
+          }
+          if (!check.local && check.origin !== new URL(finding.url).origin && !opts.yes) {
+            process.stderr.write(`Refusing to replay against ${check.origin} without authorization. Pass --yes to confirm you own it or have permission.\n`);
+            process.exitCode = 2;
+            return;
+          }
+        }
+        process.stderr.write(`Verifying ${finding.id}: ${finding.title}\n`);
+        if (opts.auth && !existsSync(opts.auth)) {
+          process.stderr.write(`Storage state file not found: ${opts.auth}\n`);
+          process.exitCode = 2;
+          return;
+        }
+        const result = await verifyFinding(finding, dir, { url: opts.url, headed: opts.headed, storageStatePath: opts.auth });
+        process.stderr.write(`${result.message}\n`);
+        if (result.screenshot) process.stderr.write(`Screenshot: ${result.screenshot}\n`);
+        if (opts.json) process.stdout.write(`${JSON.stringify({ id: finding.id, ...result }, null, 2)}\n`);
+        process.exitCode = result.exitCode;
+      } catch (error) {
+        process.stderr.write(`${error instanceof Error ? error.message.split("\n")[0] : String(error)}\n`);
+        process.exitCode = 2;
+      }
+    });
+
+  program
+    .command("fix")
+    .description("Write a fix brief for a confirmed finding and hand it to a coding agent with a two-line prompt.")
+    .argument("[finding-id]", "finding ID, for example BMA-0001")
+    .option("--all", "hand over every confirmed finding in one prompt, highest severity first", false)
+    .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: claude when it is on the PATH, else copy`)
+    .option("--run <run-id>", "run ID; defaults to the latest run")
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .action(async (findingId: string | undefined, opts) => {
+      const agent = (opts.agent ?? defaultAgent()) as AgentTarget;
+      if (!AGENTS.includes(agent)) {
+        process.stderr.write(`--agent must be one of ${AGENTS.join(", ")}, not "${opts.agent}".\n`);
+        process.exitCode = 2;
+        return;
+      }
+      const run = loadRun(opts.out, opts.run);
+      const { dir, data } = run;
+      const ctx = runFixContext(run);
+      let prompt: string;
+      if (opts.all) {
+        const confirmed = sortFindings(data.findings.filter((finding) => finding.status === "confirmed" && finding.ignored === undefined));
+        if (confirmed.length === 0) {
+          process.stderr.write(`No confirmed findings in run ${data.summary.runId}.\n`);
+          return;
+        }
+        await writeBriefs(confirmed, ctx);
+        prompt = fixAllPrompt(confirmed, ctx);
+        process.stderr.write(`Wrote ${confirmed.length} briefs in ${projectPath(ctx, `${dir}/fixes`)}\n`);
+      } else {
+        if (!findingId) {
+          process.stderr.write("Pass a finding ID such as BMA-0001, or --all.\n");
+          process.exitCode = 2;
+          return;
+        }
+        const finding = findFinding(data, findingId);
+        if (!finding) {
+          process.stderr.write(`No finding ${findingId} in run ${data.summary.runId}.\n`);
+          process.exitCode = 2;
+          return;
+        }
+        if (finding.status !== "confirmed") {
+          process.stderr.write(`${finding.id} is suspected: it did not reproduce, so verify can exit 0 before any fix.\n`);
+        }
+        const brief = await writeBrief(finding, ctx);
+        prompt = brief.prompt;
+        process.stderr.write(`Wrote ${projectPath(ctx, brief.file)}\n`);
+      }
+      process.stdout.write(`${prompt}\n`);
+      const result = await launchAgent(agent, prompt, ctx.projectDir);
+      if (result.message) process.stderr.write(`${result.message}\n`);
+      process.exitCode = result.exitCode;
+    });
+
+  program
+    .command("ignore")
+    .description(`Leave a finding out of the counts, the score, and fail-on in this run and every later one. Writes ${IGNORE_FILE} in the project folder; commit it.`)
+    .argument("<finding-id>", "finding ID, for example BMA-0001")
+    .option("--reason <text>", "why the team accepts this finding; required, and shown in the report")
+    .option("--remove", "stop ignoring the finding", false)
+    .option("--run <run-id>", "run ID; defaults to the latest run")
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .action((findingId: string, opts) => {
+      try {
+        const run = loadRun(opts.out, opts.run);
+        const finding = findFinding(run.data, findingId);
+        if (!finding) {
+          process.stderr.write(`No finding ${findingId} in run ${run.data.summary.runId}.\n`);
+          process.exitCode = 2;
+          return;
+        }
+        const projectDir = findProjectDir();
+        if (opts.remove) {
+          const file = removeIgnore(projectDir, finding);
+          process.stderr.write(file ? `${finding.id} is no longer ignored. Updated ${path.relative(process.cwd(), file) || file}.\n` : `${finding.id} was not ignored.\n`);
+        } else {
+          const reason = typeof opts.reason === "string" ? opts.reason.trim() : "";
+          if (!reason) {
+            process.stderr.write('Pass --reason "…" with why the team accepts this finding. It shows in the report next to the finding.\n');
+            process.exitCode = 2;
+            return;
+          }
+          const file = addIgnore(projectDir, finding, reason);
+          process.stderr.write(`Ignoring ${finding.id}: ${finding.title}\nWrote ${path.relative(process.cwd(), file) || file}. Commit it, so every run and the CI skip this finding.\n`);
+        }
+        rewriteRun(run, loadIgnores(projectDir));
+      } catch (error) {
+        process.stderr.write(`${error instanceof Error ? error.message.split("\n")[0] : String(error)}\n`);
+        process.exitCode = 2;
+      }
+    });
+
+  program
+    .command("card")
+    .description("Render a finding as a 1200×675 PNG card to share.")
+    .argument("[finding-id]", "finding ID, for example BMA-0001")
+    .option("--all", "render every confirmed finding", false)
+    .option("--show-url", "include the full target URL on the card instead of the route only", false)
+    .option("--run <run-id>", "run ID; defaults to the latest run")
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .action(async (findingId: string | undefined, opts) => {
+      const { dir, data } = loadRun(opts.out, opts.run);
+      let selected = data.findings.filter((finding) => finding.status === "confirmed");
+      if (!opts.all) {
+        if (!findingId) {
+          process.stderr.write("Pass a finding ID such as BMA-0001, or --all.\n");
+          process.exitCode = 2;
+          return;
+        }
+        selected = data.findings.filter((finding) => finding.id === findingId.toUpperCase());
+        if (selected.length === 0) {
+          process.stderr.write(`No finding ${findingId} in run ${data.summary.runId}.\n`);
+          process.exitCode = 2;
+          return;
+        }
+      }
+      if (selected.length === 0) {
+        process.stderr.write("No confirmed findings to render.\n");
+        return;
+      }
+      const written = await renderCards(dir, selected, data.summary, { showUrl: opts.showUrl, version: VERSION });
+      for (const file of written) process.stdout.write(`${file}\n`);
+      process.stderr.write(`${written.length} card${written.length === 1 ? "" : "s"} written. Post one to share the finding.\n`);
+    });
+
+  program
+    .command("badge")
+    .description("Write .breakmyapp/badge.json from the latest run and print the README markdown for a shields.io badge.")
+    .option("--run <run-id>", "run ID; defaults to the latest run")
+    .option("--out <dir>", "output directory of the runs", "./breakmyapp-results")
+    .option("--repo <owner/name>", "GitHub repository that will host badge.json; detected from the git remote when omitted")
+    .option("--branch <name>", "branch that will host badge.json", "main")
+    .action((opts) => {
+      const { data } = loadRun(opts.out, opts.run);
+      const badge = buildBadge(data.summary);
+      const file = writeBadge(process.cwd(), badge);
+      const repo = opts.repo ?? detectGitHubRepo();
+      process.stderr.write(`Wrote ${file}: "${badge.label} · ${badge.message}". Commit it, then add this to your README:\n\n`);
+      process.stdout.write(`${badgeMarkdown(repo, opts.branch)}\n`);
+      if (!repo) process.stderr.write("\nReplace OWNER/REPO with your repository.\n");
+    });
+
+  program
+    .command("mcp")
+    .description("Serve the BreakMyApp toolbox over MCP on stdio, so your coding agent can test the app and fix what it finds.")
+    .option("--url <url>", "target application URL (otherwise pass a full URL to navigate_internal or run_test)")
+    .option("--yes", "confirm you own or have permission to test a remote --url", false)
+    .option("--allow-writes", "allow state-changing actions such as submitting signup and create forms; a remote origin must be in writeOrigins in breakmyapp.config.json", false)
+    .option("--allow-deletes", "with --allow-writes, allow delete controls on records this session created and listed in writes.json", false)
+    .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .option("--max-actions <n>", "maximum browser actions for the agent in this session", positiveInt, 200)
+    .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
+    .option("--a11y", "run axe-core accessibility checks during run_test (off by default)", false)
+    .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
+    .option("--headed", "show the browser window", false)
+    .action(async (opts) => {
+      if (!isBrowserName(opts.browser)) {
+        process.stderr.write(`--browser must be chromium, firefox, or webkit, not "${opts.browser}".\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.allowDeletes && !opts.allowWrites) {
+        process.stderr.write("--allow-deletes deletes only records the session created, so it needs --allow-writes.\n");
+        process.exitCode = 2;
+        return;
+      }
+      await serveMcp({ url: opts.url, yes: opts.yes, allowWrites: opts.allowWrites, allowDeletes: opts.allowDeletes, outDir: opts.out, maxActions: opts.maxActions, headed: opts.headed, ignore: opts.ignore, a11y: opts.a11y, browser: opts.browser });
+    });
+
+  return program;
+}
+
+/** Applies the ignore file to a finished run, and writes its findings.json and report again with the new counts and score. */
+function rewriteRun(run: LoadedRun, ignored: ReturnType<typeof loadIgnores>): void {
+  const { data, dir } = run;
+  applyIgnores(data.findings as Finding[], ignored);
+  const findings = data.findings as Finding[];
+  data.summary.counts = countFindings(findings, data.summary.counts.accessibility);
+  data.summary.score = computeScore(findings, data.summary.score.pages, data.summary.score.interactions);
+  if (data.baseline) data.summary.changes = countChanges(findings, data.baseline);
+  writeFindingsFile(dir, data);
+  writeHtml(dir, data, { footer: true, runDir: dir });
+}
+
+/** Ask once, after the first report has printed, and send only the documented payload. */
+async function maybeSendTelemetry(summary: RunSummary, findings: Finding[], ai: { ran: boolean; mode?: "standalone" | "mcp" }): Promise<void> {
+  if (isDisabledByEnv()) return;
+  let consent = readConsent();
+  if (!consent) {
+    if (!process.stdin.isTTY || !process.stderr.isTTY) return;
+    const rl = createInterface({ input: process.stdin, output: process.stderr });
+    try {
+      const answer = await rl.question("\nSend anonymous usage stats to help improve BreakMyApp? Never the URL or the findings; the exact payload is documented. (y/N) ");
+      consent = writeConsent(/^y(es)?$/i.test(answer.trim()));
+      process.stderr.write(consent.enabled ? "Thanks. Change your mind any time with BREAKMYAPP_TELEMETRY=0.\n" : "Okay, telemetry stays off. You will not be asked again.\n");
+    } finally {
+      rl.close();
+    }
+  }
+  if (consent.enabled) await send(buildPayload(summary, findings, ai));
+}
+
+function detectGitHubRepo(): string | undefined {
+  try {
+    const remote = execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const match = remote.match(/github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/);
+    return match?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
+export async function main(argv: string[]): Promise<void> {
+  const program = buildProgram();
+  try {
+    await program.parseAsync(argv);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`${message}\n`);
+    process.exitCode = 1;
+  }
+}
+
+const invokedDirectly = process.argv[1] && /src[\\/]cli[\\/]index\.ts$/.test(process.argv[1]);
+if (invokedDirectly) {
+  void main(process.argv);
+}

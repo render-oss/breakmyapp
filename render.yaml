@@ -1,0 +1,57 @@
+# The BreakMyApp project on Render:
+# - breakmyapp-site: the breakmyapp.ai website, a static site served from site/.
+# - breakmyapp-telemetry: receives the anonymous run statistics the CLI sends after consent
+#   (docs/telemetry.md), and keeps them in breakmyapp-telemetry-db.
+# Create them once from this Blueprint. Every push to main that touches a service's files redeploys it.
+projects:
+  - name: BreakMyApp
+    environments:
+      - name: production
+        services:
+          - type: web
+            name: breakmyapp-site
+            runtime: static
+            buildCommand: echo "site/ is prebuilt; nothing to compile"
+            staticPublishPath: ./site
+            buildFilter:
+              paths:
+                - site/**
+                - render.yaml
+            domains:
+              - breakmyapp.ai
+              - www.breakmyapp.ai
+            headers:
+              - path: /*
+                name: X-Content-Type-Options
+                value: nosniff
+              - path: /*
+                name: Referrer-Policy
+                value: strict-origin-when-cross-origin
+              - path: /examples/*
+                name: Cache-Control
+                value: public, max-age=3600
+          - type: web
+            name: breakmyapp-telemetry
+            runtime: node
+            plan: 0.5c-512mb
+            rootDir: telemetry
+            buildCommand: npm ci --omit=dev
+            startCommand: node server.mjs
+            healthCheckPath: /healthz
+            buildFilter:
+              paths:
+                - telemetry/**
+                - render.yaml
+            domains:
+              - s2p.breakmyapp.ai
+            envVars:
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: breakmyapp-telemetry-db
+                  property: connectionString
+        databases:
+          - name: breakmyapp-telemetry-db
+            plan: 0.1c-256mb
+            databaseName: telemetry
+            # Only services on the private network can connect. Nothing outside Render reaches the data.
+            ipAllowList: []

@@ -1,0 +1,93 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, type Browser } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+// @ts-expect-error The benchmark is plain JavaScript without type declarations.
+import { manifest, parseBugs } from "../../benchmark/bugbench/flags.mjs";
+// @ts-expect-error The benchmark is plain JavaScript without type declarations.
+import { runProbe } from "../../benchmark/bugbench/probe.mjs";
+
+interface Bug {
+  id: string;
+  category: string;
+  interaction: string;
+  expect: string;
+  probe: unknown[];
+  assertion: { kind: string };
+  match: { evidence: string[]; routes?: string[] };
+}
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const bugs = manifest.bugs as Bug[];
+
+async function startBugbench(bugsValue: string, port: number): Promise<{ url: string; stop(): Promise<void> }> {
+  const child: ChildProcess = spawn(process.execPath, [path.join(root, "benchmark", "bugbench", "server.mjs")], {
+    env: { ...process.env, BUGS: bugsValue, PORT: String(port) },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("bugbench did not start")), 10_000);
+    child.stdout?.on("data", (chunk: Buffer) => {
+      if (chunk.toString().includes("listening")) {
+        clearTimeout(timer);
+        resolve();
+      }
+    });
+    child.on("exit", (code) => reject(new Error(`bugbench exited with ${code}`)));
+  });
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    stop: () =>
+      new Promise((resolve) => {
+        child.once("exit", () => resolve());
+        child.kill();
+      }),
+  };
+}
+
+describe("bugbench manifest", () => {
+  it("lists about 30 bugs with unique IDs and known categories and interactions", () => {
+    expect(bugs.length).toBeGreaterThanOrEqual(28);
+    expect(new Set(bugs.map((bug) => bug.id)).size).toBe(bugs.length);
+    for (const bug of bugs) {
+      expect(manifest.categories, bug.id).toContain(bug.category);
+      expect(manifest.interactions, bug.id).toContain(bug.interaction);
+      expect(["crawler", "agent", "phase3"], bug.id).toContain(bug.expect);
+      expect(bug.match.evidence.length, bug.id).toBeGreaterThan(0);
+      for (const pattern of bug.match.evidence) expect(() => new RegExp(pattern, "i"), bug.id).not.toThrow();
+    }
+  });
+
+  it("parses BUGS: all, none, a list, and rejects unknown IDs", () => {
+    expect(parseBugs("all").size).toBe(bugs.length);
+    expect(parseBugs("").size).toBe(0);
+    expect([...parseBugs("terms-link-404, export-csv-500")]).toEqual(["terms-link-404", "export-csv-500"]);
+    expect(() => parseBugs("terms-link-404,no-such-bug")).toThrow(/no-such-bug/);
+  });
+});
+
+// Each probe must prove its bug on the all-bugs build and must not on the clean build.
+describe("bugbench probes", () => {
+  let browser: Browser;
+  let allBugs: Awaited<ReturnType<typeof startBugbench>>;
+  let clean: Awaited<ReturnType<typeof startBugbench>>;
+
+  beforeAll(async () => {
+    [allBugs, clean] = await Promise.all([startBugbench("all", 4621), startBugbench("", 4622)]);
+    browser = await chromium.launch();
+  });
+
+  afterAll(async () => {
+    await browser?.close();
+    await Promise.all([allBugs?.stop(), clean?.stop()]);
+  });
+
+  for (const bug of bugs) {
+    it(`${bug.id}: the assertion holds with the bug on and fails with it off`, async () => {
+      const [on, off] = await Promise.all([runProbe(browser, allBugs.url, bug), runProbe(browser, clean.url, bug)]);
+      expect(on.holds, `all bugs: ${on.detail}`).toBe(true);
+      expect(off.holds, `clean: ${off.detail}`).toBe(false);
+    });
+  }
+});

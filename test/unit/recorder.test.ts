@@ -1,0 +1,436 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Candidate, PageRecord, TestConfig } from "../../src/core/types.js";
+import type { Output } from "../../src/core/output.js";
+import type { BrowserSession } from "../../src/browser/session.js";
+
+// Each test sets which replays reproduce. A replay writes its screenshot and trace like the real one.
+// `withState` marks a replay with the cookies of the context that saw the failure.
+const replays: { steps: string; artifact: string; withState?: true }[] = [];
+let reproducesWhen: (steps: string, withState: boolean) => boolean = () => false;
+
+vi.mock("../../src/findings/reproduce.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/findings/reproduce.js")>();
+  return {
+    ...original,
+    reproduce: async (_session: unknown, candidate: Candidate, _verify: unknown, dir: string, id: string, options: { storageState?: unknown; tried?: unknown } = {}) => {
+      const steps = candidate.steps.map((step) => step.description).join(" > ");
+      const withState = options.storageState !== undefined;
+      // The real one replays without the state first, unless the caller already did.
+      if (withState && !options.tried) replays.push({ steps, artifact: id });
+      replays.push({ steps, artifact: id, ...(withState ? { withState } : {}) });
+      const screenshot = path.join(dir, "screenshots", `${id}.png`);
+      const trace = path.join(dir, "traces", `${id}.zip`);
+      writeFileSync(screenshot, "");
+      writeFileSync(trace, "");
+      const succeeded = reproducesWhen(steps, withState);
+      const how = `${candidate.steps.length} steps${withState ? " with the session's cookies and local storage" : " in a fresh browser context"}`;
+      return {
+        succeeded,
+        note: succeeded ? "Reproduced in a fresh browser context." : "Did not occur again.",
+        screenshot,
+        trace,
+        attempts: [{ how, shown: succeeded, observed: [succeeded ? "the page logged \"boom\"" : "the page logged no error"] }],
+      };
+    },
+  };
+});
+
+vi.mock("../../src/fix/prompt.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/fix/prompt.js")>()),
+  findProjectDir: () => tmpdir(),
+}));
+
+const { Recorder, MAX_REVERIFY_ATTEMPTS } = await import("../../src/core/recorder.js");
+
+const silent: Output = {
+  header() {},
+  page() {},
+  finding() {},
+  info() {},
+  warn() {},
+  done() {},
+  summary() {},
+  elapsed: () => "0:00",
+};
+
+let outDir: string;
+
+function recorder(originAnswers?: (origin: string) => Promise<boolean>) {
+  const config = {
+    targetUrl: "http://app.test/",
+    origin: "http://app.test",
+    maxPages: 10,
+    maxActions: 10,
+    maxDepth: 3,
+    timeoutMs: 60_000,
+    viewport: "desktop",
+    outDir,
+    headed: false,
+    allowWrites: true,
+    verbose: false,
+    json: false,
+    footer: false,
+    ignore: [],
+    runId: "run",
+  } satisfies TestConfig;
+  return new Recorder({ session: {} as BrowserSession, config, output: silent, originAnswers });
+}
+
+const REFUSED = "net::ERR_CONNECTION_REFUSED";
+
+function loadFailure(page: string): Candidate {
+  const url = `http://app.test${page}`;
+  return {
+    title: `${page} fails to load (${REFUSED})`,
+    category: "navigation",
+    severity: "high",
+    url,
+    description: "d",
+    expected: "e",
+    actual: "a",
+    steps: [{ kind: "navigate", url, description: page }],
+    evidence: { console: [], network: [], summary: REFUSED },
+    signature: `nav:${page}:${REFUSED}`,
+    assertion: { kind: "http_status", method: "GET", url, value: REFUSED },
+  };
+}
+
+function loadedPage(route: string): PageRecord {
+  return { url: `http://app.test${route}`, route, title: "Tasks", status: 200, depth: 0, viewport: "desktop", links: [], buttons: [], forms: [], selects: [], interactions: 0, findingIds: [], loadMs: 12 };
+}
+
+function statsCandidate(page: string, steps: string[]): Candidate {
+  return {
+    title: `GET /api/stats returns 500 on ${page}`,
+    category: "http-failure",
+    severity: "high",
+    url: `http://app.test${page}`,
+    description: "d",
+    expected: "e",
+    actual: "a",
+    steps: steps.map((description) => ({ kind: "click", description })),
+    evidence: { console: [], network: [], summary: "GET /api/stats -> 500" },
+    signature: "net:GET:/api/stats:500",
+  };
+}
+
+const verify = async () => true;
+
+beforeEach(() => {
+  outDir = mkdtempSync(path.join(tmpdir(), "bma-recorder-"));
+  replays.length = 0;
+  reproducesWhen = () => false;
+});
+
+afterEach(() => rmSync(outDir, { recursive: true, force: true }));
+
+describe("Recorder.recordWith", () => {
+  it("confirms a suspected finding when a later context reproduces, and keeps its ID", async () => {
+    const run = recorder();
+    // The signup submit does not replay: the email is already taken.
+    reproducesWhen = (steps) => steps === "open dashboard";
+    const [first] = await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    expect(run.findings[0]).toMatchObject({ id: first, status: "suspected" });
+    const oldScreenshot = path.join(run.dir, run.findings[0]!.evidence.screenshot!);
+
+    const [second] = await run.recordWith(statsCandidate("/dashboard", ["open dashboard"]), verify);
+    expect(second).toBe(first);
+    expect(run.findings).toHaveLength(1);
+    const finding = run.findings[0]!;
+    expect(finding).toMatchObject({ id: first, status: "confirmed", confidence: "high", url: "http://app.test/dashboard", occurrences: ["/signup"] });
+    expect(finding.steps.map((step) => step.description)).toEqual(["open dashboard"]);
+    expect(finding.evidence.screenshot).toBe(path.join("screenshots", `${first}-retry1.png`));
+    expect(existsSync(path.join(run.dir, finding.evidence.screenshot!))).toBe(true);
+    expect(existsSync(oldScreenshot)).toBe(false);
+    expect(run.summary().timeToFirstFindingMs).not.toBeNull();
+  });
+
+  it("does not replay a confirmed finding again", async () => {
+    const run = recorder();
+    reproducesWhen = () => true;
+    await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    await run.recordWith(statsCandidate("/dashboard", ["open dashboard"]), verify);
+    expect(replays).toHaveLength(1);
+    expect(run.findings[0]).toMatchObject({ status: "confirmed", url: "http://app.test/signup", occurrences: ["/dashboard"] });
+  });
+
+  it("keeps the first evidence when a retry does not reproduce", async () => {
+    const run = recorder();
+    await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    const before = { ...run.findings[0]! };
+    await run.recordWith(statsCandidate("/dashboard", ["open dashboard"]), verify);
+    const finding = run.findings[0]!;
+    expect(finding).toMatchObject({ status: "suspected", url: before.url, evidence: before.evidence, occurrences: ["/dashboard"] });
+    expect(existsSync(path.join(run.dir, finding.evidence.screenshot!))).toBe(true);
+    expect(existsSync(path.join(run.dir, "screenshots", `${finding.id}-retry1.png`))).toBe(false);
+  });
+
+  it("bounds the retries when the failure shows on every page", async () => {
+    const run = recorder();
+    await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    for (let page = 0; page < 10; page += 1) await run.recordWith(statsCandidate(`/page-${page}`, [`open page ${page}`]), verify);
+    expect(replays).toHaveLength(1 + MAX_REVERIFY_ATTEMPTS);
+    expect(run.findings[0]!.occurrences).toHaveLength(10);
+  });
+
+  it("records a detected failure that confirmed a hypothesis as that finding, not a new one", async () => {
+    const run = recorder();
+    // The agent's hypothesis, confirmed when its replay saw GET /api/stats fail with 500.
+    await run.recordWith({ ...statsCandidate("/dashboard", ["open dashboard"]), signature: "agent:/dashboard:stats fail" }, verify);
+    reproducesWhen = () => true;
+    const id = run.findings[0]!.id;
+    expect(run.isKnown("net:GET:/api/stats:500")).toBe(false);
+    run.alias("net:GET:/api/stats:500", id);
+    expect(run.isKnown("net:GET:/api/stats:500")).toBe(true);
+
+    // A later click logs the same failure. The detectors give it their own signature.
+    replays.length = 0;
+    expect(await run.recordWith(statsCandidate("/settings", ["open settings"]), verify)).toEqual([id]);
+    expect(run.findings).toHaveLength(1);
+  });
+
+  it("does not replay the same steps again", async () => {
+    const run = recorder();
+    await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    expect(replays).toHaveLength(1);
+  });
+});
+
+/** An AI agent's hypothesis about the stats failure, replayed with the agent's steps. */
+function proposal(page: string, steps: string[]): Candidate {
+  return { ...statsCandidate(page, steps), title: "The stats panel stays empty", signature: `agent:${page}:the stats panel stays empty` };
+}
+
+describe("Recorder.record with the cookies of the context that saw the failure", () => {
+  const state = { cookies: [], origins: [] };
+  const context = { kind: "click", elementName: "Mark all done" } as const;
+  // The agent signed up, created a project, opened it by its address, and clicked.
+  const onProject = (): Candidate => ({
+    ...statsCandidate("/projects/4", []),
+    steps: [
+      { kind: "navigate", url: "http://app.test/signup", description: "/signup" },
+      { kind: "submit", description: "create account" },
+      { kind: "submit", description: "create project" },
+      { kind: "navigate", url: "http://app.test/projects/4", description: "/projects/4" },
+      { kind: "click", description: "mark all done" },
+    ],
+  });
+  const short = "/projects/4 > mark all done";
+  const whole = `/signup > create account > create project > ${short}`;
+
+  it("replays every step without the cookies before the steps since the last navigation with them", async () => {
+    const run = recorder();
+    // The steps since the last navigation open the project only with the run's cookies. Every step needs none.
+    reproducesWhen = (steps, withState) => steps === whole || withState;
+    const [id] = await run.record(onProject(), context, { storageState: state });
+    expect(replays).toEqual([
+      { steps: short, artifact: id },
+      { steps: whole, artifact: id },
+    ]);
+    expect(run.findings[0]).toMatchObject({ status: "confirmed" });
+    expect(run.findings[0]!.steps.map((step) => step.description).join(" > ")).toBe(whole);
+    expect(run.findings[0]!.reproduction.storageState).toBeUndefined();
+  });
+
+  it("keeps the short steps when they show the failure without the cookies, and replays nothing longer", async () => {
+    const run = recorder();
+    reproducesWhen = () => true;
+    const [id] = await run.record(onProject(), context, { storageState: state });
+    expect(replays).toEqual([{ steps: short, artifact: id }]);
+    expect(run.findings[0]!.steps.map((step) => step.description).join(" > ")).toBe(short);
+  });
+
+  it("uses the cookies when no sequence shows the failure without them, the short steps first", async () => {
+    const run = recorder();
+    reproducesWhen = (_steps, withState) => withState;
+    const [id] = await run.record(onProject(), context, { storageState: state });
+    // Neither sequence is replayed without the cookies a second time.
+    expect(replays).toEqual([
+      { steps: short, artifact: id },
+      { steps: whole, artifact: id },
+      { steps: short, artifact: id, withState: true },
+    ]);
+    expect(run.findings[0]).toMatchObject({ status: "confirmed" });
+    expect(run.findings[0]!.steps.map((step) => step.description).join(" > ")).toBe(short);
+  });
+
+  it("stays suspected with every step when nothing shows the failure", async () => {
+    const run = recorder();
+    const [id] = await run.record(onProject(), context, { storageState: state });
+    expect(replays).toEqual([
+      { steps: short, artifact: id },
+      { steps: whole, artifact: id },
+      { steps: short, artifact: id, withState: true },
+      { steps: whole, artifact: id, withState: true },
+    ]);
+    expect(run.findings[0]).toMatchObject({ status: "suspected" });
+    expect(run.findings[0]!.steps.map((step) => step.description).join(" > ")).toBe(whole);
+  });
+});
+
+describe("Recorder.recordWith with belongsTo", () => {
+  const replayed = { console: [], network: [], summary: "GET /api/stats → 500 in the agent's replay" };
+
+  it("confirms the suspected finding a reproduced hypothesis belongs to, and keeps its ID, title, and signature", async () => {
+    const run = recorder();
+    reproducesWhen = (steps) => steps === "open dashboard";
+    const [id] = await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    const oldScreenshot = path.join(run.dir, run.findings[0]!.evidence.screenshot!);
+
+    const ids = await run.recordWith(proposal("/dashboard", ["open dashboard"]), verify, { belongsTo: () => ({ id: id!, evidence: replayed }) });
+    expect(ids).toEqual([id]);
+    expect(run.findings).toHaveLength(1);
+    const finding = run.findings[0]!;
+    expect(finding).toMatchObject({
+      id,
+      status: "confirmed",
+      title: "GET /api/stats returns 500 on /signup",
+      signature: "net:GET:/api/stats:500",
+      // The finding stays on its page. The page the hypothesis came from is an occurrence.
+      url: "http://app.test/signup",
+      route: "/signup",
+      occurrences: ["/dashboard"],
+    });
+    expect(finding.steps.map((step) => step.description)).toEqual(["open dashboard"]);
+    expect(finding.evidence.summary).toBe(replayed.summary);
+    expect(finding.reproduction.note).toMatch(/AI agent's hypothesis/);
+    // The replay wrote its files as BMA-0002, the id a new finding would have had. They now carry the finding's own name.
+    expect(finding.evidence.screenshot).toBe(path.join("screenshots", `${id}-retry1.png`));
+    expect(existsSync(path.join(run.dir, finding.evidence.screenshot!))).toBe(true);
+    expect(existsSync(path.join(run.dir, "screenshots", "BMA-0002.png"))).toBe(false);
+    expect(existsSync(oldScreenshot)).toBe(false);
+  });
+
+  it("adds a hypothesis that did not reproduce to the suspected finding as an occurrence", async () => {
+    const run = recorder();
+    const [id] = await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    const before = { ...run.findings[0]! };
+
+    expect(await run.recordWith(proposal("/dashboard", ["open dashboard"]), verify, { belongsTo: () => ({ id: id! }) })).toEqual([id]);
+    expect(run.findings).toHaveLength(1);
+    expect(run.findings[0]).toMatchObject({ id, status: "suspected", signature: before.signature, evidence: before.evidence, occurrences: ["/dashboard"] });
+    expect(existsSync(path.join(run.dir, "screenshots", "BMA-0002.png"))).toBe(false);
+
+    // The hypothesis left no trace of its own signature: proposing it again replays it again.
+    replays.length = 0;
+    await run.recordWith(proposal("/dashboard", ["open dashboard"]), verify, { belongsTo: () => ({ id: id! }) });
+    expect(replays).toHaveLength(1);
+  });
+
+  it("adds a hypothesis about a confirmed finding as an occurrence and keeps the finding's evidence", async () => {
+    const run = recorder();
+    reproducesWhen = () => true;
+    const [id] = await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    const before = structuredClone(run.findings[0]!);
+    expect(await run.recordWith(proposal("/dashboard", ["open dashboard"]), verify, { belongsTo: () => ({ id: id!, evidence: replayed }) })).toEqual([id]);
+    expect(run.findings).toHaveLength(1);
+    expect(run.findings[0]).toMatchObject({ ...before, occurrences: ["/dashboard"] });
+  });
+
+  it("records the hypothesis as a new finding when it belongs to none", async () => {
+    const run = recorder();
+    await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
+    const [id] = await run.recordWith(proposal("/dashboard", ["open dashboard"]), verify, { belongsTo: () => undefined });
+    expect(id).toBe("BMA-0002");
+    expect(run.findings.map((finding) => finding.signature)).toEqual(["net:GET:/api/stats:500", "agent:/dashboard:the stats panel stays empty"]);
+  });
+});
+
+describe("Recorder.holder", () => {
+  function exception(page: string, scope: string): Candidate {
+    return {
+      ...statsCandidate(page, ["select archived"]),
+      title: `Selecting on ${page} throws TypeError`,
+      signature: `js:${page}:${scope}:typeerror: x is undefined`,
+      loadSignature: "js:load:typeerror: x is undefined",
+    };
+  }
+
+  it("finds the finding of an error first seen on an interaction by the error's load signature, on the same route first", async () => {
+    const run = recorder();
+    const [settings] = await run.recordWith(exception("/settings", "select"), verify);
+    const [dashboard] = await run.recordWith(exception("/dashboard", "select"), verify);
+    const atLoad = (page: string) => ({ signature: "js:load:typeerror: x is undefined", url: `http://app.test${page}` });
+    expect(run.holder(atLoad("/dashboard"))?.id).toBe(dashboard);
+    expect(run.holder(atLoad("/settings"))?.id).toBe(settings);
+    expect(run.holder(atLoad("/reports"))?.id).toBe(settings);
+    expect(run.holder({ signature: "js:load:typeerror: y is undefined", url: "http://app.test/dashboard" })).toBeUndefined();
+  });
+
+  it("finds a finding by its signature and by a failure that confirmed it", async () => {
+    const run = recorder();
+    const [id] = await run.recordWith({ ...statsCandidate("/dashboard", ["open dashboard"]), signature: "agent:/dashboard:stats fail" }, verify);
+    expect(run.holder({ signature: "agent:/dashboard:stats fail", url: "http://app.test/" })?.id).toBe(id);
+    expect(run.holder({ signature: "net:GET:/api/stats:500", url: "http://app.test/" })).toBeUndefined();
+    run.alias("net:GET:/api/stats:500", id!);
+    expect(run.holder({ signature: "net:GET:/api/stats:500", url: "http://app.test/" })?.id).toBe(id);
+  });
+});
+
+describe("Recorder.record when the application stops answering", () => {
+  const load = { kind: "load" } as const;
+
+  it("records one finding for the outage, whatever addresses fail next, and stops the run", async () => {
+    const run = recorder(async () => false);
+    run.addPage(loadedPage("/dashboard"));
+    reproducesWhen = () => true;
+
+    const [first] = await run.record(loadFailure("/login"), load);
+    const [second] = await run.record(loadFailure("/settings"), load);
+    // A request a loaded page sends fails the same way: it is the same outage.
+    const request: Candidate = { ...statsCandidate("/dashboard", ["click Refresh"]), signature: `net:GET:/api/stats:${REFUSED}`, assertion: { kind: "http_status", method: "GET", url: "http://app.test/api/stats", value: REFUSED } };
+    const [third] = await run.record(request, { kind: "interaction" } as never);
+
+    expect([second, third]).toEqual([first, first]);
+    expect(run.findings).toHaveLength(1);
+    expect(run.findings[0]).toMatchObject({ id: first, status: "confirmed", severity: "high", title: `The application stopped answering during the run (${REFUSED})`, url: "http://app.test/" });
+    expect(run.findings[0]!.steps.map((step) => step.description)).toEqual(["/"]);
+    expect(run.findings[0]!.actual).toContain("first seen on /login");
+    // One replay: the later failures are not replayed against a server that is down.
+    expect(replays).toHaveLength(1);
+    expect(run.shouldStop()).toBe(`the application stopped answering (${REFUSED})`);
+    expect(run.summary().stoppedEarly).toBe(`the application stopped answering (${REFUSED})`);
+  });
+
+  it("keeps a failed load as its own finding when the origin still answers", async () => {
+    let asked = 0;
+    const run = recorder(async () => {
+      asked += 1;
+      return true;
+    });
+    run.addPage(loadedPage("/dashboard"));
+    reproducesWhen = () => true;
+
+    await run.record(loadFailure("/login"), load);
+    await run.record(loadFailure("/settings"), load);
+
+    expect(asked).toBe(2);
+    expect(run.findings.map((finding) => finding.signature)).toEqual([`nav:/login:${REFUSED}`, `nav:/settings:${REFUSED}`]);
+    expect(run.shouldStop()).toBeUndefined();
+    expect(run.summary().stoppedEarly).toBeUndefined();
+  });
+
+  it("does not ask about the origin for a failure that is not a connection error", async () => {
+    let asked = 0;
+    const run = recorder(async () => {
+      asked += 1;
+      return false;
+    });
+    await run.record(statsCandidate("/dashboard", ["open dashboard"]), load);
+    expect(asked).toBe(0);
+    expect(run.shouldStop()).toBeUndefined();
+  });
+
+  it("goes on when the application is back by the time the outage is replayed", async () => {
+    const run = recorder(async () => false);
+    run.addPage(loadedPage("/dashboard"));
+    reproducesWhen = () => false;
+    await run.record(loadFailure("/login"), load);
+    expect(run.findings[0]).toMatchObject({ status: "suspected" });
+    expect(run.shouldStop()).toBeUndefined();
+  });
+});
