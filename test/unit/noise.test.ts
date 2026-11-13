@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import { isIgnored, thirdPartyVendor } from "../../src/detectors/thirdparty.js";
+import { detect, type DetectInput } from "../../src/detectors/index.js";
+import type { Capture } from "../../src/core/types.js";
+
+const origin = "http://app.test";
+const empty = (): Capture => ({ pageErrors: [], consoleErrors: [], network: [], navigations: [] });
+const load = (pageUrl: string, capture: Capture, ignore: string[] = []): DetectInput => ({
+  capture,
+  pageUrl,
+  origin,
+  steps: [{ kind: "navigate", url: pageUrl, description: pageUrl }],
+  context: { kind: "load" },
+  isLanding: false,
+  ignore,
+});
+
+describe("thirdPartyVendor", () => {
+  it("recognizes vendors by host and by proxied path", () => {
+    expect(thirdPartyVendor("https://cdn.segment.com/analytics.js/v1/abc/analytics.min.js")).toBe("Segment");
+    expect(thirdPartyVendor("http://localhost:3000/seg/cdn/v1/projects/fJmVw6k6XUNdrBUw6HjdrLJ8QZrQZsGE/settings")).toBe("Segment");
+    expect(thirdPartyVendor("http://localhost:3000/oc/cdn/AzZf4RUVBUPZc66vt/5eef/osano.js")).toBe("Osano");
+    expect(thirdPartyVendor("https://www.googletagmanager.com/gtm.js?id=GTM-1")).toBe("Google Tag Manager");
+    expect(thirdPartyVendor("http://localhost:3000/api/projects")).toBeUndefined();
+    expect(thirdPartyVendor("http://localhost:3000/settings")).toBeUndefined();
+  });
+});
+
+describe("thirdPartyVendor for proxied telemetry", () => {
+  it("recognizes a Sentry tunnel on the application's own origin", () => {
+    expect(thirdPartyVendor("https://app.test/mon/api/3583608/envelope/?sentry_version=7&sentry_key=6d42&sentry_client=sentry.javascript.react")).toBe("Sentry");
+    expect(thirdPartyVendor("https://app.test/api/3583608/envelope/")).toBe("Sentry");
+    expect(thirdPartyVendor("https://app.test/api/envelopes")).toBeUndefined();
+  });
+});
+
+describe("isIgnored", () => {
+  it("matches substrings and globs against the URL and the path", () => {
+    expect(isIgnored("http://a.test/seg/cdn/v1/x", ["/seg/"])).toBe(true);
+    expect(isIgnored("http://a.test/seg/cdn/v1/x", ["/seg/*"])).toBe(true);
+    expect(isIgnored("http://a.test/oc/cdn/osano.js", ["osano"])).toBe(true);
+    expect(isIgnored("http://a.test/api/x", ["/seg/*", "osano"])).toBe(false);
+    expect(isIgnored("http://a.test/api/x", [])).toBe(false);
+  });
+});
+
+describe("noise handling in detect", () => {
+  it("keys a load-time failure by the request, so the same script on two pages shares a signature", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: `${origin}/vendor/flags.js`, status: 500, resourceType: "script" });
+    const a = detect(load(`${origin}/`, capture));
+    const b = detect(load(`${origin}/pricing`, capture));
+    expect(a[0]?.signature).toBe(b[0]?.signature);
+    expect(a[0]?.signature).toBe("net:GET:/vendor/flags.js:500");
+  });
+
+  it("keys an interaction failure by the request too, so one endpoint failing from two pages is one finding", () => {
+    const capture = empty();
+    capture.network.push({ method: "POST", url: `${origin}/api/save`, status: 500, resourceType: "fetch" });
+    const input = (page: string): DetectInput => ({ ...load(page, capture), context: { kind: "click", elementName: "Save" } });
+    expect(detect(input(`${origin}/a`))[0]?.signature).toBe(detect(input(`${origin}/b`))[0]?.signature);
+    expect(detect(input(`${origin}/a`))[0]?.signature).toBe("net:POST:/api/save:500");
+  });
+
+  it("gives a console error seen during a click the signature it has at load, so one bug is one finding", () => {
+    const capture = empty();
+    capture.consoleErrors.push({ type: "console", text: `Refused to execute script from '${origin}/chunk.js'`, url: `${origin}/docs` });
+    const atLoad = detect(load(`${origin}/docs`, capture))[0];
+    const atClick = detect({ ...load(`${origin}/docs`, capture), context: { kind: "click", elementName: "Compute" } })[0];
+    expect(atLoad?.signature).toMatch(/^console:load:/);
+    expect(atLoad?.loadSignature).toBeUndefined();
+    expect(atClick?.signature).not.toBe(atLoad?.signature);
+    expect(atClick?.loadSignature).toBe(atLoad?.signature);
+  });
+
+  it("rates a failed Next.js prefetch low and keys it without the random _rsc value", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: `${origin}/deploy/api/start?_rsc=abc123`, status: 400, resourceType: "fetch" });
+    const other = empty();
+    other.network.push({ method: "GET", url: `${origin}/deploy/api/start?_rsc=zzz999`, status: 400, resourceType: "fetch" });
+    const a = detect(load(`${origin}/templates/one`, capture));
+    const b = detect({ ...load(`${origin}/templates/two`, other), context: { kind: "click", elementName: "Copy prompt" } });
+    expect(a[0]?.severity).toBe("low");
+    expect(a[0]?.category).toBe("resource-failure");
+    expect(a[0]?.description).toContain("prefetch");
+    expect(a[0]?.signature).toBe(b[0]?.signature);
+  });
+
+  it("rates known vendors low, one finding per vendor, even behind a first-party proxy", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: `${origin}/seg/cdn/v1/projects/abc123/settings`, status: 500, resourceType: "fetch" });
+    capture.network.push({ method: "GET", url: `${origin}/seg/cdn/v1/projects/abc123/settings`, status: 500, resourceType: "fetch" });
+    capture.network.push({ method: "GET", url: `${origin}/oc/cdn/x/osano.js`, status: 500, resourceType: "script" });
+    const findings = detect(load(`${origin}/`, capture));
+    expect(findings.map((f) => [f.title.split(":")[0], f.severity])).toEqual([
+      ["Segment request fails", "low"],
+      ["Osano request fails", "low"],
+    ]);
+    expect(findings[0]?.description).toContain("--ignore");
+  });
+
+  it("leaves out requests matching --ignore patterns", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: `${origin}/seg/cdn/v1/projects/abc123/settings`, status: 500, resourceType: "fetch" });
+    capture.network.push({ method: "GET", url: `${origin}/api/projects`, status: 500, resourceType: "fetch" });
+    const findings = detect(load(`${origin}/`, capture, ["/seg/*", "/api/projects"]));
+    expect(findings).toEqual([]);
+  });
+
+  it("reads the source of an exception from its stack frames, not from a link in its message", () => {
+    const capture = empty();
+    const react = "Error: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message";
+    capture.pageErrors.push({ type: "pageerror", text: react, stack: `${react}\n    at r1 (${origin}/_next/static/chunks/main.js:32:46297)` });
+    // A script from another origin stays out, also when its message names the application.
+    capture.pageErrors.push({ type: "pageerror", text: "Error: widget failed", stack: `Error: widget failed for ${origin}/\n    at w (https://widget.example/w.js:1:10)` });
+    const findings = detect(load(`${origin}/workflows`, capture));
+    expect(findings.map((f) => f.title)).toEqual([`Loading /workflows throws Error: Minified React error #418; visit https://react.dev/errors/418?args[]=text&args[]= for the full message`]);
+    expect(findings[0]?.assertion?.kind).toBe("no_page_error");
+  });
+
+  it("merges an exception into a failed request only when that request is the single candidate cause", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: `${origin}/api/reports`, status: 500, resourceType: "fetch" });
+    capture.network.push({ method: "GET", url: `${origin}/api/flags`, status: 500, resourceType: "fetch" });
+    capture.pageErrors.push({ type: "pageerror", text: "TypeError: reports.map is not a function" });
+    const findings = detect(load(`${origin}/reports`, capture));
+    expect(findings.map((f) => f.category).sort()).toEqual(["http-failure", "http-failure", "javascript-error"]);
+    expect(findings.every((f) => !f.title.includes("then throws"))).toBe(true);
+  });
+});

@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest";
+import {
+  allOf,
+  assertionBeforeLastCode,
+  assertionCheckCode,
+  assertionSetupCode,
+  checksOf,
+  describeAssertion,
+  lastActionIndex,
+  retargetAssertion,
+} from "../../src/findings/assertion.js";
+import { assertionSchema } from "../../src/findings/schema.js";
+import { elementCheckError } from "../../src/agent/session.js";
+import { renderTest } from "../../src/report/tests.js";
+import type { Assertion, BrowserAction, Finding } from "../../src/core/types.js";
+
+const step = (kind: BrowserAction["kind"], extra: Partial<BrowserAction> = {}): BrowserAction => ({ kind, description: kind, ...extra });
+
+describe("assertion kinds", () => {
+  it("combines checks, flattens nested ones, and keeps a single check as it is", () => {
+    const text: Assertion = { kind: "visible_text", value: "Saved" };
+    const count: Assertion = { kind: "element_count", value: "2", element: { text: "Buy milk" } };
+    expect(allOf([])).toBeUndefined();
+    expect(allOf([text])).toBe(text);
+    const both = allOf([text, allOf([count, { kind: "console_error", value: "boom" }])!])!;
+    expect(both.kind).toBe("all");
+    expect(checksOf(both).map((check) => check.kind)).toEqual(["visible_text", "element_count", "console_error"]);
+  });
+
+  it("isolates the last step, with the dialog it opens, and skips steps with one action", () => {
+    expect(lastActionIndex([step("navigate")])).toBe(-1);
+    expect(lastActionIndex([step("navigate"), step("dialog")])).toBe(-1);
+    expect(lastActionIndex([step("navigate"), step("fill"), step("press")])).toBe(2);
+    expect(lastActionIndex([step("navigate"), step("click"), step("dialog", { value: "dismiss" })])).toBe(1);
+  });
+
+  it("describes each kind in one sentence", () => {
+    expect(describeAssertion({ kind: "element_state", value: "enabled", element: { role: "button", name: "Save" } })).toBe('The button "Save" is enabled.');
+    expect(describeAssertion({ kind: "element_state", value: "hidden", element: { text: "Launch plan" } })).toBe('No visible element shows "Launch plan".');
+    expect(describeAssertion({ kind: "element_count", value: "2", element: { text: "Buy milk" } })).toBe('The last step adds 2 visible elements that match "Buy milk".');
+    expect(describeAssertion({ kind: "field_value", value: "2026-03-02", element: { label: "Due date" } })).toBe('The field "Due date" holds "2026-03-02".');
+    expect(describeAssertion({ kind: "console_error", value: "Cannot read properties" })).toBe('The page throws or logs an error that contains "Cannot read properties".');
+    expect(describeAssertion({ kind: "http_status", method: "POST", url: "http://a.test/api/archive", value: "200" })).toBe(
+      "POST /api/archive succeeds with 200, but it should be rejected or not sent.",
+    );
+    expect(describeAssertion({ kind: "all", value: "", all: [{ kind: "visible_text", value: "Oops" }, { kind: "console_error", value: "boom" }] })).toBe(
+      'The page shows "Oops". The page throws or logs an error that contains "boom".',
+    );
+  });
+
+  it("parses every kind, nested checks included, in the findings schema", () => {
+    const nested = {
+      kind: "all",
+      value: "",
+      all: [
+        { kind: "element_state", value: "checked", element: { label: "Email me" } },
+        { kind: "field_value", value: "x", element: { css: "#due" } },
+      ],
+    };
+    expect(assertionSchema.parse(nested)).toEqual(nested);
+    expect(() => assertionSchema.parse({ kind: "element_size", value: "1" })).toThrow();
+  });
+
+  it("moves request addresses of combined checks to another origin", () => {
+    const moved = retargetAssertion(
+      { kind: "all", value: "", all: [{ kind: "http_status", method: "POST", url: "http://a.test/api/x", value: "500" }] },
+      "http://a.test",
+      "http://localhost:3000",
+    );
+    expect(moved.all?.[0]?.url).toBe("http://localhost:3000/api/x");
+  });
+});
+
+describe("assertion test code", () => {
+  it("sets up one shared listener per kind, and one per request", () => {
+    const setup = assertionSetupCode({
+      kind: "all",
+      value: "",
+      all: [
+        { kind: "console_error", value: "a" },
+        { kind: "no_page_error", value: "b" },
+        { kind: "http_status", method: "GET", url: "http://a.test/x", value: "500" },
+        { kind: "http_status", method: "POST", url: "http://a.test/y", value: "200" },
+      ],
+    }).join("\n");
+    expect(setup.match(/const errors: string\[\] = \[\];/g)).toHaveLength(1);
+    expect(setup).toContain("const outcomes2: string[] = [];");
+    expect(setup).toContain("const outcomes3: string[] = [];");
+  });
+
+  it("counts right before the last step and fails only while every check holds", () => {
+    const assertion: Assertion = { kind: "all", value: "", all: [{ kind: "visible_text", value: "Added" }, { kind: "element_count", value: "2", element: { text: "Buy milk" } }] };
+    expect(assertionBeforeLastCode(assertion)).toEqual(['  const before1 = await page.getByText("Buy milk", { exact: true }).filter({ visible: true }).count();']);
+    const check = assertionCheckCode(assertion).join("\n");
+    expect(check).toContain(".includes(\"Added\")) &&");
+    expect(check).toContain("- before1 === 2)");
+    expect(check).toContain('expect(shows, "this should no longer happen").toBe(false);');
+  });
+
+  it("writes each element state as the matching Playwright call", () => {
+    const code = (value: string) => assertionCheckCode({ kind: "element_state", value, element: { role: "button", name: "Save" } }).join("\n");
+    expect(code("enabled")).toContain('page.getByRole("button", { name: "Save", exact: true }).filter({ visible: true }).first().isEnabled()');
+    expect(code("hidden")).toContain('(await page.getByRole("button", { name: "Save", exact: true }).filter({ visible: true }).count()) === 0');
+    expect(code("unchecked")).toContain("!(await page.getByRole");
+    expect(assertionCheckCode({ kind: "field_value", value: "2026-03-02", element: { label: "Due date" } }).join("\n")).toContain(
+      'page.getByLabel("Due date", { exact: true }).filter({ visible: true }).first().inputValue({ timeout: 2000 }).catch(() => null)) === "2026-03-02"',
+    );
+  });
+
+  it("puts the count before the last step and its dialog handler in the exported test", () => {
+    const finding = {
+      id: "BMA-0002",
+      title: "Archive counts twice",
+      browser: "chromium",
+      viewport: "desktop",
+      reproduction: { attempted: true, succeeded: true, note: "" },
+      steps: [
+        step("navigate", { url: "http://a.test/" }),
+        step("click", { locator: { role: "button", name: "Archive" } }),
+        step("dialog", { value: "dismiss" }),
+      ],
+      assertion: { kind: "element_count", value: "1", element: { text: "Archived" } },
+    } as unknown as Finding;
+    const lines = renderTest(finding).split("\n");
+    const before = lines.findIndex((line) => line.includes("const before = "));
+    expect(lines[before + 1]).toContain('page.once("dialog"');
+    expect(lines[before + 2]).toContain('getByRole("button", { name: "Archive", exact: true })');
+  });
+});
+
+describe("element check guards", () => {
+  const steps = [step("navigate"), step("fill", { locator: { label: "Due date" }, value: "2026-02-30" }), step("click")];
+
+  it("refuses typed text as a visible element and a field holding what was typed", () => {
+    expect(elementCheckError(steps, { kind: "element_state", value: "visible", element: { text: "2026-02-30" } })).toMatch(/text the steps type/);
+    expect(elementCheckError(steps, { kind: "field_value", value: "2026-02-30", element: { label: "Due date" } })).toMatch(/what the steps type into that field/);
+  });
+
+  it("accepts typed text that is gone or shows twice, and a field that changed what was typed", () => {
+    expect(elementCheckError(steps, { kind: "element_state", value: "hidden", element: { text: "2026-02-30" } })).toBeUndefined();
+    expect(elementCheckError(steps, { kind: "element_count", value: "2", element: { text: "2026-02-30" } })).toBeUndefined();
+    expect(elementCheckError(steps, { kind: "field_value", value: "2026-03-02", element: { label: "Due date" } })).toBeUndefined();
+  });
+});

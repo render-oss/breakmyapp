@@ -1,0 +1,33 @@
+name: Browser tests
+
+# The browser tests in one engine, split into four shards that run in parallel. ci.yml calls this
+# once per engine. test/helpers/sequencer.ts balances the shards by each file's running time.
+on:
+  workflow_call:
+    inputs:
+      browser:
+        description: chromium, firefox, or webkit
+        required: true
+        type: string
+
+jobs:
+  shard:
+    name: shard ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      BMA_BROWSER: ${{ inputs.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Share cards and the MCP test use Chromium in every run, so every engine needs it too.
+      - run: npx playwright install --with-deps chromium ${{ inputs.browser != 'chromium' && inputs.browser || '' }}
+      - run: npx vitest run test/browser --shard=${{ matrix.shard }}/4

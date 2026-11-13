@@ -1,0 +1,368 @@
+{
+  "version": 1,
+  "categories": ["crash", "server", "navigation", "validation", "data", "layout"],
+  "interactions": ["load", "click", "form", "stored-state", "timing", "hover", "keyboard", "drag", "upload", "dialog"],
+  "bugs": [
+    {
+      "id": "terms-link-404",
+      "title": "The footer link \"Terms\" points to /terms-of-service, which returns 404",
+      "category": "navigation",
+      "interaction": "load",
+      "route": "/",
+      "expect": "crawler",
+      "probe": [{ "goto": "/" }, { "click": "#footer-terms" }],
+      "assertion": { "kind": "http_status", "method": "GET", "path": "/terms-of-service", "status": 404 },
+      "match": { "routes": ["*"], "evidence": ["terms-of-service"] }
+    },
+    {
+      "id": "account-redirect-loop",
+      "title": "The \"Account\" link redirects between /account and /profile forever",
+      "category": "navigation",
+      "interaction": "load",
+      "route": "/account",
+      "expect": "crawler",
+      "probe": [{ "goto": "/account" }],
+      "assertion": { "kind": "navigation_error", "value": "ERR_TOO_MANY_REDIRECTS" },
+      "match": { "routes": ["/account", "/profile"], "evidence": ["redirect"] }
+    },
+    {
+      "id": "stats-api-500",
+      "title": "The dashboard loads its stats from GET /api/stats, which returns 500, and the widget stays on \"Loading\"",
+      "category": "server",
+      "interaction": "load",
+      "route": "/dashboard",
+      "expect": "crawler",
+      "probe": [{ "goto": "/dashboard" }],
+      "assertion": { "kind": "http_status", "method": "GET", "path": "/api/stats", "status": 500 },
+      "match": { "routes": ["*"], "evidence": ["/api/stats|loading stats|stats (widget|never|do not|don't|fail|stay)"] }
+    },
+    {
+      "id": "project-hydration-error",
+      "title": "The project page throws a hydration error after it has loaded",
+      "category": "crash",
+      "interaction": "load",
+      "route": "/projects/:id",
+      "expect": "crawler",
+      "probe": [{ "goto": "/projects/{project}" }, { "wait": 1000 }],
+      "assertion": { "kind": "page_error", "value": "Hydration failed" },
+      "match": { "evidence": ["hydration"] }
+    },
+    {
+      "id": "dashboard-count-off-by-one",
+      "title": "The dashboard shows one task fewer than each project has",
+      "category": "data",
+      "interaction": "load",
+      "route": "/dashboard",
+      "expect": "agent",
+      "probe": [{ "goto": "/dashboard" }],
+      "assertion": { "kind": "visible_text", "selector": "[data-project='Mobile app']", "value": "0 tasks" },
+      "match": { "evidence": ["off.by.one|\\b0 tasks|\\b2 tasks|-1 tasks|fewer|undercount|one (task )?(less|short)"] }
+    },
+    {
+      "id": "project-table-overflow-mobile",
+      "title": "The task table on the project page is wider than a phone screen",
+      "category": "layout",
+      "interaction": "load",
+      "route": "/projects/:id",
+      "expect": "crawler",
+      "probe": [{ "viewport": "mobile" }, { "goto": "/projects/{project}" }],
+      "assertion": { "kind": "overflow" },
+      "match": { "evidence": ["overflows? horizontally|horizontal overflow|wider than (the )?(viewport|screen|phone)|scroll(s)? (sideways|horizontally)"] }
+    },
+    {
+      "id": "trial-bar-covers-mobile",
+      "title": "On a phone the fixed trial bar covers the controls under the header",
+      "category": "layout",
+      "interaction": "load",
+      "route": "/dashboard",
+      "expect": "crawler",
+      "probe": [{ "viewport": "mobile" }, { "goto": "/dashboard" }],
+      "assertion": { "kind": "element_state", "selector": "#export-btn", "state": "covered" },
+      "match": { "routes": ["*"], "evidence": ["trial-bar|trial bar|upgrade (bar|banner)"] }
+    },
+    {
+      "id": "export-csv-500",
+      "title": "Clicking \"Export CSV\" calls GET /api/export.csv, which returns 500, and nothing happens",
+      "category": "server",
+      "interaction": "click",
+      "route": "/dashboard",
+      "expect": "crawler",
+      "probe": [{ "goto": "/dashboard" }, { "click": "#export-btn" }],
+      "assertion": { "kind": "http_status", "method": "GET", "path": "/api/export.csv", "status": 500 },
+      "match": { "routes": ["*"], "evidence": ["/api/export"] }
+    },
+    {
+      "id": "sort-by-due-crash",
+      "title": "\"Sort by due date\" throws a TypeError when a task has no due date",
+      "category": "crash",
+      "interaction": "click",
+      "route": "/projects/:id",
+      "expect": "crawler",
+      "probe": [{ "goto": "/projects/{project}" }, { "click": "#sort-due" }],
+      "assertion": { "kind": "page_error", "value": "localeCompare" },
+      "match": { "evidence": ["localeCompare"] }
+    },
+    {
+      "id": "mobile-menu-broken",
+      "title": "The \"Menu\" button on a phone does not open the navigation",
+      "category": "layout",
+      "interaction": "click",
+      "route": "/",
+      "expect": "crawler",
+      "probe": [{ "viewport": "mobile" }, { "goto": "/" }, { "click": "#menu-btn" }, { "wait": 300 }],
+      "assertion": { "kind": "element_state", "selector": "#site-nav", "state": "hidden" },
+      "match": { "routes": ["*"], "evidence": ["menu", "navigation|nav|open"] }
+    },
+    {
+      "id": "pricing-cta-wrong-page",
+      "title": "The Team plan's \"Start Team trial\" button opens the login page instead of signup",
+      "category": "navigation",
+      "interaction": "click",
+      "route": "/pricing",
+      "expect": "agent",
+      "probe": [{ "goto": "/pricing" }, { "click": "#cta-team" }],
+      "assertion": { "kind": "url_contains", "value": "/login" },
+      "match": { "routes": ["/pricing", "/login"], "evidence": ["team|plan|pricing|trial", "/login|log ?in|sign ?in"] }
+    },
+    {
+      "id": "filter-archived-shows-active",
+      "title": "Choosing \"Archived\" in the dashboard filter still lists the active projects",
+      "category": "data",
+      "interaction": "click",
+      "route": "/dashboard",
+      "expect": "agent",
+      "probe": [{ "goto": "/dashboard" }, { "select": "#filter", "value": "Archived" }],
+      "assertion": { "kind": "visible_text", "selector": "#projects", "value": "Website redesign" },
+      "match": { "evidence": ["archived", "active|website redesign|mobile app|all projects|still|ignor"] }
+    },
+    {
+      "id": "project-name-apostrophe-500",
+      "title": "Creating a project whose name contains an apostrophe fails with a 500",
+      "category": "server",
+      "interaction": "form",
+      "route": "/dashboard",
+      "expect": "crawler",
+      "probe": [{ "goto": "/dashboard" }, { "fill": "#new-project-name", "value": "O'Brien launch" }, { "click": "#create-project" }],
+      "assertion": { "kind": "http_status", "method": "POST", "path": "/api/projects", "status": 500 },
+      "match": { "evidence": ["POST /api/projects\\b.*500|apostrophe|o['’]brien"] }
+    },
+    {
+      "id": "signup-invalid-email-accepted",
+      "title": "Signup accepts an email address without an @",
+      "category": "validation",
+      "interaction": "form",
+      "route": "/signup",
+      "expect": "crawler",
+      "probe": [
+        { "goto": "/signup" },
+        { "fill": "#name", "value": "Probe User" },
+        { "fill": "#email", "value": "not-an-email-{unique}" },
+        { "fill": "#password", "value": "Passw0rd!Test" },
+        { "click": "#signup-submit" }
+      ],
+      "assertion": { "kind": "http_status", "method": "POST", "path": "/api/signup", "status": 201 },
+      "match": { "evidence": ["invalid email|not-an-email|without an? @|missing @"] }
+    },
+    {
+      "id": "signup-apostrophe-email",
+      "title": "Signup rejects a valid email address that contains an apostrophe",
+      "category": "validation",
+      "interaction": "form",
+      "route": "/signup",
+      "expect": "agent",
+      "probe": [
+        { "goto": "/signup" },
+        { "fill": "#name", "value": "Probe User" },
+        { "fill": "#email", "value": "o'brien.{unique}@example.com" },
+        { "fill": "#password", "value": "Passw0rd!Test" },
+        { "click": "#signup-submit" }
+      ],
+      "assertion": { "kind": "visible_text", "value": "Please enter a valid email address" },
+      "match": { "evidence": ["apostrophe|o['’]brien|please enter a valid email"] }
+    },
+    {
+      "id": "task-date-rollover",
+      "title": "A due date of 2026-02-30 is saved as 2026-03-02 without a warning",
+      "category": "data",
+      "interaction": "form",
+      "route": "/projects/:id",
+      "expect": "agent",
+      "probe": [
+        { "goto": "/projects/{project}" },
+        { "fill": "#task-title", "value": "Probe date" },
+        { "fill": "#task-due", "value": "2026-02-30" },
+        { "click": "#add-task" },
+        { "wait": 500 }
+      ],
+      "assertion": { "kind": "visible_text", "selector": "#tasks", "value": "2026-03-02" },
+      "match": { "evidence": ["2026-03-0[12]|02-3[01]|roll(s|ed)? over|invalid date|impossible date|nonexistent date|non-existent date"] }
+    },
+    {
+      "id": "settings-name-escaped",
+      "title": "Saving a display name with an apostrophe shows \"O&#39;Brien\" in the header",
+      "category": "data",
+      "interaction": "form",
+      "route": "/settings",
+      "expect": "agent",
+      "probe": [{ "goto": "/settings" }, { "fill": "#display-name", "value": "Ada O'Brien" }, { "click": "#save-settings" }, { "wait": 500 }],
+      "assertion": { "kind": "visible_text", "selector": "#greeting", "value": "&#39;" },
+      "match": { "routes": ["/settings", "/dashboard"], "evidence": ["&#39;|&amp;|&#x27;|escap|html entit"] }
+    },
+    {
+      "id": "new-project-nan-count",
+      "title": "A project just created shows \"NaN tasks\" on the dashboard",
+      "category": "data",
+      "interaction": "form",
+      "route": "/dashboard",
+      "expect": "agent",
+      "probe": [{ "goto": "/dashboard" }, { "fill": "#new-project-name", "value": "Probe project" }, { "click": "#create-project" }, { "wait": 500 }],
+      "assertion": { "kind": "visible_text", "selector": "#projects", "value": "NaN tasks" },
+      "match": { "evidence": ["NaN"] }
+    },
+    {
+      "id": "stored-filter-crash",
+      "title": "After choosing \"Archived\", every later visit to the dashboard throws a TypeError",
+      "category": "crash",
+      "interaction": "stored-state",
+      "route": "/dashboard",
+      "expect": "crawler",
+      "probe": [{ "goto": "/dashboard" }, { "select": "#filter", "value": "Archived" }, { "reload": true }, { "wait": 500 }],
+      "assertion": { "kind": "page_error", "value": "sortKey" },
+      "match": { "evidence": ["sortKey"] }
+    },
+    {
+      "id": "settings-timezone-reset",
+      "title": "The saved timezone shows as UTC when the settings page is opened again",
+      "category": "data",
+      "interaction": "stored-state",
+      "route": "/settings",
+      "expect": "crawler",
+      "probe": [{ "goto": "/settings" }, { "select": "#tz", "value": "Europe/Berlin" }, { "click": "#save-settings" }, { "wait": 500 }, { "reload": true }],
+      "assertion": { "kind": "field_value", "selector": "#tz", "value": "UTC" },
+      "match": { "evidence": ["time ?zone|\\btz\\b|UTC|Europe/Berlin|Asia/Tokyo|America/New_York"] }
+    },
+    {
+      "id": "rename-not-persisted",
+      "title": "Renaming a project shows \"Saved\", but the old name returns after a reload",
+      "category": "data",
+      "interaction": "stored-state",
+      "route": "/projects/:id",
+      "expect": "crawler",
+      "probe": [
+        { "goto": "/projects/{project}" },
+        { "fill": "#rename-input", "value": "Renamed by probe" },
+        { "click": "#rename-submit" },
+        { "wait": 500 },
+        { "reload": true }
+      ],
+      "assertion": { "kind": "text_absent", "selector": "h1", "value": "Renamed by probe" },
+      "match": { "evidence": ["renam", "revert|persist|old name|reload|refresh|lost|not saved|original"] }
+    },
+    {
+      "id": "signup-duplicate-wrong-message",
+      "title": "Signing up with a registered email shows \"Something went wrong\" after a slow check, not that the email is taken",
+      "category": "validation",
+      "interaction": "timing",
+      "route": "/signup",
+      "expect": "agent",
+      "probe": [
+        { "goto": "/signup" },
+        { "fill": "#name", "value": "Probe User" },
+        { "fill": "#email", "value": "demo@bugbench.test" },
+        { "fill": "#password", "value": "Passw0rd!Test" },
+        { "click": "#signup-submit" },
+        { "wait": 3500 }
+      ],
+      "assertion": { "kind": "visible_text", "selector": "#signup-error", "value": "Something went wrong" },
+      "match": { "evidence": ["already|registered|duplicate|existing|in use|taken|something went wrong"] }
+    },
+    {
+      "id": "priority-tooltip-wrong",
+      "title": "Hovering a \"High\" priority badge shows the tooltip \"Low priority\"",
+      "category": "data",
+      "interaction": "hover",
+      "route": "/projects/:id",
+      "expect": "phase3",
+      "probe": [{ "goto": "/projects/{project}" }, { "hover": "[data-priority='High']" }, { "wait": 200 }],
+      "assertion": { "kind": "visible_text", "selector": "#tooltip", "value": "Low priority" },
+      "match": { "evidence": ["tooltip|hover", "priority"] }
+    },
+    {
+      "id": "user-menu-hover-crash",
+      "title": "Hovering the avatar in the header throws a TypeError instead of opening the account menu",
+      "category": "crash",
+      "interaction": "hover",
+      "route": "/dashboard",
+      "expect": "crawler",
+      "probe": [{ "goto": "/dashboard" }, { "hover": "#avatar" }, { "wait": 200 }],
+      "assertion": { "kind": "page_error", "value": "planName" },
+      "match": { "routes": ["*"], "evidence": ["planName"] }
+    },
+    {
+      "id": "task-enter-duplicates",
+      "title": "Pressing Enter in the task title field adds the task twice",
+      "category": "data",
+      "interaction": "keyboard",
+      "route": "/projects/:id",
+      "expect": "crawler",
+      "probe": [{ "goto": "/projects/{project}" }, { "fill": "#task-title", "value": "Probe enter" }, { "press": "Enter", "target": "#task-title" }, { "wait": 800 }],
+      "assertion": { "kind": "count", "selector": "#tasks [data-title='Probe enter']", "value": 2 },
+      "match": { "evidence": ["twice|duplicat|two (copies|tasks|rows)|double"] }
+    },
+    {
+      "id": "slash-shortcut-crash",
+      "title": "Pressing \"/\" on the dashboard throws a TypeError instead of focusing the project name field",
+      "category": "crash",
+      "interaction": "keyboard",
+      "route": "/dashboard",
+      "expect": "phase3",
+      "probe": [{ "goto": "/dashboard" }, { "press": "/" }, { "wait": 200 }],
+      "assertion": { "kind": "page_error", "value": "reading 'focus'" },
+      "match": { "evidence": ["reading .focus.|shortcut|slash"] }
+    },
+    {
+      "id": "task-reorder-drag-500",
+      "title": "Dragging a task to reorder the list fails with a 500 and the order snaps back",
+      "category": "server",
+      "interaction": "drag",
+      "route": "/projects/:id",
+      "expect": "crawler",
+      "probe": [{ "goto": "/projects/{project}" }, { "drag": "#tasks li:nth-child(1)", "to": "#tasks li:nth-child(3)" }, { "wait": 500 }],
+      "assertion": { "kind": "http_status", "method": "POST", "path": "/api/projects/\\d+/reorder", "status": 500 },
+      "match": { "evidence": ["reorder"] }
+    },
+    {
+      "id": "avatar-png-rejected",
+      "title": "Uploading a PNG avatar is rejected with \"Only JPG and PNG images are allowed\"",
+      "category": "validation",
+      "interaction": "upload",
+      "route": "/settings",
+      "expect": "phase3",
+      "probe": [{ "goto": "/settings" }, { "upload": "#avatar-file", "name": "avatar.png", "mimeType": "image/png" }, { "click": "#upload-avatar" }, { "wait": 300 }],
+      "assertion": { "kind": "visible_text", "selector": "#avatar-result", "value": "Only JPG and PNG images are allowed" },
+      "match": { "evidence": ["avatar|upload", "png|jpg|image|reject"] }
+    },
+    {
+      "id": "archive-dismiss-still-archives",
+      "title": "Dismissing the \"Archive this project?\" prompt archives the project anyway",
+      "category": "data",
+      "interaction": "dialog",
+      "route": "/projects/:id",
+      "expect": "crawler",
+      "probe": [{ "goto": "/projects/{project}" }, { "dialog": "dismiss" }, { "click": "#archive" }, { "wait": 800 }, { "goto": "/projects/{project}" }],
+      "assertion": { "kind": "visible_text", "selector": "#status", "value": "Archived" },
+      "match": { "evidence": ["archiv", "dismiss|cancel|confirm|prompt|dialog"] }
+    },
+    {
+      "id": "delete-removes-wrong-task",
+      "title": "Confirming \"Delete\" on a task removes the task below it",
+      "category": "data",
+      "interaction": "dialog",
+      "route": "/projects/:id",
+      "expect": "phase3",
+      "probe": [{ "goto": "/projects/{project}" }, { "dialog": "accept" }, { "click": "#tasks li:nth-child(1) .delete" }, { "wait": 800 }, { "reload": true }],
+      "assertion": { "kind": "visible_text", "selector": "#tasks", "value": "Draft homepage copy" },
+      "match": { "evidence": ["delet|remov", "wrong|other|next|different|below"] }
+    }
+  ]
+}

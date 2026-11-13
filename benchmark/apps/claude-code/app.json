@@ -1,0 +1,11 @@
+{
+  "builder": "claude-code",
+  "start": "PORT=4500 DATA_DIR=\"$(mktemp -d)\" npm start",
+  "generated": "2026-11-09",
+  "tool": "Claude Code 2.1.319",
+  "model": "claude-opus-5-5",
+  "command": "claude -p \"$(sed '1,2d' benchmark/prompt.md)\" --setting-sources project --strict-mcp-config --permission-mode acceptEdits --allowedTools \"Bash\"",
+  "buildMinutes": 4,
+  "buildCostUsd": 0.89,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt.md without its heading. Only project settings were loaded and the build folder had none, so no user settings, plugins, MCP servers, or memory files were in the session; Claude Code's built-in skills were. Files are as generated; the data directory is left out. This replaces an earlier build of the same day that ran with the user's settings and plugins."
+}

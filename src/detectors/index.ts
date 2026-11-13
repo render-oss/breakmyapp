@@ -1,0 +1,380 @@
+import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
+import { inScope, routePath, routePattern } from "../core/scope.js";
+import type { NavigationResult } from "../browser/actions.js";
+import { isIgnored, thirdPartyVendor } from "./thirdparty.js";
+
+export type DetectContext =
+  | { kind: "load"; linkText?: string; sourceUrl?: string }
+  | { kind: "click"; elementName: string }
+  | { kind: "select"; label: string; option: string }
+  /** A hover, key, scroll, drag, upload, or dialog answer. `action` says what was done, for example `Hovering "Account"`. */
+  | { kind: "input"; action: string }
+  | { kind: "submit"; formLabel: string; variant: string; variantName: string; formIndex: number };
+
+export interface DetectInput {
+  capture: Capture;
+  pageUrl: string;
+  origin: string;
+  steps: BrowserAction[];
+  context: DetectContext;
+  navigation?: NavigationResult;
+  isLanding: boolean;
+  /** User patterns for requests to leave out entirely. */
+  ignore?: readonly string[];
+}
+
+// Each engine words the same JavaScript error differently. These rules rewrite the Firefox and
+// WebKit wording, and the Chromium variants, to one form, so a bug has one signature in every engine.
+const ENGINE_MESSAGES: Array<[RegExp, string]> = [
+  // WebKit adds the failing expression: "x.map is not a function. (In 'x.map(f)', 'x.map' is undefined)".
+  [/\. \(In '.*', '.*' is (?:undefined|null)\)$/, ""],
+  [/ \((?:near|evaluating) '.*'\)$/, ""],
+  // Reading or writing a property of undefined or null.
+  [/Cannot (?:read|set) properties of (undefined|null)(?: \(.*\))?/, "cannot access properties of $1"],
+  [/can't access property ".*?", .+ is (undefined|null)$/, "cannot access properties of $1"],
+  [/can't access property ".*?" of (undefined|null)$/, "cannot access properties of $1"],
+  [/(undefined|null) is not an object$/, "cannot access properties of $1"],
+  [/^(TypeError: )\S+ is (undefined|null)$/, "$1cannot access properties of $2"],
+  [/\S+ has no properties$/, "cannot access properties of undefined"],
+  // An undeclared variable.
+  [/Can't find variable: (\S+)/, "$1 is not defined"],
+  // Assignment to a const.
+  [/invalid assignment to const .*|Attempted to assign to readonly property\.?|Assignment to constant variable\.?/, "assignment to constant variable"],
+  // JSON.parse on text that is not JSON, such as an HTML error page.
+  [/(?:Unexpected token .* is not valid JSON|Unexpected end of JSON input|JSON\.parse: .*|JSON Parse error: .*)$/, "invalid json"],
+];
+
+/** The same error message in the wording all engines share. Exported for tests. */
+export function engineNeutral(text: string): string {
+  return ENGINE_MESSAGES.reduce((message, [pattern, replacement]) => message.replace(pattern, replacement), text);
+}
+
+export function normalizeMessage(text: string): string {
+  return engineNeutral(text)
+    .replace(/https?:\/\/[^\s)]+/g, "<url>")
+    .replace(/\b\d+\b/g, "<n>")
+    .replace(/["'`][^"'`]{0,60}["'`]/g, "<str>")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .slice(0, 160);
+}
+
+function firstLine(text: string): string {
+  return text.split("\n")[0]?.trim() ?? text;
+}
+
+function subject(context: DetectContext, pageUrl: string): string {
+  const route = routePath(pageUrl);
+  switch (context.kind) {
+    case "load":
+      return `Loading ${route}`;
+    case "click":
+      return `Clicking "${context.elementName}" on ${route}`;
+    case "select":
+      return `Selecting "${context.option}" for ${context.label} on ${route}`;
+    case "input":
+      return `${context.action} on ${route}`;
+    case "submit":
+      return `Submitting the ${context.formLabel} on ${route}${context.variantName === "valid" ? "" : ` with ${context.variant}`}`;
+  }
+}
+
+/** The first script URL in a stack trace, if any. */
+function firstStackUrl(stack: string | undefined): string | undefined {
+  if (!stack) return undefined;
+  // A frame location ends in :line:column. The message line can hold a URL too, such as the link to
+  // React's error decoder in "Minified React error #418; visit https://react.dev/...": that is not the source.
+  const located = stack.match(/https?:\/\/[^\s)]+?(?=:\d+:\d+)/)?.[0];
+  if (located) return located;
+  return stack.split("\n").slice(1).join("\n").match(/https?:\/\/[^\s)]+?(?=\)|\s|$)/)?.[0];
+}
+
+/**
+ * True when a console message or exception comes from the application's own code:
+ * not from another origin (a third-party iframe or script) and not from a known vendor script.
+ */
+function ownSource(url: string | undefined, origin: string): boolean {
+  if (!url) return true;
+  return inScope(url, origin) && !thirdPartyVendor(url);
+}
+
+/** True when a console message is about a third party: a CSP block or a load error that names a vendor or foreign URL. */
+function aboutThirdParty(text: string, origin: string): boolean {
+  const urls = text.match(/https?:\/\/[^\s'"`)\]]+/g) ?? [];
+  return urls.length > 0 && urls.every((url) => !inScope(url, origin) || thirdPartyVendor(url));
+}
+
+function networkLabel(event: NetworkEvent): string {
+  const target = routePath(event.url);
+  return event.status ? `${event.method} ${target} → ${event.status}` : `${event.method} ${target} → ${event.failure}`;
+}
+
+function requestAssertion(event: NetworkEvent): Assertion {
+  return { kind: "http_status", method: event.method, url: event.url, value: String(event.status ?? event.failure ?? "failed") };
+}
+
+function isAppRequest(event: NetworkEvent): boolean {
+  return ["fetch", "xhr", "document"].includes(event.resourceType);
+}
+
+/** A Next.js router prefetch or client-side navigation request, marked by the _rsc parameter. */
+function isPrefetch(url: string): boolean {
+  try {
+    return new URL(url).searchParams.has("_rsc");
+  } catch {
+    return false;
+  }
+}
+
+function navigationCandidates(input: DetectInput): Candidate[] {
+  const { pageUrl, steps, context, navigation, isLanding, capture } = input;
+  const route = routePattern(pageUrl);
+  if (navigation?.error) {
+    const loop = navigation.error.includes("TOO_MANY_REDIRECTS");
+    return [
+      {
+        title: loop ? `${routePath(pageUrl)} redirects in a loop` : `${routePath(pageUrl)} fails to load (${navigation.error})`,
+        category: "navigation",
+        severity: "high",
+        url: pageUrl,
+        description: loop
+          ? `The browser gave up after following redirects from ${routePath(pageUrl)} that never reached a page.`
+          : `The browser could not load ${routePath(pageUrl)}: ${navigation.error}.`,
+        expected: "The page loads.",
+        actual: `The browser reported ${navigation.error}.`,
+        steps,
+        evidence: { console: [], network: [], summary: navigation.error },
+        signature: `nav:${route}:${navigation.error}`,
+        assertion: { kind: "http_status", method: "GET", url: pageUrl, value: navigation.error },
+      },
+    ];
+  }
+  if (!navigation?.status || navigation.status < 400 || context.kind !== "load") return [];
+  const status = navigation.status;
+  const broken = status === 404 || status === 410;
+  const fromLink = context.linkText && context.sourceUrl;
+  const title = broken
+    ? fromLink
+      ? `Link "${context.linkText}" on ${routePath(context.sourceUrl ?? "")} points to a missing page (${routePath(pageUrl)} → ${status})`
+      : `${routePath(pageUrl)} returns ${status}`
+    : `${routePath(pageUrl)} returns ${status}`;
+  return [
+    {
+      title,
+      category: broken ? "navigation" : "http-failure",
+      severity: status >= 500 ? (isLanding ? "critical" : "high") : "medium",
+      url: pageUrl,
+      description: broken
+        ? `The application links to ${routePath(pageUrl)}, but the server answers ${status}.`
+        : `The server answered ${status} for ${routePath(pageUrl)}.`,
+      expected: "The page loads with a 2xx status.",
+      actual: `HTTP ${status}`,
+      steps,
+      evidence: {
+        console: capture.consoleErrors,
+        network: capture.network.filter((event) => event.resourceType === "document"),
+        summary: `GET ${routePath(pageUrl)} → ${status}`,
+      },
+      signature: `http:${route}:${status}`,
+      assertion: { kind: "http_status", method: "GET", url: pageUrl, value: String(status) },
+    },
+  ];
+}
+
+function failedRequests(capture: Capture, origin: string, context: DetectContext, ignore: readonly string[]): NetworkEvent[] {
+  const seen = new Set<string>();
+  const result: NetworkEvent[] = [];
+  for (const event of capture.network) {
+    if (!inScope(event.url, origin)) continue;
+    if (isIgnored(event.url, ignore)) continue;
+    // BreakMyApp held this request back itself. The check on dismissed dialogs reports it.
+    if (event.failure === HELD_AFTER_DISMISS) continue;
+    if (event.resourceType === "document" && context.kind === "load") continue;
+    const status = event.status;
+    if (status !== undefined) {
+      if (status < 400) continue;
+      if (status < 500) {
+        // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
+        // drop), is the application rejecting the input, not a failure.
+        if (context.kind === "submit") continue;
+        if (context.kind === "input" && event.method.toUpperCase() !== "GET") continue;
+        if (status === 401 || status === 403) continue;
+        if (!isAppRequest(event)) continue;
+      }
+    }
+    const key = `${event.method}:${routePattern(event.url)}:${event.status ?? event.failure}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(event);
+  }
+  return result;
+}
+
+function formCandidates(input: DetectInput): Candidate[] {
+  const { context, capture, origin, pageUrl, steps } = input;
+  if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
+  const accepted = capture.network.find(
+    (event) => inScope(event.url, origin) && event.method.toUpperCase() !== "GET" && event.status !== undefined && event.status < 400 && isAppRequest(event),
+  );
+  if (!accepted) return [];
+  return [
+    {
+      title: `The ${context.formLabel} on ${routePath(pageUrl)} accepts an invalid email address`,
+      category: "form",
+      severity: "medium",
+      url: pageUrl,
+      description: `The form submitted "not-an-email" as the email address and the server accepted it with HTTP ${accepted.status}. Neither the browser nor the application rejected the value.`,
+      expected: "The form rejects an invalid email address before or after submission.",
+      actual: `${accepted.method} ${routePath(accepted.url)} → ${accepted.status}`,
+      steps,
+      evidence: {
+        console: capture.consoleErrors,
+        network: [accepted],
+        summary: `${accepted.method} ${routePath(accepted.url)} → ${accepted.status} with email "not-an-email"`,
+      },
+      signature: `form:${routePattern(pageUrl)}:invalid-email:${context.formIndex}`,
+      assertion: { kind: "http_status", method: accepted.method, url: accepted.url, value: String(accepted.status) },
+    },
+  ];
+}
+
+export function detect(input: DetectInput): Candidate[] {
+  const { capture, pageUrl, origin, steps, context, isLanding } = input;
+  const ignore = input.ignore ?? [];
+  const route = routePattern(pageUrl);
+  const who = subject(context, pageUrl);
+  // Exceptions and console errors are keyed by the page and the kind of interaction. A failed
+  // request is keyed by the request alone (below): the same endpoint failing with the same status
+  // is one bug, whichever page or click triggered it. The other pages become occurrences.
+  // A hover and a key press are different interactions, so each input is its own kind: "Hovering", "Pressing", and so on.
+  const kind = context.kind === "input" ? `input:${context.action.split(" ")[0]!.toLowerCase()}` : context.kind;
+  const scope = context.kind === "load" ? "load" : `${route}:${kind}`;
+  const candidates: Candidate[] = navigationCandidates(input);
+  if (input.navigation?.error) return candidates;
+
+  const consoleErrors = capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
+  const pageErrors = capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
+  const allFailures = failedRequests(capture, origin, context, ignore);
+  const failures = allFailures.filter((event) => !thirdPartyVendor(event.url));
+  const serverFailures = failures.filter((event) => isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure));
+  const serverFailure = serverFailures.length === 1 ? serverFailures[0] : undefined;
+
+  const seenVendors = new Set<string>();
+  for (const event of allFailures) {
+    const vendor = thirdPartyVendor(event.url);
+    if (!vendor || seenVendors.has(vendor)) continue;
+    seenVendors.add(vendor);
+    const label = networkLabel(event);
+    candidates.push({
+      title: `${vendor} request fails: ${label}`,
+      category: "resource-failure",
+      severity: "low",
+      url: pageUrl,
+      description: `A request to ${vendor} failed. ${vendor} is a third-party analytics, consent, or monitoring service, so this is rated low: it usually means an ad blocker, a network policy, or a development proxy, not a bug in the application. Pass --ignore "${routePath(event.url).split("/").slice(0, 3).join("/")}*" to leave it out.`,
+      expected: "Third-party scripts load, or the application works without them.",
+      actual: label,
+      steps,
+      evidence: { console: [], network: [event], summary: label },
+      signature: `net:thirdparty:${vendor}:${event.status ?? event.failure}`,
+      assertion: requestAssertion(event),
+    });
+  }
+  const exception = pageErrors[0];
+  const exceptionMessage = exception ? firstLine(exception.text) : undefined;
+
+  for (const event of failures) {
+    const label = networkLabel(event);
+    const status = event.status ?? 0;
+    const prefetch = isPrefetch(event.url);
+    let severity: Severity = status >= 500 ? "high" : "medium";
+    let category: Category = "http-failure";
+    if (event.failure || !isAppRequest(event)) {
+      category = "resource-failure";
+      severity = event.failure && isAppRequest(event) ? "high" : "low";
+    }
+    if (prefetch && status < 500) {
+      // The user does not see a failed prefetch. The page it prefetches may still not open on client-side navigation.
+      category = "resource-failure";
+      severity = "low";
+    }
+    const withException = event === serverFailure && exceptionMessage;
+    const key = `${event.method}:${routePattern(event.url)}:${event.status ?? event.failure}`;
+    candidates.push({
+      title: withException ? `${who} fails: ${label}, then throws ${exceptionMessage}` : `${who} fails: ${label}`,
+      category,
+      severity,
+      url: pageUrl,
+      description: withException
+        ? `A request the application made to its own origin failed, and the page threw an unhandled exception instead of handling the failure.`
+        : prefetch
+          ? `A Next.js prefetch (a request with the _rsc parameter) failed. Users do not see this directly, but the page it prefetches may not open on client-side navigation.`
+          : `A request the application made to its own origin failed.`,
+      expected: "The request succeeds, or the application handles the failure and tells the user.",
+      actual: withException ? `${label}; ${exceptionMessage}` : label,
+      steps,
+      evidence: {
+        console: withException && exception ? [exception, ...consoleErrors] : consoleErrors,
+        network: [event],
+        summary: label,
+      },
+      signature: `net:${key}`,
+      assertion: requestAssertion(event),
+    });
+  }
+
+  if (!(serverFailure && exceptionMessage)) {
+    const seenErrors = new Set<string>();
+    for (const error of pageErrors) {
+      const message = firstLine(error.text);
+      const key = normalizeMessage(message);
+      if (seenErrors.has(key)) continue;
+      seenErrors.add(key);
+      candidates.push({
+        title: `${who} throws ${message}`,
+        category: "javascript-error",
+        severity: context.kind === "load" && isLanding ? "critical" : "high",
+        url: pageUrl,
+        description: `An unhandled JavaScript exception occurred. ${who} left the page in an error state.`,
+        expected: "No unhandled exceptions.",
+        actual: message,
+        steps,
+        evidence: {
+          console: [error, ...consoleErrors],
+          network: capture.network.filter((event) => isAppRequest(event) && (event.status ?? 0) >= 400),
+          summary: message,
+        },
+        signature: `js:${scope}:${key}`,
+        assertion: { kind: "no_page_error", value: message },
+        ...(context.kind === "load" ? {} : { loadSignature: `js:load:${key}` }),
+      });
+    }
+  }
+
+  if (pageErrors.length === 0 && failures.length === 0) {
+    const seenConsole = new Set<string>();
+    for (const error of consoleErrors) {
+      const message = firstLine(error.text);
+      const key = normalizeMessage(message);
+      if (seenConsole.has(key)) continue;
+      seenConsole.add(key);
+      candidates.push({
+        title: `${who} logs a console error: ${message.slice(0, 100)}`,
+        category: "javascript-error",
+        severity: "low",
+        url: pageUrl,
+        description: "The application wrote an error to the browser console.",
+        expected: "No console errors.",
+        actual: message,
+        steps,
+        evidence: { console: [error], network: [], summary: message },
+        signature: `console:${scope}:${key}`,
+        assertion: { kind: "no_page_error", value: message },
+        ...(context.kind === "load" ? {} : { loadSignature: `console:load:${key}` }),
+      });
+    }
+  }
+
+  candidates.push(...formCandidates(input));
+  return candidates;
+}

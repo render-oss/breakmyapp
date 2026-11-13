@@ -1,0 +1,677 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="770" viewBox="0 0 960 770" role="img" aria-labelledby="t">
+<title id="t">Bugbench history: recall, false positives, dollars per confirmed finding, and minutes to the first confirmed finding, per pass and run</title>
+<style>
+.surface{fill:#fcfcfb}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.grid{stroke:#e4e3df;stroke-width:1}
+.s0{stroke:#2a78d6}.f0{fill:#2a78d6}.s1{stroke:#eb6834}.f1{fill:#eb6834}.s2{stroke:#1baf7a}.f2{fill:#1baf7a}
+.dot{stroke:#fcfcfb;stroke-width:2}
+@media (prefers-color-scheme: dark){.surface{fill:#1a1a19}.ink{fill:#f0efec}.ink2{fill:#c3c2b7}.grid{stroke:#33332f}.dot{stroke:#1a1a19}
+.s0{stroke:#3987e5}.f0{fill:#3987e5}.s1{stroke:#d95926}.f1{fill:#d95926}.s2{stroke:#199e70}.f2{fill:#199e70}}
+text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+</style>
+<rect class="surface" width="960" height="770" rx="8"/>
+<line class="s0" x1="20" y1="30" x2="38" y2="30" stroke-width="2" stroke-linecap="round"/><text class="ink" x="44" y="34" font-size="13">crawler  recall 18/30 · precision 100%</text>
+<line class="s1" x1="327.6" y1="30" x2="345.6" y2="30" stroke-width="2" stroke-linecap="round"/><text class="ink" x="351.6" y="34" font-size="13">anthropic  recall 18/30 · precision 100%</text>
+<line class="s2" x1="649.6" y1="30" x2="667.6" y2="30" stroke-width="2" stroke-linecap="round"/><text class="ink" x="673.6" y="34" font-size="13">openai  recall 16/30 · precision 100%</text>
+<text class="ink2" x="20" y="756" font-size="12">75 runs, 2026-11-07 to 2026-11-10, latest run in the legend. Lines on top of each other have the same value. history.jsonl has every number.</text>
+<text class="ink" x="20" y="80" font-size="13" font-weight="600">Recall: planted bugs confirmed</text>
+<line class="grid" x1="64" y1="244" x2="454" y2="244"/><text class="ink2" x="58" y="248" font-size="11" text-anchor="end">0</text>
+<line class="grid" x1="64" y1="195.33333333333334" x2="454" y2="195.33333333333334"/><text class="ink2" x="58" y="199.33333333333334" font-size="11" text-anchor="end">10</text>
+<line class="grid" x1="64" y1="146.66666666666669" x2="454" y2="146.66666666666669"/><text class="ink2" x="58" y="150.66666666666669" font-size="11" text-anchor="end">20</text>
+<line class="grid" x1="64" y1="98" x2="454" y2="98"/><text class="ink2" x="58" y="102" font-size="11" text-anchor="end">30</text>
+<text class="ink2" x="64" y="266" font-size="11">11-07</text>
+<text class="ink2" x="454" y="266" font-size="11" text-anchor="end">11-10</text>
+<path class="s0" d="M64.0,195.3 L69.3,195.3 L122.0,190.5 L201.0,190.5 L201.0,190.5 L232.6,185.6 L311.7,185.6 L338.1,185.6 L448.7,161.3 L454.0,156.4" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f0 dot" cx="64.0" cy="195.3" r="4"><title>crawler 2026-11-07T20:33: 10</title></circle>
+<circle class="f0 dot" cx="69.3" cy="195.3" r="4"><title>crawler 2026-11-07T22:36: 10</title></circle>
+<circle class="f0 dot" cx="122.0" cy="190.5" r="4"><title>crawler 2026-11-08T04:45: 11</title></circle>
+<circle class="f0 dot" cx="201.0" cy="190.5" r="4"><title>crawler 2026-11-08T20:38: 11</title></circle>
+<circle class="f0 dot" cx="201.0" cy="190.5" r="4"><title>crawler 2026-11-08T20:38: 11</title></circle>
+<circle class="f0 dot" cx="232.6" cy="185.6" r="4"><title>crawler 2026-11-09T00:03: 12</title></circle>
+<circle class="f0 dot" cx="311.7" cy="185.6" r="4"><title>crawler 2026-11-09T02:02: 12</title></circle>
+<circle class="f0 dot" cx="338.1" cy="185.6" r="4"><title>crawler 2026-11-09T04:15: 12</title></circle>
+<circle class="f0 dot" cx="448.7" cy="161.3" r="4"><title>crawler 2026-11-10T05:55: 17</title></circle>
+<circle class="f0 dot" cx="454.0" cy="156.4" r="4"><title>crawler 2026-11-10T08:13: 18</title></circle>
+<path class="s1" d="M85.1,180.7 L90.4,180.7 L95.6,175.9 L116.7,185.6 L127.2,180.7 L137.8,190.5 L153.6,180.7 L169.4,171.0 L179.9,180.7 L206.3,171.0 L211.6,171.0 L222.1,175.9 L206.3,175.9 L216.8,175.9 L227.4,175.9 L264.3,180.7 L280.1,180.7 L290.6,180.7 L264.3,180.7 L274.8,180.7 L285.4,171.0 L232.6,171.0 L243.2,171.0 L253.7,156.4 L269.5,161.3 L237.9,175.9 L248.5,175.9 L259.0,175.9 L295.9,166.1 L301.2,166.1 L306.4,175.9 L332.8,161.3 L348.6,171.0 L359.1,151.5 L343.3,156.4 L353.9,161.3 L364.4,166.1 L317.0,171.0 L322.2,190.5 L327.5,166.1 L369.7,156.4 L374.9,185.6 L380.2,161.3 L385.5,171.0 L390.8,175.9 L401.3,161.3 L396.0,175.9 L406.6,185.6 L411.8,180.7 L417.1,151.5 L422.4,161.3 L427.6,156.4" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f1 dot" cx="85.1" cy="180.7" r="4"><title>anthropic 2026-11-08T00:26: 13</title></circle>
+<circle class="f1 dot" cx="90.4" cy="180.7" r="4"><title>anthropic 2026-11-08T00:32: 13</title></circle>
+<circle class="f1 dot" cx="95.6" cy="175.9" r="4"><title>anthropic 2026-11-08T00:38: 14</title></circle>
+<circle class="f1 dot" cx="116.7" cy="185.6" r="4"><title>anthropic 2026-11-08T04:43: 12</title></circle>
+<circle class="f1 dot" cx="127.2" cy="180.7" r="4"><title>anthropic 2026-11-08T04:48: 13</title></circle>
+<circle class="f1 dot" cx="137.8" cy="190.5" r="4"><title>anthropic 2026-11-08T04:55: 11</title></circle>
+<circle class="f1 dot" cx="153.6" cy="180.7" r="4"><title>anthropic 2026-11-08T05:06: 13</title></circle>
+<circle class="f1 dot" cx="169.4" cy="171.0" r="4"><title>anthropic 2026-11-08T05:12: 15</title></circle>
+<circle class="f1 dot" cx="179.9" cy="180.7" r="4"><title>anthropic 2026-11-08T05:18: 13</title></circle>
+<circle class="f1 dot" cx="206.3" cy="171.0" r="4"><title>anthropic 2026-11-08T20:45: 15</title></circle>
+<circle class="f1 dot" cx="211.6" cy="171.0" r="4"><title>anthropic 2026-11-08T20:58: 15</title></circle>
+<circle class="f1 dot" cx="222.1" cy="175.9" r="4"><title>anthropic 2026-11-08T21:11: 14</title></circle>
+<circle class="f1 dot" cx="206.3" cy="175.9" r="4"><title>anthropic 2026-11-08T20:45: 14</title></circle>
+<circle class="f1 dot" cx="216.8" cy="175.9" r="4"><title>anthropic 2026-11-08T20:59: 14</title></circle>
+<circle class="f1 dot" cx="227.4" cy="175.9" r="4"><title>anthropic 2026-11-08T21:13: 14</title></circle>
+<circle class="f1 dot" cx="264.3" cy="180.7" r="4"><title>anthropic 2026-11-09T00:48: 13</title></circle>
+<circle class="f1 dot" cx="280.1" cy="180.7" r="4"><title>anthropic 2026-11-09T01:02: 13</title></circle>
+<circle class="f1 dot" cx="290.6" cy="180.7" r="4"><title>anthropic 2026-11-09T01:16: 13</title></circle>
+<circle class="f1 dot" cx="264.3" cy="180.7" r="4"><title>anthropic 2026-11-09T00:48: 13</title></circle>
+<circle class="f1 dot" cx="274.8" cy="180.7" r="4"><title>anthropic 2026-11-09T01:01: 13</title></circle>
+<circle class="f1 dot" cx="285.4" cy="171.0" r="4"><title>anthropic 2026-11-09T01:15: 15</title></circle>
+<circle class="f1 dot" cx="232.6" cy="171.0" r="4"><title>anthropic 2026-11-09T00:03: 15</title></circle>
+<circle class="f1 dot" cx="243.2" cy="171.0" r="4"><title>anthropic 2026-11-09T00:21: 15</title></circle>
+<circle class="f1 dot" cx="253.7" cy="156.4" r="4"><title>anthropic 2026-11-09T00:36: 18</title></circle>
+<circle class="f1 dot" cx="269.5" cy="161.3" r="4"><title>anthropic 2026-11-09T00:51: 17</title></circle>
+<circle class="f1 dot" cx="237.9" cy="175.9" r="4"><title>anthropic 2026-11-09T00:21: 14</title></circle>
+<circle class="f1 dot" cx="248.5" cy="175.9" r="4"><title>anthropic 2026-11-09T00:34: 14</title></circle>
+<circle class="f1 dot" cx="259.0" cy="175.9" r="4"><title>anthropic 2026-11-09T00:48: 14</title></circle>
+<circle class="f1 dot" cx="295.9" cy="166.1" r="4"><title>anthropic 2026-11-09T01:17: 16</title></circle>
+<circle class="f1 dot" cx="301.2" cy="166.1" r="4"><title>anthropic 2026-11-09T01:32: 16</title></circle>
+<circle class="f1 dot" cx="306.4" cy="175.9" r="4"><title>anthropic 2026-11-09T01:47: 14</title></circle>
+<circle class="f1 dot" cx="332.8" cy="161.3" r="4"><title>anthropic 2026-11-09T04:14: 17</title></circle>
+<circle class="f1 dot" cx="348.6" cy="171.0" r="4"><title>anthropic 2026-11-09T04:28: 15</title></circle>
+<circle class="f1 dot" cx="359.1" cy="151.5" r="4"><title>anthropic 2026-11-09T04:41: 19</title></circle>
+<circle class="f1 dot" cx="343.3" cy="156.4" r="4"><title>anthropic 2026-11-09T04:19: 18</title></circle>
+<circle class="f1 dot" cx="353.9" cy="161.3" r="4"><title>anthropic 2026-11-09T04:32: 17</title></circle>
+<circle class="f1 dot" cx="364.4" cy="166.1" r="4"><title>anthropic 2026-11-09T04:46: 16</title></circle>
+<circle class="f1 dot" cx="317.0" cy="171.0" r="4"><title>anthropic 2026-11-09T02:36: 15</title></circle>
+<circle class="f1 dot" cx="322.2" cy="190.5" r="4"><title>anthropic 2026-11-09T02:48: 11</title></circle>
+<circle class="f1 dot" cx="327.5" cy="166.1" r="4"><title>anthropic 2026-11-09T03:02: 16</title></circle>
+<circle class="f1 dot" cx="369.7" cy="156.4" r="4"><title>anthropic 2026-11-09T05:06: 18</title></circle>
+<circle class="f1 dot" cx="374.9" cy="185.6" r="4"><title>anthropic 2026-11-09T05:20: 12</title></circle>
+<circle class="f1 dot" cx="380.2" cy="161.3" r="4"><title>anthropic 2026-11-09T05:36: 17</title></circle>
+<circle class="f1 dot" cx="385.5" cy="171.0" r="4"><title>anthropic 2026-11-09T06:08: 15</title></circle>
+<circle class="f1 dot" cx="390.8" cy="175.9" r="4"><title>anthropic 2026-11-09T06:22: 14</title></circle>
+<circle class="f1 dot" cx="401.3" cy="161.3" r="4"><title>anthropic 2026-11-09T06:37: 17</title></circle>
+<circle class="f1 dot" cx="396.0" cy="175.9" r="4"><title>anthropic 2026-11-09T06:24: 14</title></circle>
+<circle class="f1 dot" cx="406.6" cy="185.6" r="4"><title>anthropic 2026-11-09T06:39: 12</title></circle>
+<circle class="f1 dot" cx="411.8" cy="180.7" r="4"><title>anthropic 2026-11-09T06:56: 13</title></circle>
+<circle class="f1 dot" cx="417.1" cy="151.5" r="4"><title>anthropic 2026-11-09T16:14: 19</title></circle>
+<circle class="f1 dot" cx="422.4" cy="161.3" r="4"><title>anthropic 2026-11-09T16:34: 17</title></circle>
+<circle class="f1 dot" cx="427.6" cy="156.4" r="4"><title>anthropic 2026-11-09T16:53: 18</title></circle>
+<path class="s2" d="M64.0,190.5 L69.3,185.6 L74.5,180.7 L79.8,190.5 L100.9,185.6 L106.2,185.6 L111.4,185.6 L158.9,185.6 L164.1,185.6 L174.7,190.5 L132.5,190.5 L143.1,180.7 L148.3,190.5 L185.2,190.5 L190.5,185.6 L195.8,190.5 L206.3,180.7 L211.6,185.6 L222.1,180.7 L206.3,185.6 L216.8,180.7 L227.4,175.9 L264.3,185.6 L280.1,185.6 L290.6,180.7 L264.3,185.6 L274.8,171.0 L285.4,180.7 L232.6,180.7 L243.2,180.7 L253.7,185.6 L269.5,180.7 L237.9,180.7 L248.5,175.9 L259.0,171.0 L295.9,166.1 L301.2,175.9 L306.4,175.9 L332.8,171.0 L348.6,180.7 L359.1,175.9 L343.3,175.9 L353.9,180.7 L364.4,171.0 L317.0,175.9 L322.2,175.9 L327.5,180.7 L369.7,171.0 L374.9,175.9 L380.2,175.9 L385.5,175.9 L390.8,171.0 L401.3,166.1 L396.0,180.7 L406.6,180.7 L411.8,175.9 L417.1,171.0 L422.4,175.9 L427.6,166.1 L432.9,175.9 L438.2,175.9 L443.5,166.1" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f2 dot" cx="64.0" cy="190.5" r="4"><title>openai 2026-11-07T20:33: 11</title></circle>
+<circle class="f2 dot" cx="69.3" cy="185.6" r="4"><title>openai 2026-11-07T22:36: 12</title></circle>
+<circle class="f2 dot" cx="74.5" cy="180.7" r="4"><title>openai 2026-11-07T22:43: 13</title></circle>
+<circle class="f2 dot" cx="79.8" cy="190.5" r="4"><title>openai 2026-11-07T22:47: 11</title></circle>
+<circle class="f2 dot" cx="100.9" cy="185.6" r="4"><title>openai 2026-11-08T04:30: 12</title></circle>
+<circle class="f2 dot" cx="106.2" cy="185.6" r="4"><title>openai 2026-11-08T04:34: 12</title></circle>
+<circle class="f2 dot" cx="111.4" cy="185.6" r="4"><title>openai 2026-11-08T04:39: 12</title></circle>
+<circle class="f2 dot" cx="158.9" cy="185.6" r="4"><title>openai 2026-11-08T05:07: 12</title></circle>
+<circle class="f2 dot" cx="164.1" cy="185.6" r="4"><title>openai 2026-11-08T05:12: 12</title></circle>
+<circle class="f2 dot" cx="174.7" cy="190.5" r="4"><title>openai 2026-11-08T05:16: 11</title></circle>
+<circle class="f2 dot" cx="132.5" cy="190.5" r="4"><title>openai 2026-11-08T04:53: 11</title></circle>
+<circle class="f2 dot" cx="143.1" cy="180.7" r="4"><title>openai 2026-11-08T04:57: 13</title></circle>
+<circle class="f2 dot" cx="148.3" cy="190.5" r="4"><title>openai 2026-11-08T05:02: 11</title></circle>
+<circle class="f2 dot" cx="185.2" cy="190.5" r="4"><title>openai 2026-11-08T05:25: 11</title></circle>
+<circle class="f2 dot" cx="190.5" cy="185.6" r="4"><title>openai 2026-11-08T05:29: 12</title></circle>
+<circle class="f2 dot" cx="195.8" cy="190.5" r="4"><title>openai 2026-11-08T05:34: 11</title></circle>
+<circle class="f2 dot" cx="206.3" cy="180.7" r="4"><title>openai 2026-11-08T20:45: 13</title></circle>
+<circle class="f2 dot" cx="211.6" cy="185.6" r="4"><title>openai 2026-11-08T20:58: 12</title></circle>
+<circle class="f2 dot" cx="222.1" cy="180.7" r="4"><title>openai 2026-11-08T21:11: 13</title></circle>
+<circle class="f2 dot" cx="206.3" cy="185.6" r="4"><title>openai 2026-11-08T20:45: 12</title></circle>
+<circle class="f2 dot" cx="216.8" cy="180.7" r="4"><title>openai 2026-11-08T20:59: 13</title></circle>
+<circle class="f2 dot" cx="227.4" cy="175.9" r="4"><title>openai 2026-11-08T21:13: 14</title></circle>
+<circle class="f2 dot" cx="264.3" cy="185.6" r="4"><title>openai 2026-11-09T00:48: 12</title></circle>
+<circle class="f2 dot" cx="280.1" cy="185.6" r="4"><title>openai 2026-11-09T01:02: 12</title></circle>
+<circle class="f2 dot" cx="290.6" cy="180.7" r="4"><title>openai 2026-11-09T01:16: 13</title></circle>
+<circle class="f2 dot" cx="264.3" cy="185.6" r="4"><title>openai 2026-11-09T00:48: 12</title></circle>
+<circle class="f2 dot" cx="274.8" cy="171.0" r="4"><title>openai 2026-11-09T01:01: 15</title></circle>
+<circle class="f2 dot" cx="285.4" cy="180.7" r="4"><title>openai 2026-11-09T01:15: 13</title></circle>
+<circle class="f2 dot" cx="232.6" cy="180.7" r="4"><title>openai 2026-11-09T00:03: 13</title></circle>
+<circle class="f2 dot" cx="243.2" cy="180.7" r="4"><title>openai 2026-11-09T00:21: 13</title></circle>
+<circle class="f2 dot" cx="253.7" cy="185.6" r="4"><title>openai 2026-11-09T00:36: 12</title></circle>
+<circle class="f2 dot" cx="269.5" cy="180.7" r="4"><title>openai 2026-11-09T00:51: 13</title></circle>
+<circle class="f2 dot" cx="237.9" cy="180.7" r="4"><title>openai 2026-11-09T00:21: 13</title></circle>
+<circle class="f2 dot" cx="248.5" cy="175.9" r="4"><title>openai 2026-11-09T00:34: 14</title></circle>
+<circle class="f2 dot" cx="259.0" cy="171.0" r="4"><title>openai 2026-11-09T00:48: 15</title></circle>
+<circle class="f2 dot" cx="295.9" cy="166.1" r="4"><title>openai 2026-11-09T01:17: 16</title></circle>
+<circle class="f2 dot" cx="301.2" cy="175.9" r="4"><title>openai 2026-11-09T01:32: 14</title></circle>
+<circle class="f2 dot" cx="306.4" cy="175.9" r="4"><title>openai 2026-11-09T01:47: 14</title></circle>
+<circle class="f2 dot" cx="332.8" cy="171.0" r="4"><title>openai 2026-11-09T04:14: 15</title></circle>
+<circle class="f2 dot" cx="348.6" cy="180.7" r="4"><title>openai 2026-11-09T04:28: 13</title></circle>
+<circle class="f2 dot" cx="359.1" cy="175.9" r="4"><title>openai 2026-11-09T04:41: 14</title></circle>
+<circle class="f2 dot" cx="343.3" cy="175.9" r="4"><title>openai 2026-11-09T04:19: 14</title></circle>
+<circle class="f2 dot" cx="353.9" cy="180.7" r="4"><title>openai 2026-11-09T04:32: 13</title></circle>
+<circle class="f2 dot" cx="364.4" cy="171.0" r="4"><title>openai 2026-11-09T04:46: 15</title></circle>
+<circle class="f2 dot" cx="317.0" cy="175.9" r="4"><title>openai 2026-11-09T02:36: 14</title></circle>
+<circle class="f2 dot" cx="322.2" cy="175.9" r="4"><title>openai 2026-11-09T02:48: 14</title></circle>
+<circle class="f2 dot" cx="327.5" cy="180.7" r="4"><title>openai 2026-11-09T03:02: 13</title></circle>
+<circle class="f2 dot" cx="369.7" cy="171.0" r="4"><title>openai 2026-11-09T05:06: 15</title></circle>
+<circle class="f2 dot" cx="374.9" cy="175.9" r="4"><title>openai 2026-11-09T05:20: 14</title></circle>
+<circle class="f2 dot" cx="380.2" cy="175.9" r="4"><title>openai 2026-11-09T05:36: 14</title></circle>
+<circle class="f2 dot" cx="385.5" cy="175.9" r="4"><title>openai 2026-11-09T06:08: 14</title></circle>
+<circle class="f2 dot" cx="390.8" cy="171.0" r="4"><title>openai 2026-11-09T06:22: 15</title></circle>
+<circle class="f2 dot" cx="401.3" cy="166.1" r="4"><title>openai 2026-11-09T06:37: 16</title></circle>
+<circle class="f2 dot" cx="396.0" cy="180.7" r="4"><title>openai 2026-11-09T06:24: 13</title></circle>
+<circle class="f2 dot" cx="406.6" cy="180.7" r="4"><title>openai 2026-11-09T06:39: 13</title></circle>
+<circle class="f2 dot" cx="411.8" cy="175.9" r="4"><title>openai 2026-11-09T06:56: 14</title></circle>
+<circle class="f2 dot" cx="417.1" cy="171.0" r="4"><title>openai 2026-11-09T16:14: 15</title></circle>
+<circle class="f2 dot" cx="422.4" cy="175.9" r="4"><title>openai 2026-11-09T16:34: 14</title></circle>
+<circle class="f2 dot" cx="427.6" cy="166.1" r="4"><title>openai 2026-11-09T16:53: 16</title></circle>
+<circle class="f2 dot" cx="432.9" cy="175.9" r="4"><title>openai 2026-11-09T17:13: 14</title></circle>
+<circle class="f2 dot" cx="438.2" cy="175.9" r="4"><title>openai 2026-11-09T17:20: 14</title></circle>
+<circle class="f2 dot" cx="443.5" cy="166.1" r="4"><title>openai 2026-11-09T17:26: 16</title></circle>
+<text class="ink" x="490" y="80" font-size="13" font-weight="600">Precision: confirmed findings that are real</text>
+<line class="grid" x1="534" y1="244" x2="924" y2="244"/><text class="ink2" x="528" y="248" font-size="11" text-anchor="end">0%</text>
+<line class="grid" x1="534" y1="207.5" x2="924" y2="207.5"/><text class="ink2" x="528" y="211.5" font-size="11" text-anchor="end">25%</text>
+<line class="grid" x1="534" y1="171" x2="924" y2="171"/><text class="ink2" x="528" y="175" font-size="11" text-anchor="end">50%</text>
+<line class="grid" x1="534" y1="134.5" x2="924" y2="134.5"/><text class="ink2" x="528" y="138.5" font-size="11" text-anchor="end">75%</text>
+<line class="grid" x1="534" y1="98" x2="924" y2="98"/><text class="ink2" x="528" y="102" font-size="11" text-anchor="end">100%</text>
+<text class="ink2" x="534" y="266" font-size="11">11-07</text>
+<text class="ink2" x="924" y="266" font-size="11" text-anchor="end">11-10</text>
+<path class="s0" d="M534.0,98.0 L539.3,98.0 L592.0,98.0 L671.0,98.0 L671.0,98.0 L702.6,98.0 L781.7,98.0 L808.1,98.0 L918.7,98.0 L924.0,98.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f0 dot" cx="534.0" cy="98.0" r="4"><title>crawler 2026-11-07T20:33: 100%</title></circle>
+<circle class="f0 dot" cx="539.3" cy="98.0" r="4"><title>crawler 2026-11-07T22:36: 100%</title></circle>
+<circle class="f0 dot" cx="592.0" cy="98.0" r="4"><title>crawler 2026-11-08T04:45: 100%</title></circle>
+<circle class="f0 dot" cx="671.0" cy="98.0" r="4"><title>crawler 2026-11-08T20:38: 100%</title></circle>
+<circle class="f0 dot" cx="671.0" cy="98.0" r="4"><title>crawler 2026-11-08T20:38: 100%</title></circle>
+<circle class="f0 dot" cx="702.6" cy="98.0" r="4"><title>crawler 2026-11-09T00:03: 100%</title></circle>
+<circle class="f0 dot" cx="781.7" cy="98.0" r="4"><title>crawler 2026-11-09T02:02: 100%</title></circle>
+<circle class="f0 dot" cx="808.1" cy="98.0" r="4"><title>crawler 2026-11-09T04:15: 100%</title></circle>
+<circle class="f0 dot" cx="918.7" cy="98.0" r="4"><title>crawler 2026-11-10T05:55: 100%</title></circle>
+<circle class="f0 dot" cx="924.0" cy="98.0" r="4"><title>crawler 2026-11-10T08:13: 100%</title></circle>
+<path class="s1" d="M555.1,106.6 L560.4,107.8 L565.6,106.6 L586.7,108.4 L597.2,123.7 L607.8,134.5 L623.6,98.0 L639.4,98.0 L649.9,98.0 L676.3,98.0 L681.6,98.0 L692.1,98.0 L676.3,98.0 L686.8,98.0 L697.4,98.0 L734.3,98.0 L750.1,98.0 L760.6,98.0 L734.3,98.0 L744.8,98.0 L755.4,98.0 L702.6,98.0 L713.2,98.0 L723.7,98.0 L739.5,105.3 L707.9,98.0 L718.5,98.0 L729.0,98.0 L765.9,98.0 L771.2,98.0 L776.4,98.0 L802.8,98.0 L818.6,98.0 L829.1,98.0 L813.3,98.0 L823.9,98.0 L834.4,98.0 L787.0,98.0 L792.2,98.0 L797.5,98.0 L839.7,98.0 L844.9,98.0 L850.2,105.3 L855.5,98.0 L860.8,98.0 L871.3,98.0 L866.0,106.2 L876.6,98.0 L881.8,98.0 L887.1,98.0 L892.4,98.0 L897.6,98.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f1 dot" cx="555.1" cy="106.6" r="4"><title>anthropic 2026-11-08T00:26: 94%</title></circle>
+<circle class="f1 dot" cx="560.4" cy="107.8" r="4"><title>anthropic 2026-11-08T00:32: 93%</title></circle>
+<circle class="f1 dot" cx="565.6" cy="106.6" r="4"><title>anthropic 2026-11-08T00:38: 94%</title></circle>
+<circle class="f1 dot" cx="586.7" cy="108.4" r="4"><title>anthropic 2026-11-08T04:43: 93%</title></circle>
+<circle class="f1 dot" cx="597.2" cy="123.7" r="4"><title>anthropic 2026-11-08T04:48: 82%</title></circle>
+<circle class="f1 dot" cx="607.8" cy="134.5" r="4"><title>anthropic 2026-11-08T04:55: 75%</title></circle>
+<circle class="f1 dot" cx="623.6" cy="98.0" r="4"><title>anthropic 2026-11-08T05:06: 100%</title></circle>
+<circle class="f1 dot" cx="639.4" cy="98.0" r="4"><title>anthropic 2026-11-08T05:12: 100%</title></circle>
+<circle class="f1 dot" cx="649.9" cy="98.0" r="4"><title>anthropic 2026-11-08T05:18: 100%</title></circle>
+<circle class="f1 dot" cx="676.3" cy="98.0" r="4"><title>anthropic 2026-11-08T20:45: 100%</title></circle>
+<circle class="f1 dot" cx="681.6" cy="98.0" r="4"><title>anthropic 2026-11-08T20:58: 100%</title></circle>
+<circle class="f1 dot" cx="692.1" cy="98.0" r="4"><title>anthropic 2026-11-08T21:11: 100%</title></circle>
+<circle class="f1 dot" cx="676.3" cy="98.0" r="4"><title>anthropic 2026-11-08T20:45: 100%</title></circle>
+<circle class="f1 dot" cx="686.8" cy="98.0" r="4"><title>anthropic 2026-11-08T20:59: 100%</title></circle>
+<circle class="f1 dot" cx="697.4" cy="98.0" r="4"><title>anthropic 2026-11-08T21:13: 100%</title></circle>
+<circle class="f1 dot" cx="734.3" cy="98.0" r="4"><title>anthropic 2026-11-09T00:48: 100%</title></circle>
+<circle class="f1 dot" cx="750.1" cy="98.0" r="4"><title>anthropic 2026-11-09T01:02: 100%</title></circle>
+<circle class="f1 dot" cx="760.6" cy="98.0" r="4"><title>anthropic 2026-11-09T01:16: 100%</title></circle>
+<circle class="f1 dot" cx="734.3" cy="98.0" r="4"><title>anthropic 2026-11-09T00:48: 100%</title></circle>
+<circle class="f1 dot" cx="744.8" cy="98.0" r="4"><title>anthropic 2026-11-09T01:01: 100%</title></circle>
+<circle class="f1 dot" cx="755.4" cy="98.0" r="4"><title>anthropic 2026-11-09T01:15: 100%</title></circle>
+<circle class="f1 dot" cx="702.6" cy="98.0" r="4"><title>anthropic 2026-11-09T00:03: 100%</title></circle>
+<circle class="f1 dot" cx="713.2" cy="98.0" r="4"><title>anthropic 2026-11-09T00:21: 100%</title></circle>
+<circle class="f1 dot" cx="723.7" cy="98.0" r="4"><title>anthropic 2026-11-09T00:36: 100%</title></circle>
+<circle class="f1 dot" cx="739.5" cy="105.3" r="4"><title>anthropic 2026-11-09T00:51: 95%</title></circle>
+<circle class="f1 dot" cx="707.9" cy="98.0" r="4"><title>anthropic 2026-11-09T00:21: 100%</title></circle>
+<circle class="f1 dot" cx="718.5" cy="98.0" r="4"><title>anthropic 2026-11-09T00:34: 100%</title></circle>
+<circle class="f1 dot" cx="729.0" cy="98.0" r="4"><title>anthropic 2026-11-09T00:48: 100%</title></circle>
+<circle class="f1 dot" cx="765.9" cy="98.0" r="4"><title>anthropic 2026-11-09T01:17: 100%</title></circle>
+<circle class="f1 dot" cx="771.2" cy="98.0" r="4"><title>anthropic 2026-11-09T01:32: 100%</title></circle>
+<circle class="f1 dot" cx="776.4" cy="98.0" r="4"><title>anthropic 2026-11-09T01:47: 100%</title></circle>
+<circle class="f1 dot" cx="802.8" cy="98.0" r="4"><title>anthropic 2026-11-09T04:14: 100%</title></circle>
+<circle class="f1 dot" cx="818.6" cy="98.0" r="4"><title>anthropic 2026-11-09T04:28: 100%</title></circle>
+<circle class="f1 dot" cx="829.1" cy="98.0" r="4"><title>anthropic 2026-11-09T04:41: 100%</title></circle>
+<circle class="f1 dot" cx="813.3" cy="98.0" r="4"><title>anthropic 2026-11-09T04:19: 100%</title></circle>
+<circle class="f1 dot" cx="823.9" cy="98.0" r="4"><title>anthropic 2026-11-09T04:32: 100%</title></circle>
+<circle class="f1 dot" cx="834.4" cy="98.0" r="4"><title>anthropic 2026-11-09T04:46: 100%</title></circle>
+<circle class="f1 dot" cx="787.0" cy="98.0" r="4"><title>anthropic 2026-11-09T02:36: 100%</title></circle>
+<circle class="f1 dot" cx="792.2" cy="98.0" r="4"><title>anthropic 2026-11-09T02:48: 100%</title></circle>
+<circle class="f1 dot" cx="797.5" cy="98.0" r="4"><title>anthropic 2026-11-09T03:02: 100%</title></circle>
+<circle class="f1 dot" cx="839.7" cy="98.0" r="4"><title>anthropic 2026-11-09T05:06: 100%</title></circle>
+<circle class="f1 dot" cx="844.9" cy="98.0" r="4"><title>anthropic 2026-11-09T05:20: 100%</title></circle>
+<circle class="f1 dot" cx="850.2" cy="105.3" r="4"><title>anthropic 2026-11-09T05:36: 95%</title></circle>
+<circle class="f1 dot" cx="855.5" cy="98.0" r="4"><title>anthropic 2026-11-09T06:08: 100%</title></circle>
+<circle class="f1 dot" cx="860.8" cy="98.0" r="4"><title>anthropic 2026-11-09T06:22: 100%</title></circle>
+<circle class="f1 dot" cx="871.3" cy="98.0" r="4"><title>anthropic 2026-11-09T06:37: 100%</title></circle>
+<circle class="f1 dot" cx="866.0" cy="106.2" r="4"><title>anthropic 2026-11-09T06:24: 94%</title></circle>
+<circle class="f1 dot" cx="876.6" cy="98.0" r="4"><title>anthropic 2026-11-09T06:39: 100%</title></circle>
+<circle class="f1 dot" cx="881.8" cy="98.0" r="4"><title>anthropic 2026-11-09T06:56: 100%</title></circle>
+<circle class="f1 dot" cx="887.1" cy="98.0" r="4"><title>anthropic 2026-11-09T16:14: 100%</title></circle>
+<circle class="f1 dot" cx="892.4" cy="98.0" r="4"><title>anthropic 2026-11-09T16:34: 100%</title></circle>
+<circle class="f1 dot" cx="897.6" cy="98.0" r="4"><title>anthropic 2026-11-09T16:53: 100%</title></circle>
+<path class="s2" d="M534.0,118.9 L539.3,98.0 L544.5,98.0 L549.8,109.2 L570.9,98.0 L576.2,98.0 L581.4,98.0 L628.9,108.4 L634.1,98.0 L644.7,109.2 L602.5,98.0 L613.1,98.0 L618.3,98.0 L655.2,98.0 L660.5,108.4 L665.8,98.0 L676.3,98.0 L681.6,98.0 L692.1,98.0 L676.3,98.0 L686.8,98.0 L697.4,98.0 L734.3,98.0 L750.1,98.0 L760.6,98.0 L734.3,98.0 L744.8,98.0 L755.4,98.0 L702.6,98.0 L713.2,98.0 L723.7,98.0 L739.5,98.0 L707.9,98.0 L718.5,98.0 L729.0,98.0 L765.9,98.0 L771.2,98.0 L776.4,98.0 L802.8,98.0 L818.6,98.0 L829.1,98.0 L813.3,98.0 L823.9,98.0 L834.4,98.0 L787.0,98.0 L792.2,98.0 L797.5,98.0 L839.7,98.0 L844.9,98.0 L850.2,98.0 L855.5,98.0 L860.8,98.0 L871.3,98.0 L866.0,98.0 L876.6,98.0 L881.8,98.0 L887.1,98.0 L892.4,98.0 L897.6,98.0 L902.9,98.0 L908.2,98.0 L913.5,98.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f2 dot" cx="534.0" cy="118.9" r="4"><title>openai 2026-11-07T20:33: 86%</title></circle>
+<circle class="f2 dot" cx="539.3" cy="98.0" r="4"><title>openai 2026-11-07T22:36: 100%</title></circle>
+<circle class="f2 dot" cx="544.5" cy="98.0" r="4"><title>openai 2026-11-07T22:43: 100%</title></circle>
+<circle class="f2 dot" cx="549.8" cy="109.2" r="4"><title>openai 2026-11-07T22:47: 92%</title></circle>
+<circle class="f2 dot" cx="570.9" cy="98.0" r="4"><title>openai 2026-11-08T04:30: 100%</title></circle>
+<circle class="f2 dot" cx="576.2" cy="98.0" r="4"><title>openai 2026-11-08T04:34: 100%</title></circle>
+<circle class="f2 dot" cx="581.4" cy="98.0" r="4"><title>openai 2026-11-08T04:39: 100%</title></circle>
+<circle class="f2 dot" cx="628.9" cy="108.4" r="4"><title>openai 2026-11-08T05:07: 93%</title></circle>
+<circle class="f2 dot" cx="634.1" cy="98.0" r="4"><title>openai 2026-11-08T05:12: 100%</title></circle>
+<circle class="f2 dot" cx="644.7" cy="109.2" r="4"><title>openai 2026-11-08T05:16: 92%</title></circle>
+<circle class="f2 dot" cx="602.5" cy="98.0" r="4"><title>openai 2026-11-08T04:53: 100%</title></circle>
+<circle class="f2 dot" cx="613.1" cy="98.0" r="4"><title>openai 2026-11-08T04:57: 100%</title></circle>
+<circle class="f2 dot" cx="618.3" cy="98.0" r="4"><title>openai 2026-11-08T05:02: 100%</title></circle>
+<circle class="f2 dot" cx="655.2" cy="98.0" r="4"><title>openai 2026-11-08T05:25: 100%</title></circle>
+<circle class="f2 dot" cx="660.5" cy="108.4" r="4"><title>openai 2026-11-08T05:29: 93%</title></circle>
+<circle class="f2 dot" cx="665.8" cy="98.0" r="4"><title>openai 2026-11-08T05:34: 100%</title></circle>
+<circle class="f2 dot" cx="676.3" cy="98.0" r="4"><title>openai 2026-11-08T20:45: 100%</title></circle>
+<circle class="f2 dot" cx="681.6" cy="98.0" r="4"><title>openai 2026-11-08T20:58: 100%</title></circle>
+<circle class="f2 dot" cx="692.1" cy="98.0" r="4"><title>openai 2026-11-08T21:11: 100%</title></circle>
+<circle class="f2 dot" cx="676.3" cy="98.0" r="4"><title>openai 2026-11-08T20:45: 100%</title></circle>
+<circle class="f2 dot" cx="686.8" cy="98.0" r="4"><title>openai 2026-11-08T20:59: 100%</title></circle>
+<circle class="f2 dot" cx="697.4" cy="98.0" r="4"><title>openai 2026-11-08T21:13: 100%</title></circle>
+<circle class="f2 dot" cx="734.3" cy="98.0" r="4"><title>openai 2026-11-09T00:48: 100%</title></circle>
+<circle class="f2 dot" cx="750.1" cy="98.0" r="4"><title>openai 2026-11-09T01:02: 100%</title></circle>
+<circle class="f2 dot" cx="760.6" cy="98.0" r="4"><title>openai 2026-11-09T01:16: 100%</title></circle>
+<circle class="f2 dot" cx="734.3" cy="98.0" r="4"><title>openai 2026-11-09T00:48: 100%</title></circle>
+<circle class="f2 dot" cx="744.8" cy="98.0" r="4"><title>openai 2026-11-09T01:01: 100%</title></circle>
+<circle class="f2 dot" cx="755.4" cy="98.0" r="4"><title>openai 2026-11-09T01:15: 100%</title></circle>
+<circle class="f2 dot" cx="702.6" cy="98.0" r="4"><title>openai 2026-11-09T00:03: 100%</title></circle>
+<circle class="f2 dot" cx="713.2" cy="98.0" r="4"><title>openai 2026-11-09T00:21: 100%</title></circle>
+<circle class="f2 dot" cx="723.7" cy="98.0" r="4"><title>openai 2026-11-09T00:36: 100%</title></circle>
+<circle class="f2 dot" cx="739.5" cy="98.0" r="4"><title>openai 2026-11-09T00:51: 100%</title></circle>
+<circle class="f2 dot" cx="707.9" cy="98.0" r="4"><title>openai 2026-11-09T00:21: 100%</title></circle>
+<circle class="f2 dot" cx="718.5" cy="98.0" r="4"><title>openai 2026-11-09T00:34: 100%</title></circle>
+<circle class="f2 dot" cx="729.0" cy="98.0" r="4"><title>openai 2026-11-09T00:48: 100%</title></circle>
+<circle class="f2 dot" cx="765.9" cy="98.0" r="4"><title>openai 2026-11-09T01:17: 100%</title></circle>
+<circle class="f2 dot" cx="771.2" cy="98.0" r="4"><title>openai 2026-11-09T01:32: 100%</title></circle>
+<circle class="f2 dot" cx="776.4" cy="98.0" r="4"><title>openai 2026-11-09T01:47: 100%</title></circle>
+<circle class="f2 dot" cx="802.8" cy="98.0" r="4"><title>openai 2026-11-09T04:14: 100%</title></circle>
+<circle class="f2 dot" cx="818.6" cy="98.0" r="4"><title>openai 2026-11-09T04:28: 100%</title></circle>
+<circle class="f2 dot" cx="829.1" cy="98.0" r="4"><title>openai 2026-11-09T04:41: 100%</title></circle>
+<circle class="f2 dot" cx="813.3" cy="98.0" r="4"><title>openai 2026-11-09T04:19: 100%</title></circle>
+<circle class="f2 dot" cx="823.9" cy="98.0" r="4"><title>openai 2026-11-09T04:32: 100%</title></circle>
+<circle class="f2 dot" cx="834.4" cy="98.0" r="4"><title>openai 2026-11-09T04:46: 100%</title></circle>
+<circle class="f2 dot" cx="787.0" cy="98.0" r="4"><title>openai 2026-11-09T02:36: 100%</title></circle>
+<circle class="f2 dot" cx="792.2" cy="98.0" r="4"><title>openai 2026-11-09T02:48: 100%</title></circle>
+<circle class="f2 dot" cx="797.5" cy="98.0" r="4"><title>openai 2026-11-09T03:02: 100%</title></circle>
+<circle class="f2 dot" cx="839.7" cy="98.0" r="4"><title>openai 2026-11-09T05:06: 100%</title></circle>
+<circle class="f2 dot" cx="844.9" cy="98.0" r="4"><title>openai 2026-11-09T05:20: 100%</title></circle>
+<circle class="f2 dot" cx="850.2" cy="98.0" r="4"><title>openai 2026-11-09T05:36: 100%</title></circle>
+<circle class="f2 dot" cx="855.5" cy="98.0" r="4"><title>openai 2026-11-09T06:08: 100%</title></circle>
+<circle class="f2 dot" cx="860.8" cy="98.0" r="4"><title>openai 2026-11-09T06:22: 100%</title></circle>
+<circle class="f2 dot" cx="871.3" cy="98.0" r="4"><title>openai 2026-11-09T06:37: 100%</title></circle>
+<circle class="f2 dot" cx="866.0" cy="98.0" r="4"><title>openai 2026-11-09T06:24: 100%</title></circle>
+<circle class="f2 dot" cx="876.6" cy="98.0" r="4"><title>openai 2026-11-09T06:39: 100%</title></circle>
+<circle class="f2 dot" cx="881.8" cy="98.0" r="4"><title>openai 2026-11-09T06:56: 100%</title></circle>
+<circle class="f2 dot" cx="887.1" cy="98.0" r="4"><title>openai 2026-11-09T16:14: 100%</title></circle>
+<circle class="f2 dot" cx="892.4" cy="98.0" r="4"><title>openai 2026-11-09T16:34: 100%</title></circle>
+<circle class="f2 dot" cx="897.6" cy="98.0" r="4"><title>openai 2026-11-09T16:53: 100%</title></circle>
+<circle class="f2 dot" cx="902.9" cy="98.0" r="4"><title>openai 2026-11-09T17:13: 100%</title></circle>
+<circle class="f2 dot" cx="908.2" cy="98.0" r="4"><title>openai 2026-11-09T17:20: 100%</title></circle>
+<circle class="f2 dot" cx="913.5" cy="98.0" r="4"><title>openai 2026-11-09T17:26: 100%</title></circle>
+<text class="ink" x="20" y="310" font-size="13" font-weight="600">False positives on the clean build</text>
+<line class="grid" x1="64" y1="474" x2="454" y2="474"/><text class="ink2" x="58" y="478" font-size="11" text-anchor="end">0</text>
+<line class="grid" x1="64" y1="401" x2="454" y2="401"/><text class="ink2" x="58" y="405" font-size="11" text-anchor="end">1</text>
+<line class="grid" x1="64" y1="328" x2="454" y2="328"/><text class="ink2" x="58" y="332" font-size="11" text-anchor="end">2</text>
+<text class="ink2" x="64" y="496" font-size="11">11-07</text>
+<text class="ink2" x="454" y="496" font-size="11" text-anchor="end">11-10</text>
+<path class="s0" d="M64.0,474.0 L69.3,474.0 L122.0,474.0 L201.0,474.0 L201.0,474.0 L232.6,474.0 L311.7,474.0 L338.1,474.0 L448.7,474.0 L454.0,474.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f0 dot" cx="64.0" cy="474.0" r="4"><title>crawler 2026-11-07T20:33: 0</title></circle>
+<circle class="f0 dot" cx="69.3" cy="474.0" r="4"><title>crawler 2026-11-07T22:36: 0</title></circle>
+<circle class="f0 dot" cx="122.0" cy="474.0" r="4"><title>crawler 2026-11-08T04:45: 0</title></circle>
+<circle class="f0 dot" cx="201.0" cy="474.0" r="4"><title>crawler 2026-11-08T20:38: 0</title></circle>
+<circle class="f0 dot" cx="201.0" cy="474.0" r="4"><title>crawler 2026-11-08T20:38: 0</title></circle>
+<circle class="f0 dot" cx="232.6" cy="474.0" r="4"><title>crawler 2026-11-09T00:03: 0</title></circle>
+<circle class="f0 dot" cx="311.7" cy="474.0" r="4"><title>crawler 2026-11-09T02:02: 0</title></circle>
+<circle class="f0 dot" cx="338.1" cy="474.0" r="4"><title>crawler 2026-11-09T04:15: 0</title></circle>
+<circle class="f0 dot" cx="448.7" cy="474.0" r="4"><title>crawler 2026-11-10T05:55: 0</title></circle>
+<circle class="f0 dot" cx="454.0" cy="474.0" r="4"><title>crawler 2026-11-10T08:13: 0</title></circle>
+<path class="s1" d="M85.1,474.0 L90.4,474.0 L95.6,474.0 L116.7,474.0 L127.2,474.0 L137.8,474.0 L153.6,474.0 L169.4,474.0 L179.9,474.0 L206.3,474.0 L211.6,474.0 L222.1,474.0 L206.3,474.0 L216.8,474.0 L227.4,474.0 L264.3,474.0 L280.1,474.0 L290.6,474.0 L264.3,474.0 L274.8,474.0 L285.4,474.0 L232.6,474.0 L243.2,474.0 L253.7,474.0 L269.5,474.0 L237.9,474.0 L248.5,474.0 L259.0,474.0 L295.9,474.0 L301.2,474.0 L306.4,474.0 L332.8,474.0 L348.6,474.0 L359.1,474.0 L343.3,474.0 L353.9,474.0 L364.4,474.0 L317.0,474.0 L322.2,474.0 L327.5,474.0 L369.7,474.0 L374.9,474.0 L380.2,401.0 L385.5,474.0 L390.8,474.0 L401.3,474.0 L396.0,401.0 L406.6,474.0 L411.8,474.0 L417.1,474.0 L422.4,474.0 L427.6,474.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f1 dot" cx="85.1" cy="474.0" r="4"><title>anthropic 2026-11-08T00:26: 0</title></circle>
+<circle class="f1 dot" cx="90.4" cy="474.0" r="4"><title>anthropic 2026-11-08T00:32: 0</title></circle>
+<circle class="f1 dot" cx="95.6" cy="474.0" r="4"><title>anthropic 2026-11-08T00:38: 0</title></circle>
+<circle class="f1 dot" cx="116.7" cy="474.0" r="4"><title>anthropic 2026-11-08T04:43: 0</title></circle>
+<circle class="f1 dot" cx="127.2" cy="474.0" r="4"><title>anthropic 2026-11-08T04:48: 0</title></circle>
+<circle class="f1 dot" cx="137.8" cy="474.0" r="4"><title>anthropic 2026-11-08T04:55: 0</title></circle>
+<circle class="f1 dot" cx="153.6" cy="474.0" r="4"><title>anthropic 2026-11-08T05:06: 0</title></circle>
+<circle class="f1 dot" cx="169.4" cy="474.0" r="4"><title>anthropic 2026-11-08T05:12: 0</title></circle>
+<circle class="f1 dot" cx="179.9" cy="474.0" r="4"><title>anthropic 2026-11-08T05:18: 0</title></circle>
+<circle class="f1 dot" cx="206.3" cy="474.0" r="4"><title>anthropic 2026-11-08T20:45: 0</title></circle>
+<circle class="f1 dot" cx="211.6" cy="474.0" r="4"><title>anthropic 2026-11-08T20:58: 0</title></circle>
+<circle class="f1 dot" cx="222.1" cy="474.0" r="4"><title>anthropic 2026-11-08T21:11: 0</title></circle>
+<circle class="f1 dot" cx="206.3" cy="474.0" r="4"><title>anthropic 2026-11-08T20:45: 0</title></circle>
+<circle class="f1 dot" cx="216.8" cy="474.0" r="4"><title>anthropic 2026-11-08T20:59: 0</title></circle>
+<circle class="f1 dot" cx="227.4" cy="474.0" r="4"><title>anthropic 2026-11-08T21:13: 0</title></circle>
+<circle class="f1 dot" cx="264.3" cy="474.0" r="4"><title>anthropic 2026-11-09T00:48: 0</title></circle>
+<circle class="f1 dot" cx="280.1" cy="474.0" r="4"><title>anthropic 2026-11-09T01:02: 0</title></circle>
+<circle class="f1 dot" cx="290.6" cy="474.0" r="4"><title>anthropic 2026-11-09T01:16: 0</title></circle>
+<circle class="f1 dot" cx="264.3" cy="474.0" r="4"><title>anthropic 2026-11-09T00:48: 0</title></circle>
+<circle class="f1 dot" cx="274.8" cy="474.0" r="4"><title>anthropic 2026-11-09T01:01: 0</title></circle>
+<circle class="f1 dot" cx="285.4" cy="474.0" r="4"><title>anthropic 2026-11-09T01:15: 0</title></circle>
+<circle class="f1 dot" cx="232.6" cy="474.0" r="4"><title>anthropic 2026-11-09T00:03: 0</title></circle>
+<circle class="f1 dot" cx="243.2" cy="474.0" r="4"><title>anthropic 2026-11-09T00:21: 0</title></circle>
+<circle class="f1 dot" cx="253.7" cy="474.0" r="4"><title>anthropic 2026-11-09T00:36: 0</title></circle>
+<circle class="f1 dot" cx="269.5" cy="474.0" r="4"><title>anthropic 2026-11-09T00:51: 0</title></circle>
+<circle class="f1 dot" cx="237.9" cy="474.0" r="4"><title>anthropic 2026-11-09T00:21: 0</title></circle>
+<circle class="f1 dot" cx="248.5" cy="474.0" r="4"><title>anthropic 2026-11-09T00:34: 0</title></circle>
+<circle class="f1 dot" cx="259.0" cy="474.0" r="4"><title>anthropic 2026-11-09T00:48: 0</title></circle>
+<circle class="f1 dot" cx="295.9" cy="474.0" r="4"><title>anthropic 2026-11-09T01:17: 0</title></circle>
+<circle class="f1 dot" cx="301.2" cy="474.0" r="4"><title>anthropic 2026-11-09T01:32: 0</title></circle>
+<circle class="f1 dot" cx="306.4" cy="474.0" r="4"><title>anthropic 2026-11-09T01:47: 0</title></circle>
+<circle class="f1 dot" cx="332.8" cy="474.0" r="4"><title>anthropic 2026-11-09T04:14: 0</title></circle>
+<circle class="f1 dot" cx="348.6" cy="474.0" r="4"><title>anthropic 2026-11-09T04:28: 0</title></circle>
+<circle class="f1 dot" cx="359.1" cy="474.0" r="4"><title>anthropic 2026-11-09T04:41: 0</title></circle>
+<circle class="f1 dot" cx="343.3" cy="474.0" r="4"><title>anthropic 2026-11-09T04:19: 0</title></circle>
+<circle class="f1 dot" cx="353.9" cy="474.0" r="4"><title>anthropic 2026-11-09T04:32: 0</title></circle>
+<circle class="f1 dot" cx="364.4" cy="474.0" r="4"><title>anthropic 2026-11-09T04:46: 0</title></circle>
+<circle class="f1 dot" cx="317.0" cy="474.0" r="4"><title>anthropic 2026-11-09T02:36: 0</title></circle>
+<circle class="f1 dot" cx="322.2" cy="474.0" r="4"><title>anthropic 2026-11-09T02:48: 0</title></circle>
+<circle class="f1 dot" cx="327.5" cy="474.0" r="4"><title>anthropic 2026-11-09T03:02: 0</title></circle>
+<circle class="f1 dot" cx="369.7" cy="474.0" r="4"><title>anthropic 2026-11-09T05:06: 0</title></circle>
+<circle class="f1 dot" cx="374.9" cy="474.0" r="4"><title>anthropic 2026-11-09T05:20: 0</title></circle>
+<circle class="f1 dot" cx="380.2" cy="401.0" r="4"><title>anthropic 2026-11-09T05:36: 1</title></circle>
+<circle class="f1 dot" cx="385.5" cy="474.0" r="4"><title>anthropic 2026-11-09T06:08: 0</title></circle>
+<circle class="f1 dot" cx="390.8" cy="474.0" r="4"><title>anthropic 2026-11-09T06:22: 0</title></circle>
+<circle class="f1 dot" cx="401.3" cy="474.0" r="4"><title>anthropic 2026-11-09T06:37: 0</title></circle>
+<circle class="f1 dot" cx="396.0" cy="401.0" r="4"><title>anthropic 2026-11-09T06:24: 1</title></circle>
+<circle class="f1 dot" cx="406.6" cy="474.0" r="4"><title>anthropic 2026-11-09T06:39: 0</title></circle>
+<circle class="f1 dot" cx="411.8" cy="474.0" r="4"><title>anthropic 2026-11-09T06:56: 0</title></circle>
+<circle class="f1 dot" cx="417.1" cy="474.0" r="4"><title>anthropic 2026-11-09T16:14: 0</title></circle>
+<circle class="f1 dot" cx="422.4" cy="474.0" r="4"><title>anthropic 2026-11-09T16:34: 0</title></circle>
+<circle class="f1 dot" cx="427.6" cy="474.0" r="4"><title>anthropic 2026-11-09T16:53: 0</title></circle>
+<path class="s2" d="M64.0,474.0 L69.3,474.0 L74.5,474.0 L79.8,474.0 L100.9,474.0 L106.2,474.0 L111.4,474.0 L158.9,401.0 L164.1,474.0 L174.7,401.0 L132.5,474.0 L143.1,474.0 L148.3,474.0 L185.2,474.0 L190.5,401.0 L195.8,474.0 L206.3,474.0 L211.6,474.0 L222.1,474.0 L206.3,474.0 L216.8,474.0 L227.4,474.0 L264.3,474.0 L280.1,474.0 L290.6,474.0 L264.3,474.0 L274.8,474.0 L285.4,474.0 L232.6,474.0 L243.2,474.0 L253.7,474.0 L269.5,474.0 L237.9,474.0 L248.5,474.0 L259.0,474.0 L295.9,474.0 L301.2,474.0 L306.4,474.0 L332.8,474.0 L348.6,474.0 L359.1,474.0 L343.3,474.0 L353.9,474.0 L364.4,474.0 L317.0,474.0 L322.2,474.0 L327.5,474.0 L369.7,474.0 L374.9,474.0 L380.2,474.0 L385.5,474.0 L390.8,474.0 L401.3,474.0 L396.0,474.0 L406.6,474.0 L411.8,474.0 L417.1,474.0 L422.4,474.0 L427.6,474.0 L432.9,474.0 L438.2,474.0 L443.5,474.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f2 dot" cx="64.0" cy="474.0" r="4"><title>openai 2026-11-07T20:33: 0</title></circle>
+<circle class="f2 dot" cx="69.3" cy="474.0" r="4"><title>openai 2026-11-07T22:36: 0</title></circle>
+<circle class="f2 dot" cx="74.5" cy="474.0" r="4"><title>openai 2026-11-07T22:43: 0</title></circle>
+<circle class="f2 dot" cx="79.8" cy="474.0" r="4"><title>openai 2026-11-07T22:47: 0</title></circle>
+<circle class="f2 dot" cx="100.9" cy="474.0" r="4"><title>openai 2026-11-08T04:30: 0</title></circle>
+<circle class="f2 dot" cx="106.2" cy="474.0" r="4"><title>openai 2026-11-08T04:34: 0</title></circle>
+<circle class="f2 dot" cx="111.4" cy="474.0" r="4"><title>openai 2026-11-08T04:39: 0</title></circle>
+<circle class="f2 dot" cx="158.9" cy="401.0" r="4"><title>openai 2026-11-08T05:07: 1</title></circle>
+<circle class="f2 dot" cx="164.1" cy="474.0" r="4"><title>openai 2026-11-08T05:12: 0</title></circle>
+<circle class="f2 dot" cx="174.7" cy="401.0" r="4"><title>openai 2026-11-08T05:16: 1</title></circle>
+<circle class="f2 dot" cx="132.5" cy="474.0" r="4"><title>openai 2026-11-08T04:53: 0</title></circle>
+<circle class="f2 dot" cx="143.1" cy="474.0" r="4"><title>openai 2026-11-08T04:57: 0</title></circle>
+<circle class="f2 dot" cx="148.3" cy="474.0" r="4"><title>openai 2026-11-08T05:02: 0</title></circle>
+<circle class="f2 dot" cx="185.2" cy="474.0" r="4"><title>openai 2026-11-08T05:25: 0</title></circle>
+<circle class="f2 dot" cx="190.5" cy="401.0" r="4"><title>openai 2026-11-08T05:29: 1</title></circle>
+<circle class="f2 dot" cx="195.8" cy="474.0" r="4"><title>openai 2026-11-08T05:34: 0</title></circle>
+<circle class="f2 dot" cx="206.3" cy="474.0" r="4"><title>openai 2026-11-08T20:45: 0</title></circle>
+<circle class="f2 dot" cx="211.6" cy="474.0" r="4"><title>openai 2026-11-08T20:58: 0</title></circle>
+<circle class="f2 dot" cx="222.1" cy="474.0" r="4"><title>openai 2026-11-08T21:11: 0</title></circle>
+<circle class="f2 dot" cx="206.3" cy="474.0" r="4"><title>openai 2026-11-08T20:45: 0</title></circle>
+<circle class="f2 dot" cx="216.8" cy="474.0" r="4"><title>openai 2026-11-08T20:59: 0</title></circle>
+<circle class="f2 dot" cx="227.4" cy="474.0" r="4"><title>openai 2026-11-08T21:13: 0</title></circle>
+<circle class="f2 dot" cx="264.3" cy="474.0" r="4"><title>openai 2026-11-09T00:48: 0</title></circle>
+<circle class="f2 dot" cx="280.1" cy="474.0" r="4"><title>openai 2026-11-09T01:02: 0</title></circle>
+<circle class="f2 dot" cx="290.6" cy="474.0" r="4"><title>openai 2026-11-09T01:16: 0</title></circle>
+<circle class="f2 dot" cx="264.3" cy="474.0" r="4"><title>openai 2026-11-09T00:48: 0</title></circle>
+<circle class="f2 dot" cx="274.8" cy="474.0" r="4"><title>openai 2026-11-09T01:01: 0</title></circle>
+<circle class="f2 dot" cx="285.4" cy="474.0" r="4"><title>openai 2026-11-09T01:15: 0</title></circle>
+<circle class="f2 dot" cx="232.6" cy="474.0" r="4"><title>openai 2026-11-09T00:03: 0</title></circle>
+<circle class="f2 dot" cx="243.2" cy="474.0" r="4"><title>openai 2026-11-09T00:21: 0</title></circle>
+<circle class="f2 dot" cx="253.7" cy="474.0" r="4"><title>openai 2026-11-09T00:36: 0</title></circle>
+<circle class="f2 dot" cx="269.5" cy="474.0" r="4"><title>openai 2026-11-09T00:51: 0</title></circle>
+<circle class="f2 dot" cx="237.9" cy="474.0" r="4"><title>openai 2026-11-09T00:21: 0</title></circle>
+<circle class="f2 dot" cx="248.5" cy="474.0" r="4"><title>openai 2026-11-09T00:34: 0</title></circle>
+<circle class="f2 dot" cx="259.0" cy="474.0" r="4"><title>openai 2026-11-09T00:48: 0</title></circle>
+<circle class="f2 dot" cx="295.9" cy="474.0" r="4"><title>openai 2026-11-09T01:17: 0</title></circle>
+<circle class="f2 dot" cx="301.2" cy="474.0" r="4"><title>openai 2026-11-09T01:32: 0</title></circle>
+<circle class="f2 dot" cx="306.4" cy="474.0" r="4"><title>openai 2026-11-09T01:47: 0</title></circle>
+<circle class="f2 dot" cx="332.8" cy="474.0" r="4"><title>openai 2026-11-09T04:14: 0</title></circle>
+<circle class="f2 dot" cx="348.6" cy="474.0" r="4"><title>openai 2026-11-09T04:28: 0</title></circle>
+<circle class="f2 dot" cx="359.1" cy="474.0" r="4"><title>openai 2026-11-09T04:41: 0</title></circle>
+<circle class="f2 dot" cx="343.3" cy="474.0" r="4"><title>openai 2026-11-09T04:19: 0</title></circle>
+<circle class="f2 dot" cx="353.9" cy="474.0" r="4"><title>openai 2026-11-09T04:32: 0</title></circle>
+<circle class="f2 dot" cx="364.4" cy="474.0" r="4"><title>openai 2026-11-09T04:46: 0</title></circle>
+<circle class="f2 dot" cx="317.0" cy="474.0" r="4"><title>openai 2026-11-09T02:36: 0</title></circle>
+<circle class="f2 dot" cx="322.2" cy="474.0" r="4"><title>openai 2026-11-09T02:48: 0</title></circle>
+<circle class="f2 dot" cx="327.5" cy="474.0" r="4"><title>openai 2026-11-09T03:02: 0</title></circle>
+<circle class="f2 dot" cx="369.7" cy="474.0" r="4"><title>openai 2026-11-09T05:06: 0</title></circle>
+<circle class="f2 dot" cx="374.9" cy="474.0" r="4"><title>openai 2026-11-09T05:20: 0</title></circle>
+<circle class="f2 dot" cx="380.2" cy="474.0" r="4"><title>openai 2026-11-09T05:36: 0</title></circle>
+<circle class="f2 dot" cx="385.5" cy="474.0" r="4"><title>openai 2026-11-09T06:08: 0</title></circle>
+<circle class="f2 dot" cx="390.8" cy="474.0" r="4"><title>openai 2026-11-09T06:22: 0</title></circle>
+<circle class="f2 dot" cx="401.3" cy="474.0" r="4"><title>openai 2026-11-09T06:37: 0</title></circle>
+<circle class="f2 dot" cx="396.0" cy="474.0" r="4"><title>openai 2026-11-09T06:24: 0</title></circle>
+<circle class="f2 dot" cx="406.6" cy="474.0" r="4"><title>openai 2026-11-09T06:39: 0</title></circle>
+<circle class="f2 dot" cx="411.8" cy="474.0" r="4"><title>openai 2026-11-09T06:56: 0</title></circle>
+<circle class="f2 dot" cx="417.1" cy="474.0" r="4"><title>openai 2026-11-09T16:14: 0</title></circle>
+<circle class="f2 dot" cx="422.4" cy="474.0" r="4"><title>openai 2026-11-09T16:34: 0</title></circle>
+<circle class="f2 dot" cx="427.6" cy="474.0" r="4"><title>openai 2026-11-09T16:53: 0</title></circle>
+<circle class="f2 dot" cx="432.9" cy="474.0" r="4"><title>openai 2026-11-09T17:13: 0</title></circle>
+<circle class="f2 dot" cx="438.2" cy="474.0" r="4"><title>openai 2026-11-09T17:20: 0</title></circle>
+<circle class="f2 dot" cx="443.5" cy="474.0" r="4"><title>openai 2026-11-09T17:26: 0</title></circle>
+<text class="ink" x="490" y="310" font-size="13" font-weight="600">Dollars per confirmed finding (AI passes)</text>
+<line class="grid" x1="534" y1="474" x2="924" y2="474"/><text class="ink2" x="528" y="478" font-size="11" text-anchor="end">$0</text>
+<line class="grid" x1="534" y1="437.5" x2="924" y2="437.5"/><text class="ink2" x="528" y="441.5" font-size="11" text-anchor="end">$0.0100</text>
+<line class="grid" x1="534" y1="401" x2="924" y2="401"/><text class="ink2" x="528" y="405" font-size="11" text-anchor="end">$0.0200</text>
+<line class="grid" x1="534" y1="364.5" x2="924" y2="364.5"/><text class="ink2" x="528" y="368.5" font-size="11" text-anchor="end">$0.0300</text>
+<line class="grid" x1="534" y1="328" x2="924" y2="328"/><text class="ink2" x="528" y="332" font-size="11" text-anchor="end">$0.0400</text>
+<text class="ink2" x="534" y="496" font-size="11">11-07</text>
+<text class="ink2" x="924" y="496" font-size="11" text-anchor="end">11-10</text>
+<path class="s1" d="M555.1,356.8 L560.4,368.5 L565.6,391.5 L586.7,367.4 L597.2,356.5 L607.8,334.9 L623.6,361.2 L639.4,378.7 L649.9,353.6 L676.3,370.0 L681.6,379.5 L692.1,370.7 L676.3,437.9 L686.8,447.0 L697.4,438.6 L734.3,444.1 L750.1,442.2 L760.6,432.0 L734.3,436.4 L744.8,444.1 L755.4,440.4 L702.6,449.9 L713.2,437.1 L723.7,434.9 L739.5,434.6 L707.9,448.8 L718.5,446.3 L729.0,432.4 L765.9,440.1 L771.2,436.8 L776.4,437.1 L802.8,442.2 L818.6,448.4 L829.1,439.7 L813.3,436.4 L823.9,441.5 L834.4,447.0 L787.0,445.9 L792.2,440.4 L797.5,448.1 L839.7,442.2 L844.9,430.9 L850.2,442.6 L855.5,444.1 L860.8,442.6 L871.3,442.6 L866.0,440.8 L876.6,429.1 L881.8,451.0 L887.1,449.5 L892.4,447.7 L897.6,451.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f1 dot" cx="555.1" cy="356.8" r="4"><title>anthropic 2026-11-08T00:26: $0.0321</title></circle>
+<circle class="f1 dot" cx="560.4" cy="368.5" r="4"><title>anthropic 2026-11-08T00:32: $0.0289</title></circle>
+<circle class="f1 dot" cx="565.6" cy="391.5" r="4"><title>anthropic 2026-11-08T00:38: $0.0226</title></circle>
+<circle class="f1 dot" cx="586.7" cy="367.4" r="4"><title>anthropic 2026-11-08T04:43: $0.0292</title></circle>
+<circle class="f1 dot" cx="597.2" cy="356.5" r="4"><title>anthropic 2026-11-08T04:48: $0.0322</title></circle>
+<circle class="f1 dot" cx="607.8" cy="334.9" r="4"><title>anthropic 2026-11-08T04:55: $0.0381</title></circle>
+<circle class="f1 dot" cx="623.6" cy="361.2" r="4"><title>anthropic 2026-11-08T05:06: $0.0309</title></circle>
+<circle class="f1 dot" cx="639.4" cy="378.7" r="4"><title>anthropic 2026-11-08T05:12: $0.0261</title></circle>
+<circle class="f1 dot" cx="649.9" cy="353.6" r="4"><title>anthropic 2026-11-08T05:18: $0.0330</title></circle>
+<circle class="f1 dot" cx="676.3" cy="370.0" r="4"><title>anthropic 2026-11-08T20:45: $0.0285</title></circle>
+<circle class="f1 dot" cx="681.6" cy="379.5" r="4"><title>anthropic 2026-11-08T20:58: $0.0259</title></circle>
+<circle class="f1 dot" cx="692.1" cy="370.7" r="4"><title>anthropic 2026-11-08T21:11: $0.0283</title></circle>
+<circle class="f1 dot" cx="676.3" cy="437.9" r="4"><title>anthropic 2026-11-08T20:45: $0.0099</title></circle>
+<circle class="f1 dot" cx="686.8" cy="447.0" r="4"><title>anthropic 2026-11-08T20:59: $0.0074</title></circle>
+<circle class="f1 dot" cx="697.4" cy="438.6" r="4"><title>anthropic 2026-11-08T21:13: $0.0097</title></circle>
+<circle class="f1 dot" cx="734.3" cy="444.1" r="4"><title>anthropic 2026-11-09T00:48: $0.0082</title></circle>
+<circle class="f1 dot" cx="750.1" cy="442.2" r="4"><title>anthropic 2026-11-09T01:02: $0.0087</title></circle>
+<circle class="f1 dot" cx="760.6" cy="432.0" r="4"><title>anthropic 2026-11-09T01:16: $0.0115</title></circle>
+<circle class="f1 dot" cx="734.3" cy="436.4" r="4"><title>anthropic 2026-11-09T00:48: $0.0103</title></circle>
+<circle class="f1 dot" cx="744.8" cy="444.1" r="4"><title>anthropic 2026-11-09T01:01: $0.0082</title></circle>
+<circle class="f1 dot" cx="755.4" cy="440.4" r="4"><title>anthropic 2026-11-09T01:15: $0.0092</title></circle>
+<circle class="f1 dot" cx="702.6" cy="449.9" r="4"><title>anthropic 2026-11-09T00:03: $0.0066</title></circle>
+<circle class="f1 dot" cx="713.2" cy="437.1" r="4"><title>anthropic 2026-11-09T00:21: $0.0101</title></circle>
+<circle class="f1 dot" cx="723.7" cy="434.9" r="4"><title>anthropic 2026-11-09T00:36: $0.0107</title></circle>
+<circle class="f1 dot" cx="739.5" cy="434.6" r="4"><title>anthropic 2026-11-09T00:51: $0.0108</title></circle>
+<circle class="f1 dot" cx="707.9" cy="448.8" r="4"><title>anthropic 2026-11-09T00:21: $0.0069</title></circle>
+<circle class="f1 dot" cx="718.5" cy="446.3" r="4"><title>anthropic 2026-11-09T00:34: $0.0076</title></circle>
+<circle class="f1 dot" cx="729.0" cy="432.4" r="4"><title>anthropic 2026-11-09T00:48: $0.0114</title></circle>
+<circle class="f1 dot" cx="765.9" cy="440.1" r="4"><title>anthropic 2026-11-09T01:17: $0.0093</title></circle>
+<circle class="f1 dot" cx="771.2" cy="436.8" r="4"><title>anthropic 2026-11-09T01:32: $0.0102</title></circle>
+<circle class="f1 dot" cx="776.4" cy="437.1" r="4"><title>anthropic 2026-11-09T01:47: $0.0101</title></circle>
+<circle class="f1 dot" cx="802.8" cy="442.2" r="4"><title>anthropic 2026-11-09T04:14: $0.0087</title></circle>
+<circle class="f1 dot" cx="818.6" cy="448.4" r="4"><title>anthropic 2026-11-09T04:28: $0.0070</title></circle>
+<circle class="f1 dot" cx="829.1" cy="439.7" r="4"><title>anthropic 2026-11-09T04:41: $0.0094</title></circle>
+<circle class="f1 dot" cx="813.3" cy="436.4" r="4"><title>anthropic 2026-11-09T04:19: $0.0103</title></circle>
+<circle class="f1 dot" cx="823.9" cy="441.5" r="4"><title>anthropic 2026-11-09T04:32: $0.0089</title></circle>
+<circle class="f1 dot" cx="834.4" cy="447.0" r="4"><title>anthropic 2026-11-09T04:46: $0.0074</title></circle>
+<circle class="f1 dot" cx="787.0" cy="445.9" r="4"><title>anthropic 2026-11-09T02:36: $0.0077</title></circle>
+<circle class="f1 dot" cx="792.2" cy="440.4" r="4"><title>anthropic 2026-11-09T02:48: $0.0092</title></circle>
+<circle class="f1 dot" cx="797.5" cy="448.1" r="4"><title>anthropic 2026-11-09T03:02: $0.0071</title></circle>
+<circle class="f1 dot" cx="839.7" cy="442.2" r="4"><title>anthropic 2026-11-09T05:06: $0.0087</title></circle>
+<circle class="f1 dot" cx="844.9" cy="430.9" r="4"><title>anthropic 2026-11-09T05:20: $0.0118</title></circle>
+<circle class="f1 dot" cx="850.2" cy="442.6" r="4"><title>anthropic 2026-11-09T05:36: $0.0086</title></circle>
+<circle class="f1 dot" cx="855.5" cy="444.1" r="4"><title>anthropic 2026-11-09T06:08: $0.0082</title></circle>
+<circle class="f1 dot" cx="860.8" cy="442.6" r="4"><title>anthropic 2026-11-09T06:22: $0.0086</title></circle>
+<circle class="f1 dot" cx="871.3" cy="442.6" r="4"><title>anthropic 2026-11-09T06:37: $0.0086</title></circle>
+<circle class="f1 dot" cx="866.0" cy="440.8" r="4"><title>anthropic 2026-11-09T06:24: $0.0091</title></circle>
+<circle class="f1 dot" cx="876.6" cy="429.1" r="4"><title>anthropic 2026-11-09T06:39: $0.0123</title></circle>
+<circle class="f1 dot" cx="881.8" cy="451.0" r="4"><title>anthropic 2026-11-09T06:56: $0.0063</title></circle>
+<circle class="f1 dot" cx="887.1" cy="449.5" r="4"><title>anthropic 2026-11-09T16:14: $0.0067</title></circle>
+<circle class="f1 dot" cx="892.4" cy="447.7" r="4"><title>anthropic 2026-11-09T16:34: $0.0072</title></circle>
+<circle class="f1 dot" cx="897.6" cy="451.0" r="4"><title>anthropic 2026-11-09T16:53: $0.0063</title></circle>
+<path class="s2" d="M534.0,457.9 L539.3,455.8 L544.5,460.5 L549.8,457.2 L570.9,457.2 L576.2,458.7 L581.4,458.7 L628.9,456.8 L634.1,456.8 L644.7,457.6 L602.5,451.7 L613.1,457.9 L618.3,457.6 L655.2,453.2 L660.5,456.8 L665.8,453.6 L676.3,458.3 L681.6,458.7 L692.1,458.3 L676.3,468.9 L686.8,468.5 L697.4,467.1 L734.3,468.2 L750.1,468.2 L760.6,470.4 L734.3,469.3 L744.8,468.5 L755.4,468.9 L702.6,467.1 L713.2,465.2 L723.7,468.5 L739.5,467.4 L707.9,468.2 L718.5,467.8 L729.0,467.1 L765.9,468.2 L771.2,467.8 L776.4,468.5 L802.8,468.2 L818.6,470.0 L829.1,468.9 L813.3,469.3 L823.9,468.5 L834.4,468.9 L787.0,468.9 L792.2,469.3 L797.5,469.3 L839.7,469.3 L844.9,468.5 L850.2,470.0 L855.5,469.6 L860.8,466.0 L871.3,469.6 L866.0,469.3 L876.6,468.5 L881.8,468.9 L887.1,466.7 L892.4,466.7 L897.6,466.7 L902.9,468.2 L908.2,470.4 L913.5,468.5" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f2 dot" cx="534.0" cy="457.9" r="4"><title>openai 2026-11-07T20:33: $0.0044</title></circle>
+<circle class="f2 dot" cx="539.3" cy="455.8" r="4"><title>openai 2026-11-07T22:36: $0.0050</title></circle>
+<circle class="f2 dot" cx="544.5" cy="460.5" r="4"><title>openai 2026-11-07T22:43: $0.0037</title></circle>
+<circle class="f2 dot" cx="549.8" cy="457.2" r="4"><title>openai 2026-11-07T22:47: $0.0046</title></circle>
+<circle class="f2 dot" cx="570.9" cy="457.2" r="4"><title>openai 2026-11-08T04:30: $0.0046</title></circle>
+<circle class="f2 dot" cx="576.2" cy="458.7" r="4"><title>openai 2026-11-08T04:34: $0.0042</title></circle>
+<circle class="f2 dot" cx="581.4" cy="458.7" r="4"><title>openai 2026-11-08T04:39: $0.0042</title></circle>
+<circle class="f2 dot" cx="628.9" cy="456.8" r="4"><title>openai 2026-11-08T05:07: $0.0047</title></circle>
+<circle class="f2 dot" cx="634.1" cy="456.8" r="4"><title>openai 2026-11-08T05:12: $0.0047</title></circle>
+<circle class="f2 dot" cx="644.7" cy="457.6" r="4"><title>openai 2026-11-08T05:16: $0.0045</title></circle>
+<circle class="f2 dot" cx="602.5" cy="451.7" r="4"><title>openai 2026-11-08T04:53: $0.0061</title></circle>
+<circle class="f2 dot" cx="613.1" cy="457.9" r="4"><title>openai 2026-11-08T04:57: $0.0044</title></circle>
+<circle class="f2 dot" cx="618.3" cy="457.6" r="4"><title>openai 2026-11-08T05:02: $0.0045</title></circle>
+<circle class="f2 dot" cx="655.2" cy="453.2" r="4"><title>openai 2026-11-08T05:25: $0.0057</title></circle>
+<circle class="f2 dot" cx="660.5" cy="456.8" r="4"><title>openai 2026-11-08T05:29: $0.0047</title></circle>
+<circle class="f2 dot" cx="665.8" cy="453.6" r="4"><title>openai 2026-11-08T05:34: $0.0056</title></circle>
+<circle class="f2 dot" cx="676.3" cy="458.3" r="4"><title>openai 2026-11-08T20:45: $0.0043</title></circle>
+<circle class="f2 dot" cx="681.6" cy="458.7" r="4"><title>openai 2026-11-08T20:58: $0.0042</title></circle>
+<circle class="f2 dot" cx="692.1" cy="458.3" r="4"><title>openai 2026-11-08T21:11: $0.0043</title></circle>
+<circle class="f2 dot" cx="676.3" cy="468.9" r="4"><title>openai 2026-11-08T20:45: $0.0014</title></circle>
+<circle class="f2 dot" cx="686.8" cy="468.5" r="4"><title>openai 2026-11-08T20:59: $0.0015</title></circle>
+<circle class="f2 dot" cx="697.4" cy="467.1" r="4"><title>openai 2026-11-08T21:13: $0.0019</title></circle>
+<circle class="f2 dot" cx="734.3" cy="468.2" r="4"><title>openai 2026-11-09T00:48: $0.0016</title></circle>
+<circle class="f2 dot" cx="750.1" cy="468.2" r="4"><title>openai 2026-11-09T01:02: $0.0016</title></circle>
+<circle class="f2 dot" cx="760.6" cy="470.4" r="4"><title>openai 2026-11-09T01:16: $0.0010</title></circle>
+<circle class="f2 dot" cx="734.3" cy="469.3" r="4"><title>openai 2026-11-09T00:48: $0.0013</title></circle>
+<circle class="f2 dot" cx="744.8" cy="468.5" r="4"><title>openai 2026-11-09T01:01: $0.0015</title></circle>
+<circle class="f2 dot" cx="755.4" cy="468.9" r="4"><title>openai 2026-11-09T01:15: $0.0014</title></circle>
+<circle class="f2 dot" cx="702.6" cy="467.1" r="4"><title>openai 2026-11-09T00:03: $0.0019</title></circle>
+<circle class="f2 dot" cx="713.2" cy="465.2" r="4"><title>openai 2026-11-09T00:21: $0.0024</title></circle>
+<circle class="f2 dot" cx="723.7" cy="468.5" r="4"><title>openai 2026-11-09T00:36: $0.0015</title></circle>
+<circle class="f2 dot" cx="739.5" cy="467.4" r="4"><title>openai 2026-11-09T00:51: $0.0018</title></circle>
+<circle class="f2 dot" cx="707.9" cy="468.2" r="4"><title>openai 2026-11-09T00:21: $0.0016</title></circle>
+<circle class="f2 dot" cx="718.5" cy="467.8" r="4"><title>openai 2026-11-09T00:34: $0.0017</title></circle>
+<circle class="f2 dot" cx="729.0" cy="467.1" r="4"><title>openai 2026-11-09T00:48: $0.0019</title></circle>
+<circle class="f2 dot" cx="765.9" cy="468.2" r="4"><title>openai 2026-11-09T01:17: $0.0016</title></circle>
+<circle class="f2 dot" cx="771.2" cy="467.8" r="4"><title>openai 2026-11-09T01:32: $0.0017</title></circle>
+<circle class="f2 dot" cx="776.4" cy="468.5" r="4"><title>openai 2026-11-09T01:47: $0.0015</title></circle>
+<circle class="f2 dot" cx="802.8" cy="468.2" r="4"><title>openai 2026-11-09T04:14: $0.0016</title></circle>
+<circle class="f2 dot" cx="818.6" cy="470.0" r="4"><title>openai 2026-11-09T04:28: $0.0011</title></circle>
+<circle class="f2 dot" cx="829.1" cy="468.9" r="4"><title>openai 2026-11-09T04:41: $0.0014</title></circle>
+<circle class="f2 dot" cx="813.3" cy="469.3" r="4"><title>openai 2026-11-09T04:19: $0.0013</title></circle>
+<circle class="f2 dot" cx="823.9" cy="468.5" r="4"><title>openai 2026-11-09T04:32: $0.0015</title></circle>
+<circle class="f2 dot" cx="834.4" cy="468.9" r="4"><title>openai 2026-11-09T04:46: $0.0014</title></circle>
+<circle class="f2 dot" cx="787.0" cy="468.9" r="4"><title>openai 2026-11-09T02:36: $0.0014</title></circle>
+<circle class="f2 dot" cx="792.2" cy="469.3" r="4"><title>openai 2026-11-09T02:48: $0.0013</title></circle>
+<circle class="f2 dot" cx="797.5" cy="469.3" r="4"><title>openai 2026-11-09T03:02: $0.0013</title></circle>
+<circle class="f2 dot" cx="839.7" cy="469.3" r="4"><title>openai 2026-11-09T05:06: $0.0013</title></circle>
+<circle class="f2 dot" cx="844.9" cy="468.5" r="4"><title>openai 2026-11-09T05:20: $0.0015</title></circle>
+<circle class="f2 dot" cx="850.2" cy="470.0" r="4"><title>openai 2026-11-09T05:36: $0.0011</title></circle>
+<circle class="f2 dot" cx="855.5" cy="469.6" r="4"><title>openai 2026-11-09T06:08: $0.0012</title></circle>
+<circle class="f2 dot" cx="860.8" cy="466.0" r="4"><title>openai 2026-11-09T06:22: $0.0022</title></circle>
+<circle class="f2 dot" cx="871.3" cy="469.6" r="4"><title>openai 2026-11-09T06:37: $0.0012</title></circle>
+<circle class="f2 dot" cx="866.0" cy="469.3" r="4"><title>openai 2026-11-09T06:24: $0.0013</title></circle>
+<circle class="f2 dot" cx="876.6" cy="468.5" r="4"><title>openai 2026-11-09T06:39: $0.0015</title></circle>
+<circle class="f2 dot" cx="881.8" cy="468.9" r="4"><title>openai 2026-11-09T06:56: $0.0014</title></circle>
+<circle class="f2 dot" cx="887.1" cy="466.7" r="4"><title>openai 2026-11-09T16:14: $0.0020</title></circle>
+<circle class="f2 dot" cx="892.4" cy="466.7" r="4"><title>openai 2026-11-09T16:34: $0.0020</title></circle>
+<circle class="f2 dot" cx="897.6" cy="466.7" r="4"><title>openai 2026-11-09T16:53: $0.0020</title></circle>
+<circle class="f2 dot" cx="902.9" cy="468.2" r="4"><title>openai 2026-11-09T17:13: $0.0016</title></circle>
+<circle class="f2 dot" cx="908.2" cy="470.4" r="4"><title>openai 2026-11-09T17:20: $0.0010</title></circle>
+<circle class="f2 dot" cx="913.5" cy="468.5" r="4"><title>openai 2026-11-09T17:26: $0.0015</title></circle>
+<text class="ink" x="20" y="540" font-size="13" font-weight="600">Minutes to the first confirmed finding</text>
+<line class="grid" x1="64" y1="704" x2="454" y2="704"/><text class="ink2" x="58" y="708" font-size="11" text-anchor="end">0</text>
+<line class="grid" x1="64" y1="667.5" x2="454" y2="667.5"/><text class="ink2" x="58" y="671.5" font-size="11" text-anchor="end">0.25</text>
+<line class="grid" x1="64" y1="631" x2="454" y2="631"/><text class="ink2" x="58" y="635" font-size="11" text-anchor="end">0.5</text>
+<line class="grid" x1="64" y1="594.5" x2="454" y2="594.5"/><text class="ink2" x="58" y="598.5" font-size="11" text-anchor="end">0.75</text>
+<line class="grid" x1="64" y1="558" x2="454" y2="558"/><text class="ink2" x="58" y="562" font-size="11" text-anchor="end">1</text>
+<text class="ink2" x="64" y="726" font-size="11">11-07</text>
+<text class="ink2" x="454" y="726" font-size="11" text-anchor="end">11-10</text>
+<path class="s0" d="M64.0,679.2 L69.3,679.2 L122.0,679.2 L201.0,679.2 L201.0,679.2 L232.6,695.2 L311.7,695.2 L338.1,695.2 L448.7,695.2 L454.0,695.2" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f0 dot" cx="64.0" cy="679.2" r="4"><title>crawler 2026-11-07T20:33: 0.17</title></circle>
+<circle class="f0 dot" cx="69.3" cy="679.2" r="4"><title>crawler 2026-11-07T22:36: 0.17</title></circle>
+<circle class="f0 dot" cx="122.0" cy="679.2" r="4"><title>crawler 2026-11-08T04:45: 0.17</title></circle>
+<circle class="f0 dot" cx="201.0" cy="679.2" r="4"><title>crawler 2026-11-08T20:38: 0.17</title></circle>
+<circle class="f0 dot" cx="201.0" cy="679.2" r="4"><title>crawler 2026-11-08T20:38: 0.17</title></circle>
+<circle class="f0 dot" cx="232.6" cy="695.2" r="4"><title>crawler 2026-11-09T00:03: 0.06</title></circle>
+<circle class="f0 dot" cx="311.7" cy="695.2" r="4"><title>crawler 2026-11-09T02:02: 0.06</title></circle>
+<circle class="f0 dot" cx="338.1" cy="695.2" r="4"><title>crawler 2026-11-09T04:15: 0.06</title></circle>
+<circle class="f0 dot" cx="448.7" cy="695.2" r="4"><title>crawler 2026-11-10T05:55: 0.06</title></circle>
+<circle class="f0 dot" cx="454.0" cy="695.2" r="4"><title>crawler 2026-11-10T08:13: 0.06</title></circle>
+<path class="s1" d="M85.1,679.2 L90.4,679.2 L95.6,679.2 L116.7,679.2 L127.2,679.2 L137.8,679.2 L153.6,679.2 L169.4,679.2 L179.9,679.2 L206.3,679.2 L211.6,679.2 L222.1,679.2 L206.3,679.2 L216.8,679.2 L227.4,679.2 L264.3,679.2 L280.1,679.2 L290.6,679.2 L264.3,679.2 L274.8,679.2 L285.4,679.2 L232.6,695.2 L243.2,695.2 L253.7,695.2 L269.5,695.2 L237.9,679.2 L248.5,679.2 L259.0,679.2 L295.9,695.2 L301.2,695.2 L306.4,695.2 L332.8,695.2 L348.6,695.2 L359.1,695.2 L343.3,695.2 L353.9,695.2 L364.4,695.2 L317.0,679.2 L322.2,679.2 L327.5,679.2 L369.7,695.2 L374.9,695.2 L380.2,695.2 L385.5,695.2 L390.8,695.2 L401.3,695.2 L396.0,695.2 L406.6,695.2 L411.8,695.2 L417.1,695.2 L422.4,695.2 L427.6,695.2" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f1 dot" cx="85.1" cy="679.2" r="4"><title>anthropic 2026-11-08T00:26: 0.17</title></circle>
+<circle class="f1 dot" cx="90.4" cy="679.2" r="4"><title>anthropic 2026-11-08T00:32: 0.17</title></circle>
+<circle class="f1 dot" cx="95.6" cy="679.2" r="4"><title>anthropic 2026-11-08T00:38: 0.17</title></circle>
+<circle class="f1 dot" cx="116.7" cy="679.2" r="4"><title>anthropic 2026-11-08T04:43: 0.17</title></circle>
+<circle class="f1 dot" cx="127.2" cy="679.2" r="4"><title>anthropic 2026-11-08T04:48: 0.17</title></circle>
+<circle class="f1 dot" cx="137.8" cy="679.2" r="4"><title>anthropic 2026-11-08T04:55: 0.17</title></circle>
+<circle class="f1 dot" cx="153.6" cy="679.2" r="4"><title>anthropic 2026-11-08T05:06: 0.17</title></circle>
+<circle class="f1 dot" cx="169.4" cy="679.2" r="4"><title>anthropic 2026-11-08T05:12: 0.17</title></circle>
+<circle class="f1 dot" cx="179.9" cy="679.2" r="4"><title>anthropic 2026-11-08T05:18: 0.17</title></circle>
+<circle class="f1 dot" cx="206.3" cy="679.2" r="4"><title>anthropic 2026-11-08T20:45: 0.17</title></circle>
+<circle class="f1 dot" cx="211.6" cy="679.2" r="4"><title>anthropic 2026-11-08T20:58: 0.17</title></circle>
+<circle class="f1 dot" cx="222.1" cy="679.2" r="4"><title>anthropic 2026-11-08T21:11: 0.17</title></circle>
+<circle class="f1 dot" cx="206.3" cy="679.2" r="4"><title>anthropic 2026-11-08T20:45: 0.17</title></circle>
+<circle class="f1 dot" cx="216.8" cy="679.2" r="4"><title>anthropic 2026-11-08T20:59: 0.17</title></circle>
+<circle class="f1 dot" cx="227.4" cy="679.2" r="4"><title>anthropic 2026-11-08T21:13: 0.17</title></circle>
+<circle class="f1 dot" cx="264.3" cy="679.2" r="4"><title>anthropic 2026-11-09T00:48: 0.17</title></circle>
+<circle class="f1 dot" cx="280.1" cy="679.2" r="4"><title>anthropic 2026-11-09T01:02: 0.17</title></circle>
+<circle class="f1 dot" cx="290.6" cy="679.2" r="4"><title>anthropic 2026-11-09T01:16: 0.17</title></circle>
+<circle class="f1 dot" cx="264.3" cy="679.2" r="4"><title>anthropic 2026-11-09T00:48: 0.17</title></circle>
+<circle class="f1 dot" cx="274.8" cy="679.2" r="4"><title>anthropic 2026-11-09T01:01: 0.17</title></circle>
+<circle class="f1 dot" cx="285.4" cy="679.2" r="4"><title>anthropic 2026-11-09T01:15: 0.17</title></circle>
+<circle class="f1 dot" cx="232.6" cy="695.2" r="4"><title>anthropic 2026-11-09T00:03: 0.06</title></circle>
+<circle class="f1 dot" cx="243.2" cy="695.2" r="4"><title>anthropic 2026-11-09T00:21: 0.06</title></circle>
+<circle class="f1 dot" cx="253.7" cy="695.2" r="4"><title>anthropic 2026-11-09T00:36: 0.06</title></circle>
+<circle class="f1 dot" cx="269.5" cy="695.2" r="4"><title>anthropic 2026-11-09T00:51: 0.06</title></circle>
+<circle class="f1 dot" cx="237.9" cy="679.2" r="4"><title>anthropic 2026-11-09T00:21: 0.17</title></circle>
+<circle class="f1 dot" cx="248.5" cy="679.2" r="4"><title>anthropic 2026-11-09T00:34: 0.17</title></circle>
+<circle class="f1 dot" cx="259.0" cy="679.2" r="4"><title>anthropic 2026-11-09T00:48: 0.17</title></circle>
+<circle class="f1 dot" cx="295.9" cy="695.2" r="4"><title>anthropic 2026-11-09T01:17: 0.06</title></circle>
+<circle class="f1 dot" cx="301.2" cy="695.2" r="4"><title>anthropic 2026-11-09T01:32: 0.06</title></circle>
+<circle class="f1 dot" cx="306.4" cy="695.2" r="4"><title>anthropic 2026-11-09T01:47: 0.06</title></circle>
+<circle class="f1 dot" cx="332.8" cy="695.2" r="4"><title>anthropic 2026-11-09T04:14: 0.06</title></circle>
+<circle class="f1 dot" cx="348.6" cy="695.2" r="4"><title>anthropic 2026-11-09T04:28: 0.06</title></circle>
+<circle class="f1 dot" cx="359.1" cy="695.2" r="4"><title>anthropic 2026-11-09T04:41: 0.06</title></circle>
+<circle class="f1 dot" cx="343.3" cy="695.2" r="4"><title>anthropic 2026-11-09T04:19: 0.06</title></circle>
+<circle class="f1 dot" cx="353.9" cy="695.2" r="4"><title>anthropic 2026-11-09T04:32: 0.06</title></circle>
+<circle class="f1 dot" cx="364.4" cy="695.2" r="4"><title>anthropic 2026-11-09T04:46: 0.06</title></circle>
+<circle class="f1 dot" cx="317.0" cy="679.2" r="4"><title>anthropic 2026-11-09T02:36: 0.17</title></circle>
+<circle class="f1 dot" cx="322.2" cy="679.2" r="4"><title>anthropic 2026-11-09T02:48: 0.17</title></circle>
+<circle class="f1 dot" cx="327.5" cy="679.2" r="4"><title>anthropic 2026-11-09T03:02: 0.17</title></circle>
+<circle class="f1 dot" cx="369.7" cy="695.2" r="4"><title>anthropic 2026-11-09T05:06: 0.06</title></circle>
+<circle class="f1 dot" cx="374.9" cy="695.2" r="4"><title>anthropic 2026-11-09T05:20: 0.06</title></circle>
+<circle class="f1 dot" cx="380.2" cy="695.2" r="4"><title>anthropic 2026-11-09T05:36: 0.06</title></circle>
+<circle class="f1 dot" cx="385.5" cy="695.2" r="4"><title>anthropic 2026-11-09T06:08: 0.06</title></circle>
+<circle class="f1 dot" cx="390.8" cy="695.2" r="4"><title>anthropic 2026-11-09T06:22: 0.06</title></circle>
+<circle class="f1 dot" cx="401.3" cy="695.2" r="4"><title>anthropic 2026-11-09T06:37: 0.06</title></circle>
+<circle class="f1 dot" cx="396.0" cy="695.2" r="4"><title>anthropic 2026-11-09T06:24: 0.06</title></circle>
+<circle class="f1 dot" cx="406.6" cy="695.2" r="4"><title>anthropic 2026-11-09T06:39: 0.06</title></circle>
+<circle class="f1 dot" cx="411.8" cy="695.2" r="4"><title>anthropic 2026-11-09T06:56: 0.06</title></circle>
+<circle class="f1 dot" cx="417.1" cy="695.2" r="4"><title>anthropic 2026-11-09T16:14: 0.06</title></circle>
+<circle class="f1 dot" cx="422.4" cy="695.2" r="4"><title>anthropic 2026-11-09T16:34: 0.06</title></circle>
+<circle class="f1 dot" cx="427.6" cy="695.2" r="4"><title>anthropic 2026-11-09T16:53: 0.06</title></circle>
+<path class="s2" d="M64.0,679.2 L69.3,679.2 L74.5,679.2 L79.8,679.2 L100.9,679.2 L106.2,679.2 L111.4,679.2 L158.9,679.2 L164.1,679.2 L174.7,679.2 L132.5,679.2 L143.1,679.2 L148.3,679.2 L185.2,679.2 L190.5,679.2 L195.8,679.2 L206.3,679.2 L211.6,679.2 L222.1,679.2 L206.3,679.2 L216.8,679.2 L227.4,679.2 L264.3,679.2 L280.1,679.2 L290.6,679.2 L264.3,679.2 L274.8,679.2 L285.4,679.2 L232.6,695.2 L243.2,695.2 L253.7,695.2 L269.5,695.2 L237.9,679.2 L248.5,679.2 L259.0,679.2 L295.9,695.2 L301.2,695.2 L306.4,695.2 L332.8,695.2 L348.6,695.2 L359.1,695.2 L343.3,695.2 L353.9,695.2 L364.4,695.2 L317.0,679.2 L322.2,679.2 L327.5,679.2 L369.7,695.2 L374.9,695.2 L380.2,695.2 L385.5,695.2 L390.8,695.2 L401.3,695.2 L396.0,695.2 L406.6,695.2 L411.8,695.2 L417.1,695.2 L422.4,695.2 L427.6,695.2 L432.9,695.2 L438.2,695.2 L443.5,695.2" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle class="f2 dot" cx="64.0" cy="679.2" r="4"><title>openai 2026-11-07T20:33: 0.17</title></circle>
+<circle class="f2 dot" cx="69.3" cy="679.2" r="4"><title>openai 2026-11-07T22:36: 0.17</title></circle>
+<circle class="f2 dot" cx="74.5" cy="679.2" r="4"><title>openai 2026-11-07T22:43: 0.17</title></circle>
+<circle class="f2 dot" cx="79.8" cy="679.2" r="4"><title>openai 2026-11-07T22:47: 0.17</title></circle>
+<circle class="f2 dot" cx="100.9" cy="679.2" r="4"><title>openai 2026-11-08T04:30: 0.17</title></circle>
+<circle class="f2 dot" cx="106.2" cy="679.2" r="4"><title>openai 2026-11-08T04:34: 0.17</title></circle>
+<circle class="f2 dot" cx="111.4" cy="679.2" r="4"><title>openai 2026-11-08T04:39: 0.17</title></circle>
+<circle class="f2 dot" cx="158.9" cy="679.2" r="4"><title>openai 2026-11-08T05:07: 0.17</title></circle>
+<circle class="f2 dot" cx="164.1" cy="679.2" r="4"><title>openai 2026-11-08T05:12: 0.17</title></circle>
+<circle class="f2 dot" cx="174.7" cy="679.2" r="4"><title>openai 2026-11-08T05:16: 0.17</title></circle>
+<circle class="f2 dot" cx="132.5" cy="679.2" r="4"><title>openai 2026-11-08T04:53: 0.17</title></circle>
+<circle class="f2 dot" cx="143.1" cy="679.2" r="4"><title>openai 2026-11-08T04:57: 0.17</title></circle>
+<circle class="f2 dot" cx="148.3" cy="679.2" r="4"><title>openai 2026-11-08T05:02: 0.17</title></circle>
+<circle class="f2 dot" cx="185.2" cy="679.2" r="4"><title>openai 2026-11-08T05:25: 0.17</title></circle>
+<circle class="f2 dot" cx="190.5" cy="679.2" r="4"><title>openai 2026-11-08T05:29: 0.17</title></circle>
+<circle class="f2 dot" cx="195.8" cy="679.2" r="4"><title>openai 2026-11-08T05:34: 0.17</title></circle>
+<circle class="f2 dot" cx="206.3" cy="679.2" r="4"><title>openai 2026-11-08T20:45: 0.17</title></circle>
+<circle class="f2 dot" cx="211.6" cy="679.2" r="4"><title>openai 2026-11-08T20:58: 0.17</title></circle>
+<circle class="f2 dot" cx="222.1" cy="679.2" r="4"><title>openai 2026-11-08T21:11: 0.17</title></circle>
+<circle class="f2 dot" cx="206.3" cy="679.2" r="4"><title>openai 2026-11-08T20:45: 0.17</title></circle>
+<circle class="f2 dot" cx="216.8" cy="679.2" r="4"><title>openai 2026-11-08T20:59: 0.17</title></circle>
+<circle class="f2 dot" cx="227.4" cy="679.2" r="4"><title>openai 2026-11-08T21:13: 0.17</title></circle>
+<circle class="f2 dot" cx="264.3" cy="679.2" r="4"><title>openai 2026-11-09T00:48: 0.17</title></circle>
+<circle class="f2 dot" cx="280.1" cy="679.2" r="4"><title>openai 2026-11-09T01:02: 0.17</title></circle>
+<circle class="f2 dot" cx="290.6" cy="679.2" r="4"><title>openai 2026-11-09T01:16: 0.17</title></circle>
+<circle class="f2 dot" cx="264.3" cy="679.2" r="4"><title>openai 2026-11-09T00:48: 0.17</title></circle>
+<circle class="f2 dot" cx="274.8" cy="679.2" r="4"><title>openai 2026-11-09T01:01: 0.17</title></circle>
+<circle class="f2 dot" cx="285.4" cy="679.2" r="4"><title>openai 2026-11-09T01:15: 0.17</title></circle>
+<circle class="f2 dot" cx="232.6" cy="695.2" r="4"><title>openai 2026-11-09T00:03: 0.06</title></circle>
+<circle class="f2 dot" cx="243.2" cy="695.2" r="4"><title>openai 2026-11-09T00:21: 0.06</title></circle>
+<circle class="f2 dot" cx="253.7" cy="695.2" r="4"><title>openai 2026-11-09T00:36: 0.06</title></circle>
+<circle class="f2 dot" cx="269.5" cy="695.2" r="4"><title>openai 2026-11-09T00:51: 0.06</title></circle>
+<circle class="f2 dot" cx="237.9" cy="679.2" r="4"><title>openai 2026-11-09T00:21: 0.17</title></circle>
+<circle class="f2 dot" cx="248.5" cy="679.2" r="4"><title>openai 2026-11-09T00:34: 0.17</title></circle>
+<circle class="f2 dot" cx="259.0" cy="679.2" r="4"><title>openai 2026-11-09T00:48: 0.17</title></circle>
+<circle class="f2 dot" cx="295.9" cy="695.2" r="4"><title>openai 2026-11-09T01:17: 0.06</title></circle>
+<circle class="f2 dot" cx="301.2" cy="695.2" r="4"><title>openai 2026-11-09T01:32: 0.06</title></circle>
+<circle class="f2 dot" cx="306.4" cy="695.2" r="4"><title>openai 2026-11-09T01:47: 0.06</title></circle>
+<circle class="f2 dot" cx="332.8" cy="695.2" r="4"><title>openai 2026-11-09T04:14: 0.06</title></circle>
+<circle class="f2 dot" cx="348.6" cy="695.2" r="4"><title>openai 2026-11-09T04:28: 0.06</title></circle>
+<circle class="f2 dot" cx="359.1" cy="695.2" r="4"><title>openai 2026-11-09T04:41: 0.06</title></circle>
+<circle class="f2 dot" cx="343.3" cy="695.2" r="4"><title>openai 2026-11-09T04:19: 0.06</title></circle>
+<circle class="f2 dot" cx="353.9" cy="695.2" r="4"><title>openai 2026-11-09T04:32: 0.06</title></circle>
+<circle class="f2 dot" cx="364.4" cy="695.2" r="4"><title>openai 2026-11-09T04:46: 0.06</title></circle>
+<circle class="f2 dot" cx="317.0" cy="679.2" r="4"><title>openai 2026-11-09T02:36: 0.17</title></circle>
+<circle class="f2 dot" cx="322.2" cy="679.2" r="4"><title>openai 2026-11-09T02:48: 0.17</title></circle>
+<circle class="f2 dot" cx="327.5" cy="679.2" r="4"><title>openai 2026-11-09T03:02: 0.17</title></circle>
+<circle class="f2 dot" cx="369.7" cy="695.2" r="4"><title>openai 2026-11-09T05:06: 0.06</title></circle>
+<circle class="f2 dot" cx="374.9" cy="695.2" r="4"><title>openai 2026-11-09T05:20: 0.06</title></circle>
+<circle class="f2 dot" cx="380.2" cy="695.2" r="4"><title>openai 2026-11-09T05:36: 0.06</title></circle>
+<circle class="f2 dot" cx="385.5" cy="695.2" r="4"><title>openai 2026-11-09T06:08: 0.06</title></circle>
+<circle class="f2 dot" cx="390.8" cy="695.2" r="4"><title>openai 2026-11-09T06:22: 0.06</title></circle>
+<circle class="f2 dot" cx="401.3" cy="695.2" r="4"><title>openai 2026-11-09T06:37: 0.06</title></circle>
+<circle class="f2 dot" cx="396.0" cy="695.2" r="4"><title>openai 2026-11-09T06:24: 0.06</title></circle>
+<circle class="f2 dot" cx="406.6" cy="695.2" r="4"><title>openai 2026-11-09T06:39: 0.06</title></circle>
+<circle class="f2 dot" cx="411.8" cy="695.2" r="4"><title>openai 2026-11-09T06:56: 0.06</title></circle>
+<circle class="f2 dot" cx="417.1" cy="695.2" r="4"><title>openai 2026-11-09T16:14: 0.06</title></circle>
+<circle class="f2 dot" cx="422.4" cy="695.2" r="4"><title>openai 2026-11-09T16:34: 0.06</title></circle>
+<circle class="f2 dot" cx="427.6" cy="695.2" r="4"><title>openai 2026-11-09T16:53: 0.06</title></circle>
+<circle class="f2 dot" cx="432.9" cy="695.2" r="4"><title>openai 2026-11-09T17:13: 0.06</title></circle>
+<circle class="f2 dot" cx="438.2" cy="695.2" r="4"><title>openai 2026-11-09T17:20: 0.06</title></circle>
+<circle class="f2 dot" cx="443.5" cy="695.2" r="4"><title>openai 2026-11-09T17:26: 0.06</title></circle>
+</svg>

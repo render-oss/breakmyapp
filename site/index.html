@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BreakMyApp</title>
+<meta name="description" content="Find the bugs in your web app before your users do. One command, a real browser, every bug reproduced before it is reported. Free and open source.">
+<meta property="og:title" content="BreakMyApp">
+<meta property="og:description" content="Find the bugs in your web app before your users do. npx breakmyapp test http://localhost:3000">
+<meta property="og:image" content="https://breakmyapp.ai/card-example.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="container">
+  <nav class="top" aria-label="Primary">
+    <a class="wordmark" href="/">BreakMyApp</a>
+    <ul>
+      <li><a href="#example">Example report</a></li>
+      <li><a href="#loops">Fix loop</a></li>
+      <li><a href="#benchmark">Benchmark</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#docs">Docs</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+    </ul>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="fine-grid" aria-hidden="true"></div>
+  <div class="container">
+    <div>
+      <p class="eyebrow iris rise">Free · open source · runs on your machine</p>
+      <h1 class="rise">Find the bugs in your web app before your users do.</h1>
+      <p class="lede rise d1">One command. A real browser. Every bug reproduced before it is reported, and a report your coding agent can fix from.</p>
+      <div class="actions rise d2">
+        <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000">Copy</button></div>
+        <a class="btn" href="https://github.com/render-oss/breakmyapp"><span>View on GitHub</span></a>
+      </div>
+      <p class="muted rise d2" style="margin-top:12px;font-size:14px;line-height:20px">Any stack. No account, no API key. First bug in about a minute.</p>
+    </div>
+    <div class="terminal" id="terminal" aria-label="A real BreakMyApp run against the broken fixture"><span class="hint">replaying a real run</span></div>
+  </div>
+</header>
+
+<section>
+  <div class="container">
+    <p class="eyebrow">Why it works</p>
+    <h2 class="intro">Real bugs, reproduced, with everything needed to fix them.</h2>
+    <div class="grid4">
+      <div><h3>No guesses</h3><p>Every finding is replayed in a fresh browser. If it does not happen twice, it is not reported.</p></div>
+      <div><h3>Fix-ready</h3><p>Steps, screenshot, trace, and a failing Playwright test per bug. Hand <code>findings.json</code> to Claude Code or Codex.</p></div>
+      <div><h3>Where apps break</h3><p>Signup, login, and forms first. Apostrophes, bad emails, empty fields, filters on empty lists.</p></div>
+      <div><h3>Phone too</h3><p>Overflow, covered buttons, and menus that do not open. Add <code>--a11y</code> for axe-core accessibility, reported separately.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="example">
+  <div class="container">
+    <p class="eyebrow">Example report</p>
+    <h2 class="intro">A real run against our broken test app.</h2>
+    <div class="frame">
+      <div class="frame-bar"><span>12 pages · 36 interactions · 1m 6s</span><a href="examples/broken/index.html">Open the full report</a></div>
+      <iframe src="examples/broken/index.html" title="Example BreakMyApp report"></iframe>
+    </div>
+  </div>
+</section>
+
+<section id="loops">
+  <div class="container">
+    <p class="eyebrow">Three ways to use it</p>
+    <h2 class="intro">Find it. Fix it. Prove it.</h2>
+    <div class="loops">
+      <div class="loop">
+        <h3>Let your agent fix it</h3>
+        <p>Claude Code or Codex drives BreakMyApp over MCP, finds a bug, fixes it, and reruns the test until it passes. No extra API key.</p>
+        <pre>claude mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
+codex mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes</pre>
+      </div>
+      <div class="loop">
+        <h3>Share the result</h3>
+        <p>Turn a finding into a card, or put the score badge in your README. It reads from a file in your repo.</p>
+        <pre>npx breakmyapp card BMA-0001
+npx breakmyapp badge</pre>
+      </div>
+      <div class="loop">
+        <h3>Check every pull request</h3>
+        <p>Test each preview deployment. One PR comment, updated on every push. Fail the check at the severity you choose.</p>
+        <pre>- uses: render-oss/breakmyapp/action@main
+  with:
+    url: https://pr-123.example.com
+    fail-on: high</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="benchmark">
+  <div class="container">
+    <p class="eyebrow">Benchmark</p>
+    <h2 class="intro">Which AI app builder ships the fewest bugs?</h2>
+    <p class="lede" style="margin-bottom:32px">Same brief, every builder, then BreakMyApp. Results, prompts, apps, and full reports will be published here. First run coming.</p>
+    <table>
+      <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Pages tested</th><th>Report</th></tr></thead>
+      <tbody>
+        <tr><td>Lovable</td><td colspan="4"><span class="chip">coming</span></td></tr>
+        <tr><td>Bolt</td><td colspan="4"><span class="chip">coming</span></td></tr>
+        <tr><td>v0</td><td colspan="4"><span class="chip">coming</span></td></tr>
+        <tr><td>Replit Agent</td><td colspan="4"><span class="chip">coming</span></td></tr>
+        <tr><td>Cursor</td><td colspan="4"><span class="chip">coming</span></td></tr>
+        <tr><td>Claude Code</td><td colspan="4"><span class="chip">coming</span></td></tr>
+        <tr><td>Codex</td><td colspan="4"><span class="chip">coming</span></td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:16px;font-size:14px;line-height:20px">Every score shows its coverage. Method and brief: <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark">benchmark/</a>.</p>
+  </div>
+</section>
+
+<section id="privacy">
+  <div class="container">
+    <p class="eyebrow">Privacy and safety</p>
+    <h2 class="intro">Your app, your machine.</h2>
+    <div class="twocol">
+      <div>
+        <h3 style="margin-bottom:12px">Stays local</h3>
+        <ul>
+          <li>Reports, screenshots, and findings never leave your machine. No account, no upload.</li>
+          <li>Secrets are redacted before anything is written or sent to a model.</li>
+          <li>Telemetry is off until you say yes, and never includes your URL or findings. <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md">See the payload.</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="margin-bottom:12px">Stays in bounds</h3>
+        <ul>
+          <li>Tests only the origin you name. Never follows links elsewhere.</li>
+          <li>Never clicks delete, pay, or anything that looks like it. Never submits a real form unless you pass <code>--allow-writes</code>.</li>
+          <li>Not a security scanner, and does not claim to find every bug.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="docs">
+  <div class="container">
+    <p class="eyebrow">Documentation</p>
+    <div class="docs">
+      <a href="https://github.com/render-oss/breakmyapp#readme">README and flags</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/architecture.md">Architecture</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/plugins/claude-code/skills/breakmyapp-fix-loop/SKILL.md">The fix loop skill</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/action/README.md">GitHub Action</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md">Telemetry</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">Security policy</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/CONTRIBUTING.md">Contributing</a>
+      <a href="https://www.npmjs.com/package/breakmyapp">npm package</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/CHANGELOG.md">Changelog</a>
+    </div>
+  </div>
+</section>
+
+<div class="closing">
+  <div class="fine-grid" aria-hidden="true"></div>
+  <div class="container">
+    <p class="eyebrow">Try it on what you are building right now</p>
+    <h2 style="max-width:16ch;margin-bottom:32px">Your first bug in about a minute.</h2>
+    <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000">Copy</button></div>
+  </div>
+</div>
+
+<div class="container">
+  <footer>
+    <span>BreakMyApp · Apache 2.0 · Reports stay on your machine.</span>
+    <ul>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+      <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">Security</a></li>
+    </ul>
+  </footer>
+</div>
+
+<script type="text/plain" id="run-log">BreakMyApp 0.1.3
+Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900 + mobile 390×844
+
+  0:01  /                      12 links, 1 button
+  0:03  x LOW   Segment request fails: GET /seg/cdn/v1/projects/abc123def456/settings → 500
+               GET /seg/cdn/v1/projects/abc123def456/settings → 500
+               repro: /
+  0:05  x LOW   Loading / fails: GET /vendor/flags.js → 500
+               GET /vendor/flags.js → 500
+               repro: /
+  0:11  /signup                10 links, form: Name, Email, Password
+  0:15  x HIGH  Submitting the "Sign up" form on /signup with an apostrophe fails: POST /api/signup → 500
+               POST /api/signup → 500
+               repro: /signup → fill Name "O'Brien" → fill Email "o'brien@example.com" → fill Password "O'Brien1!" → click "Sign up"
+  0:19  x MED   The "Sign up" form on /signup accepts an invalid email address
+               POST /api/signup → 201 with email "not-an-email"
+               repro: /signup → fill Name "Test User" → fill Email "not-an-email" → fill Password "Passw0rd!Test" → click "Sign up"
+  0:20  /login                 10 links, form: Email, Password
+  0:24  /reports               10 links
+  0:26  x HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
+               GET /api/reports → 500
+               repro: /reports
+  0:27  /pricing               10 links, 2 buttons
+  0:30  /docs                  HTTP 404
+  0:32  x MED   Link "Docs" on / points to a missing page (/docs → 404)
+               GET /docs → 404
+               repro: /docs
+  0:33  /dashboard             10 links, 1 button
+  0:36  x HIGH  Selecting "Archived" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')
+               TypeError: Cannot read properties of undefined (reading 'length')
+               repro: /dashboard → select Show "Archived"
+  0:36  /old-dashboard         
+  0:38  x HIGH  /old-dashboard redirects in a loop
+               net::ERR_TOO_MANY_REDIRECTS
+               repro: /old-dashboard
+  0:39  /settings              10 links, form: Display name, Timezone
+  0:41  /settings?tab=billing  10 links, form: Display name, Timezone
+  0:43  /crash                 HTTP 500
+  0:46  x HIGH  /crash returns 500
+               GET /crash → 500
+               repro: /crash
+  0:47  /pricing?ref=hidden-menu 10 links, 2 buttons
+  0:49  mobile 390×844: /, /signup, /login, /settings, /settings?tab=billing, /pricing
+  0:53  x MED   Mobile navigation button "Menu" does not open the menu @ mobile
+               10 hidden links stay hidden after tapping "Menu"
+               repro: / @ mobile → tap "Menu"
+  1:03  x MED   /pricing overflows horizontally on mobile by 1230px @ mobile
+               horizontal overflow 1230px from div.wide (1600px wide)
+               repro: /pricing @ mobile
+  1:05  x MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
+               "Start free trial" is covered by div.banner
+               repro: /pricing @ mobile
+  1:06  done
+
+Results   12 pages  ·  36 interactions  ·  1m 6s
+  5 high  ·  5 medium  ·  2 low  ·  0 suspected
+
+Score     13 / 100   (coverage: 12 pages, 36 interactions)
+
+Report    ./breakmyapp-results/latest/index.html
+Findings  ./breakmyapp-results/latest/findings.json
+Tests     ./breakmyapp-results/latest/tests/*.spec.ts</script>
+<script src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+// Build the body of the BreakMyApp pull-request comment. Kept apart from comment.mjs so it can be tested.
+
+export const MARKER = "<!-- breakmyapp-report -->";
+const ORDER = { critical: 0, high: 1, medium: 2, low: 3, informational: 4 };
+const MAX_ROWS = 8;
+
+function oneLine(text) {
+  return text.replace(/\s+/g, " ").trim().replace(/\.$/, "");
+}
+
+/**
+ * The two-line prompt for one finding, for a coding agent on the developer's machine. GitHub strips
+ * custom link schemes such as claude-cli://, so the comment shows the prompt in a code block to copy.
+ */
+export function ciFixPrompt(finding, summary, env) {
+  const download = env.RUN_ID
+    ? `run \`gh run download ${env.RUN_ID}${env.REPO ? ` -R ${env.REPO}` : ""} -n breakmyapp-report -D breakmyapp-results/${summary.runId}\`, `
+    : `download the breakmyapp-report artifact into breakmyapp-results/${summary.runId}, `;
+  return [
+    `Fix BreakMyApp finding ${finding.id}: ${oneLine(finding.title)}.`,
+    `Start the app locally, ${download}read breakmyapp-results/${summary.runId}/fixes/${finding.id}.md, make the smallest fix, then run \`npx breakmyapp verify ${finding.id} --run ${summary.runId} --url <local app URL>\` until it exits 0.`,
+  ].join("\n");
+}
+
+/** A code fence longer than any run of backticks in the text, so page text cannot close it. */
+function fence(text) {
+  const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((match) => match[0].length));
+  const ticks = "`".repeat(longest + 1);
+  return `${ticks}text\n${text}\n${ticks}`;
+}
+
+/** Text for a table cell: no pipe ends the cell, and no angle bracket opens a tag. */
+function cell(text) {
+  return oneLine(text).replace(/\|/g, "\\|").replace(/[<>]/g, "");
+}
+
+function findingRows(findings) {
+  return findings
+    .map((finding) => {
+      const repro = finding.steps.map((step) => step.description).join(" → ").replace(/`/g, "'");
+      // What the replay saw, under the title: the line a reviewer checks the finding against.
+      const seen = finding.proof?.observed?.length ? `<br><sub>Seen: ${cell(finding.proof.observed.join("; ")).slice(0, 200)}</sub>` : "";
+      return `| ${finding.severity} | ${finding.id} | ${cell(finding.title)}${seen} | \`${repro.slice(0, 120)}\` |`;
+    })
+    .join("\n");
+}
+
+function table(rows) {
+  return rows ? `| Severity | ID | Finding | Repro |\n| --- | --- | --- | --- |\n${rows}` : "";
+}
+
+function promptBlock(findings, summary, env) {
+  const prompts = findings
+    .map((finding) => `**${finding.id}** · ${finding.severity} · ${oneLine(finding.title).replace(/[<>]/g, "")}\n\n${fence(ciFixPrompt(finding, summary, env))}`)
+    .join("\n\n");
+  return prompts
+    ? `<details><summary>Fix with a coding agent</summary>\n\nPaste a prompt into Claude Code or Codex in your checkout of this branch. The agent fixes the finding and runs \`breakmyapp verify\` until the check that confirmed the bug passes.\n\n${prompts}\n\n</details>\n`
+    : "";
+}
+
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+export function commentBody(file, env = {}) {
+  const { summary, findings } = file;
+  // An ignored finding is in .breakmyapp/ignore.json: the team accepted it, so the comment leaves it out.
+  const confirmed = findings.filter((finding) => finding.status === "confirmed" && finding.ignored === undefined);
+  confirmed.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
+  const changes = summary.changes;
+
+  const score =
+    summary.score.value === null
+      ? `Not enough coverage for a score (${summary.score.pages} pages, ${summary.score.interactions} interactions)`
+      : `**${summary.score.value} / 100** (coverage: ${summary.score.pages} pages, ${summary.score.interactions} interactions)`;
+  const counts = `${summary.counts.critical} critical · ${summary.counts.high} high · ${summary.counts.medium} medium · ${summary.counts.low} low · ${summary.counts.suspected} suspected · ${summary.counts.accessibility} accessibility${summary.counts.ignored ? ` · ${summary.counts.ignored} ignored` : ""}`;
+  const footer = [
+    env.ARTIFACT_URL ? `[Full report, screenshots, and Playwright tests](${env.ARTIFACT_URL}) · ` : "",
+    `Target \`${summary.target}\` · run \`${summary.runId}\` · [BreakMyApp](https://breakmyapp.ai)`,
+  ];
+
+  if (changes) {
+    // Against a baseline, the comment is about what this pull request changed: new and fixed first.
+    const fresh = confirmed.filter((finding) => finding.change === "new");
+    const open = confirmed.filter((finding) => finding.change !== "new");
+    const fixed = file.baseline?.fixed ?? [];
+    const carried = file.baseline?.open ?? [];
+    const headline =
+      fresh.length === 0
+        ? `No new bugs${changes.fixed ? `, ${changes.fixed} fixed` : ""}`
+        : `${plural(fresh.length, "new bug")}${changes.fixed ? `, ${changes.fixed} fixed` : ""}`;
+    const shown = fresh.slice(0, MAX_ROWS);
+    const openRows = [
+      findingRows(open),
+      ...carried.map((entry) => `| ${entry.severity} | ${entry.id} | ${entry.title.replace(/\|/g, "\\|")} (not reached in this run) | |`),
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return [
+      MARKER,
+      `### BreakMyApp · ${headline}`,
+      "",
+      `Compared with run \`${changes.baseline}\`: ${changes.new} new · ${changes.fixed} fixed · ${changes.open} still open · ${changes.flaky} flaky${changes.unchecked ? ` · ${changes.unchecked} not checked` : ""}`,
+      `Score ${score}`,
+      counts,
+      "",
+      shown.length ? `**New in this run**\n\n${table(findingRows(shown))}` : "",
+      fresh.length > MAX_ROWS ? `\n…and ${fresh.length - MAX_ROWS} more in the report.` : "",
+      fixed.length ? `\n**Fixed**\n\n${fixed.map((entry) => `- ${entry.severity} · ${entry.title.replace(/[<>]/g, "")} (${entry.id} in the baseline)`).join("\n")}` : "",
+      "",
+      promptBlock(shown, summary, env),
+      openRows ? `<details><summary>${plural(changes.open, "finding")} still open from the baseline</summary>\n\n${table(openRows)}\n\n</details>\n` : "",
+      ...footer,
+    ].join("\n");
+  }
+
+  const headline =
+    confirmed.length === 0
+      ? `No confirmed bugs in ${summary.pages} pages and ${summary.interactions} interactions`
+      : `${confirmed.length} confirmed bug${confirmed.length === 1 ? "" : "s"} in ${summary.pages} pages and ${summary.interactions} interactions`;
+  const shown = confirmed.slice(0, MAX_ROWS);
+
+  return [
+    MARKER,
+    `### BreakMyApp · ${headline}`,
+    "",
+    `Score ${score}`,
+    counts,
+    "",
+    table(findingRows(shown)),
+    confirmed.length > MAX_ROWS ? `\n…and ${confirmed.length - MAX_ROWS} more in the report.` : "",
+    "",
+    promptBlock(shown, summary, env),
+    ...footer,
+  ].join("\n");
+}
