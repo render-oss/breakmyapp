@@ -264,28 +264,50 @@ whose `expect` is `crawler`, or reports a false positive on the clean build. Whe
 find before, the job says so; set that bug's `expect` to `crawler` so the gain is kept.
 
 `.github/workflows/bench-ai.yml` runs the AI passes every night at 06:00 UTC, and from the Actions
-tab on demand with a budget of your choice. It uploads the results, the history, and the review file.
+tab on demand with a budget of your choice. Each pass (crawler, anthropic, openai) runs as its own
+job, in parallel; a manual run can pick one pass instead of all three:
+
+```bash
+gh workflow run bench-ai.yml --repo render-oss/breakmyapp --ref main -f passes=anthropic -f budget=1
+```
+
+Each job uploads its results, history, and review file as `bugbench-ai-results-<pass>`. A pass whose
+agent could not sign in still keeps the crawler's results and does not fail the job: look for
+`AI exploration stopped` in the pass's `cli.log`, or a cost of `$0.0000`.
+
 It stores no API keys. The job asks GitHub for an OIDC token, and each agent client exchanges it for
 a short-lived Anthropic or OpenAI access token (workload identity federation). The clients mint a
 fresh GitHub token and exchange it again before each access token expires, so a long run keeps
-working. A provider runs only when its IDs are set as repository variables, and the job is skipped
-until at least one is.
+working. A provider runs only when its IDs are set as repository variables, and the workflow is
+skipped until at least one is.
 
 #### One-time setup
 
 This needs an admin on each provider's organization. The trust rules must accept only this
-workflow on `main`, so pull requests, other branches, and forks cannot mint tokens. Scheduled and
-manual runs on `main` carry the subject `repo:render-oss/breakmyapp:ref:refs/heads/main` and the
-workflow reference `render-oss/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`.
+workflow on `main`, so pull requests, other branches, and forks cannot mint tokens. The workflow
+runs on `schedule` and `workflow_dispatch`, never on `push`, so a rule must not require the push
+event.
+
+The Render GitHub enterprise puts the owner and repository IDs into the subject, so scheduled and
+manual runs on `main` carry the subject
+`repo:render-oss@114033652/breakmyapp@1455956744:ref:refs/heads/main`, not the plain
+`repo:render-oss/breakmyapp:ref:refs/heads/main` that GitHub's docs show. Other claims in the token:
+`repository` = `render-oss/breakmyapp`, `repository_id` = `1455956744`, `repository_owner` =
+`render-oss`, `repository_owner_id` = `114033652`, `ref` = `refs/heads/main`, and `workflow_ref` =
+`render-oss/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`.
 
 **Anthropic.** In the Claude Console, open Settings → Workload identity, click **Connect workload**,
 and choose **GitHub Actions**. The wizard creates the issuer, a service account, and a federation
 rule. Use:
 
 - issuer `https://token.actions.githubusercontent.com`, with discovery for the keys;
-- subject prefix `repo:render-oss/breakmyapp:ref:refs/heads/main` (exact, with no `*`);
+- GitHub organization `render-oss`, repository `breakmyapp`, branch `refs/heads/main`, and
+  organization numeric ID `114033652`;
+- allowed events: not "Only push" (see above);
+- subject prefix `repo:render-oss@114033652/breakmyapp@1455956744:ref:refs/heads/main` (exact, with
+  no `*`; edit it if the wizard builds the plain form);
 - audience `https://api.anthropic.com`;
-- claims `repository_owner` = `render-oss`, `ref` = `refs/heads/main`, and `workflow_ref` =
+- claims `repository_id` = `1455956744` and `workflow_ref` =
   `render-oss/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`;
 - scope `workspace:developer`, in the workspace the benchmark should bill to.
 
@@ -301,7 +323,7 @@ these exact key and value rows:
 
 - `iss` = `https://token.actions.githubusercontent.com`
 - `aud` = `https://api.openai.com/v1`
-- `sub` = `repo:render-oss/breakmyapp:ref:refs/heads/main`
+- `sub` = `repo:render-oss@114033652/breakmyapp@1455956744:ref:refs/heads/main`
 - `repository` = `render-oss/breakmyapp`
 - `ref` = `refs/heads/main`
 - `workflow_ref` = `render-oss/breakmyapp/.github/workflows/bench-ai.yml@refs/heads/main`
@@ -322,9 +344,10 @@ gh variable set OPENAI_SERVICE_ACCOUNT_ID --body <service account ID>
 gh variable set OPENAI_WIF_AUDIENCE --body <audience>          # only if not https://api.openai.com/v1
 ```
 
-Then start the workflow from the Actions tab on `main` to check it. A refused exchange shows on the
-Claude Console's authentication history (Workload identity → History) with the reason, most often
-a subject that does not match.
+Then start the workflow on `main` to check it, with one pass and a small budget. A refused exchange
+shows on the Claude Console's authentication history (Workload identity → History) with the reason,
+most often `match_subject_prefix`: a subject that does not match. OpenAI answers a refused exchange
+with "The provided service_account_id mapping does not match token attributes".
 
 The CLI resolves credentials the same way everywhere: an API key wins, and without one, these
 variables plus a GitHub Actions OIDC token make `--ai auto` pick that provider.
