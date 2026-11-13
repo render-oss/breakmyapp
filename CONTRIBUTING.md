@@ -6,7 +6,7 @@ engine honest, and how to send a change.
 ## Setup
 
 ```bash
-git clone https://github.com/renderinc/breakmyapp.git
+git clone https://github.com/render-oss/breakmyapp.git
 cd breakmyapp
 npm install
 npx playwright install chromium

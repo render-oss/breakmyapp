@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+The repository moved to `render-oss/breakmyapp`. Workflows use
+`render-oss/breakmyapp/action@main`, the Codex plugin installs with `codex plugin
+marketplace add render-oss/breakmyapp`, and the workload identity rules in
+`benchmark/README.md` name the new repository.
+
 Each finding carries its own proof, so a reviewer who did not run BreakMyApp
 can judge it without opening a trace (roadmap phase 5).
 
