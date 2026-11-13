@@ -96,6 +96,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       } catch (error) {
         const message = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
         recorder.agentSummary = `${describeModels(options.agent)} · failed: ${message}`;
+        recorder.agentError = message;
         output.warn(`AI exploration stopped: ${message}. The deterministic results are kept.`);
       }
     }

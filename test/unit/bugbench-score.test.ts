@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error The benchmark is plain JavaScript without type declarations.
 import { manifest } from "../../benchmark/bugbench/flags.mjs";
 // @ts-expect-error The benchmark is plain JavaScript without type declarations.
-import { gate, matchFinding, passMetrics, updateReview } from "../../benchmark/bugbench/score.mjs";
+import { agentFailures, gate, matchFinding, passMetrics, updateReview } from "../../benchmark/bugbench/score.mjs";
 // @ts-expect-error The benchmark is plain JavaScript without type declarations.
 import { renderHistorySvg } from "../../benchmark/bugbench/chart.mjs";
 
@@ -342,6 +342,29 @@ describe("bugbench scoring", () => {
     it("rejects a label that names an unknown bug or is not real", () => {
       expect(() => passMetrics(manifest, run([]), run([]), { sig: { label: "real", symptomOf: "no-such-bug" } })).toThrow(/names no bug/);
       expect(() => passMetrics(manifest, run([]), run([]), { sig: { label: "false-positive", symptomOf: "rename-not-persisted" } })).toThrow(/must be "real"/);
+    });
+  });
+
+
+  describe("agentFailures", () => {
+    const ran = { summary: { agent: "openai gpt-6-luna + review gpt-6.1-sol · 60 steps · est. $0.05 · stopped: reached the limit of 60 model steps" } };
+
+    it("passes the crawler and an AI pass whose agent ran on both builds", () => {
+      expect(agentFailures("crawler", [{ build: "all", run: { summary: {} } }])).toEqual([]);
+      expect(agentFailures("openai", [{ build: "all", run: ran }, { build: "clean", run: ran }])).toEqual([]);
+    });
+
+    it("names each build whose agent stopped on an error or never ran", () => {
+      const refused = { summary: { agent: "anthropic claude-haiku-5-5 · failed: Token exchange failed with status 401", agentError: "Token exchange failed with status 401" } };
+      expect(agentFailures("anthropic", [{ build: "all", run: refused }, { build: "clean", run: { summary: {} } }])).toEqual([
+        "anthropic: the agent stopped on the all build: Token exchange failed with status 401",
+        "anthropic: the agent did not run on the clean build",
+      ]);
+    });
+
+    it("reads the error from the agent summary of a run saved before agentError", () => {
+      const old = { summary: { agent: "openai gpt-6-luna + review gpt-6.1-sol · failed: 401 mapping does not match" } };
+      expect(agentFailures("openai", [{ build: "all", run: old }])).toEqual(["openai: the agent stopped on the all build: 401 mapping does not match"]);
     });
   });
 

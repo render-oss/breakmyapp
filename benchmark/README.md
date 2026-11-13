@@ -271,9 +271,11 @@ job, in parallel; a manual run can pick one pass instead of all three:
 gh workflow run bench-ai.yml --repo render-oss/breakmyapp --ref main -f passes=anthropic -f budget=1
 ```
 
-Each job uploads its results, history, and review file as `bugbench-ai-results-<pass>`. A pass whose
-agent could not sign in still keeps the crawler's results and does not fail the job: look for
-`AI exploration stopped` in the pass's `cli.log`, or a cost of `$0.0000`.
+Each job uploads its results, history, and review file as `bugbench-ai-results-<pass>`. An AI pass whose
+agent did not run on a build, or stopped on an error such as refused credentials
+(`summary.agentError`), fails with "bench failed: <pass>: the agent stopped on the <build> build: <error>".
+That pass is not scored and adds no history line, since its numbers would be the crawler's alone.
+This holds with or without `--check`.
 
 It stores no API keys. The job asks GitHub for an OIDC token, and each agent client exchanges it for
 a short-lived Anthropic or OpenAI access token (workload identity federation). The clients mint a

@@ -303,7 +303,9 @@ together, 5 by default, using a built-in price table for Anthropic and OpenAI
 models. For a model with no known price the cap cannot be enforced, the run
 says so, and the token cap still applies. `findings.json` carries the numbers
 under `summary.agentTokens`, `summary.agentCostUsd`, and
-`summary.agentConfirmed`. Other defaults: 60 model steps, 60 browser actions,
+`summary.agentConfirmed`. When exploration stops on an error, such as refused
+credentials, the run keeps the deterministic findings, warns, and records the
+error in `summary.agentError`. Other defaults: 60 model steps, 60 browser actions,
 400,000 tokens not served from the prompt cache. Change them with
 `--ai-max-steps`, `--ai-max-actions`, and `--ai-max-tokens`. Anthropic requests use
 the server-side refusal fallback so a declined request continues on a fallback

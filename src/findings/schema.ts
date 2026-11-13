@@ -159,6 +159,7 @@ export const summarySchema = z.object({
   agentTokens: z.object({ input: z.number(), cachedInput: z.number(), cacheWrite: z.number(), output: z.number(), total: z.number() }).optional(),
   agentCostUsd: z.number().optional(),
   agentConfirmed: z.number().optional(),
+  agentError: z.string().optional(),
   projectDir: z.string().optional(),
 });
 

@@ -122,6 +122,7 @@ export class Recorder {
   agentTokens?: RunSummary["agentTokens"];
   agentCostUsd?: number;
   agentConfirmed?: number;
+  agentError?: string;
   /** With --baseline: the comparison with that run, set after the run's own findings are in. */
   baseline?: BaselineComparison;
   private readonly deduper = new Deduper();
@@ -494,6 +495,7 @@ export class Recorder {
       agentTokens: this.agentTokens,
       agentCostUsd: this.agentCostUsd,
       agentConfirmed: this.agentConfirmed,
+      agentError: this.agentError,
       projectDir: this.projectDir,
       changes: this.baseline ? countChanges(this.findings, this.baseline) : undefined,
     };
