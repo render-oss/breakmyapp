@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+The crawler reads what a page shows after each submit and click, without a
+model. Until now a page that showed "NaN tasks", a name escaped as
+`O&#39;Brien`, or an impossible date saved as another one went by unseen unless
+an AI pass happened to look. On the planted-bug benchmark the crawler alone
+goes from 18 to 24 of 30 bugs, with no false positive on the clean build.
+
+- Broken text. After a submit or a click, text the page did not show before
+  and that only a bug produces is a finding: `NaN`, `undefined`,
+  `[object Object]`, `Invalid Date`, and HTML entities such as `&#39;` or
+  `&amp;` shown as text. Code samples and editable fields are left out, and a
+  page reports at most three. The check counts the element that shows it, so
+  a replay holds however many times the steps ran before.
+- A typed value shown escaped. When the page shows a value the form was
+  submitted with, with its apostrophe or ampersand as an entity, the finding
+  names the field. Its steps first save the form's valid values, so every
+  replay starts from the same record.
+- Impossible dates. A form with a date typed as text is also submitted with
+  2026-02-30. When the application accepts it without an error and shows
+  2026-03-01 or 2026-03-02 instead, that is a finding.
+- A valid email refused. When a form accepted the plain address and refuses
+  `o'brien+…@example.com` with a message about the email, that is a finding.
+  A refusal that mentions a password, an account, or an address already taken
+  is about credentials, so a login form is left alone.
+- Uploads. The valid submit of a form with a file field now uploads a small
+  PNG. A refusal that names PNG among the allowed types is a finding.
+- Shortcut keys. On a page that listens for keys on the whole page, the
+  crawler presses `/` and `?` with nothing focused, and reports what throws.
+
 ## 0.4.0
 
 An AI benchmark pass whose agent did not run, or stopped on an error such as
