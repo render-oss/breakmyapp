@@ -2,8 +2,13 @@ import type { Page } from "playwright";
 import type { BrowserSession } from "../browser/session.js";
 import { navigate, performAction, resolveLocator } from "../browser/actions.js";
 import { canonicalUrl, inScope, routePath } from "../core/scope.js";
-import type { BrowserAction, Candidate, Locator, PageRecord, TestConfig } from "../core/types.js";
+import type { SessionContext } from "../browser/session.js";
+import { routePattern } from "../core/scope.js";
+import type { Assertion, BrowserAction, Candidate, Locator, PageRecord, RowAdder, TestConfig } from "../core/types.js";
 import { detect, type DetectContext } from "../detectors/index.js";
+import { bugShows } from "../findings/assertion.js";
+import type { Verifier } from "../findings/reproduce.js";
+import { countText } from "./statechecks.js";
 import { discover } from "./discover.js";
 import { isDeleteControl, isSafeToClick } from "./priority.js";
 
@@ -109,6 +114,145 @@ export async function ownedDeleteLocator(page: Page, locator: Locator, records: 
   } catch {
     return undefined;
   }
+}
+
+/**
+ * Runs in the page. The delete control of the row that shows exactly `text`: the nearest ancestor of
+ * that text holding a delete control and not the text of `other`. Returns a selector scoped to the
+ * row, so a replay clicks the delete of its own row.
+ */
+function rowDeleteSelector(_: Element, input: { text: string; other: string; deletes: string }): string | undefined {
+  const norm = (value: string | null | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
+  const quote = (value: string) => JSON.stringify(value);
+  const named = new RegExp(input.deletes, "i");
+  const label = (el: Element) => norm(el.getAttribute("aria-label") || el.textContent || (el as HTMLInputElement).value);
+  const shown = Array.from(document.querySelectorAll("body *")).find((el) => norm(el.textContent) === input.text && Array.from(el.children).every((child) => norm(child.textContent) !== input.text));
+  for (let row = shown?.parentElement ?? null; row && row !== document.body; row = row.parentElement) {
+    if (norm(row.textContent).includes(input.other)) return undefined;
+    const control = Array.from(row.querySelectorAll("button, a, input[type=button], input[type=submit], [role=button]")).find((el) => named.test(label(el)));
+    if (!control) continue;
+    const classes = Array.from(row.classList).slice(0, 3).map((name) => `.${CSS.escape(name)}`).join("");
+    const aria = control.getAttribute("aria-label");
+    const tag = control.tagName.toLowerCase();
+    const target = aria ? `${tag}[aria-label=${quote(aria)}]` : control instanceof HTMLInputElement ? `input[value=${quote(control.value)}]` : `${tag}:text-is(${quote(norm(control.textContent))})`;
+    return `${row.tagName.toLowerCase()}${classes}:has(:text-is(${quote(input.text)})) >> ${target}`;
+  }
+  return undefined;
+}
+
+/** A verifier for a check read after the last step, with no control check before it. */
+function afterVerifier(candidate: Candidate): Verifier {
+  return async (capture, navigation, page, values) => {
+    const assertion = candidate.assertion;
+    if (!assertion) return false;
+    return (await bugShows(values.fresh(assertion), { capture, navigation, page, steps: values.steps(candidate.steps) })) ? assertion : false;
+  };
+}
+
+export function wrongDeleteCandidate(input: { pageUrl: string; steps: BrowserAction[]; control: string; deleted: string; removed: string }): Candidate {
+  const { pageUrl, control, deleted, removed } = input;
+  const assertion: Assertion = {
+    kind: "all",
+    value: "",
+    all: [
+      // Each replay adds rows with texts of its own, so the page shows this one only if the delete missed it.
+      { kind: "visible_text", value: deleted },
+      { kind: "element_count", value: "0", element: { text: removed } },
+    ],
+  };
+  return {
+    title: `"${control}" on ${routePath(pageUrl)} removes another row: "${removed}" is gone and "${deleted}" is still there`,
+    category: "interaction",
+    // Data loss by the severity rubric: the user deleted one record and lost another.
+    severity: "critical",
+    rationale: { basis: "convention", text: "A delete control in a row deletes the record of that row, and no other." },
+    url: pageUrl,
+    description: `The run added two rows, "${deleted}" and then "${removed}". It clicked "${control}" in the row "${deleted}" and confirmed. After a reload, "${deleted}" is still listed and "${removed}" is gone.`,
+    expected: `After the delete and a reload, "${deleted}" is gone and "${removed}" is still listed.`,
+    actual: `"${deleted}" is still listed and "${removed}" is gone.`,
+    steps: input.steps,
+    evidence: { console: [], network: [], summary: `"${deleted}" is still listed and "${removed}" is gone.` },
+    signature: `content:${routePattern(pageUrl)}:delete-wrong-row`,
+    assertion,
+  };
+}
+
+/**
+ * With --allow-deletes, during the crawl: add two rows of this run with the page's own form, delete the first, and reload: the first must be
+ * gone and the second still there. Each row shows text the run typed, with the run tag, so the
+ * control clicked belongs to a row the run just made. True when a delete was clicked.
+ */
+export interface DeleteCheckHooks {
+  onVerifiedCandidate(candidate: Candidate, verify: Verifier): Promise<unknown>;
+  log(message: string): void;
+  /** Called once per action the check takes, against the run's action limit. */
+  count(): void;
+}
+
+export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig, pageUrl: string, adder: RowAdder, hooks: DeleteCheckHooks): Promise<boolean> {
+  const tag = config.runTag ?? "bma";
+  const [first, second] = [`Delete check first ${tag}`, `Delete check second ${tag}`];
+  const steps: BrowserAction[] = [{ kind: "navigate", url: pageUrl, description: routePath(pageUrl) }];
+  ctx.resetCapture();
+  const nav = await navigate(ctx, pageUrl);
+  if (nav.error || (nav.status !== undefined && nav.status >= 400)) return false;
+  for (const text of [first, second]) {
+    // A replay types texts of its own, so its rows are told from the ones this run left.
+    const fills = adder.fills.map((fill) =>
+      fill.locator === adder.field || JSON.stringify(fill.locator) === JSON.stringify(adder.field) ? { ...fill, value: text, unique: true, description: fill.description.replace(/"[^"]*"$/, `"${text}"`) } : { ...fill },
+    );
+    try {
+      for (const fill of fills) {
+        await performAction(ctx, fill);
+        hooks.count();
+      }
+      await performAction(ctx, adder.submit);
+      hooks.count();
+    } catch {
+      ctx.flushCapture();
+      return false;
+    }
+    await ctx.waitForQuietCapture(300, 1_500);
+    steps.push(...fills, adder.submit);
+  }
+  ctx.flushCapture();
+  if ((await countText(ctx.page, first)) !== 1 || (await countText(ctx.page, second)) !== 1) return false;
+  const selector = await ctx.page
+    .locator("body")
+    .evaluate(rowDeleteSelector, { text: first, other: second, deletes: "\\b(delete|remove|destroy|trash)\\b" })
+    .catch(() => undefined);
+  if (!selector || (await ctx.page.locator(selector).count().catch(() => 0)) !== 1) return false;
+  const name = (await ctx.page.locator(selector).first().evaluate((el) => (el.getAttribute("aria-label") || el.textContent || (el as HTMLInputElement).value || "").replace(/\s+/g, " ").trim()).catch(() => "")) || "Delete";
+  if (!isDeleteControl(name)) return false;
+  const action: BrowserAction = { kind: "click", locator: { css: selector }, description: `click "${name}" in the row "${first}"` };
+  ctx.resetCapture();
+  ctx.takeDialogs();
+  ctx.acceptDialogs = true;
+  try {
+    await performAction(ctx, action);
+  } catch {
+    ctx.flushCapture();
+    return false;
+  } finally {
+    ctx.acceptDialogs = false;
+  }
+  hooks.count();
+  const confirmed = ctx.takeDialogs().find((dialog) => dialog.answer === "accept" && dialog.type === "confirm");
+  await ctx.waitForQuietCapture(300, 1_500);
+  ctx.flushCapture();
+  const reload: BrowserAction = { kind: "navigate", url: pageUrl, description: `reload ${routePath(pageUrl)}` };
+  await navigate(ctx, pageUrl);
+  ctx.flushCapture();
+  steps.push(action, ...(confirmed ? [{ kind: "dialog" as const, value: "accept", description: `accept the dialog "${confirmed.message}"` }] : []), reload);
+  if (canonicalUrl(ctx.page.url()) !== pageUrl) return true;
+  const kept = await countText(ctx.page, first);
+  const left = await countText(ctx.page, second);
+  hooks.log(`deleted the row "${first}" on ${routePath(pageUrl)}: ${kept} left of it, ${left} of "${second}"`);
+  if (kept === 1 && left === 0) {
+    const candidate = wrongDeleteCandidate({ pageUrl, steps, control: name, deleted: first, removed: second });
+    await hooks.onVerifiedCandidate(candidate, afterVerifier(candidate));
+  }
+  return true;
 }
 
 export interface DeletePassHooks {

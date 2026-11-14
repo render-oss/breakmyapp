@@ -116,7 +116,8 @@ async function writeStorageState(url, file) {
 function runCli(url, auth, out, pass, costCap) {
   // The AI pass may delete, but only records the run created (the policy proves ownership through
   // writes.json), so delete-removes-wrong-task is reachable. The crawler pass stays as CI runs it.
-  const ai = pass === "crawler" ? ["--ai", "none"] : ["--ai", pass, "--ai-max-cost", String(costCap), "--allow-deletes"];
+  // Every pass may delete what it created, so the crawler's delete check runs too.
+  const ai = pass === "crawler" ? ["--ai", "none", "--allow-deletes"] : ["--ai", pass, "--ai-max-cost", String(costCap), "--allow-deletes"];
   const args = [path.join(root, "bin", "breakmyapp.js"), "test", url, "--auth", auth, "--allow-writes", "--yes", "--out", out, ...CRAWL_LIMITS, ...ai];
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, args, { cwd: root, env: { ...process.env, BREAKMYAPP_TELEMETRY: "0" }, stdio: ["ignore", "ignore", "pipe"] });
