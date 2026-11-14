@@ -30,6 +30,27 @@ goes from 18 to 24 of 30 bugs, with no false positive on the clean build.
 - Shortcut keys. On a page that listens for keys on the whole page, the
   crawler presses `/` and `?` with nothing focused, and reports what throws.
 
+Two more checks catch a delete that removes the wrong record and a duplicate
+signup the application answers with a generic error. The crawler alone now
+finds 26 of the 30 planted bugs, with no false positive on the clean build.
+
+- A delete removes its own row. With `--allow-deletes`, on a page whose form
+  added a row, the crawler adds two rows of its own ("Delete check first
+  bma-…" and "Delete check second bma-…"), clicks the delete control in the
+  first, confirms, and reloads. When the first is still listed and the second
+  is gone, that is a critical finding. The control clicked is in a row that
+  shows text the run just typed, and a replay types texts of its own. It runs
+  during the crawl, once per route pattern, so a run that spends its action
+  limit still makes it.
+- A second signup says the address is taken. After a signup the application
+  accepted, the crawler loads the page again and submits the same values.
+  When it answers with a generic failure such as "Something went wrong" and
+  says nothing about the address, that is a finding. It waits up to six
+  seconds, past a "Checking…" message, for a slow check. Once per route
+  pattern.
+- The planted-bug benchmark gives the crawler pass `--allow-deletes`, as the
+  AI passes have.
+
 ## 0.4.0
 
 An AI benchmark pass whose agent did not run, or stopped on an error such as
