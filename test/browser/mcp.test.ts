@@ -76,7 +76,8 @@ describe("MCP server", () => {
   });
 
   it("runs the deterministic pass through run_test and writes the report", async () => {
-    const run = textOf(await client.callTool({ name: "run_test", arguments: { max_pages: 4 } }));
+    // A whole run takes longer than the MCP client's default of 60 seconds for one request.
+    const run = textOf(await client.callTool({ name: "run_test", arguments: { max_pages: 4 } }, undefined, { timeout: 170_000 }));
     const summary = run.summary as { pages: number };
     expect(summary.pages).toBeGreaterThanOrEqual(3);
     const paths = run.paths as { report: string; findings: string };

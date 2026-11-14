@@ -329,13 +329,20 @@ export function genericDuplicateMessage(messages: string[]): string | undefined 
 /** A message that says the form is still at work. */
 const PROGRESS = /^(checking|loading|saving|submitting|sending|signing up|creating|please wait|processing|working)\b.*$|^[^.!?]*(…|\.\.\.)$/i;
 
-/** Wait until the page shows a refusal, for at most `ms`: a check for a taken address can be slow. */
+/**
+ * Wait for the refusal a submit gets. A form that says it is at work ("Checking…") is waited for, up
+ * to `ms`, since a check for a taken address can be slow; one that shows nothing for 1.5 seconds, or
+ * leaves the page, has answered.
+ */
 export async function waitForRejection(page: Page, ms: number): Promise<string[]> {
-  const until = Date.now() + ms;
+  const started = Date.now();
+  const address = page.url();
   for (;;) {
-    // "Checking…" or "Saving..." in the same place is the form at work, not its answer.
-    const texts = (await rejectionTexts(page)).filter((text) => !PROGRESS.test(text));
-    if (texts.length > 0 || Date.now() >= until) return texts;
+    const texts = await rejectionTexts(page);
+    const answers = texts.filter((text) => !PROGRESS.test(text));
+    const working = texts.length > answers.length;
+    const waited = Date.now() - started;
+    if (answers.length > 0 || page.url() !== address || waited >= ms || (!working && waited >= 1_500)) return answers;
     await page.waitForTimeout(250).catch(() => undefined);
   }
 }
