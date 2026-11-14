@@ -193,6 +193,15 @@ export interface PageRecord {
   findingIds: string[];
   loadMs: number;
   redirectedTo?: string;
+  /** A form on the page that adds a row showing what was typed, as the crawl saw it. The delete check adds its own rows with it. */
+  adder?: RowAdder;
+}
+
+/** How to add a row on a page: the fills of a submit that added one, the field whose text the row shows, and the submit. */
+export interface RowAdder {
+  fills: BrowserAction[];
+  field: Locator;
+  submit: BrowserAction;
 }
 
 export type Severity = "critical" | "high" | "medium" | "low" | "informational";

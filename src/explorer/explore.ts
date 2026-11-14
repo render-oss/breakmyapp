@@ -9,9 +9,10 @@ import { detectResponsive } from "../detectors/responsive.js";
 import { Signups, submitAccepted } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
+import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
 import { applicableVariants, fillActions, formLabel, isEmailField, submitAction } from "./forms.js";
-import { brokenText, brokenTextCandidate, IMPOSSIBLE_DATE, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
+import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, IMPOSSIBLE_DATE, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
@@ -138,6 +139,8 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
   let stopped: string | undefined;
   // A menu in the site header shows on every page. It is opened once per run.
   const popupsOpened = new Set<string>();
+  // The checks that add records of their own run once per route pattern.
+  const checkedOnce = new Set<string>();
   const pagesPerRoute = new Map<string, { explored: number; created: boolean; logged: boolean }>();
   const signups = hooks.signups ?? new Signups(config.runTag);
   // Set when a form of the crawl signs the context in to an account of its own.
@@ -300,6 +303,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         targets,
         popupsOpened,
         signups,
+        checkedOnce,
         account,
       });
       if (stopped) break;
@@ -344,6 +348,8 @@ export interface PageInteraction {
   popupsOpened?: Set<string>;
   /** The addresses the run has registered. A form that registers one is noted here. */
   signups?: Signups;
+  /** Checks that run once per route pattern in the whole run, by key: the delete check, the second signup. */
+  checkedOnce?: Set<string>;
   /** The account the context is signed in to. A signup form that the page submits sets it. */
   account?: Account;
 }
@@ -457,6 +463,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     await reload();
   };
   let enterChecks = 0;
+  /** True the first time a check runs on this route pattern in the run. */
+  const firstOnRoute = (check: string): boolean => {
+    const key = `${check}:${routePattern(pageUrl)}`;
+    if (input.checkedOnce?.has(key)) return false;
+    input.checkedOnce?.add(key);
+    return true;
+  };
 
   /** Fill the form again with the same values and submit it with Enter instead of its button. */
   const tryEnter = async (form: FormRecord, fills: BrowserAction[], probe: EnterProbe, button: { added: number; writes: number }): Promise<string | undefined> => {
@@ -511,6 +524,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     // The steps of a submit of the valid values that the application accepted. A finding of another
     // variant starts with them, so each replay begins from the same saved values.
     let validSteps: BrowserAction[] | undefined;
+    let duplicateTried = false;
     for (const variant of variants) {
       let stop = budget();
       if (stop) return stop;
@@ -648,6 +662,30 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           }
         }
       }
+      // A signup that registered a new address: the same values again must say the address is taken.
+      const registered = fills.find((fill) => fill.kind === "fill" && fill.unique)?.value;
+      if (checks && variant.name === "valid" && accepted && registered && form.fields.some((field) => field.type === "password") && !duplicateTried && firstOnRoute("duplicate-signup")) {
+        duplicateTried = true;
+        await reload();
+        if (canonicalUrl(ctx.page.url()) === pageUrl && (await resolveLocator(ctx.page, form.submitLocator ?? {}).isVisible().catch(() => false))) {
+          const again = fills.map((fill) => ({ ...fill }));
+          const retry = [...again, submit];
+          try {
+            for (const step of retry) await performAction(ctx, step);
+            count();
+            const message = genericDuplicateMessage(await waitForRejection(ctx.page, 6_000));
+            if (message && canonicalUrl(ctx.page.url()) === pageUrl) {
+              const label = formLabel(form, pageUrl);
+              input.log(`a second signup with ${registered} on ${routePath(pageUrl)} shows "${message}"`);
+              await reportChecked(duplicateSignupCandidate({ formLabel: label, pageUrl, steps: [...steps, reloadStep(pageUrl), ...retry], address: registered, message }));
+            }
+          } catch {
+            // The form is not there again, as after a signup that leaves the page.
+          }
+          ctx.flushCapture();
+        }
+        needsReload = true;
+      }
       if (variant.name === "valid" && accepted) validSteps = [...steps];
       // Where a submit leads is often the page of the record it created. A replay that submits the
       // same form ends on the page of its own record.
@@ -671,9 +709,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       if (enter && accepted && canonicalUrl(now) === pageUrl) {
         const buttonAdded = (await countText(ctx.page, enter.text)) - shownBefore;
         if (buttonAdded >= 1) {
+          // The delete check adds its own rows with this form, after the crawl.
+          if (reveal.length === 0 && !record.adder) record.adder = { fills: fills.map((fill) => ({ ...fill })), field: enter.field.locator, submit };
           enterChecks += 1;
           stop = await tryEnter(form, fills, enter, { added: buttonAdded, writes: writes.length });
           if (stop) return stop;
+          // A delete in a row must remove that row: checked on two rows the run adds itself.
+          if (config.allowDeletes && record.adder && !budget() && firstOnRoute("delete")) {
+            await deleteTargetCheck(ctx, config, pageUrl, record.adder, { onVerifiedCandidate: (candidate, verify) => reportChecked(candidate, verify), log: input.log, count });
+            needsReload = true;
+          }
         }
       }
     }

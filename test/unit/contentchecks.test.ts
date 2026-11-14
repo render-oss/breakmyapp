@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { BrowserAction, FormField, FormRecord } from "../../src/core/types.js";
+import { wrongDeleteCandidate } from "../../src/explorer/deletes.js";
 import {
   brokenTextCandidate,
+  duplicateSignupCandidate,
+  genericDuplicateMessage,
   escapedForms,
   IMPOSSIBLE_DATE,
   isDateTextField,
@@ -113,6 +116,39 @@ describe("uploads", () => {
   it("uploads a valid image to each file field", () => {
     expect(uploadActions(form([field("name"), field("avatar", "file", "Avatar")]))).toEqual([
       { kind: "upload", locator: { css: "#avatar" }, value: "image", description: "upload breakmyapp-test.png to Avatar" },
+    ]);
+  });
+});
+
+describe("second signup", () => {
+  it("takes a generic failure that says nothing about the address", () => {
+    expect(genericDuplicateMessage(["Something went wrong. Try again later."])).toBe("Something went wrong. Try again later.");
+  });
+
+  it("leaves a message that says the address is taken", () => {
+    expect(genericDuplicateMessage(["That email is already registered."])).toBeUndefined();
+    expect(genericDuplicateMessage(["Something went wrong", "An account with this email exists"])).toBeUndefined();
+  });
+
+  it("leaves a refusal about something else", () => {
+    expect(genericDuplicateMessage(["Password must be at least 8 characters."])).toBeUndefined();
+  });
+
+  it("names the address and the message", () => {
+    const candidate = duplicateSignupCandidate({ formLabel: '"Sign up" form', pageUrl: "http://a.test/signup?plan=free", steps, address: "qa+bma-1@example.com", message: "Something went wrong." });
+    expect(candidate.title).toBe('The "Sign up" form answers a second signup with qa+bma-1@example.com with "Something went wrong.", not that the address is taken');
+    expect(candidate.assertion).toEqual({ kind: "visible_text", value: "Something went wrong." });
+  });
+});
+
+describe("wrong row deleted", () => {
+  it("checks that the deleted row is still shown and the other is gone", () => {
+    const candidate = wrongDeleteCandidate({ pageUrl: "http://a.test/projects/3", steps, control: "Delete", deleted: "Delete check first bma-1", removed: "Delete check second bma-1" });
+    expect(candidate.severity).toBe("critical");
+    expect(candidate.signature).toBe("content:/projects/:id:delete-wrong-row");
+    expect(candidate.assertion?.all).toEqual([
+      { kind: "visible_text", value: "Delete check first bma-1" },
+      { kind: "element_count", value: "0", element: { text: "Delete check second bma-1" } },
     ]);
   });
 });

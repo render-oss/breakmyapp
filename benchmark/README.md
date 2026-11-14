@@ -90,9 +90,10 @@ without writing them.
 `npm run bench` builds the CLI, then for each pass runs `breakmyapp test` against a fresh server
 with `BUGS=all` and another with `BUGS=`. Before each run it logs in as the demo user through the
 app's API and passes the session to `--auth`. Runs use `--allow-writes` and fixed limits
-(40 pages, 150 actions, both viewports) so results stay comparable across releases. The AI passes
-also use `--allow-deletes`, which lets the agent delete only records the run created, so
-`delete-removes-wrong-task` can be reached on a project the agent made.
+(40 pages, 150 actions, both viewports) so results stay comparable across releases. Every pass
+also uses `--allow-deletes`, which deletes only records the run created, so
+`delete-removes-wrong-task` can be reached: the crawler adds two rows of its own and deletes the
+first, and the agent can delete on a project it made.
 
 The passes are:
 
