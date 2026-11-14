@@ -2,6 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { vscodeLink } from "./prompt.js";
+import { lastAgent } from "./remember.js";
 
 export const AGENTS = ["claude", "codex", "vscode", "copy", "none"] as const;
 export type AgentTarget = (typeof AGENTS)[number];
@@ -15,8 +16,18 @@ export function onPath(command: string, env: NodeJS.ProcessEnv = process.env): b
     .some((dir) => extensions.some((extension) => existsSync(path.join(dir, `${command}${extension}`))));
 }
 
-/** Claude Code when `claude` is on the PATH, otherwise the clipboard. */
-export function defaultAgent(env: NodeJS.ProcessEnv = process.env): AgentTarget {
+/** Whether this target can take a prompt now: an agent CLI must be on the PATH. */
+export function available(agent: AgentTarget, env: NodeJS.ProcessEnv = process.env): boolean {
+  return agent === "claude" || agent === "codex" ? onPath(agent, env) : true;
+}
+
+/**
+ * The agent `fix` uses without --agent: the one this project used last, when it is still there;
+ * otherwise Claude Code when `claude` is on the PATH, otherwise the clipboard.
+ */
+export function defaultAgent(env: NodeJS.ProcessEnv = process.env, projectDir?: string): AgentTarget {
+  const last = projectDir ? lastAgent(projectDir, env) : undefined;
+  if (last && (AGENTS as readonly string[]).includes(last) && last !== "none" && available(last as AgentTarget, env)) return last as AgentTarget;
   return onPath("claude", env) ? "claude" : "copy";
 }
 

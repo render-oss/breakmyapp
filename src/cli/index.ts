@@ -23,6 +23,8 @@ import { findFinding, loadRun, runFixContext } from "../core/runs.js";
 import { verifyFinding } from "../findings/verify.js";
 import { writeBrief, writeBriefs } from "../fix/brief.js";
 import { AGENTS, defaultAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
+import { runHeadlessFixes, summaryLine } from "../fix/headless.js";
+import { rememberAgent } from "../fix/remember.js";
 import { fixAllPrompt, projectPath } from "../fix/prompt.js";
 import { sortFindings, writeHtml } from "../report/html.js";
 import { countChanges, resolveBaseline } from "../findings/baseline.js";
@@ -425,19 +427,29 @@ export function buildProgram(): Command {
     .description("Write a fix brief for a confirmed finding and hand it to a coding agent with a two-line prompt.")
     .argument("[finding-id]", "finding ID, for example BMA-0001")
     .option("--all", "hand over every confirmed finding in one prompt, highest severity first", false)
-    .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: claude when it is on the PATH, else copy`)
+    .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: the agent this project used last, else claude when it is on the PATH, else copy`)
+    .option("--headless", "fix each finding with no one at the keyboard: its own branch, the agent run headless, verify, and one pull request per verified fix (claude or codex)", false)
+    .option("--url <url>", "with --headless: the app verify replays against after each fix; defaults to the run's target")
+    .option("--auth <file>", "with --headless: a Playwright storage state for verify, as for breakmyapp verify --auth")
+    .option("--restart <command>", "with --headless: a command run before each verify, for an app that does not reload on its own")
+    .option("--agent-timeout <minutes>", "with --headless: minutes one agent run may take", "15")
+    .option("--remote <name>", "with --headless: the git remote fix branches are pushed to", "origin")
     .option("--run <run-id>", "run ID; defaults to the latest run")
     .option("--out <dir>", "output directory", "./breakmyapp-results")
     .action(async (findingId: string | undefined, opts) => {
-      const agent = (opts.agent ?? defaultAgent()) as AgentTarget;
+      const run = loadRun(opts.out, opts.run);
+      const { dir, data } = run;
+      const ctx = runFixContext(run);
+      const agent = (opts.agent ?? defaultAgent(process.env, ctx.projectDir)) as AgentTarget;
       if (!AGENTS.includes(agent)) {
         process.stderr.write(`--agent must be one of ${AGENTS.join(", ")}, not "${opts.agent}".\n`);
         process.exitCode = 2;
         return;
       }
-      const run = loadRun(opts.out, opts.run);
-      const { dir, data } = run;
-      const ctx = runFixContext(run);
+      if (opts.headless) {
+        await headlessFix(findingId, opts, agent, run, ctx);
+        return;
+      }
       let prompt: string;
       if (opts.all) {
         const confirmed = sortFindings(data.findings.filter((finding) => finding.status === "confirmed" && finding.ignored === undefined));
@@ -469,6 +481,7 @@ export function buildProgram(): Command {
       }
       process.stdout.write(`${prompt}\n`);
       const result = await launchAgent(agent, prompt, ctx.projectDir);
+      if (agent !== "none") rememberAgent(ctx.projectDir, agent);
       if (result.message) process.stderr.write(`${result.message}\n`);
       process.exitCode = result.exitCode;
     });
@@ -645,4 +658,61 @@ export async function main(argv: string[]): Promise<void> {
 const invokedDirectly = process.argv[1] && /src[\\/]cli[\\/]index\.ts$/.test(process.argv[1]);
 if (invokedDirectly) {
   void main(process.argv);
+}
+
+/** `fix --headless`: one branch, one headless agent run, verify, and one pull request per finding. */
+async function headlessFix(findingId: string | undefined, opts: Record<string, unknown>, agent: AgentTarget, run: ReturnType<typeof loadRun>, ctx: ReturnType<typeof runFixContext>): Promise<void> {
+  if (agent !== "claude" && agent !== "codex") {
+    process.stderr.write(`--headless runs claude or codex, not "${agent}". Pass --agent claude or --agent codex.\n`);
+    process.exitCode = 2;
+    return;
+  }
+  const minutes = Number(opts.agentTimeout);
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    process.stderr.write(`--agent-timeout must be a number of minutes, not "${String(opts.agentTimeout)}".\n`);
+    process.exitCode = 2;
+    return;
+  }
+  if (typeof opts.auth === "string" && !existsSync(opts.auth)) {
+    process.stderr.write(`Storage state file not found: ${opts.auth}\n`);
+    process.exitCode = 2;
+    return;
+  }
+  const { data } = run;
+  let findings: Finding[];
+  if (opts.all) {
+    findings = sortFindings(data.findings.filter((finding) => finding.status === "confirmed" && finding.ignored === undefined));
+  } else {
+    const finding = findingId ? findFinding(data, findingId) : undefined;
+    if (!finding) {
+      process.stderr.write(findingId ? `No finding ${findingId} in run ${data.summary.runId}.\n` : "Pass a finding ID such as BMA-0001, or --all.\n");
+      process.exitCode = 2;
+      return;
+    }
+    findings = [finding];
+  }
+  if (findings.length === 0) {
+    process.stderr.write(`No confirmed findings in run ${data.summary.runId}.\n`);
+    return;
+  }
+  rememberAgent(ctx.projectDir, agent);
+  try {
+    const outcomes = await runHeadlessFixes(findings, ctx, {
+      agent,
+      timeoutMinutes: minutes,
+      verify: { url: typeof opts.url === "string" ? opts.url : undefined, storageStatePath: typeof opts.auth === "string" ? opts.auth : undefined },
+      restart: typeof opts.restart === "string" ? opts.restart : undefined,
+      remote: typeof opts.remote === "string" ? opts.remote : "origin",
+      verifyFinding,
+      log: (message) => process.stderr.write(`${message}\n`),
+    });
+    process.stderr.write("\n");
+    for (const entry of outcomes) process.stdout.write(`${summaryLine(entry)}\n`);
+    const fixed = outcomes.filter((entry) => entry.outcome.kind === "pull_request" || entry.outcome.kind === "pushed").length;
+    process.stderr.write(`\n${fixed} of ${outcomes.length} fixed and verified.\n`);
+    process.exitCode = fixed === outcomes.length ? 0 : 1;
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message.split("\n")[0] : String(error)}\n`);
+    process.exitCode = 2;
+  }
 }
