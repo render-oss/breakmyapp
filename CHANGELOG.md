@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+`fix --headless` turns confirmed findings into pull requests with no one at
+the keyboard, one per finding, each proven by `verify` (roadmap phase 10).
+
+- `breakmyapp fix --all --headless` gives each confirmed finding, highest
+  severity first, its own branch `breakmyapp/fix-<id>` from the current one.
+  `claude -p` (edits accepted, only `npx breakmyapp verify` in the shell) or
+  `codex exec --full-auto` fixes it from its brief within `--agent-timeout`
+  minutes (15). BreakMyApp then runs `verify` itself against `--url` or the
+  run's target, with `--auth` when needed and `--restart "<command>"` first
+  for an app that does not reload. A verified fix is committed, pushed to
+  `--remote`, and opened as its own pull request with `gh pr create`; without
+  `gh` or a GitHub remote, the branch is pushed and the compare link printed.
+  A fix verify rejects stays on its local branch, and an agent that changes
+  nothing leaves no branch. It needs a clean working tree, returns to it after
+  each finding, never commits the run folder or untracked files you had, and
+  exits 0 only when every finding was fixed. Agent output is in
+  `fixes/<id>.agent.log`.
+- `fix` without `--agent` uses the agent this project used last, kept per
+  project in `~/.cache/breakmyapp/agents.json`. A project's first fix still
+  goes to Claude Code when `claude` is on the PATH.
+
 The crawler reads what a page shows after each submit and click, without a
 model. Until now a page that showed "NaN tasks", a name escaped as
 `O&#39;Brien`, or an impossible date saved as another one went by unseen unless

@@ -1,0 +1,190 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import type { Finding } from "../../src/core/types.js";
+import { findingSchema } from "../../src/findings/schema.js";
+import type { VerifyResult } from "../../src/findings/verify.js";
+import { branchName, compareLink, headlessArgs, headlessPrompt, runHeadlessFixes, summaryLine, treeProblem, type HeadlessOptions } from "../../src/fix/headless.js";
+import { defaultAgent } from "../../src/fix/launch.js";
+import type { FixContext } from "../../src/fix/prompt.js";
+import { lastAgent, rememberAgent } from "../../src/fix/remember.js";
+
+function finding(overrides: Partial<Finding> = {}): Finding {
+  return findingSchema.parse({
+    id: "BMA-0001",
+    title: "The pricing page shows NaN",
+    category: "form",
+    severity: "high",
+    confidence: "high",
+    status: "confirmed",
+    url: "http://localhost:3000/pricing",
+    route: "/pricing",
+    browser: "chromium",
+    viewport: "desktop",
+    description: "d",
+    expected: "A price.",
+    actual: 'The page shows "NaN".',
+    steps: [{ kind: "navigate", url: "http://localhost:3000/pricing", description: "/pricing" }],
+    evidence: { console: [], network: [], summary: "s" },
+    timestamp: new Date().toISOString(),
+    reproduction: { attempted: true, succeeded: true, note: "ok" },
+    assertion: { kind: "visible_text", value: "NaN" },
+    signature: "content:/pricing:broken:NaN",
+    ...overrides,
+  });
+}
+
+const git = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+
+/** A project with one commit, a run folder that git ignores, and a bare repository as its remote. */
+function project(): { dir: string; remote: string; ctx: FixContext } {
+  const base = mkdtempSync(path.join(os.tmpdir(), "bma-headless-"));
+  const remote = path.join(base, "remote.git");
+  const dir = path.join(base, "app");
+  execFileSync("git", ["init", "-q", "--bare", remote]);
+  execFileSync("git", ["init", "-q", "-b", "main", dir]);
+  git(dir, "config", "user.email", "test@example.com");
+  git(dir, "config", "user.name", "Test");
+  writeFileSync(path.join(dir, "price.txt"), "NaN\n");
+  writeFileSync(path.join(dir, ".gitignore"), "breakmyapp-results/\n");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "init");
+  git(dir, "remote", "add", "origin", remote);
+  const runDir = path.join(dir, "breakmyapp-results", "2026-11-14_12-00-00");
+  return { dir, remote, ctx: { projectDir: dir, runDir, runId: "2026-11-14_12-00-00" } };
+}
+
+/** An agent that runs `script` with node in the project folder, and a verify that reads price.txt. */
+function options(script: string, overrides: Partial<HeadlessOptions> = {}): HeadlessOptions & { logs: string[] } {
+  const logs: string[] = [];
+  return {
+    agent: "claude",
+    timeoutMinutes: 1,
+    verify: {},
+    remote: "origin",
+    command: { file: process.execPath, args: () => ["-e", script] },
+    verifyFinding: async (_finding, runDir): Promise<VerifyResult> => {
+      const price = readFileSync(path.join(path.dirname(path.dirname(runDir)), "price.txt"), "utf8");
+      return price.includes("NaN") ? { status: "still_failing", exitCode: 1, message: "The bug still shows." } as VerifyResult : ({ status: "fixed", exitCode: 0, message: "Fixed: the check no longer holds." } as VerifyResult);
+    },
+    log: (message) => logs.push(message),
+    logs,
+    ...overrides,
+  };
+}
+
+describe("headless pieces", () => {
+  it("names one branch per finding", () => {
+    expect(branchName("BMA-0012")).toBe("breakmyapp/fix-bma-0012");
+  });
+
+  it("runs claude with edits accepted and only verify in the shell, and codex in full auto", () => {
+    expect(headlessArgs("claude", "p")).toEqual({ file: "claude", args: ["-p", "p", "--permission-mode", "acceptEdits", "--allowedTools", "Bash(npx breakmyapp verify:*)"] });
+    expect(headlessArgs("codex", "p")).toEqual({ file: "codex", args: ["exec", "--full-auto", "p"] });
+  });
+
+  it("tells the agent not to commit or switch branches", () => {
+    const ctx: FixContext = { projectDir: "/w", runDir: "/w/breakmyapp-results/r1", runId: "r1" };
+    const prompt = headlessPrompt(finding(), ctx, "/w/breakmyapp-results/r1/fixes/BMA-0001.md");
+    expect(prompt.split("\n")).toEqual([
+      "Fix BreakMyApp finding BMA-0001: The pricing page shows NaN.",
+      "Read breakmyapp-results/r1/fixes/BMA-0001.md, make the smallest fix, then run `npx breakmyapp verify BMA-0001 --run r1` until it exits 0.",
+      "No one will answer questions. Do not commit, push, or switch branches: BreakMyApp does that after it verifies the fix.",
+    ]);
+  });
+
+  it("links to a new pull request on GitHub, and to nothing elsewhere", () => {
+    expect(compareLink("git@github.com:render-oss/breakmyapp.git", "main", "breakmyapp/fix-bma-0001")).toBe(
+      "https://github.com/render-oss/breakmyapp/compare/main...breakmyapp%2Ffix-bma-0001?expand=1",
+    );
+    expect(compareLink("https://github.com/acme/app", "main", "b")).toBe("https://github.com/acme/app/compare/main...b?expand=1");
+    expect(compareLink("/tmp/remote.git", "main", "b")).toBeUndefined();
+  });
+
+  it("writes one line per finding", () => {
+    const f = { id: "BMA-0001", title: "t", severity: "high" as const };
+    expect(summaryLine({ finding: f, outcome: { kind: "pull_request", url: "https://github.com/a/b/pull/3" } })).toBe("BMA-0001 (high)  fixed: https://github.com/a/b/pull/3");
+    expect(summaryLine({ finding: f, outcome: { kind: "not_fixed", branch: "breakmyapp/fix-bma-0001", reason: "verify still fails" } })).toBe(
+      "BMA-0001 (high)  not fixed (kept on breakmyapp/fix-bma-0001): verify still fails",
+    );
+  });
+});
+
+describe("the remembered agent", () => {
+  it("is kept per project in the user's cache", () => {
+    const env = { XDG_CACHE_HOME: mkdtempSync(path.join(os.tmpdir(), "bma-cache-")), PATH: "" };
+    expect(lastAgent("/work/a", env)).toBeUndefined();
+    rememberAgent("/work/a", "codex", env);
+    rememberAgent("/work/b", "vscode", env);
+    expect(lastAgent("/work/a", env)).toBe("codex");
+    expect(lastAgent("/work/b", env)).toBe("vscode");
+  });
+
+  it("is the default while it is still there, and the usual default otherwise", () => {
+    const env = { XDG_CACHE_HOME: mkdtempSync(path.join(os.tmpdir(), "bma-cache-")), PATH: "" };
+    rememberAgent("/work/a", "vscode", env);
+    rememberAgent("/work/b", "codex", env);
+    expect(defaultAgent(env, "/work/a")).toBe("vscode");
+    // codex is not on this PATH, and neither is claude.
+    expect(defaultAgent(env, "/work/b")).toBe("copy");
+    expect(defaultAgent(env, "/work/c")).toBe("copy");
+  });
+});
+
+describe("headless fixes in a git repository", () => {
+  it("commits a verified fix on its own branch, pushes it, and ends on the starting branch", async () => {
+    const { dir, remote, ctx } = project();
+    writeFileSync(path.join(dir, "notes.txt"), "mine, untracked\n");
+    const opts = options('require("fs").writeFileSync("price.txt", "$12\\n")');
+    const [result] = await runHeadlessFixes([finding()], ctx, opts);
+    expect(result?.outcome).toEqual({ kind: "pushed", branch: "breakmyapp/fix-bma-0001", compare: undefined });
+    expect(git(dir, "symbolic-ref", "--short", "HEAD")).toBe("main");
+    expect(readFileSync(path.join(dir, "price.txt"), "utf8")).toBe("NaN\n");
+    expect(git(remote, "show", "breakmyapp/fix-bma-0001:price.txt")).toBe("$12");
+    expect(git(dir, "log", "-1", "--format=%s", "breakmyapp/fix-bma-0001")).toBe("Fix BMA-0001: The pricing page shows NaN");
+    // A file the person had before is neither committed nor removed.
+    expect(git(dir, "show", "--name-only", "--format=", "breakmyapp/fix-bma-0001")).toBe("price.txt");
+    expect(readFileSync(path.join(dir, "notes.txt"), "utf8")).toBe("mine, untracked\n");
+    expect(existsSync(path.join(ctx.runDir, "fixes", "BMA-0001.md"))).toBe(true);
+  });
+
+  it("keeps a fix that verify rejects on a local branch, and pushes nothing", async () => {
+    const { dir, remote, ctx } = project();
+    const [result] = await runHeadlessFixes([finding()], ctx, options('require("fs").writeFileSync("price.txt", "NaN dollars\\n")'));
+    expect(result?.outcome).toEqual({ kind: "not_fixed", branch: "breakmyapp/fix-bma-0001", reason: "verify still fails: The bug still shows." });
+    expect(git(dir, "log", "-1", "--format=%s", "breakmyapp/fix-bma-0001")).toBe("Unverified fix for BMA-0001: The pricing page shows NaN");
+    expect(git(remote, "branch", "--list")).toBe("");
+    expect(git(dir, "symbolic-ref", "--short", "HEAD")).toBe("main");
+  });
+
+  it("drops the branch of an agent that changed nothing", async () => {
+    const { dir, ctx } = project();
+    const [result] = await runHeadlessFixes([finding()], ctx, options("process.exit(0)"));
+    expect(result?.outcome.kind).toBe("not_fixed");
+    expect(git(dir, "branch", "--list", "breakmyapp/*")).toBe("");
+  });
+
+  it("skips a suspected finding and one without a saved check", async () => {
+    const { ctx } = project();
+    const results = await runHeadlessFixes([finding({ status: "suspected" }), finding({ id: "BMA-0002", assertion: undefined })], ctx, options("process.exit(0)"));
+    expect(results.map((entry) => entry.outcome.kind)).toEqual(["skipped", "skipped"]);
+  });
+
+  it("refuses a working tree with uncommitted changes", async () => {
+    const { dir, ctx } = project();
+    writeFileSync(path.join(dir, "price.txt"), "changed\n");
+    expect(treeProblem(dir)).toMatch(/uncommitted changes/);
+    await expect(runHeadlessFixes([finding()], ctx, options("process.exit(0)"))).rejects.toThrow(/uncommitted changes/);
+  });
+
+  it("fixes each finding on a branch of its own", async () => {
+    const { dir, ctx } = project();
+    const second = finding({ id: "BMA-0002", title: "Another" });
+    await runHeadlessFixes([finding(), second], ctx, options('require("fs").writeFileSync("price.txt", "$12\\n")'));
+    expect(git(dir, "branch", "--list", "breakmyapp/*", "--format=%(refname:short)").split("\n")).toEqual(["breakmyapp/fix-bma-0001", "breakmyapp/fix-bma-0002"]);
+    // Each branch starts from main, so one fix does not carry another.
+    expect(git(dir, "rev-list", "--count", "main..breakmyapp/fix-bma-0002")).toBe("1");
+  });
+});

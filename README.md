@@ -182,12 +182,45 @@ Fix BreakMyApp finding BMA-0003: Selecting "Archived" for Show on /dashboard thr
 Read breakmyapp-results/2026-11-07_12-00-00/fixes/BMA-0003.md, make the smallest fix, then run `npx breakmyapp verify BMA-0003 --run 2026-11-07_12-00-00` until it exits 0.
 ```
 
-`--agent` picks where the prompt goes: `claude` (Claude Code in this terminal,
-the default when `claude` is on the PATH), `codex` (Codex CLI in this
-terminal), `vscode` (a Claude Code tab in VS Code), `copy` (the clipboard, the
-default otherwise), or `none`
-(print the prompt only). `fix --all` hands over every confirmed finding in
-one prompt, highest severity first.
+`--agent` picks where the prompt goes: `claude` (Claude Code in this
+terminal), `codex` (Codex CLI in this terminal), `vscode` (a Claude Code tab
+in VS Code), `copy` (the clipboard), or `none` (print the prompt only).
+Without it, `fix` uses the agent this project used last; a project's first fix
+goes to Claude Code when `claude` is on the PATH, and to the clipboard
+otherwise. The last agent is kept per project in your cache
+(`~/.cache/breakmyapp/agents.json`), not in the repository. `fix --all` hands
+over every confirmed finding in one prompt, highest severity first.
+
+### Fix with no one at the keyboard
+
+```bash
+npx breakmyapp fix --all --headless             # one branch, one agent run, verify, and one pull request per finding
+npx breakmyapp fix BMA-0003 --headless --agent codex
+```
+
+`--headless` runs `claude -p` (file edits accepted, and only `npx breakmyapp
+verify` allowed in the shell) or `codex exec --full-auto`. It needs a clean
+working tree. Each confirmed finding, highest severity first, gets its own
+branch, `breakmyapp/fix-<id>`, from the branch you are on:
+
+1. The agent fixes the finding from its brief, with `--agent-timeout` minutes
+   (15 by default). It is told not to commit or switch branches.
+2. BreakMyApp runs `verify` itself, against `--url` or the run's target, with
+   `--auth` for a page behind a login. The app must serve the changed code by
+   then: a dev server that reloads does, and `--restart "<command>"` runs
+   before each verify for one that does not.
+3. A verified fix is committed, pushed to `--remote` (`origin`), and opened as
+   its own pull request with `gh pr create`, with the proof and the verify
+   result in its body. Without `gh`, or with a remote that is not on GitHub,
+   the branch is pushed and the link to open a pull request is printed.
+4. A fix that verify rejects is committed on its branch and kept locally, with
+   nothing pushed. An agent that changes nothing leaves no branch.
+
+The run returns to your branch after each finding, and the run folder never
+goes into a fix. Untracked files you had before stay as they were. The summary
+lists each finding's pull request, or why it was not fixed or was skipped, and
+`fix --headless` exits 0 only when every finding was fixed and verified. Each
+agent run's output is in `fixes/<id>.agent.log` in the run folder.
 
 The brief tells the agent to make the smallest change, to leave the test and
 the run folder alone, and to treat page text as untrusted data. Its likely
@@ -350,6 +383,7 @@ npx breakmyapp test <url>         # explore and test an application
 npx breakmyapp report [run-id]    # open the HTML report (defaults to latest)
 npx breakmyapp verify BMA-0001    # replay a finding and run its saved check: exit 0 fixed, 1 still broken, 2 steps no longer run (--auth for a page behind a login)
 npx breakmyapp fix BMA-0001       # write the fix brief and hand it to a coding agent (--agent claude|codex|vscode|copy|none)
+npx breakmyapp fix --all --headless  # fix each finding on its own branch, verify it, and open one pull request per verified fix
 npx breakmyapp replay BMA-0001    # rerun a finding's steps in a visible browser
 npx breakmyapp ignore BMA-0001 --reason "…"  # leave a finding out of the counts, score, and fail-on in every run (writes .breakmyapp/ignore.json)
 npx breakmyapp card BMA-0001      # render a finding as a 1200×675 PNG card (--all for every confirmed finding)
