@@ -32,6 +32,8 @@ describe("CI change detection", () => {
   it("keeps the files that tests read out of the docs list", () => {
     // test/unit/telemetry-endpoint.test.ts and test/unit/plugins.test.ts read these.
     expect(jobsFor(["docs/telemetry.md"]).test).toBe(true);
+    expect(jobsFor(["docs/EMPIRICAL_HYGIENE.md"]).test).toBe(true);
+    expect(jobsFor(["AGENTS.md"]).test).toBe(true);
     expect(jobsFor(["plugins/codex/skills/breakmyapp-fix/SKILL.md"]).test).toBe(true);
   });
 

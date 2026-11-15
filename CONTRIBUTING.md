@@ -19,9 +19,18 @@ and need no API key.
 ## The two rules
 
 1. **No fabricated findings.** A finding exists only when its steps reproduce
-   in a fresh browser context and a detector or a visible-text check sees the
-   failure. A model's assertion is never enough. If you add a detector, add the
-   defect to `fixtures/broken` and the assertion to `test/browser`.
+   in a fresh browser context and a check sees the failure there: the detector
+   that found it, or the check it states (visible text, a URL, an element's
+   state, and so on). A verifier that runs that check right before the last
+   step refuses the finding if the check already holds there. Some do not run
+   it, such as the lost-save and wrong-row delete checks, which read the page after a reload,
+   and the mobile-menu check, which taps the menu itself. One gap remains
+   today: an agent's hypothesis is also confirmed by any new failure the
+   detectors see in its replay, even when its stated check held before the
+   last step, did not show, or was never given, and that failure is not
+   matched against the hypothesis. A model's assertion is never enough. If you
+   add a detector, add the defect to `fixtures/broken` and the assertion to
+   `test/browser`.
 2. **No noise.** `fixtures/healthy` must stay at zero findings and zero
    accessibility violations on both viewports. When a user reports a false
    positive, add the pattern to the healthy fixture first, then fix the
@@ -39,6 +48,7 @@ and need no API key.
 | `src/findings` | Schema, reproduction, deduplication, scoring, redaction |
 | `src/report` | findings.json, the HTML report, cards, badge, Playwright export |
 | `src/agent` | The toolbox, policy gate, provider adapters, planning loop |
+| `src/fix` | Fix briefs and the hand-off to a coding agent |
 | `src/mcp` | The MCP server |
 | `action/` | The GitHub Action |
 | `plugins/` | Claude Code and Codex plugins |
@@ -47,6 +57,8 @@ and need no API key.
 | `site/` | The website, a static site deployed from `render.yaml` on every push to `main` |
 
 `docs/architecture.md` explains how a run flows through these.
+`AGENTS.md` is the guide for coding agents working on this repository.
+`docs/EMPIRICAL_HYGIENE.md` lists mistakes the repository has made before.
 
 ## Running things
 
@@ -73,6 +85,13 @@ npm run typecheck
   make one shard the slowest. Split a file that grows past about five minutes.
 - Write commit messages and PR descriptions in plain, direct English: what
   changed and why.
+- Every pull request gets an empirical hygiene review against the lenses in
+  `docs/EMPIRICAL_HYGIENE.md`: a quick triage, then an independent reviewer
+  for each lens that applies and each lens marked always reviewed, with the
+  results in the PR description. `AGENTS.md` explains the steps, and a coding agent
+  working in this repository runs them. If you don't use one, a maintainer
+  runs the review for you. The `Empirical hygiene review` check stays red
+  until then.
 - User-facing text uses American English and never claims BreakMyApp finds
   every bug or performs a security assessment.
 
