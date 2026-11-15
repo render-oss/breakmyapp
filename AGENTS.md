@@ -101,7 +101,7 @@ commit.
    review in place of a reviewer's.
 
    - Verdicts: `✅ Accept`, `🟡 Waived`, `➖ Not relevant`, `❌ Request changes`, `⏳ Pending`. The
-     check fails a row whose marker does not match its word.
+     check fails a row whose marker, when it has one, does not match its word.
    - Scores are badges, `![N/100](https://img.shields.io/badge/N-COLOR?style=flat-square)`, whose
      number and alt text must match. COLOR is `1a7f37` for 90 and up, `4d7c0f` for 80 to 89,
      `9a6700` for 70 to 79, `bc4c00` for 60 to 69, and `cf222e` below 60, all dark enough for the

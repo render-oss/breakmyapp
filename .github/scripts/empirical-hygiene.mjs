@@ -3,8 +3,8 @@
 //
 // The description needs a `## Empirical hygiene review` section that names the reviewed commit and has
 // one table row per lens, with the columns Lens, Reviewer, Verdict, Score, and Assessment in any order.
-// A cell can be a link (a lens name), a shields.io score badge anywhere in the cell (the number it
-// shows must match its alt text), or a verdict with the marker AGENTS.md gives it in front, such as
+// A cell can be a link (a lens name), a shields.io score badge (the first image in the cell, at any
+// depth; the number it shows must match its alt text), or a verdict with the marker AGENTS.md gives it in front, such as
 // "✅ Accept". The commit must be the pull request's head. A badge's color is not checked. A lens
 // passes when its verdict is Accept, Waived (with a name), or Not relevant. A lens marked "always reviewed" cannot be Not relevant. The check reads that report; it
 // cannot tell whether the reviews behind it ran.
@@ -61,8 +61,7 @@ export function problems(guide, body, headSha) {
   if (!blocks) return [`The description has no \`## ${HEADING}\` section.`];
   const found = [];
   const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).includes("Reviewed commit:"));
-  let read = "";
-  const label = line?.tokens.findIndex((token) => (read += plain([token])).includes("Reviewed commit:")) ?? -1;
+  const label = line?.tokens.findIndex((_, i) => plain(line.tokens.slice(0, i + 1)).includes("Reviewed commit:")) ?? -1;
   const reviewed = label < 0 ? undefined : line.tokens.slice(label + 1).find((token) => token.type === "codespan")?.text;
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
   const rows = blocks
