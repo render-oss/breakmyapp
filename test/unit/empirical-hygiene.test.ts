@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { lenses, problems } from "../../.github/scripts/empirical-hygiene.mjs";
+import { lenses, MARKERS, problems } from "../../.github/scripts/empirical-hygiene.mjs";
 
 const guide = `# Empirical hygiene
 
@@ -72,6 +72,39 @@ describe("Empirical hygiene review check", () => {
   it("reads rows without outer pipes and a bold commit line", () => {
     const body = ["## Empirical hygiene review", "", `**Reviewed commit:** \`${head}\``, "", "Lens | Reviewer | Verdict | Score | Assessment", "--- | --- | --- | --- | ---", "Noise | Opus reviewer | Accept | 90/100 | Fine \\| still one cell.", drift].join("\n");
     expect(problems(guide, body, head)).toEqual([]);
+  });
+
+  it("passes the example in AGENTS.md step 4, and fails it when a marker, badge, or column disagrees", () => {
+    const agents = readFileSync("AGENTS.md", "utf8");
+    const step = agents.slice(agents.indexOf("4. **Record the results**"));
+    const example = /```markdown\n([\s\S]*?)\n\s*```/.exec(step)![1].replace(/^ {3}/gm, "").replace("<full head sha>", head);
+    expect(problems(guide, example, head)).toEqual([]);
+    expect(problems(guide, example.replace("✅ Accept", "⏳ Accept"), head)).toEqual(["Noise: the marker ⏳ does not match the verdict Accept."]);
+    expect(problems(guide, example.replace("badge/90-", "badge/40-"), head)).toEqual(["Noise: the score badge shows 40, but its alt text says 90/100."]);
+    const linked = example.replace(/!\[90\/100\]\(([^)]*)\)/, (badge) => `[${badge.replace("badge/90-", "badge/40-")}](https://example.com/report)`);
+    expect(problems(guide, linked, head)).toEqual(["Noise: the score badge shows 40, but its alt text says 90/100."]);
+    expect(problems(guide, example.replace("badge/90-", "badge/score-90-"), head)).toEqual([]);
+    expect(problems(guide, example.replace("badge/90-", "badge/90%2F100-"), head)).toEqual([]);
+    expect(problems(guide, example.replace("img.shields.io", "example.com"), head)).toEqual(["Noise: the score image is not a shields.io badge, so the number it shows can't be read."]);
+    expect(problems(guide, example.replace("| Assessment |", "| Verdict |"), head)).toContain("A table repeats the column verdict; keep one of each.");
+    expect(problems(guide, example.replace("\n\nReviewed commit:", "\nReviewed commit:"), head)).toEqual([]);
+    const bold = example.replace("Reviewed commit:", "**Reviewed commit**:");
+    expect(problems(guide, bold, head)).toEqual([]);
+    expect(problems(guide, example.replace("Reviewed commit:", "**Reviewed** commit:"), head)).toEqual([]);
+    expect(problems(guide, example.replace("Reviewed commit:", "Reviewed *commit*:"), head)).toEqual([]);
+    expect(problems(guide, example.replace(`Reviewed commit: \`${head}\``, `**Reviewed commit: \`${head}\`**`), head)).toEqual([]);
+    expect(problems(guide, example.replace(`\`${head}\``, `[\`${head}\`](https://example.com/commit)`), head)).toEqual([]);
+    expect(problems(guide, example.replace("Reviewed commit:", "Reviewed\ncommit:"), head)).toEqual([]);
+    expect(problems(guide, example.replace("Reviewed commit:", "Reviewed\u00a0commit:"), head)).toEqual([]);
+    const stale = bold.replace(`\`${head}\``, "`old`").replace("[Read the lenses]", `\`${head}\` [Read the lenses]`).replace("\n\n**Reviewed commit**", "\n**Reviewed commit**");
+    expect(problems(guide, stale, head)).toEqual([`The reviewed commit is old, but the head is ${head}.`]);
+  });
+
+  it("uses the verdict markers AGENTS.md lists", () => {
+    const agents = readFileSync("AGENTS.md", "utf8");
+    const line = agents.split("\n").find((text) => text.trim().startsWith("- Verdicts:"))!;
+    const listed = Object.fromEntries([...line.matchAll(/`(\S+) ([^`]+)`/g)].map(([, marker, word]) => [word.toLowerCase(), marker]));
+    expect(listed).toEqual(MARKERS);
   });
 
   it("fails when the guide has no lenses", () => {
