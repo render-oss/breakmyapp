@@ -2,7 +2,9 @@
 // The `Empirical hygiene review` job in empirical-hygiene.yml runs it. AGENTS.md describes the review.
 //
 // The description needs a `## Empirical hygiene review` section that names the reviewed commit and has
-// one table row per lens: `| Lens | Reviewer | Verdict | Score | Assessment |`. The commit must be
+// one table row per lens, with the columns Lens, Reviewer, Verdict, Score, and Assessment in any order.
+// A cell can be a link (a lens name), an image (a score badge, read by its alt text), or a verdict
+// with a marker in front of it, such as "✅ Accept". The commit must be
 // the pull request's head. A lens passes when its verdict is Accept, Waived (with a name), or Not
 // relevant. A lens marked "always reviewed" cannot be Not relevant. The check reads that report; it
 // cannot tell whether the reviews behind it ran.
@@ -45,15 +47,21 @@ export function problems(guide, body, headSha) {
   const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).startsWith("Reviewed commit:"));
   const reviewed = line?.tokens.find((token) => token.type === "codespan")?.text;
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
-  const rows = blocks.filter((block) => block.type === "table").flatMap((table) => table.rows.map((row) => row.map((cell) => plain(cell.tokens))));
+  const rows = blocks
+    .filter((block) => block.type === "table")
+    .flatMap((table) => {
+      const columns = table.header.map((cell) => plain(cell.tokens).toLowerCase());
+      return table.rows.map((row) => Object.fromEntries(row.map((cell, i) => [columns[i], plain(cell.tokens)])));
+    });
   for (const lens of lenses(guide)) {
-    const matches = rows.filter((cells) => cells[0] === lens.name);
+    const matches = rows.filter((row) => row.lens === lens.name);
     if (matches.length === 0) {
       found.push(`${lens.name}: no row.`);
       continue;
     }
     if (matches.length > 1) found.push(`${lens.name}: ${matches.length} rows; keep one.`);
-    const [, reviewer, verdict = "", score, assessment] = matches[0];
+    const { reviewer, score, assessment } = matches[0];
+    const verdict = (matches[0].verdict ?? "").replace(/^[^\p{L}]+/u, "");
     const kind = verdict.toLowerCase();
     if (!reviewer) found.push(`${lens.name}: no reviewer.`);
     if (!assessment) found.push(`${lens.name}: no assessment.`);

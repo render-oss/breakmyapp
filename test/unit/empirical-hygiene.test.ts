@@ -74,6 +74,23 @@ describe("Empirical hygiene review check", () => {
     expect(problems(guide, body, head)).toEqual([]);
   });
 
+  it("reads the styled report: columns in any order, linked lenses, badge scores, and verdict markers", () => {
+    const body = [
+      "## Empirical hygiene review",
+      "",
+      "**1 accepted · 1 not relevant** at `abc123`",
+      "",
+      `Reviewed commit: \`${head}\``,
+      "",
+      "| Lens | Verdict | Score | Reviewer | Assessment |",
+      "| :--- | :---: | :---: | :--- | :--- |",
+      "| [Noise](https://example.com/EMPIRICAL_HYGIENE.md#noise-always-reviewed) | ✅ Accept | ![90/100](https://img.shields.io/badge/90-brightgreen?style=flat-square) | Opus 5.5 | Fine. |",
+      "| [Engine drift](https://example.com/EMPIRICAL_HYGIENE.md#engine-drift) | ➖ Not relevant | — | Haiku 5.5 triage | No browser code. |",
+    ].join("\n");
+    expect(problems(guide, body, head)).toEqual([]);
+    expect(problems(guide, body.replace("✅ Accept", "❌ Request changes"), head)).toEqual(["Noise: the verdict is Request changes, not Accept, Waived, or Not relevant."]);
+  });
+
   it("fails when the guide has no lenses", () => {
     expect(problems("# Empirical hygiene", report(noise, drift), head)).toEqual(["docs/EMPIRICAL_HYGIENE.md has no lenses (no `## ` headings), so there is nothing to check against."]);
   });
