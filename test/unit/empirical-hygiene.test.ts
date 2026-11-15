@@ -46,8 +46,9 @@ describe("Empirical hygiene review check", () => {
 
   it("reads verdicts in backticks, and ignores rows a reader cannot see", () => {
     expect(problems(guide, report("| Noise | Opus reviewer | `Accept` | 90/100 | Fine. |", drift), head)).toEqual([]);
-    expect(problems(guide, report(`<!--\n${noise}\n-->`, drift), head)).toEqual(["Noise: no row."]);
-    expect(problems(guide, report("```", noise, "```", drift), head)).toEqual(["Noise: no row."]);
+    const table = ["| Lens | Reviewer | Verdict | Score | Assessment |", "| --- | --- | --- | --- | --- |", noise].join("\n");
+    expect(problems(guide, `<!--\n${table}\n-->\n\n${report(drift)}`, head)).toEqual(["Noise: no row."]);
+    expect(problems(guide, report(drift).replace("## Next section", `\`\`\`\n${table}\n\`\`\`\n\n## Next section`), head)).toEqual(["Noise: no row."]);
   });
 
   it("ignores an example quoted in an indented or tilde fence, or hidden by an unclosed comment", () => {
@@ -60,6 +61,12 @@ describe("Empirical hygiene review check", () => {
   it("reads a row that mentions a comment or a fence inline, as GitHub shows it", () => {
     const mentions = "| Noise | Opus reviewer | Accept | 90/100 | `shown()` strips `<!--` comments; ```npm test``` passes. |";
     expect(problems(guide, report(mentions, drift), head)).toEqual([]);
+  });
+
+  it("reads a comment inside a code block, and a fence with a language, as GitHub does", () => {
+    const quoted = ["```html", "<!-- BUG: the save button", "```", "", "```js", "visit('/')", "```", ""].join("\n");
+    expect(problems(guide, `${quoted}\n${report(noise, drift)}`, head)).toEqual([]);
+    expect(problems(guide, report("| Noise | Opus reviewer | _Accept_ | 90/100 | Fine. |", drift), head)).toEqual([]);
   });
 
   it("reads rows without outer pipes and a bold commit line", () => {

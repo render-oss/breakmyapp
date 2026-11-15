@@ -4,71 +4,48 @@
 // The description needs a `## Empirical hygiene review` section that names the reviewed commit and has
 // one table row per lens: `| Lens | Reviewer | Verdict | Score | Assessment |`. The commit must be
 // the pull request's head. A lens passes when its verdict is Accept, Waived (with a name), or Not
-// relevant. The check reads that report; it cannot tell whether the reviews behind it ran. A lens marked "always reviewed" cannot be Not relevant.
+// relevant. A lens marked "always reviewed" cannot be Not relevant. The check reads that report; it
+// cannot tell whether the reviews behind it ran.
+//
+// marked's lexer reads the description the way GitHub renders it, so a report quoted in a code block,
+// a list item, or an HTML comment is not taken for the real one.
 //
 //   PR_BODY=<description> HEAD_SHA=<sha> node .github/scripts/empirical-hygiene.mjs
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { lexer } from "marked";
 
-const lines = (text) => text.replaceAll("\r\n", "\n").split("\n");
+const HEADING = "Empirical hygiene review";
 
-/**
- * The lines a reader sees on GitHub: no HTML comment blocks, which start a line (an unclosed one hides
- * the rest), and no fenced
- * code blocks at any indentation (an unclosed one also hides the rest), so a quoted example is not
- * read as the report.
- */
-function shown(text) {
-  const out = [];
-  let fence;
-  for (const line of lines(text.replace(/^ {0,3}<!--[\s\S]*?(?:-->|(?![\s\S]))/gm, ""))) {
-    const [, marker, info = ""] = /^\s*(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
-    if (marker?.[0] === "`" && info.includes("`")) {
-      out.push(line);
-      continue;
-    }
-    if (fence) {
-      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = undefined;
-    } else if (marker) fence = marker;
-    else out.push(line);
-  }
-  return out;
-}
-
-/** The lines under a heading, up to the next heading of the same level. */
-function section(all, heading) {
-  const start = all.findIndex((line) => line.trimEnd() === heading);
-  if (start < 0) return undefined;
-  const level = `${heading.split(" ")[0]} `;
-  const end = all.findIndex((line, i) => i > start && line.startsWith(level));
-  return all.slice(start + 1, end < 0 ? undefined : end);
-}
-
-/** The cells of a table row, with or without its outer pipes; an escaped pipe stays in its cell. */
-const cells = (line) =>
-  line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/(?<!\\)\|$/, "")
-    .split(/(?<!\\)\|/)
-    .map((cell) => cell.replace(/[*`]/g, "").trim());
+/** The text a reader sees in inline tokens, without emphasis or code marks. */
+const plain = (tokens = []) => tokens.map((token) => (token.tokens ? plain(token.tokens) : (token.text ?? ""))).join("").trim();
 
 /** Each lens in the guide: its name, and whether every pull request must have it reviewed. */
 export function lenses(guide) {
-  return lines(guide)
-    .filter((line) => line.startsWith("## "))
-    .map((line) => ({ name: line.slice(3).split(" (")[0].trim(), always: line.includes("(always reviewed") }));
+  return lexer(guide)
+    .filter((token) => token.type === "heading" && token.depth === 2)
+    .map((token) => ({ name: token.text.split(" (")[0].trim(), always: token.text.includes("(always reviewed") }));
+}
+
+/** The top-level blocks under the review heading, up to the next heading of the same or a higher level. */
+function report(body) {
+  const tokens = lexer(body);
+  const start = tokens.findIndex((token) => token.type === "heading" && token.depth === 2 && plain(token.tokens) === HEADING);
+  if (start < 0) return undefined;
+  const end = tokens.findIndex((token, i) => i > start && token.type === "heading" && token.depth <= 2);
+  return tokens.slice(start + 1, end < 0 ? undefined : end);
 }
 
 /** Everything wrong with a description's review, or an empty list when every lens passed. */
 export function problems(guide, body, headSha) {
   if (lenses(guide).length === 0) return ["docs/EMPIRICAL_HYGIENE.md has no lenses (no `## ` headings), so there is nothing to check against."];
-  const report = section(shown(body), "## Empirical hygiene review");
-  if (!report) return ["The description has no `## Empirical hygiene review` section."];
+  const blocks = report(body);
+  if (!blocks) return [`The description has no \`## ${HEADING}\` section.`];
   const found = [];
-  const reviewed = report.find((line) => line.replace(/[*_]/g, "").trim().startsWith("Reviewed commit:"))?.split("`")[1];
+  const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).startsWith("Reviewed commit:"));
+  const reviewed = line?.tokens.find((token) => token.type === "codespan")?.text;
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
-  const rows = report.filter((line) => line.includes("|")).map(cells);
+  const rows = blocks.filter((block) => block.type === "table").flatMap((table) => table.rows.map((row) => row.map((cell) => plain(cell.tokens))));
   for (const lens of lenses(guide)) {
     const matches = rows.filter((cells) => cells[0] === lens.name);
     if (matches.length === 0) {

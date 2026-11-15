@@ -97,8 +97,8 @@ commit.
    verdict, score, and words. Mark a review that's still running as `Pending`, and fill it in when
    it returns. Never invent a result, and never put your own review in place of a reviewer's.
 5. **Act on requested changes** before merging. After new commits, have fresh reviewers reassess
-   the lenses those commits could affect. Carry the other rows forward and update the reviewed
-   commit.
+   the lenses those commits could affect. Carry the other rows forward, say in the report which
+   rows were carried and from which commit, and update the reviewed commit.
 
 Only a maintainer can waive a lens, for one pull request, in their own words. To record it, keep
 the reviewer's score, set the verdict to `Waived`, and write the assessment as `Waived by <name>:
