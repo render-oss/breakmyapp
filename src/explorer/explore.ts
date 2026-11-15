@@ -674,7 +674,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             for (const step of retry) await performAction(ctx, step);
             count();
             const message = genericDuplicateMessage(await waitForRejection(ctx.page, 6_000));
-            if (message && canonicalUrl(ctx.page.url()) === pageUrl) {
+            // A second signup the application turned away for coming too fast (429) is right to fail.
+            const limited = ctx.flushCapture().network.some((event) => event.status === 429 && inScope(event.url, config.origin));
+            if (limited) input.log(`a second signup with ${registered} on ${routePath(pageUrl)} was rate limited; not a finding`);
+            if (message && !limited && canonicalUrl(ctx.page.url()) === pageUrl) {
               const label = formLabel(form, pageUrl);
               input.log(`a second signup with ${registered} on ${routePath(pageUrl)} shows "${message}"`);
               await reportChecked(duplicateSignupCandidate({ formLabel: label, pageUrl, steps: [...steps, reloadStep(pageUrl), ...retry], address: registered, message }));

@@ -77,17 +77,25 @@ a page without saying so.
   page whose form added a row, the crawler adds two rows of its own ("Delete
   check first bma-…" and "Delete check second bma-…"), clicks the delete
   button in the first, confirms, and reloads. When the first is still listed
-  and the second is gone, that is a critical finding. The control clicked is
-  in a row that shows text the run just typed, and a replay types texts of its
-  own. It clicks a button only: a delete link is never followed, as everywhere
-  else in the crawler. It runs during the crawl, once per route pattern, so a
-  run that spends its action limit still makes it. - A second signup says the
-  address is taken. After a signup the application accepted, the crawler loads
-  the page again and submits the same values. When it answers with a generic
-  failure such as "Something went wrong" and says nothing about the address,
-  that is a finding. It waits up to six seconds, past a "Checking…" message,
-  for a slow check. Once per route pattern. - The planted-bug benchmark gives
-  the crawler pass `--allow-deletes`, as the AI passes have.
+  and the second is gone, that is a critical finding. A replay confirms it only
+  when its own two adds and its delete were each accepted by the application.
+  The control clicked is in a row that shows text the run just typed, and a
+  replay types texts of its own. It runs during the crawl, once per route
+  pattern, so a run that spends its action limit still makes it. With
+  `--verbose`, a page it could not check is named with the reason.
+- A second signup says the address is taken. After a signup the application
+  accepted, the crawler loads the page again and submits the same values. When
+  it answers with a generic failure such as "Something went wrong" and says
+  nothing about the address, that is a finding. It waits up to six seconds,
+  past a "Checking…" message, for a slow check. A second signup the
+  application rate limits (429) is not a finding. Once per route pattern.
+- A delete is clicked on a button only, never through a link, even with
+  `--allow-deletes`: a link dressed as a button, or a button inside a link, is
+  a link. The delete pass and the agent's delete followed such a link when its
+  address named a record the run created; they no longer do.
+- The planted-bug benchmark gives the crawler pass `--allow-deletes`, so the
+  delete check reaches `delete-removes-wrong-task`, as the AI passes have.
+  `benchmark/run.sh` does not pass it on the AI-built apps.
 
 Five of these checks rely on English words, so on an application in another
 language they check nothing or less. The refused-email, second-signup, and
@@ -95,9 +103,7 @@ upload checks read the page's message by its wording. The impossible-date
 check runs only on a field whose name or label says date, due, birthday,
 deadline, or DOB, and recognizes the date the application saved instead only
 as 2026-03-01, 03/01/2026, or with an English month name, and the delete check
-only clicks a control named delete, remove, destroy, or trash. "Please try
-again", which many applications show for a rate limit, counts as a generic
-failure.
+only clicks a control named delete, remove, destroy, or trash.
 
 An agent's hypothesis is confirmed only by its own check. Before, when the
 check the agent stated did not show the bug, or already held right before the

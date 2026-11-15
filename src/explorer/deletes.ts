@@ -10,7 +10,7 @@ import { bugShows } from "../findings/assertion.js";
 import type { Verifier } from "../findings/reproduce.js";
 import { countText } from "./statechecks.js";
 import { discover } from "./discover.js";
-import { isDeleteControl, isSafeToClick } from "./priority.js";
+import { DELETE_WORDS, isDeleteControl, isSafeToClick } from "./priority.js";
 
 /** At most this many deletes in one run's delete pass, and per page. */
 const MAX_DELETES = 10;
@@ -102,6 +102,9 @@ export async function ownedDeleteLocator(page: Page, locator: Locator, records: 
   if (records.length === 0) return undefined;
   try {
     const original = resolveLocator(page, locator);
+    // A delete through a link is never followed, even with --allow-deletes (isSafeToFollow): a link
+    // dressed as a button, or a button inside a link, is a link.
+    if (await original.evaluate((el) => Boolean(el.closest("a[href]")))) return undefined;
     const result = await original.evaluate(inspectOwnership, { records });
     if (!result.owned || !result.selector) return undefined;
     const scoped: Locator = { css: result.selector, role: locator.role, name: locator.name };
@@ -130,8 +133,9 @@ export function rowDeleteSelector(_: Element, input: { text: string; other: stri
   for (let row = shown?.parentElement ?? null; row && row !== document.body; row = row.parentElement) {
     if (norm(row.textContent).includes(input.other)) return undefined;
     // Buttons only: a delete through a link is never followed, even with --allow-deletes (isSafeToFollow).
+    // A link dressed as a button, or a button inside a link, is a link.
     const control = Array.from(row.querySelectorAll("button, input[type=button], input[type=submit], [role=button]")).find(
-      (el) => !(el.tagName === "A" && el.hasAttribute("href")) && named.test(label(el)),
+      (el) => !el.closest("a[href]") && named.test(label(el)),
     );
     if (!control) continue;
     const classes = Array.from(row.classList).slice(0, 3).map((name) => `.${CSS.escape(name)}`).join("");
@@ -143,11 +147,17 @@ export function rowDeleteSelector(_: Element, input: { text: string; other: stri
   return undefined;
 }
 
-/** A verifier for a check read after the last step, with no control check before it. */
-function afterVerifier(candidate: Candidate): Verifier {
+/**
+ * The verifier of a wrong-row delete: the replay's two adds and its delete each reached the
+ * application and were accepted, and after the reload its first row is still there and its second
+ * gone. A replay whose second add or delete did not go through proves nothing.
+ */
+function afterVerifier(candidate: Candidate, origin: string): Verifier {
   return async (capture, navigation, page, values) => {
     const assertion = candidate.assertion;
     if (!assertion) return false;
+    const writes = capture.network.filter((event) => ["POST", "PUT", "PATCH", "DELETE"].includes(event.method.toUpperCase()) && inScope(event.url, origin));
+    if (writes.length < 3 || writes.some((event) => event.failure !== undefined || (event.status ?? 0) >= 400)) return false;
     return (await bugShows(values.fresh(assertion), { capture, navigation, page, steps: values.steps(candidate.steps) })) ? assertion : false;
   };
 }
@@ -193,12 +203,17 @@ export interface DeleteCheckHooks {
 }
 
 export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig, pageUrl: string, adder: RowAdder, hooks: DeleteCheckHooks): Promise<boolean> {
+  /** A check that cannot run says so, so a quiet run is not read as a page whose deletes work. */
+  const skip = (reason: string): false => {
+    hooks.log(`skipped the delete check on ${routePath(pageUrl)}: ${reason}`);
+    return false;
+  };
   const tag = config.runTag ?? "bma";
   const [first, second] = [`Delete check first ${tag}`, `Delete check second ${tag}`];
   const steps: BrowserAction[] = [{ kind: "navigate", url: pageUrl, description: routePath(pageUrl) }];
   ctx.resetCapture();
   const nav = await navigate(ctx, pageUrl);
-  if (nav.error || (nav.status !== undefined && nav.status >= 400)) return false;
+  if (nav.error || (nav.status !== undefined && nav.status >= 400)) return skip("the page did not load again");
   for (const text of [first, second]) {
     // A replay types texts of its own, so its rows are told from the ones this run left.
     const fills = adder.fills.map((fill) =>
@@ -213,20 +228,20 @@ export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig,
       hooks.count();
     } catch {
       ctx.flushCapture();
-      return false;
+      return skip("its form could not add a row again");
     }
     await ctx.waitForQuietCapture(300, 1_500);
     steps.push(...fills, adder.submit);
   }
   ctx.flushCapture();
-  if ((await countText(ctx.page, first)) !== 1 || (await countText(ctx.page, second)) !== 1) return false;
+  if ((await countText(ctx.page, first)) !== 1 || (await countText(ctx.page, second)) !== 1) return skip("the two rows it added are not each shown once");
   const selector = await ctx.page
     .locator("body")
-    .evaluate(rowDeleteSelector, { text: first, other: second, deletes: "\\b(delete|remove|destroy|trash)\\b" })
+    .evaluate(rowDeleteSelector, { text: first, other: second, deletes: DELETE_WORDS.source })
     .catch(() => undefined);
-  if (!selector || (await ctx.page.locator(selector).count().catch(() => 0)) !== 1) return false;
+  if (!selector || (await ctx.page.locator(selector).count().catch(() => 0)) !== 1) return skip("the row has no delete button of its own (a delete link is never followed)");
   const name = (await ctx.page.locator(selector).first().evaluate((el) => (el.getAttribute("aria-label") || el.textContent || (el as HTMLInputElement).value || "").replace(/\s+/g, " ").trim()).catch(() => "")) || "Delete";
-  if (!isDeleteControl(name)) return false;
+  if (!isDeleteControl(name)) return skip(`"${name}" is not a control that deletes one record`);
   const action: BrowserAction = { kind: "click", locator: { css: selector }, description: `click "${name}" in the row "${first}"` };
   ctx.resetCapture();
   ctx.takeDialogs();
@@ -235,7 +250,7 @@ export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig,
     await performAction(ctx, action);
   } catch {
     ctx.flushCapture();
-    return false;
+    return skip(`"${name}" could not be clicked`);
   } finally {
     ctx.acceptDialogs = false;
   }
@@ -253,7 +268,7 @@ export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig,
   hooks.log(`deleted the row "${first}" on ${routePath(pageUrl)}: ${kept} left of it, ${left} of "${second}"`);
   if (kept === 1 && left === 0) {
     const candidate = wrongDeleteCandidate({ pageUrl, steps, control: name, deleted: first, removed: second });
-    await hooks.onVerifiedCandidate(candidate, afterVerifier(candidate));
+    await hooks.onVerifiedCandidate(candidate, afterVerifier(candidate, config.origin));
   }
   return true;
 }
