@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { lenses, problems } from "../../.github/scripts/empirical-hygiene.mjs";
+import { lenses, MARKERS, problems } from "../../.github/scripts/empirical-hygiene.mjs";
 
 const guide = `# Empirical hygiene
 
@@ -80,9 +80,19 @@ describe("Empirical hygiene review check", () => {
     const example = /```markdown\n([\s\S]*?)\n\s*```/.exec(step)![1].replace(/^ {3}/gm, "").replace("<full head sha>", head);
     expect(problems(guide, example, head)).toEqual([]);
     expect(problems(guide, example.replace("✅ Accept", "⏳ Accept"), head)).toEqual(["Noise: the marker ⏳ does not match the verdict Accept."]);
-    expect(problems(guide, example.replace("badge/90-", "badge/40-"), head)).toEqual(["Noise: the score badge shows a different number than its alt text, 90/100."]);
+    expect(problems(guide, example.replace("badge/90-", "badge/40-"), head)).toEqual(["Noise: the score badge shows 40, but its alt text says 90/100."]);
+    const linked = example.replace(/!\[90\/100\]\(([^)]*)\)/, (badge) => `[${badge.replace("badge/90-", "badge/40-")}](https://example.com/report)`);
+    expect(problems(guide, linked, head)).toEqual(["Noise: the score badge shows 40, but its alt text says 90/100."]);
+    expect(problems(guide, example.replace("badge/90-", "badge/score-90-"), head)).toEqual([]);
     expect(problems(guide, example.replace("| Assessment |", "| Verdict |"), head)).toContain("A table repeats the column verdict; keep one of each.");
     expect(problems(guide, example.replace("\n\nReviewed commit:", "\nReviewed commit:"), head)).toEqual([]);
+  });
+
+  it("uses the verdict markers AGENTS.md lists", () => {
+    const agents = readFileSync("AGENTS.md", "utf8");
+    const line = agents.split("\n").find((text) => text.trim().startsWith("- Verdicts:"))!;
+    const listed = Object.fromEntries([...line.matchAll(/`(\S+) ([^`]+)`/g)].map(([, marker, word]) => [word.toLowerCase(), marker]));
+    expect(listed).toEqual(MARKERS);
   });
 
   it("fails when the guide has no lenses", () => {
