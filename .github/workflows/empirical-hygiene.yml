@@ -17,8 +17,8 @@ jobs:
   empirical-hygiene:
     name: Empirical hygiene review
     runs-on: ubuntu-latest
-    # The install and the check take well under a minute; only a hung runner reaches this.
-    timeout-minutes: 3
+    # npm ci on a cold cache plus the check, with room to spare; the same limit as ci.yml's changes job.
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:

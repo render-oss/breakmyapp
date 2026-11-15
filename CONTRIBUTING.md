@@ -22,9 +22,9 @@ and need no API key.
    in a fresh browser context and its own check sees the failure there: the
    detector that found it, or the check it states (visible text, a URL, an
    element's state, and so on). A stated check that can run before the last
-   step must not already hold there. The lost-save check is the one exception,
-   since a page the server renders shows the old value as soon as the form is
-   sent. A model's assertion is never enough. If you add a detector, add the
+   step must not already hold there. The lost-save and wrong-row delete checks
+   are the exceptions: each reads the page after a reload, and a page the
+   server renders can show the bug before it. A model's assertion is never enough. If you add a detector, add the
    defect to `fixtures/broken` and the assertion to `test/browser`.
 2. **No noise.** `fixtures/healthy` must stay at zero findings and zero
    accessibility violations on both viewports. When a user reports a false
