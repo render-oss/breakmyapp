@@ -31,9 +31,14 @@ alone goes from 18 to 24 of 30 bugs, with no false positive on the clean
 build, in `npm run bench --no-history` runs made with the change, which are
 not in `benchmark/bugbench/history.jsonl`. Those are planted bugs. On the two
 AI-built apps in `benchmark/apps`, which nobody planted bugs in, these checks
-found nothing: no bugs, and no false positives. Two of them had nothing to
-test there: both apps take dates with a date picker, and neither has a file
-field.
+found nothing: no bugs, and no false positives. Most of them had nothing to
+test there. What ran was the broken-text and escaped-value checks after each
+submit and click, and the shortcut keys on the Codex app, the only one that
+listens for keys. Both apps take dates with a date picker and neither has a
+file field, so the impossible-date and upload checks found no field. The
+refused-email check needs a form that accepted a plain address first, which
+neither crawl gave it: one app sends a signed-in visitor away from its signup
+page, and the other's crawl found no email form.
 
 - Broken text. After a submit or a click, text the page did not show before
   and that only a bug produces is a finding: `NaN`, `undefined`,
@@ -71,25 +76,28 @@ a page without saying so.
 - A delete removes its own row. With `--allow-writes --allow-deletes`, on a
   page whose form added a row, the crawler adds two rows of its own ("Delete
   check first bma-…" and "Delete check second bma-…"), clicks the delete
-  control in the first, confirms, and reloads. When the first is still listed
+  button in the first, confirms, and reloads. When the first is still listed
   and the second is gone, that is a critical finding. The control clicked is
   in a row that shows text the run just typed, and a replay types texts of its
-  own. It runs during the crawl, once per route pattern, so a run that spends
-  its action limit still makes it. - A second signup says the address is
-  taken. After a signup the application accepted, the crawler loads the page
-  again and submits the same values. When it answers with a generic failure
-  such as "Something went wrong" and says nothing about the address, that is a
-  finding. It waits up to six seconds, past a "Checking…" message, for a slow
-  check. Once per route pattern. - The planted-bug benchmark gives the crawler
-  pass `--allow-deletes`, as the AI passes have.
+  own. It clicks a button only: a delete link is never followed, as everywhere
+  else in the crawler. It runs during the crawl, once per route pattern, so a
+  run that spends its action limit still makes it. - A second signup says the
+  address is taken. After a signup the application accepted, the crawler loads
+  the page again and submits the same values. When it answers with a generic
+  failure such as "Something went wrong" and says nothing about the address,
+  that is a finding. It waits up to six seconds, past a "Checking…" message,
+  for a slow check. Once per route pattern. - The planted-bug benchmark gives
+  the crawler pass `--allow-deletes`, as the AI passes have.
 
 Five of these checks rely on English words, so on an application in another
 language they check nothing or less. The refused-email, second-signup, and
-upload checks read the page's message by its wording. The impossible-date check
-runs only on a field whose name or label says date, due, birthday, deadline, or
-DOB, and the delete check only clicks a control named delete, remove, destroy,
-or trash. "Please try again", which many applications show for a rate limit,
-counts as a generic failure.
+upload checks read the page's message by its wording. The impossible-date
+check runs only on a field whose name or label says date, due, birthday,
+deadline, or DOB, and recognizes the date the application saved instead only
+as 2026-03-01, 03/01/2026, or with an English month name, and the delete check
+only clicks a control named delete, remove, destroy, or trash. "Please try
+again", which many applications show for a rate limit, counts as a generic
+failure.
 
 An agent's hypothesis is confirmed only by its own check. Before, when the
 check the agent stated did not show the bug, or already held right before the
@@ -97,8 +105,10 @@ last step, a new failure the replay happened to show confirmed the hypothesis
 anyway, under the agent's title with the other failure's evidence and check.
 Now that failure becomes a finding of its own, with its own title, check, and
 replay. A hypothesis that stated no check is attached to it; one whose stated
-check did not show the bug stays suspected under its own title. No agent
-finding is confirmed by a detector failure any more.
+check did not show the bug stays suspected under its own title, unless its
+replay showed a failure the run already holds and the hypothesis describes it,
+in which case it is attached to that finding. No agent finding is confirmed by
+a detector failure any more.
 
 For contributors: `AGENTS.md` guides coding agents working on this
 repository, and `docs/EMPIRICAL_HYGIENE.md` lists the mistakes it has made

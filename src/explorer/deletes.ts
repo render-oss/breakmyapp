@@ -121,7 +121,7 @@ export async function ownedDeleteLocator(page: Page, locator: Locator, records: 
  * that text holding a delete control and not the text of `other`. Returns a selector scoped to the
  * row, so a replay clicks the delete of its own row.
  */
-function rowDeleteSelector(_: Element, input: { text: string; other: string; deletes: string }): string | undefined {
+export function rowDeleteSelector(_: Element, input: { text: string; other: string; deletes: string }): string | undefined {
   const norm = (value: string | null | undefined) => (value ?? "").replace(/\s+/g, " ").trim();
   const quote = (value: string) => JSON.stringify(value);
   const named = new RegExp(input.deletes, "i");
@@ -129,7 +129,10 @@ function rowDeleteSelector(_: Element, input: { text: string; other: string; del
   const shown = Array.from(document.querySelectorAll("body *")).find((el) => norm(el.textContent) === input.text && Array.from(el.children).every((child) => norm(child.textContent) !== input.text));
   for (let row = shown?.parentElement ?? null; row && row !== document.body; row = row.parentElement) {
     if (norm(row.textContent).includes(input.other)) return undefined;
-    const control = Array.from(row.querySelectorAll("button, a, input[type=button], input[type=submit], [role=button]")).find((el) => named.test(label(el)));
+    // Buttons only: a delete through a link is never followed, even with --allow-deletes (isSafeToFollow).
+    const control = Array.from(row.querySelectorAll("button, input[type=button], input[type=submit], [role=button]")).find(
+      (el) => !(el.tagName === "A" && el.hasAttribute("href")) && named.test(label(el)),
+    );
     if (!control) continue;
     const classes = Array.from(row.classList).slice(0, 3).map((name) => `.${CSS.escape(name)}`).join("");
     const aria = control.getAttribute("aria-label");
