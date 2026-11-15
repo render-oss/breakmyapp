@@ -56,8 +56,10 @@ positives.
 
 Two more checks catch a delete that removes the wrong record and a duplicate
 signup the application answers with a generic error. The crawler alone now
-finds 26 of the 30 planted bugs, with no false positive on the clean build. On
-the two AI-built apps they again found nothing, bugs or false positives.
+finds 26 of the 30 planted bugs, with no false positive on the clean build.
+Those are planted bugs too. The runs on the two AI-built apps reported nothing,
+but `benchmark/run.sh` passes no `--allow-deletes`, so the delete check did not
+run there.
 
 - A delete removes its own row. With `--allow-writes --allow-deletes`, on a page whose form
   added a row, the crawler adds two rows of its own ("Delete check first
@@ -92,9 +94,10 @@ finding is confirmed by a detector failure any more.
 
 For contributors: `AGENTS.md` guides coding agents working on this
 repository, and `docs/EMPIRICAL_HYGIENE.md` lists the mistakes it has made
-before, by lens. Every pull request records an independent review against each
-lens in its description, and the new `Empirical hygiene review` check fails
-until that record covers every lens at the head commit. `SPEC.md` matches the
+before, by lens. Every pull request's description reports a review against each
+lens, and the new `Empirical hygiene review` check fails until that report
+covers every lens at the head commit. The check reads the report; it cannot
+tell whether the reviews behind it ran. `SPEC.md` matches the
 CLI again.
 
 ## 0.4.0
