@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 `fix --headless` turns confirmed findings into pull requests with no one at
 the keyboard, one per finding, each proven by `verify` (roadmap phase 10).
@@ -71,6 +71,21 @@ finds 26 of the 30 planted bugs, with no false positive on the clean build.
   pattern.
 - The planted-bug benchmark gives the crawler pass `--allow-deletes`, as the
   AI passes have.
+
+An agent's hypothesis is confirmed only by its own check. Before, when the
+check the agent stated did not show the bug, or already held right before the
+last step, a new failure the replay happened to show confirmed the hypothesis
+anyway, under the agent's title with the other failure's evidence and check.
+Now that failure becomes a finding of its own, with its own title, check, and
+replay, and the hypothesis is attached to it. No agent finding is confirmed by
+a detector failure any more.
+
+For contributors: `AGENTS.md` guides coding agents working on this
+repository, and `docs/EMPIRICAL_HYGIENE.md` lists the mistakes it has made
+before, by lens. Every pull request records an independent review against each
+lens in its description, and the new `Empirical hygiene review` check fails
+until that record covers every lens at the head commit. `SPEC.md` matches the
+CLI again.
 
 ## 0.4.0
 
