@@ -3,9 +3,9 @@
 //
 // The description needs a `## Empirical hygiene review` section that names the reviewed commit and has
 // one table row per lens, with the columns Lens, Reviewer, Verdict, Score, and Assessment in any order.
-// A cell can be a link (a lens name), an image (a score badge, read by its alt text), or a verdict
-// with a marker in front of it, such as "✅ Accept". The commit must be
-// the pull request's head. A lens passes when its verdict is Accept, Waived (with a name), or Not
+// A cell can be a link (a lens name), an image (a score badge, whose alt text and shown number must
+// agree), or a verdict with the marker AGENTS.md gives it in front, such as "✅ Accept". The commit
+// must be the pull request's head. A badge's color is not checked. A lens passes when its verdict is Accept, Waived (with a name), or Not
 // relevant. A lens marked "always reviewed" cannot be Not relevant. The check reads that report; it
 // cannot tell whether the reviews behind it ran.
 //
@@ -18,6 +18,9 @@ import { pathToFileURL } from "node:url";
 import { lexer } from "marked";
 
 const HEADING = "Empirical hygiene review";
+
+/** The marker each verdict may carry in front of it, as AGENTS.md lists them. */
+const MARKERS = { accept: "✅", waived: "🟡", "not relevant": "➖", "request changes": "❌", pending: "⏳" };
 
 /** The text a reader sees in inline tokens, without emphasis or code marks. */
 const plain = (tokens = []) => tokens.map((token) => (token.tokens ? plain(token.tokens) : (token.text ?? ""))).join("").trim();
@@ -44,25 +47,32 @@ export function problems(guide, body, headSha) {
   const blocks = report(body);
   if (!blocks) return [`The description has no \`## ${HEADING}\` section.`];
   const found = [];
-  const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).startsWith("Reviewed commit:"));
-  const reviewed = line?.tokens.find((token) => token.type === "codespan")?.text;
+  const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).includes("Reviewed commit:"));
+  const after = line?.tokens.findIndex((token) => token.type !== "codespan" && plain([token]).includes("Reviewed commit:")) ?? -1;
+  const reviewed = line?.tokens.slice(after + 1).find((token) => token.type === "codespan")?.text;
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
   const rows = blocks
     .filter((block) => block.type === "table")
     .flatMap((table) => {
       const columns = table.header.map((cell) => plain(cell.tokens).toLowerCase());
-      return table.rows.map((row) => Object.fromEntries(row.map((cell, i) => [columns[i], plain(cell.tokens)])));
+      const repeated = columns.filter((column, i) => columns.indexOf(column) !== i);
+      if (repeated.length) found.push(`A table repeats the column ${repeated.join(", ")}; keep one of each.`);
+      return table.rows.map((row) => Object.fromEntries(row.map((cell, i) => [columns[i], { text: plain(cell.tokens), tokens: cell.tokens }])));
     });
   for (const lens of lenses(guide)) {
-    const matches = rows.filter((row) => row.lens === lens.name);
+    const matches = rows.filter((row) => row.lens?.text === lens.name);
     if (matches.length === 0) {
       found.push(`${lens.name}: no row.`);
       continue;
     }
     if (matches.length > 1) found.push(`${lens.name}: ${matches.length} rows; keep one.`);
-    const { reviewer, score, assessment } = matches[0];
-    const verdict = (matches[0].verdict ?? "").replace(/^[^\p{L}]+/u, "");
+    const [reviewer, score, assessment] = ["reviewer", "score", "assessment"].map((column) => matches[0][column]?.text);
+    const [, marker = "", verdict = ""] = /^([^\p{L}]*)(.*)$/u.exec(matches[0].verdict?.text ?? "") ?? [];
     const kind = verdict.toLowerCase();
+    const shown = marker.replace(/[\s\uFE0F]/gu, "");
+    if (shown && shown !== MARKERS[kind]) found.push(`${lens.name}: the marker ${shown} does not match the verdict ${verdict || "(none)"}.`);
+    const badge = matches[0].score?.tokens.find((token) => token.type === "image");
+    if (badge && !badge.href.includes(`/badge/${score?.split("/")[0]}-`)) found.push(`${lens.name}: the score badge shows a different number than its alt text, ${score}.`);
     if (!reviewer) found.push(`${lens.name}: no reviewer.`);
     if (!assessment) found.push(`${lens.name}: no assessment.`);
     if (kind === "not relevant") {

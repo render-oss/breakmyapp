@@ -85,25 +85,27 @@ commit.
    ```markdown
    ## Empirical hygiene review
 
-   **12 accepted · 3 not relevant** at `<short head sha>` · [the lenses](https://github.com/render-oss/breakmyapp/blob/main/docs/EMPIRICAL_HYGIENE.md)
+   **Each lens is a mistake this repository has made before.** [Read the lenses](https://github.com/render-oss/breakmyapp/blob/main/docs/EMPIRICAL_HYGIENE.md)
 
    Reviewed commit: `<full head sha>`
 
    | Lens | Verdict | Score | Reviewer | Assessment |
    | :--- | :---: | :---: | :--- | :--- |
-   | [Noise](https://github.com/render-oss/breakmyapp/blob/main/docs/EMPIRICAL_HYGIENE.md#noise-always-reviewed) | ✅ Accept | ![90/100](https://img.shields.io/badge/90-brightgreen?style=flat-square) | Opus 5.5 | ... |
+   | [Noise](https://github.com/render-oss/breakmyapp/blob/main/docs/EMPIRICAL_HYGIENE.md#noise-always-reviewed) | ✅ Accept | ![90/100](https://img.shields.io/badge/90-1a7f37?style=flat-square) | Opus 5.5 | ... |
    | [Engine drift](https://github.com/render-oss/breakmyapp/blob/main/docs/EMPIRICAL_HYGIENE.md#engine-drift) | ➖ Not relevant | — | Haiku 5.5 triage | The diff touches no browser code. |
    ```
 
    Write one row per lens, in the guide's order, named exactly as its heading and linked to its
    section. Use each reviewer's own verdict, score, and words. Mark a review that's still running
    as `⏳ Pending`, and fill it in when it returns. Never invent a result, and never put your own
-   review in place of a reviewer's. The summary line counts the rows by verdict.
+   review in place of a reviewer's.
 
-   - Verdicts: `✅ Accept`, `🟡 Waived`, `➖ Not relevant`, `❌ Request changes`, `⏳ Pending`.
-   - Scores are badges whose alt text is the score: `![N/100](https://img.shields.io/badge/N-COLOR?style=flat-square)`,
-     with COLOR `brightgreen` for 90 and up, `green` for 80 to 89, `yellowgreen` for 70 to 79,
-     `yellow` for 60 to 69, and `orange` below 60. A Not relevant row has `—`.
+   - Verdicts: `✅ Accept`, `🟡 Waived`, `➖ Not relevant`, `❌ Request changes`, `⏳ Pending`. The
+     check fails a row whose marker does not match its word.
+   - Scores are badges, `![N/100](https://img.shields.io/badge/N-COLOR?style=flat-square)`, whose
+     number and alt text must match. COLOR is `1a7f37` for 90 and up, `4d7c0f` for 80 to 89,
+     `9a6700` for 70 to 79, `bc4c00` for 60 to 69, and `cf222e` below 60, all dark enough for the
+     badge's white text. The check does not read the color. A Not relevant row has `—`.
 5. **Act on requested changes** before merging. After new commits, have fresh reviewers reassess
    the lenses those commits could affect. Carry the other rows forward, say in the report which
    rows were carried and from which commit, and update the reviewed commit.

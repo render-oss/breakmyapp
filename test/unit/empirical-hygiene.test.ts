@@ -74,21 +74,15 @@ describe("Empirical hygiene review check", () => {
     expect(problems(guide, body, head)).toEqual([]);
   });
 
-  it("reads the styled report: columns in any order, linked lenses, badge scores, and verdict markers", () => {
-    const body = [
-      "## Empirical hygiene review",
-      "",
-      "**1 accepted · 1 not relevant** at `abc123`",
-      "",
-      `Reviewed commit: \`${head}\``,
-      "",
-      "| Lens | Verdict | Score | Reviewer | Assessment |",
-      "| :--- | :---: | :---: | :--- | :--- |",
-      "| [Noise](https://example.com/EMPIRICAL_HYGIENE.md#noise-always-reviewed) | ✅ Accept | ![90/100](https://img.shields.io/badge/90-brightgreen?style=flat-square) | Opus 5.5 | Fine. |",
-      "| [Engine drift](https://example.com/EMPIRICAL_HYGIENE.md#engine-drift) | ➖ Not relevant | — | Haiku 5.5 triage | No browser code. |",
-    ].join("\n");
-    expect(problems(guide, body, head)).toEqual([]);
-    expect(problems(guide, body.replace("✅ Accept", "❌ Request changes"), head)).toEqual(["Noise: the verdict is Request changes, not Accept, Waived, or Not relevant."]);
+  it("passes the example in AGENTS.md step 4, and fails it when a marker, badge, or column disagrees", () => {
+    const agents = readFileSync("AGENTS.md", "utf8");
+    const step = agents.slice(agents.indexOf("4. **Record the results**"));
+    const example = /```markdown\n([\s\S]*?)\n\s*```/.exec(step)![1].replace(/^ {3}/gm, "").replace("<full head sha>", head);
+    expect(problems(guide, example, head)).toEqual([]);
+    expect(problems(guide, example.replace("✅ Accept", "⏳ Accept"), head)).toEqual(["Noise: the marker ⏳ does not match the verdict Accept."]);
+    expect(problems(guide, example.replace("badge/90-", "badge/40-"), head)).toEqual(["Noise: the score badge shows a different number than its alt text, 90/100."]);
+    expect(problems(guide, example.replace("| Assessment |", "| Verdict |"), head)).toContain("A table repeats the column verdict; keep one of each.");
+    expect(problems(guide, example.replace("\n\nReviewed commit:", "\nReviewed commit:"), head)).toEqual([]);
   });
 
   it("fails when the guide has no lenses", () => {
