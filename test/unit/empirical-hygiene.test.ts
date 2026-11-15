@@ -84,8 +84,14 @@ describe("Empirical hygiene review check", () => {
     const linked = example.replace(/!\[90\/100\]\(([^)]*)\)/, (badge) => `[${badge.replace("badge/90-", "badge/40-")}](https://example.com/report)`);
     expect(problems(guide, linked, head)).toEqual(["Noise: the score badge shows 40, but its alt text says 90/100."]);
     expect(problems(guide, example.replace("badge/90-", "badge/score-90-"), head)).toEqual([]);
+    expect(problems(guide, example.replace("badge/90-", "badge/90%2F100-"), head)).toEqual([]);
+    expect(problems(guide, example.replace("img.shields.io", "example.com"), head)).toEqual(["Noise: the score image is not a shields.io badge, so the number it shows can't be read."]);
     expect(problems(guide, example.replace("| Assessment |", "| Verdict |"), head)).toContain("A table repeats the column verdict; keep one of each.");
     expect(problems(guide, example.replace("\n\nReviewed commit:", "\nReviewed commit:"), head)).toEqual([]);
+    const bold = example.replace("Reviewed commit:", "**Reviewed commit**:");
+    expect(problems(guide, bold, head)).toEqual([]);
+    const stale = bold.replace(`\`${head}\``, "`old`").replace("[Read the lenses]", `\`${head}\` [Read the lenses]`).replace("\n\n**Reviewed commit**", "\n**Reviewed commit**");
+    expect(problems(guide, stale, head)).toEqual([`The reviewed commit is old, but the head is ${head}.`]);
   });
 
   it("uses the verdict markers AGENTS.md lists", () => {

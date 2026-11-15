@@ -15,7 +15,7 @@
 //   PR_BODY=<description> HEAD_SHA=<sha> node .github/scripts/empirical-hygiene.mjs
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { lexer } from "marked";
+import { lexer, walkTokens } from "marked";
 
 const HEADING = "Empirical hygiene review";
 
@@ -25,14 +25,6 @@ export const MARKERS = { accept: "✅", waived: "🟡", "not relevant": "➖", "
 /** The text a reader sees in inline tokens, without emphasis or code marks. */
 const plain = (tokens = []) => tokens.map((token) => (token.tokens ? plain(token.tokens) : (token.text ?? ""))).join("").trim();
 
-/** The first image among inline tokens, at any depth: a badge can sit inside a link or emphasis. */
-function image(tokens = []) {
-  for (const token of tokens) {
-    const found = token.type === "image" ? token : image(token.tokens);
-    if (found) return found;
-  }
-}
-
 /** The message a shields.io badge shows, from its path: /badge/MESSAGE-COLOR or /badge/LABEL-MESSAGE-COLOR. */
 function badgeMessage(href) {
   let path;
@@ -41,7 +33,7 @@ function badgeMessage(href) {
   } catch {
     return undefined;
   }
-  if (!path.startsWith("/badge/")) return undefined;
+  if (new URL(href).hostname !== "img.shields.io" || !path.startsWith("/badge/")) return undefined;
   const parts = path.slice("/badge/".length).split(/(?<!-)-(?!-)/);
   return parts.length === 3 ? parts[1] : parts.length === 2 ? parts[0] : undefined;
 }
@@ -69,8 +61,9 @@ export function problems(guide, body, headSha) {
   if (!blocks) return [`The description has no \`## ${HEADING}\` section.`];
   const found = [];
   const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).includes("Reviewed commit:"));
-  const after = line?.tokens.findIndex((token) => token.type !== "codespan" && plain([token]).includes("Reviewed commit:")) ?? -1;
-  const reviewed = line?.tokens.slice(after + 1).find((token) => token.type === "codespan")?.text;
+  let read = "";
+  const label = line?.tokens.findIndex((token) => (read += plain([token])).includes("Reviewed commit:")) ?? -1;
+  const reviewed = label < 0 ? undefined : line.tokens.slice(label + 1).find((token) => token.type === "codespan")?.text;
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
   const rows = blocks
     .filter((block) => block.type === "table")
@@ -92,11 +85,14 @@ export function problems(guide, body, headSha) {
     const kind = verdict.toLowerCase();
     const shown = marker.replace(/[\s\uFE0E\uFE0F]/gu, "");
     if (shown && shown !== MARKERS[kind]) found.push(`${lens.name}: the marker ${shown} does not match the verdict ${verdict || "(none)"}.`);
-    const badge = image(matches[0].score?.tokens);
+    let badge;
+    walkTokens(matches[0].score?.tokens ?? [], (token) => {
+      if (token.type === "image") badge ??= token;
+    });
     if (badge) {
       const message = badgeMessage(badge.href);
       if (message === undefined) found.push(`${lens.name}: the score image is not a shields.io badge, so the number it shows can't be read.`);
-      else if (message !== badge.text.split("/")[0]) found.push(`${lens.name}: the score badge shows ${message}, but its alt text says ${badge.text}.`);
+      else if (message.split("/")[0] !== badge.text.split("/")[0]) found.push(`${lens.name}: the score badge shows ${message}, but its alt text says ${badge.text}.`);
     }
     if (!reviewer) found.push(`${lens.name}: no reviewer.`);
     if (!assessment) found.push(`${lens.name}: no assessment.`);
