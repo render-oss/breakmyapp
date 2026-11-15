@@ -76,6 +76,11 @@ the two AI-built apps they again found nothing, bugs or false positives.
 - The planted-bug benchmark gives the crawler pass `--allow-deletes`, as the
   AI passes have.
 
+The refused-email and second-signup checks read the page's message by its
+English wording, so on an application in another language they check nothing.
+"Please try again", which many applications show for a rate limit, counts as a
+generic failure.
+
 An agent's hypothesis is confirmed only by its own check. Before, when the
 check the agent stated did not show the bug, or already held right before the
 last step, a new failure the replay happened to show confirmed the hypothesis
