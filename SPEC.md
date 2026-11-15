@@ -1,30 +1,11 @@
 # BreakMyApp
 
-Product specification and implementation instructions
+Product specification
 
 Version: 2.0
-Status: Ready for implementation
 License: Apache 2.0
-Repository name: `breakmyapp`
-npm package: `breakmyapp` (available as of 2026-11-05; reserve it before any other work)
-Domain: `breakmyapp.ai` (registered 2026-11-05). The `.com` is taken; `.dev`, `.sh` and `.app` were free by DNS on 2026-11-05 and are not registered.
-GitHub: the `breakmyapp` handle is taken by a user. Host the repository under the team's own organization.
-Initial release: Open-source CLI, MCP server, GitHub Action, and a static website with a live example report
-
-## 0. What changed from version 1.0
-
-Version 1.0 was an engineering specification. Version 2.0 is a launch specification that contains an engineering specification. The product has not changed much. The order, the scope, and the surfaces have.
-
-1. The AI QA agent ships in the first release. It was phase 3. It is now phase 2, before form, responsive, and accessibility testing.
-2. The user's own coding agent can drive BreakMyApp through MCP. No second API key is needed for the primary audience.
-3. Findings stream to the terminal as they are confirmed. The first confirmed bug is the product's magic moment, and the spec now measures time to it.
-4. Sharing surfaces are product features: a score badge, finding cards, a Playwright test export, and a PR comment. They were one optional attribution line.
-5. The launch post is written before the code. A public benchmark of AI app builders is the demo, the fixture set, and the launch.
-6. Scope is cut to what the launch needs. One package. Three commands plus the integrations. No config file format, no source-code-aware fixes, no Firefox or WebKit, no `init`, `doctor`, or `list`.
-7. The quality score has a coverage floor and excludes accessibility, so a shared score cannot mislead.
-8. Render is not mentioned in the code, the README, or the website for the first release.
-
-Everything cut is listed in section 6.3 and can return after launch, driven by issues people file.
+npm package: `breakmyapp`
+Domain: `breakmyapp.ai`
 
 ## 1. Mission
 
@@ -56,8 +37,6 @@ The central experience is hiring an exceptionally diligent QA engineer who start
 8. Earn trust. Confirmed, suspected, and informational findings are never mixed.
 
 ## 2. The launch moment
-
-Write the launch post first. Build what it needs.
 
 ### 2.1 The benchmark
 
@@ -116,7 +95,7 @@ The CLI:
 
 1. Verifies the target is reachable.
 2. For a non-local origin, asks once for authorization. See section 11.
-3. Launches an isolated Chromium browser.
+3. Launches an isolated browser: Chromium by default, or Firefox or WebKit with `--browser`.
 4. Discovers pages and interactive elements.
 5. Explores the application with safe browser interactions and streams findings as they are confirmed.
 6. Runs the AI QA agent if a provider or a driving agent is available.
@@ -176,7 +155,10 @@ Rules for this output:
 - `breakmyapp test <url>`: Explore and test an application.
 - `breakmyapp replay <finding-id>`: Reproduce a finding from its recorded sequence, with the browser visible by default.
 - `breakmyapp report [run-id]`: Open a report. Defaults to the latest.
-- `breakmyapp card <finding-id>`: Render a finding as a PNG card.
+- `breakmyapp verify <finding-id>`: Replay a finding's steps in a fresh browser and run the check that confirmed it. Exit 0: fixed. Exit 1: the bug still shows. Exit 2: the steps no longer run.
+- `breakmyapp fix [finding-id]`: Write a fix brief for a confirmed finding and hand it to a coding agent. `--all --headless` fixes each confirmed finding on its own branch and pull request, and pushes only what `verify` proves.
+- `breakmyapp ignore <finding-id>`: Leave a finding out of the counts, the score, and `fail-on` in this run and every later one, through `.breakmyapp/ignore.json`.
+- `breakmyapp card [finding-id]`: Render a finding as a PNG card, or every confirmed finding with `--all`.
 - `breakmyapp badge`: Write the badge data file and print the README markdown.
 - `breakmyapp mcp`: Start the MCP server on stdio. See section 10.1.
 
@@ -184,22 +166,9 @@ Rules for this output:
 
 ### 4.4 Flags for `test`
 
-- `--max-pages` default 25
-- `--max-actions` default 100
-- `--timeout` seconds, default 300
-- `--viewport` desktop, mobile, or both; default both, with mobile as a smaller subset
-- `--auth <storage-state.json>` Playwright storage state
-- `--ai` provider name; default auto-detect from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`; `none` disables
-- `--ai-model` exploring model for the selected provider (`--model` is the same flag)
-- `--ai-review-model` reviewing model that checks each proposed bug before its replay, or `none`
-- `--out` output directory, default `./breakmyapp-results`
-- `--json` print the findings JSON to stdout at the end
-- `--headed` show the browser
-- `--yes` accept the authorization prompt non-interactively, for CI
-- `--allow-writes` enable state-changing test actions
-- `--verbose`
+`breakmyapp test --help` lists every flag with its default, and is the only list. Budgets, the browser, the AI provider and its cost caps, writes, and output each have flags there.
 
-Document every default and its behavior. No configuration file in the first release. Environment variables cover credentials.
+The only configuration file is the optional `breakmyapp.config.json`, whose `writeOrigins` lists the remote origins `--allow-writes` may change. Environment variables cover credentials.
 
 ### 4.5 Time to first finding
 
@@ -235,40 +204,9 @@ Prefer accessibility roles and semantic attributes over CSS selectors. Track vis
 
 Default limits: 25 pages, 100 actions, depth 4, five minutes. All configurable by flag.
 
-## 6. Scope of the first release
+## 6. Out of scope
 
-### 6.1 Ships
-
-1. Deterministic discovery and exploration
-2. Console, network, navigation, and interaction failure detection
-3. Safe form testing with synthetic inputs
-4. Mobile viewport subset with overflow and blocked-control detection
-5. Accessibility via axe-core, reported separately
-6. The AI QA agent in both modes: driven by the user's coding agent over MCP, or standalone with a provider key
-7. Reproduction in a fresh context, confidence levels, deduplication
-8. HTML report, findings JSON, Playwright test export, finding cards, badge
-9. MCP server and Claude Code plugin
-10. GitHub Action with PR comment
-11. Static website with the live example reports and the benchmark
-12. The broken fixture, the healthy fixture, and the benchmark apps
-
-### 6.2 Does not ship
-
-A hosted service, accounts, billing, team features, distributed execution, baselines and regression comparison across runs, autonomous fixing, production-traffic import, multi-agent exploration.
-
-### 6.3 Cut from version 1.0 of this spec
-
-These were in the previous MVP and are deferred. Each should return only when users ask.
-
-- `init`, `doctor`, and `list` commands
-- `breakmyapp.config.ts` and JSON configuration files
-- Firefox and WebKit, including the browser interface
-- Source-code-aware fix recommendations (old section 11.1)
-- Configurable redaction rules; a fixed built-in list ships instead
-- Local authentication setup scripts; storage state only
-- The nine-package monorepo; one package with internal modules
-- Four separate synthetic broken fixtures; one combined broken fixture
-- Route include and exclude patterns; exact origin scope only
+A hosted service, accounts, billing, team features, distributed execution, production-traffic import, multi-agent exploration.
 
 ## 7. The AI QA agent
 
@@ -280,7 +218,7 @@ Explore functionality that deterministic crawling cannot understand. Behave like
 
 Agent-driven. The developer's own coding agent drives. `breakmyapp mcp` exposes the toolbox below over MCP. Claude Code, Codex, and any MCP client can connect. No BreakMyApp provider key is needed. The host agent's model does the reasoning. BreakMyApp does the policy enforcement, evidence capture, reproduction, and reporting. This mode is the default experience for the primary audience, because it costs nothing extra and because it produces the fix loop directly: the same agent that found the bug fixes it.
 
-Standalone. `breakmyapp test --ai anthropic` runs BreakMyApp's own planning loop against a provider. Needed for CI, the GitHub Action, and users without a coding agent. Provider calls live in adapters. Anthropic ships first. OpenAI second. Credentials come from environment variables only.
+Standalone. `breakmyapp test --ai anthropic` runs BreakMyApp's own planning loop against a provider. Needed for CI, the GitHub Action, and users without a coding agent. Provider calls live in adapters, one for Anthropic and one for OpenAI. Credentials come from environment variables only.
 
 Both modes use the same toolbox, the same policy layer, and the same reproduction pipeline. The deterministic engine runs first in both modes so the agent starts from a map, not a blank page.
 
@@ -342,7 +280,7 @@ Form testing uses safe synthetic inputs: required fields, invalid email, empty a
 
 Responsive testing runs a smaller subset at 390×844 and detects horizontal overflow, elements outside the viewport, obstructed primary controls, and unreachable navigation. Prefer concrete evidence such as blocked hit targets.
 
-Accessibility runs axe-core through Playwright. Report rule, impact, elements, documentation link, and remediation. Keep it separate from functional findings, with explicit overlap when a violation blocks an interaction.
+Accessibility runs axe-core through Playwright when `--a11y` is given. Report rule, impact, elements, documentation link, and remediation. Keep it separate from functional findings, with explicit overlap when a violation blocks an interaction.
 
 ### 8.2 Severity and confidence
 
@@ -394,7 +332,7 @@ The card never includes the target URL unless the user passes `--show-url`. Defa
 
 ### 9.5 Playwright test export
 
-Every confirmed finding has a recorded action sequence with semantic locators. Emit it as `tests/BMA-0001.spec.ts`, a runnable Playwright test that asserts the correct behavior and currently fails. The developer or their agent fixes the bug and the test turns green. This is the regression test that previous roadmap items promised for a later phase. It costs almost nothing now.
+Every confirmed finding has a recorded action sequence with semantic locators. Emit it as `tests/BMA-0001.spec.ts`, a runnable Playwright test that asserts the correct behavior and currently fails. The developer or their agent fixes the bug and the test turns green.
 
 ### 9.6 Replay
 
@@ -408,7 +346,7 @@ Cards and badges carry the product name by design, since they are made for shari
 
 ### 10.1 MCP server and coding-agent plugins
 
-`breakmyapp mcp` serves the section 7.3 toolbox plus `run_test`, which runs the full deterministic pass and returns the findings summary. Ship:
+`breakmyapp mcp` serves the section 7.3 toolbox plus `run_test`, which runs the full deterministic pass and returns the findings summary, `get_fix_brief` and `verify_finding` for the fix loop, and a `fix_finding` prompt. Ship:
 
 - A Claude Code plugin with the MCP server and a skill that teaches the fix loop: run the test, read `findings.json`, fix the highest-severity finding, rerun the finding's Playwright test, repeat.
 - A Codex plugin with the same MCP server and the same loop.
@@ -475,13 +413,14 @@ breakmyapp/
     detectors/    console, network, navigation, interaction, form, responsive, a11y
     findings/     schema, classification, dedup, scoring, redaction
     report/       HTML, JSON, cards, badge, Playwright export
+    fix/          fix briefs and the hand-off to a coding agent
     mcp/          MCP server
   action/         GitHub Action
   plugins/        Claude Code and Codex plugins
   fixtures/
     broken/       one application with every known defect class
     healthy/      one application with none
-  benchmark/      prompts, generated apps as snapshots, run scripts, results
+  benchmark/      bugbench (the planted-bug benchmark), the builder comparison apps, run scripts
   site/           static website
   docs/
 ```
@@ -490,7 +429,7 @@ Split into packages only when a second consumer needs one.
 
 ### 13.3 Core types
 
-`TestConfig`, `TestRun`, `PageState`, `BrowserAction`, `Finding`, and `Evidence` as in version 1.0. Validate external and model-generated objects with Zod.
+`TestConfig`, `TestRun`, `PageState`, `BrowserAction`, `Finding`, and `Evidence`. Validate external and model-generated objects with Zod.
 
 ### 13.4 Execution flow
 
@@ -508,59 +447,17 @@ The deterministic pipeline runs with no model key. The reporting layer consumes 
 
 `fixtures/healthy`: a small application with working routes, forms, and interactions. The suite requires zero confirmed functional findings. This fixture guards against false positives and is the one to grow first when a user reports noise.
 
-`benchmark/`: the AI-generated applications from section 2.1, committed as snapshots, with the expected findings recorded after human review. They are the real-world test. Benchmark runs are not part of CI because they are slow; a weekly job runs them and posts a summary.
+`benchmark/bugbench`: a task tracker with about 30 planted bugs, each on or off by name, and a clean build with none. It measures recall, precision, cost per confirmed finding, and time to first finding, and every change to the crawler, the agent, or the verifiers is judged on it. CI runs the crawler pass; the AI passes run daily in `bench-ai.yml` and by hand.
+
+`benchmark/apps`: the AI-generated applications from section 2.1, the real-world test. `benchmark/run.sh` runs BreakMyApp on them.
 
 ### 14.2 Automated tests
 
 Unit tests for schemas, scope and action safety, classification, deduplication, scoring with the coverage floor, and redaction. Browser tests against both fixtures. Replay tests. Report, card, badge, and Playwright export tests. CLI smoke tests. Agent tests with mocked providers, and an MCP server test with a scripted client. A time-to-first-finding test against the broken fixture with a generous ceiling. All in CI.
 
-### 14.3 Quality bar
-
-The first release is complete only when:
-
-1. One command works on a local application with no account and no key.
-2. The first confirmed finding prints within 60 seconds against the broken fixture.
-3. Every known defect in the broken fixture is found and correctly classified.
-4. The healthy fixture produces zero confirmed functional findings.
-5. The agent finds at least one non-obvious functional bug in a majority of benchmark apps, in both modes.
-6. Replay works when state allows and says so when it does not.
-7. The HTML report, cards, badge, findings JSON, and Playwright tests are generated for every run.
-8. The MCP server runs the fix loop end to end from Claude Code.
-9. The GitHub Action posts one comment on a PR against a preview URL.
-10. Scope and authorization are enforced and tested.
-11. Sensitive data is redacted before logging and model calls.
-12. Ctrl-C and timeout exit cleanly and keep completed artifacts.
-13. The README and website explain install, use, privacy, safety, and limitations.
-
 Never claim the tool finds every bug or performs a security assessment.
 
-## 15. Development phases
-
-### Phase 1: Deterministic vertical slice
-
-Repository, CLI, Playwright integration, scope policy, discovery, console and network capture, navigation and interaction detection, finding schema, reproduction in a fresh context, streaming terminal output, findings JSON, a first HTML report, the broken and healthy fixtures, CI.
-
-Exit: the broken fixture produces accurate findings that print live and appear in a readable report. The healthy fixture produces none.
-
-### Phase 2: The agent
-
-Toolbox and policy gate, MCP server, Claude Code plugin, standalone loop with the Anthropic adapter, hypothesis validation, token and cost limits, the benchmark apps generated and deployed, first benchmark runs.
-
-Exit: in both modes the agent finds validated bugs in benchmark apps that phase 1 missed. The fix loop runs end to end from Claude Code.
-
-### Phase 3: Sharing surfaces and remaining detection
-
-Report design pass, finding cards, badge, Playwright export, GitHub Action, form testing, mobile subset, axe integration, deduplication hardening, false-positive work driven by the benchmark.
-
-Exit: a stranger can go from `npx` to a posted card in under ten minutes. The Action comments on a real PR.
-
-### Phase 4: Launch
-
-Website with embedded example reports, benchmark post, recording of the terminal and the fix loop, README, contributor guide, security policy, issue templates, versioned release, npm publish, the Codex plugin, telemetry opt-in.
-
-Exit: an unfamiliar developer can install, run, understand, and share the tool without help, and the benchmark post is ready to publish.
-
-## 16. Launch plan
+## 15. Launch plan
 
 Sequence, over roughly two weeks:
 
@@ -572,43 +469,3 @@ Sequence, over roughly two weeks:
 6. Ongoing: rerun the benchmark monthly as builders improve and publish the trend. This gives the project a recurring reason to be shared.
 
 What not to do: no "we tested famous-company.com" posts. No reports published without their owner. No vendor branding in the project for the first release.
-
-## 17. Post-launch roadmap
-
-Continuous testing: baselines, regression detection between runs, status checks, alerts on primary-flow regressions.
-
-Autonomous fixing: `breakmyapp fix` with explicit approval, verifying the fix against the exported test, opening a PR.
-
-Source-aware recommendations: stack traces and source maps to likely files and proposed changes, marked as hypotheses.
-
-Configuration: a config file, route include and exclude, redaction rules, auth scripts, additional browsers.
-
-Production-traffic-informed testing, multi-agent exploration, and hosted execution with remote browsers, sandboxes, scheduled runs, history, and shared reports. Keep the architecture portable across providers.
-
-## 18. Instructions to the implementing coding agent
-
-You are the principal engineer for BreakMyApp. Build a production-quality open-source repository that implements this specification.
-
-1. Reserve the npm name first.
-2. Implement working code. Do not stop at a plan or a skeleton.
-3. Build phase 1 as a complete vertical slice before adding anything from later phases.
-4. Measure time to first finding from the start and keep it under the target.
-5. Use TypeScript, Playwright, and the architecture above unless a concrete constraint makes an alternative clearly better.
-6. Make reasonable product and engineering decisions independently.
-7. Write maintainable code with clear module boundaries inside one package.
-8. Include meaningful automated tests, run them, and fix failures.
-9. Run the tool against both fixtures and inspect the reports. Confirm evidence matches real failures.
-10. No placeholders, no fabricated results, no invented findings.
-11. Document incomplete features and limitations accurately.
-12. Add no services, accounts, infrastructure, or configuration the launch does not need.
-13. Preserve the safety and authorization model throughout.
-14. Commit in coherent, reviewable increments.
-15. Prepare the repository for open-source publication.
-
-Deliverables: the CLI, the exploration engine, evidence capture, detection and reproduction, the agent in both modes, the MCP server and Claude Code plugin, the HTML report, findings JSON, cards, badge, Playwright export, the GitHub Action, both fixtures, the benchmark harness, automated tests, CI, README and architecture docs, the website, and the Apache 2.0 license.
-
-Priorities: P0 is the deterministic slice with live output and accurate findings. P1 is the agent and the MCP fix loop. P2 is the sharing surfaces and the Action. P3 is the remaining detection and launch polish. Do not sacrifice P0 quality for later work.
-
-Definition of success: a developer with an unfamiliar web application installs BreakMyApp, runs one command, sees a real bug within a minute, hands reproducible findings to a coding agent that fixes them, and posts the result.
-
-Begin with the repository, the first end-to-end CLI flow, the broken fixture, and the tests. Continue through the phases without routine confirmation. At completion, report what works, how it was tested, what remains, and the exact commands to run the product locally.

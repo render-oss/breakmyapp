@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { lenses, problems } from "../../.github/scripts/empirical-hygiene.mjs";
+
+const guide = `# Empirical hygiene
+
+## Noise (always reviewed, 2 examples)
+
+Text.
+
+## Engine drift (1 example)
+
+Text.
+`;
+
+const head = "abc123";
+const report = (...rows: string[]) =>
+  ["## Empirical hygiene review", "", `Reviewed commit: \`${head}\``, "", "| Lens | Reviewer | Verdict | Score | Assessment |", "| --- | --- | --- | --- | --- |", ...rows, "", "## Next section", "| Engine drift | x | Reject | 1/100 | outside the report |"].join("\n");
+
+const noise = "| Noise | Opus reviewer | Accept | 90/100 | The healthy fixture still has no findings. |";
+const drift = "| Engine drift | Haiku triage | Not relevant | — | No browser code changed. |";
+
+describe("Empirical hygiene review check", () => {
+  it("AGENTS.md summarizes exactly the lenses in the guide", () => {
+    const inGuide = lenses(readFileSync("docs/EMPIRICAL_HYGIENE.md", "utf8")).map((lens: { name: string }) => lens.name);
+    const inAgents = [...readFileSync("AGENTS.md", "utf8").matchAll(/^ {2}- \*\*(.+?):\*\*/gm)].map((match) => match[1]);
+    expect(inAgents).toEqual(inGuide);
+  });
+
+  it("passes a report with an accepted or not relevant row per lens at the head", () => {
+    expect(problems(guide, report(noise, drift), head)).toEqual([]);
+  });
+
+  it("fails a description with no report, a stale commit, or a missing lens", () => {
+    expect(problems(guide, "## What changed", head)).toEqual(["The description has no `## Empirical hygiene review` section."]);
+    expect(problems(guide, report(noise, drift), "def456")).toEqual([`The reviewed commit is ${head}, but the head is def456.`]);
+    expect(problems(guide, report(noise), head)).toEqual(["Engine drift: no row."]);
+  });
+
+  it("fails an always-reviewed lens marked not relevant, and a verdict that requests changes", () => {
+    expect(problems(guide, report("| Noise | Haiku triage | Not relevant | — | Docs only. |", drift), head)).toEqual(["Noise: always reviewed, so it cannot be Not relevant."]);
+    expect(problems(guide, report("| Noise | Opus reviewer | Request changes | 40/100 | Fires on the healthy fixture. |", drift), head)).toEqual([
+      "Noise: the verdict is Request changes, not Accept, Waived, or Not relevant.",
+    ]);
+  });
+
+  it("reads verdicts in backticks, and ignores rows a reader cannot see", () => {
+    expect(problems(guide, report("| Noise | Opus reviewer | `Accept` | 90/100 | Fine. |", drift), head)).toEqual([]);
+    expect(problems(guide, report(`<!--\n${noise}\n-->`, drift), head)).toEqual(["Noise: no row."]);
+    expect(problems(guide, report("```", noise, "```", drift), head)).toEqual(["Noise: no row."]);
+  });
+
+  it("accepts a waiver only when it names the maintainer and what was waived", () => {
+    expect(problems(guide, report("| Noise | Opus reviewer | Waived | 40/100 | Waived by Anurag: the one healthy-fixture hit is a known Chromium bug. |", drift), head)).toEqual([]);
+    expect(problems(guide, report("| Noise | Opus reviewer | Waived | 40/100 | Fine. |", drift), head)).toEqual([
+      'Noise: a Waived assessment reads "Waived by <name>: <what was waived>".',
+    ]);
+  });
+});

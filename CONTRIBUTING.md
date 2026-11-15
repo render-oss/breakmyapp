@@ -19,8 +19,10 @@ and need no API key.
 ## The two rules
 
 1. **No fabricated findings.** A finding exists only when its steps reproduce
-   in a fresh browser context and a detector or a visible-text check sees the
-   failure. A model's assertion is never enough. If you add a detector, add the
+   in a fresh browser context and the check the finding states (visible text,
+   a URL, an element's state, an HTTP status, a page error, and so on) sees the
+   failure, and that check did not already hold before the last step. A model's assertion is
+   never enough. If you add a detector, add the
    defect to `fixtures/broken` and the assertion to `test/browser`.
 2. **No noise.** `fixtures/healthy` must stay at zero findings and zero
    accessibility violations on both viewports. When a user reports a false
@@ -39,6 +41,7 @@ and need no API key.
 | `src/findings` | Schema, reproduction, deduplication, scoring, redaction |
 | `src/report` | findings.json, the HTML report, cards, badge, Playwright export |
 | `src/agent` | The toolbox, policy gate, provider adapters, planning loop |
+| `src/fix` | Fix briefs and the hand-off to a coding agent |
 | `src/mcp` | The MCP server |
 | `action/` | The GitHub Action |
 | `plugins/` | Claude Code and Codex plugins |
@@ -47,6 +50,8 @@ and need no API key.
 | `site/` | The website, a static site deployed from `render.yaml` on every push to `main` |
 
 `docs/architecture.md` explains how a run flows through these.
+`AGENTS.md` is the guide for coding agents working on this repository.
+`docs/EMPIRICAL_HYGIENE.md` lists mistakes the repository has made before.
 
 ## Running things
 
@@ -73,6 +78,12 @@ npm run typecheck
   make one shard the slowest. Split a file that grows past about five minutes.
 - Write commit messages and PR descriptions in plain, direct English: what
   changed and why.
+- Every pull request gets an empirical hygiene review. One independent
+  reviewer checks each lens in `docs/EMPIRICAL_HYGIENE.md`, and the results go
+  in the PR description. `AGENTS.md` explains the steps, and a coding agent
+  working in this repository runs them. If you don't use one, a maintainer
+  runs the review for you. The `Empirical hygiene review` check stays red
+  until then.
 - User-facing text uses American English and never claims BreakMyApp finds
   every bug or performs a security assessment.
 

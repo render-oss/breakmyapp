@@ -11,9 +11,9 @@ import { pathToFileURL } from "node:url";
 
 /** Files no job reads: prose, the website, GitHub templates, and the manual AI benchmark workflow. */
 const DOCS = [
-  /^[^/]+\.md$/, // README, CHANGELOG, CONTRIBUTING, SECURITY, SPEC
+  /^(?!AGENTS\.md$)[^/]+\.md$/, // README, CHANGELOG, CONTRIBUTING, SECURITY, SPEC; test/unit reads AGENTS.md
   /^LICENSE$/,
-  /^docs\/(?!telemetry\.md$)/, // test/unit/telemetry-endpoint.test.ts reads docs/telemetry.md
+  /^docs\/(?!telemetry\.md$|EMPIRICAL_HYGIENE\.md$)/, // test/unit reads docs/telemetry.md and docs/EMPIRICAL_HYGIENE.md
   /^site\//,
   /^render\.yaml$/,
   /^action\/README\.md$/,

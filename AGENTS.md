@@ -1,0 +1,119 @@
+# breakmyapp
+
+Read these before you change anything:
+
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md): setup, where code lives, and how to run things.
+- [`docs/EMPIRICAL_HYGIENE.md`](./docs/EMPIRICAL_HYGIENE.md): the mistakes this repository has
+  already made, and how each was fixed.
+
+Read these when your change needs them:
+
+- [`SPEC.md`](./SPEC.md), when it changes what BreakMyApp does or reports: what the product is for,
+  and what it promises about safety, privacy, and evidence.
+- [`docs/architecture.md`](./docs/architecture.md), when it changes how a run moves through the
+  code.
+
+## The two rules
+
+Every change keeps both. A finding is only worth something if a developer can trust it.
+
+1. **No fabricated findings.** A finding exists only when its steps reproduce in a fresh browser
+   context and the check the finding states (visible text, a URL, an element's state, an HTTP
+   status, a page error, and so on) sees the failure, and that check did not already hold before
+   the last step. A model
+   saying so is never enough.
+2. **No noise.** `fixtures/healthy` stays at zero findings and zero accessibility violations on
+   both viewports. To fix a false positive, add its pattern to the healthy fixture first, then fix
+   the detector.
+
+## Working on the code
+
+- **Check your plan against the lenses before writing code.** Go through each lens in
+  [`docs/EMPIRICAL_HYGIENE.md`](./docs/EMPIRICAL_HYGIENE.md) and change the plan wherever it would
+  draw a finding. Changing a plan is free. The same finding at review costs a rewrite.
+  - **Fabricated findings:** a finding confirmed by anything except its own check in a fresh replay.
+  - **Noise:** correct behavior reported as a bug, often caused by the run itself.
+  - **Benchmark overfitting:** a check, default, or flag whose only evidence is bugbench.
+  - **Band-aid fixes:** matching wording, a word list, or one case instead of the real signal.
+  - **Discarded error evidence:** an error or a missing comparison turned into a pass.
+  - **Engine drift:** Chromium, Firefox, and WebKit behaving differently.
+  - **Provider drift:** the Anthropic and OpenAI adapters diverging.
+  - **Arbitrary waits:** a sleep, retry, or timeout that hides a race.
+  - **Action budget:** a check that uses up the action limit, so later pages never get tested.
+  - **Scope and safety:** a way around the action policy, or a change the user wouldn't make.
+  - **Hand-rolling:** reimplementing something Playwright, axe-core, or Vitest already does.
+  - **Duplication:** the same rule in two places that can drift apart.
+  - **Config-matrix expansion:** new flags, environment variables, or modes.
+  - **Overclaiming:** output that reads as clean or complete when it isn't.
+  - **Benchmark records:** bench history or labels edited by hand, lost, or never reviewed.
+- **Fix every instance.** When you find a bug or a pattern worth changing, search `src/`, `test/`,
+  `fixtures/`, `benchmark/`, `plugins/`, and `action/` for the same pattern and fix all of it in
+  the same change.
+- **Prefer the smaller system.** Remove or consolidate code before adding a layer, flag, or special
+  case. If a fix grows the code, look for a version that shrinks it.
+- **Fix the cause in the shared code.** A bug tells you something about the design. Before you
+  patch one detector, check, or provider, ask whether the fix belongs in code they all use: the
+  recorder, the action executor, the reproduction step, or the provider interface.
+- **Prove a detection change on real pages.** Run the CLI against `fixtures/healthy` and
+  `fixtures/broken`, and run `npm run bench` before and after. Put the bugbench score and
+  precision from both runs in the pull request. Say so if the healthy fixture or the clean
+  benchmark build gained a finding. Then run it on at least one application not built for
+  bugbench, and report what it found there and any false positives.
+- **Test what a user or caller sees.** Run the code and check its output. Don't assert on source
+  text. A bug fix's test should fail on the old code, through the real path. Locally, run
+  typecheck and the tests your change affects; CI runs the full suite in shards.
+- **List interface changes in the pull request.** Name every CLI flag, environment variable, MCP
+  tool, and `findings.json` field you added, removed, or changed, with its default and the reason.
+  If you changed none, say so.
+
+## Empirical hygiene review
+
+Every pull request gets an independent review against every lens, recorded in its description.
+The `Empirical hygiene review` CI check fails until the record covers every lens for the head
+commit.
+
+1. **Collect the evidence.** In a scratch directory outside the checkout, save the diff against
+   `origin/main` and the commands you ran with their real output: typecheck, tests, CLI runs
+   against the fixtures, and bugbench before and after. Reviewers get these files and the source
+   tree. They never get your summary.
+2. **Triage.** Give one subagent on the latest Haiku model the diff and every lens not marked
+   _always reviewed_. It marks each lens relevant or not relevant, with a one-line reason. If it's
+   unsure about a lens, that lens is relevant.
+3. **Review.** Start one fresh subagent for each relevant lens and each _always reviewed_ lens, all
+   in parallel. Keep working on the pull request while they run. Each reviewer reads its lens and
+   examples, examines the diff and the code it touches, and returns:
+   - **Accept** or **Request changes**
+   - a **score out of 100**, higher is better
+   - **one or two sentences** citing `file:line`, with the smallest correction needed or the
+     reason the lens has nothing to find
+
+   Scores are for information only. Nothing adds them up or sets a threshold.
+4. **Record the results** in the description, and leave the rest of it as it is:
+
+   ```markdown
+   ## Empirical hygiene review
+
+   Reviewed commit: `<full head sha>`
+
+   | Lens | Reviewer | Verdict | Score | Assessment |
+   | --- | --- | --- | --- | --- |
+   | Noise | Opus 5.5 reviewer | Accept | 90/100 | ... |
+   | Engine drift | Haiku 5.5 triage | Not relevant | — | The diff touches no browser code. |
+   ```
+
+   Write one row per lens, named exactly as its heading in the guide. Use each reviewer's own
+   verdict, score, and words. Mark a review that's still running as `Pending`, and fill it in when
+   it returns. Never invent a result, and never put your own review in place of a reviewer's.
+5. **Act on requested changes** before merging. After new commits, have fresh reviewers reassess
+   the lenses those commits could affect. Carry the other rows forward and update the reviewed
+   commit.
+
+Only a maintainer can waive a lens, for one pull request, in their own words. To record it, keep
+the reviewer's score, set the verdict to `Waived`, and write the assessment as `Waived by <name>:
+<the objection that was waived>`. Never write a waiver a maintainer didn't give.
+
+## Growing the guide
+
+When a review or an incident shows a pattern again, add it as an example under its lens in
+`docs/EMPIRICAL_HYGIENE.md`: the pull request, the date, what happened, and where it stands now.
+Only a maintainer adds a lens or changes a lens's text.

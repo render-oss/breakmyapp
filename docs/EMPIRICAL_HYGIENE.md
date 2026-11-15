@@ -1,0 +1,183 @@
+# Empirical hygiene
+
+These are the mistakes this repository has already made, with when each happened and how it was
+fixed. Every pull request is reviewed against every lens below (see `AGENTS.md`). Lenses
+marked _always reviewed_ get a reviewer on every pull request, even when triage thinks they don't
+apply.
+
+`AGENTS.md` says who may change this guide. A new lens needs a real example.
+
+## Fabricated findings (always reviewed)
+
+A finding is confirmed only when its own check shows the bug in a fresh-context replay. Anything
+else that confirms it is a fabrication, including:
+
+- the model saying so
+- an unrelated failure during the replay
+- a check that already held before the last step
+- a step that clicked a different element than the one the finding names
+
+A developer who catches one false bug stops trusting the rest.
+
+- **Any new failure counted as proof.** `requestReproduction` in `src/agent/session.ts` accepted any new detector failure as proof before it looked at the claim. In the baseline Anthropic runs, every unproven finding rested only on a `POST /api/projects` or `POST /api/settings` 400 from a blank-name submit. The fix checks the hypothesis's own `visible_text` or `url_contains` first, and never accepts a 4xx answer to a write. Anthropic's median precision went from 82% to 100% (`benchmark/bugbench/history.jsonl`, ab193ed to 511ba8c). (2026-11-08, merged)
+- **A check that already held.** On the clean build, 3 of 12 OpenAI runs confirmed "Clicking Archive project leaves the project active" from `visible_text "Active"`. The page likely showed that text before the click. The fix runs the checks right before the last step and refuses them if they already hold. (2026-11-09, merged)
+- **Text no one can see.** Live runs confirmed a hidden "Body" label as stray text and SVG `<defs>` text as a duplicated word. A hydration error was confirmed by the page heading, so `verify` could never call it fixed. The fix reads only visible text (`src/browser/visibletext.ts`) and drops text checks when the proof is an error. (2026-11-08, merged)
+- **A stale reference.** After a redirect to the same URL, a ref listed as "Mark as not done" clicked a different task's button, and BMA-0002 was confirmed against a correct application. The fix, `currentRef`, re-reads what the element is now and refuses a mismatch. (2026-11-10, merged)
+- **The agent's word about state.** The reviewer accepted clean-build findings on the agent's word about state the page did not show, until a fix made it judge from the evidence (2026-11-09). A day later the reviewer still accepted "Archived project still accepts new tasks", which the brief does not say. (2026-11-10, listed as not covered)
+
+## Noise (always reviewed)
+
+Noise is correct behavior reported as a bug: a clean-build false positive on bugbench, a finding on
+`fixtures/healthy`, or a report from a real application. The cause is usually something the run
+did or brought with it: the browser's defaults, BreakMyApp's own earlier actions, or data that differs per
+account. Ask what the run did to produce the state it reports.
+
+- **Dismissed dialogs.** Findings that "Archive project" and "Log out" do nothing were false. The headless browser dismissed `confirm()`, and the application correctly cancelled. Dialog support was added to handle it. (2026-11-09, merged)
+- **The run's own account.** The agent's second apostrophe signup hit the account it had just made, and the reviewer accepted the 409 as a bug on the clean build. The fix adds a `.2` or `.3` suffix to repeated edge-case emails. (2026-11-09, merged)
+- **Per-account sample data.** "New user can view and edit another account's project by URL" was labelled a false positive more than once. Each account gets its own sample projects, so `/projects/1` was the user's own copy. (2026-11-09, merged)
+- **Input validation reported as a failure.** A 4xx answer to a write sent by an input, such as Enter on a blank title or a 12 MB upload, was reported as a bug. It now counts as validation. (2026-11-09, merged)
+
+## Benchmark overfitting (always reviewed)
+
+`benchmark/bugbench` plants textbook cases of common bugs, so a good check will often use the same
+probe value a planted bug does. That alone isn't overfitting. The mistake is a change whose only
+evidence is bugbench: a check, default, ranking, or flag that raises the score with nothing to show
+it works on an application nobody planted bugs in. The same people write the planted bugs and the
+checks, so a bugbench gain partly measures itself.
+
+For each new check, give:
+
+- the kind of bug it targets, beyond the planted one
+- the control that rules out correct behavior, such as a plain value the same form accepted
+- a run on at least one application not built for bugbench, with what it found and any false
+  positives
+- any wording or language the check depends on
+
+Past examples:
+
+- **Bugbench as the only evidence.** #7's crawler checks took the crawler from 18 to 24 of 30 planted bugs. Its only other evidence was a run on two AI-built apps that reported nothing, which shows no false positives there but no finds either. #8 took the crawler to 26 of 30, with the same kind of run on the same two apps, which again reported nothing. The checks themselves target common bugs and most compare against a control. What's missing is proof that they find those bugs anywhere else. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13; [render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14; on main)
+- **Re-ranking for a missed bug.** Edge-case variants were added because the agent never found two planted input bugs. A later change moved email ahead of date, number, and text, because no run had put the apostrophe in the signup email. (2026-11-09, merged)
+- **A flag for one bug.** The AI bench passes switched to `--allow-deletes` to reach `delete-removes-wrong-task`. The agent then found it in 0 of 6 runs. (2026-11-09, merged)
+
+## Band-aid fixes (always reviewed)
+
+A band-aid fixes a symptom by matching its wording, a word list, or a single case. A word list or a
+regex over page text, request paths, or error messages is a guess about every application
+BreakMyApp will ever test. Use the structural signal where one exists: the element's role, the
+request's method and response, the event that fired. Patching a test around a product bug is a
+band-aid too.
+
+- **English word lists in crawler checks.** `GENERIC_FAILURE`, `NAMES_TAKEN`, and `PROGRESS` in `src/explorer/contentchecks.ts`, and `refusesEmailFormat`, decide findings by matching English phrases. They miss the same bug in any other language. `GENERIC_FAILURE` also matches "Please try again", which is how many apps word a rate limit, and the duplicate-signup check submits the same form twice. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13; [render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14; on main)
+- **Two shared words make a match.** `describes()` attaches an agent proposal to a known failure when at least two of the failure's words appear in the hypothesis. (2026-11-09, on main)
+- **Word lists for forms and requests.** An edit form is one whose button says Save, Update, Rename, Apply, Change, Edit, or Set. A date field matches `/\b(date|due|birthday|deadline|dob)\b/`, copied into `src/agent/edgecases.ts`, `src/explorer/forms.ts`, and `src/explorer/contentchecks.ts`. A held-back request whose path names tracking, analytics, events, or logs is not a finding. (2026-11-09 to 11-13, on main)
+- **A test patched before the product.** A Firefox `change`-handler exception was worked around by starting the test's crawl on `/dashboard`. The product fix, waiting for capture to go quiet after a fill or select, came later the same day. (2026-11-09, fixed)
+
+## Discarded error evidence (always reviewed)
+
+An error, a missing comparison, or an unconfirmed finding gets turned into a pass, so a run, a
+gate, or a report looks green. A failure has to reach whoever reads the result, with enough detail
+to diagnose it. A fallback is fine when the result says it fell back.
+
+- **AI pass scored without an agent.** OpenAI and then Anthropic refused the credentials. The CLI kept the crawler's findings, and the bench scored them as the AI pass: green, at $0. The fix records `summary.agentError` and fails the pass. ([render-oss/breakmyapp#4](https://github.com/render-oss/breakmyapp/pull/4), 2026-11-13, merged)
+- **A gate with nothing to compare.** Main squash-merges, so branch runs are never ancestors of later commits. The bench gate "usually printed 'gate: no earlier commit to compare with' and passed without checking anything". The fix resolves squash commits through `gh`. (2026-11-09, merged)
+
+## Engine drift
+
+Chromium, Firefox, and WebKit word errors differently, fire events at different times, and draw
+their own UI over the page. A run, a replay, and an exported test must behave the same on all
+three. Fix a difference in the code that drives the browser rather than in one test, and check the
+change on every engine CI runs.
+
+- **Error wording.** Firefox and WebKit network errors are mapped to `net::` codes. Tests that matched Chromium's TypeError wording failed on the other engines until they matched the error type instead. (2026-11-07 and 11-09, merged)
+- **Late change handlers.** A Firefox `change`-handler exception arrived after capture had closed. The fix waits for capture to go quiet after a fill or select. (2026-11-09, merged)
+- **Browser UI over the page.** Firefox's form-history popup covered "Create project" and swallowed the click in 22 of 100 runs. The fix turns `browser.formfill.enable` off in runs and exported tests. (2026-11-10, merged)
+- **A lost form submission.** In WebKit, a deferred form submission was lost when an exported test's `goto` ran. That failed a required check in 2 of 3 runs. The fix added a wait for the page's own navigations before each visit, on top of a retry helper added three days earlier for the same family of failures. ([render-oss/breakmyapp#5](https://github.com/render-oss/breakmyapp/pull/5), 2026-11-13, merged)
+
+## Provider drift
+
+The Anthropic and OpenAI adapters should give the agent the same job and the same limits. A
+default tuned on one provider's runs can break the other. Put any real difference in the adapter,
+and say why it's there.
+
+- **Step defaults.** After a 40-step OpenAI run failed the cost gate, the defaults split: Anthropic 60 steps, OpenAI 30. The two adapters also cache differently. (2026-11-09, merged)
+- **A shared default that broke one provider's gate.** OpenAI went back to 60 steps, and two later pull requests each report the OpenAI pass failing the cost gate because of it: the cost per confirmed finding came out above the gate's limit. (2026-11-10, not fixed in those pull requests)
+
+## Arbitrary waits
+
+An arbitrary wait is a sleep, quiet window, retry count, or timeout picked to make a race or
+slowness go away. Each one slows every run on every application, and the race comes back later.
+Find the event the code is waiting for. If a bound is still needed, say what sets it.
+
+- **A retry for an unknown cause.** `visit` waited for 0.5 s of quiet and retried twice. After a 30-second WebKit timeout whose "cause is not known", the inner wait was capped at 5 s. All three are still on main. (2026-11-10; [render-oss/breakmyapp#5](https://github.com/render-oss/breakmyapp/pull/5) later found the real race and added another wait, of up to 10 s, before each `goto`)
+- **A wait after every action.** A first version waited after every action, which moved the capture window and broke the `/late` test. It was narrowed to fill and select. (2026-11-09, merged)
+- **Raised limits.** The duplicate-signup check waits up to 6 s for a slow answer, and a test hook's limit went from 120 s to 4 minutes because "a setup that crawls a whole fixture grows with every check the crawler gains" ([render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14). CI job limits went from 20 to 30 minutes when the suite outgrew them (2026-11-09). Both merged.
+
+## Action budget
+
+A run has a fixed action limit. A check that acts on every page spends it, and the pages and passes
+at the end of the crawl get cut. The user never sees findings from them. Say how many actions a new
+check spends on a typical application, and where the run stops now.
+
+- **Key presses on every page.** Pressing shortcut keys on every page spent 26 of the 150 actions, so the crawl never reached `/account`. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13, fixed in the same pull request)
+- **Checks on every project and signup page.** The new checks spent the limit on every project and signup page, and the crawl stopped reaching `/settings` and `/account`. They now run once per route pattern. ([render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14, fixed in the same pull request)
+- **The mobile pass cut.** New state checks took both benchmark runs from 131 actions to the 150-action cap, and the cut fell on the last page of the mobile pass. (2026-11-10, merged)
+
+## Scope and safety (always reviewed)
+
+A run must not change anything the user wouldn't, leave the authorized origin, or find a way around
+the action policy. Every way of acting goes through the same policy: a link, a button, a key, a
+replay, an exported test. The policy judges what the element is when the action runs.
+
+- **Links around the button policy.** Any in-scope link was followed, so a plain link got around the button policy. The fix refuses delete links, requires `writeOrigins` for remote writes, and only deletes records the run made. (2026-11-08, merged)
+- **Logging out.** The agent accepted "Log out of Bugbench?" and killed the session for every later replay. Then the crawler clicked Log out on a benchmark application with `--allow-writes`. Logout is now always refused. (2026-11-09, merged)
+- **Writes after a dismissed dialog.** The crawler dismissed confirms, but a buggy build archived three projects per run anyway. State-changing requests after a dismissal are now held back. (2026-11-10, merged)
+- **A policy that read the old name.** `checkClick` judged the listed name. A ref listed as "Mark as done" whose selector now found "Delete" would have passed. (2026-11-10, merged)
+
+## Hand-rolling
+
+Hand-rolling is reimplementing what Playwright, axe-core, Vitest, or another dependency already
+does. Our copy drifts from theirs and misses their fixes. If the library falls short, say how, and
+keep our code as small as the gap.
+
+- **Visible text.** A custom visible-text reader collapses white space "as Playwright's `toHaveText` does". (2026-11-08, merged)
+- **Link lookup.** Link lookup moved from Playwright's role-and-name match to the recorded text, because the accessible names differed in white space. (2026-11-10, merged)
+
+## Duplication
+
+The same rule lives in two places that can drift apart, such as the replay and the exported test,
+the crawler and the agent, or the code and the benchmark's records. One place should own it, and
+the other should use it.
+
+- **Replay rules copied into exported tests.** The exported Playwright test carries the replay's id-mapping rules as generated code. It still clicks by selector first, because reading the name "needs the list's logic in the generated code". (2026-11-10, on main)
+- **The same probe date twice.** `"2026-02-30"` is defined in `src/agent/edgecases.ts` and again as `IMPOSSIBLE_DATE` in `src/explorer/contentchecks.ts`. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13, on main)
+
+## Config-matrix expansion
+
+Every flag, environment variable, and mode adds to what a user has to understand and what the tests
+have to cover, and none has ever been removed. The spec promises zero configuration. Prefer one
+default that's right for everyone, or behavior the run can work out for itself. When a flag really
+is the answer, say what each combination does and how it's tested.
+
+- **Flags added in one week.** `--browser`, `--setup`, `--teardown`, `--allow-deletes`, `writeOrigins`, `--ai-model`, `--ai-review-model`, `--unlimited`, `--baseline`, `new-*` values for `fail-on`, and a per-provider step default (now 60 for both). (2026-11-07 to 11-12, all on main)
+- **Headless fixes.** `--headless`, `--agent-timeout`, `--restart`, `--remote`, `--url` and `--auth` for `fix`, and an agent remembered in `~/.cache/breakmyapp/agents.json`. ([render-oss/breakmyapp#9](https://github.com/render-oss/breakmyapp/pull/9), 2026-11-14, merged)
+
+## Overclaiming
+
+Output reads as clean or complete when coverage or confirmation is missing. That output can be a
+score, a badge, a summary line, or a benchmark table. A clean run counts as a result only when it
+says what it covered and what it couldn't confirm.
+
+- **"No confirmed bugs" at 100/100.** A run with a real but unconfirmed bug reported a clean score. The fix shows suspected findings beside the score and on the badge. (2026-11-10, merged)
+- **Results that would read as clean.** The first builder-app results were left out of a pull request because they would read as clean reports: the crawler never reached the core flows, and nobody knew whether those applications had other kinds of bugs. (2026-11-09, caught before committing)
+
+## Benchmark records
+
+The benchmark's history, labels, and saved results back every recall and precision number a pull
+request reports. If they're edited by hand, lost, or never reviewed, nobody can reproduce those
+numbers. Change them only through the bench tooling, keep the raw results each label is based on,
+and get a maintainer to sign off on new ground-truth labels.
+
+- **Labels applied without raw findings.** The baseline runs' raw findings were deleted along with a temporary worktree, so a relabel was written into six history entries directly. (2026-11-09, merged)
+- **Hand-edited history.** Several lines of the bench history on main had been edited by hand, and an earlier failure "can't be checked now". Saved results moved to `~/.cache`. (2026-11-09, merged)
+- **Agent-set ground truth.** A review noted that 11 ground-truth labels the agent had set "require human sign-off". That pull request and two later ones that set labels asked a person to check them. (2026-11-08, merged)
+- **Labels pushed after a merge.** `symptomOf` labels for three findings were pushed to a pull request's branch after it had merged, so main never had them, and another pull request had to add them. (2026-11-09, fixed)

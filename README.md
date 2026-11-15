@@ -735,7 +735,7 @@ fixture first when a user reports noise.
 
 The repository structure follows `SPEC.md`: `src/cli`, `src/core`,
 `src/browser`, `src/explorer`, `src/detectors`, `src/findings`, `src/report`,
-`src/agent`, `src/mcp`. The reporting layer consumes typed artifacts and does
+`src/agent`, `src/fix`, `src/mcp`. The reporting layer consumes typed artifacts and does
 not import Playwright. The agent tests use a scripted provider and a scripted
 MCP client, so they need no API key.
 

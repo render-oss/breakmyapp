@@ -1,0 +1,32 @@
+name: Empirical hygiene review
+
+# Fails until the pull request description reports a review of every lens in docs/EMPIRICAL_HYGIENE.md
+# for the head commit. AGENTS.md says how to run the review; this only checks the report.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: empirical-hygiene-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  empirical-hygiene:
+    name: Empirical hygiene review
+    runs-on: ubuntu-latest
+    # The check takes seconds; only a hung runner reaches this.
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/scripts/empirical-hygiene.mjs
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
