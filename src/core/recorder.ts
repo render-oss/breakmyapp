@@ -127,7 +127,6 @@ export class Recorder {
   /** With --baseline: the comparison with that run, set after the run's own findings are in. */
   baseline?: BaselineComparison;
   private readonly deduper = new Deduper();
-  /** Signatures of detected failures that confirmed an agent's hypothesis, mapped to that finding's id. */
   /** Ids of findings whose error was first seen on an interaction, by the signature the error has at load. */
   private readonly loadKeys = new Map<string, string[]>();
   /** For each suspected finding, the step sequences already replayed. */
