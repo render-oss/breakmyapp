@@ -78,9 +78,9 @@ band-aid too.
 
 An error, a missing comparison, or an unconfirmed finding gets turned into a pass, so a run, a
 gate, or a report looks green. A failure has to reach whoever reads the result, with enough detail
-to diagnose it. A fallback is fine when the result says it fell back. This lens is about code that
-swallows an error or a skip; what the output, a pull request, or the changelog then claims is
-Overclaiming.
+to diagnose it. A fallback is fine when the result says it fell back. This lens covers code that
+swallows an error or a skip, and output that reports a skipped or failed check as a pass; such a
+claim is also Overclaiming.
 
 - **AI pass scored without an agent.** OpenAI and then Anthropic refused the credentials. The CLI kept the crawler's findings, and the bench scored them as the AI pass: green, at $0. The fix records `summary.agentError` and fails the pass. ([render-oss/breakmyapp#4](https://github.com/render-oss/breakmyapp/pull/4), 2026-11-13, merged)
 - **A check that gave up without a word.** The delete check returned quietly when its rows did not show, its row had no delete button, or the reload after the delete failed, so a run where it checked nothing read like one where deletes worked. Each of those now logs why in `--verbose`. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged)
@@ -138,7 +138,7 @@ replay, an exported test. The policy judges what the element is when the action 
 - **Logging out.** The agent accepted "Log out of Bugbench?" and killed the session for every later replay. Then the crawler clicked Log out on a benchmark application with `--allow-writes`. Logout is now always refused. (2026-11-09, merged)
 - **Writes after a dismissed dialog.** The crawler dismissed confirms, but a buggy build archived three projects per run anyway. State-changing requests after a dismissal are now held back. (2026-11-10, merged)
 - **A delete through a link dressed as a button.** The delete pass and the agent's delete proved ownership from a control's own address, so `<a href="/tasks/17/delete" role="button">` or a button inside a link was clicked on a record the run made, though delete links are never followed. Any control inside `a[href]` is now refused. (#8 and earlier; [render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, fixed)
-- **A replay that clicks something else.** The owned-delete locator carried the control's role and name, so a replay that no longer found it clicked the first button with that name, with the confirm accepted. Removing the name made a control on the record's own page match by its place alone, so a layout change could put Log out there. The selector now names the control as well as its place, and clicks nothing when either changed. Each fix opened the next hole. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, fixed)
+- **A replay that clicks something else.** The owned-delete locator carried the control's role and name, so a replay that no longer found it clicked the first button with that name, with the confirm accepted. Removing the name made a control on the record's own page match by its place alone, so a layout change could put Log out there. The selector now names the control as well as its place, and clicks nothing when either changed. Removing the name is what opened the second hole. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, fixed)
 - **A policy that read the old name.** `checkClick` judged the listed name. A ref listed as "Mark as done" whose selector now found "Delete" would have passed. (2026-11-10, merged)
 
 ## Hand-rolling
@@ -192,5 +192,5 @@ request or the changelog names the history line or saved run it comes from.
 - **Labels applied without raw findings.** The baseline runs' raw findings were deleted along with a temporary worktree, so a relabel was written into six history entries directly. (2026-11-09, merged)
 - **Hand-edited history.** Several lines of the bench history on main had been edited by hand, and an earlier failure "can't be checked now". Saved results moved to `~/.cache`. (2026-11-09, merged)
 - **Agent-set ground truth.** A review noted that 11 ground-truth labels the agent had set "require human sign-off". That pull request and two later ones that set labels asked a person to check them. (2026-11-08, merged)
-- **Numbers from runs nobody kept.** The 0.5.0 changelog's "18 to 24" came from `npm run bench --no-history` runs, and its "26 of 30" from a nightly run's artifact, so neither was in the committed history. The changelog now says where each came from. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged)
+- **Numbers from runs nobody kept.** The 0.5.0 changelog's "18 to 24" came from `npm run bench --no-history` runs, and its "26 of 30" from a nightly run's artifact, so neither was in the committed history. The "18 to 24" runs were never kept, so that number names no run and cannot be reproduced; only the "26 of 30" names its run. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, on main)
 - **Labels pushed after a merge.** `symptomOf` labels for three findings were pushed to a pull request's branch after it had merged, so main never had them, and another pull request had to add them. (2026-11-09, fixed)

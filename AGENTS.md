@@ -71,8 +71,7 @@ commit.
 2. **Triage.** Give one subagent on the latest Haiku model the diff and every lens not marked
    _always reviewed_. It marks each lens relevant or not relevant, with a one-line reason. A lens is
    relevant when the diff changes code, tests, or claims in that lens's area; a changelog that only
-   names a flag or quotes a number does not make Config-matrix expansion or Overclaiming relevant
-   by itself. If it's unsure about a lens, that lens is relevant.
+   names an existing flag does not make Config-matrix expansion relevant by itself. If it's unsure about a lens, that lens is relevant.
 3. **Review.** Start one fresh subagent for each relevant lens and each _always reviewed_ lens, all
    in parallel. Keep working on the pull request while they run. Each reviewer reads its lens and
    examples, examines the diff and the code it touches, and judges what the pull request adds,
