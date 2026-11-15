@@ -19,13 +19,17 @@ and need no API key.
 ## The two rules
 
 1. **No fabricated findings.** A finding exists only when its steps reproduce
-   in a fresh browser context and its own check sees the failure there: the
-   detector that found it, or the check it states (visible text, a URL, an
-   element's state, and so on). A stated check that can run before the last
-   step must not already hold there. The lost-save and wrong-row delete checks
-   are the exceptions: each reads the page after a reload, and a page the
-   server renders can show the bug before it. A model's assertion is never enough. If you add a detector, add the
-   defect to `fixtures/broken` and the assertion to `test/browser`.
+   in a fresh browser context and a check sees the failure there: the detector
+   that found it, or the check it states (visible text, a URL, an element's
+   state, and so on). A stated check that can run before the last step must not
+   already hold there. The lost-save and wrong-row delete checks are the
+   exceptions: each reads the page after a reload, and a page the server
+   renders can show the bug before it. One gap remains today: an agent's
+   hypothesis is also confirmed by any new failure the detectors see in its
+   replay, even when its stated check held before the last step, did not show,
+   or was never given, and that failure is not matched against the
+   hypothesis. A model's assertion is never enough. If you add a detector, add
+   the defect to `fixtures/broken` and the assertion to `test/browser`.
 2. **No noise.** `fixtures/healthy` must stay at zero findings and zero
    accessibility violations on both viewports. When a user reports a false
    positive, add the pattern to the healthy fixture first, then fix the
