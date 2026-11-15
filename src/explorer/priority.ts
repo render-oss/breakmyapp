@@ -25,9 +25,12 @@ export const ENDS_SESSION = /\b(log ?out|sign ?out|log ?off|sign ?off)\b/i;
 /** Controls that move money. They stay blocked whatever the flags. */
 export const FINANCIAL = /\b(pay|payment|purchase|buy|checkout|transfer|refund|charge|billing|invoice|card)\b/i;
 
+/** The words of a control that deletes. */
+export const DELETE_WORDS = /\b(delete|remove|destroy|trash)\b/i;
+
 /** Controls that delete one record. "Delete all" and "Delete account" are not one record. */
 export function isDeleteControl(name: string): boolean {
-  return /\b(delete|remove|destroy|trash)\b/i.test(name) && !/\b(all|everything|account|wipe|drop)\b/i.test(name) && !FINANCIAL.test(name);
+  return DELETE_WORDS.test(name) && !/\b(all|everything|account|wipe|drop)\b/i.test(name) && !FINANCIAL.test(name);
 }
 
 /**
@@ -63,6 +66,6 @@ export function isSafeToFollow(href: string, text: string, allowWrites: boolean)
     .map((parts) => parts.join(" ").replace(/\b(log|sign)(out)\b/gi, "$1 $2"))
     .join(" ");
   const label = `${text} ${words}`;
-  if (/\b(delete|destroy|remove|trash)\b/i.test(label)) return false;
+  if (DELETE_WORDS.test(label)) return false;
   return isSafeToClick(label, allowWrites);
 }

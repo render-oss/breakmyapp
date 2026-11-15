@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 `fix --headless` turns confirmed findings into pull requests with no one at
 the keyboard, one per finding, each proven by `verify` (roadmap phase 10).
@@ -25,9 +25,20 @@ the keyboard, one per finding, each proven by `verify` (roadmap phase 10).
 
 The crawler reads what a page shows after each submit and click, without a
 model. Until now a page that showed "NaN tasks", a name escaped as
-`O&#39;Brien`, or an impossible date saved as another one went by unseen unless
-an AI pass happened to look. On the planted-bug benchmark the crawler alone
-goes from 18 to 24 of 30 bugs, with no false positive on the clean build.
+`O&#39;Brien`, or an impossible date saved as another one went by unseen
+unless an AI pass happened to look. On the planted-bug benchmark the crawler
+alone goes from 18 to 24 of 30 bugs, with no false positive on the clean
+build, in `npm run bench --no-history` runs made with the change, which are
+not in `benchmark/bugbench/history.jsonl`. Those are planted bugs. On the two
+AI-built apps in `benchmark/apps`, which nobody planted bugs in, these checks
+found nothing: no bugs, and no false positives. Most of them had nothing to
+test there. What ran was the broken-text and escaped-value checks after each
+submit and click, and the shortcut keys on the Codex app, the only one that
+listens for keys. Both apps take dates with a date picker and neither has a
+file field, so the impossible-date and upload checks found no field. The
+refused-email check needs a form that accepted a plain address first, which
+neither crawl gave it: one app sends a signed-in visitor away from its signup
+page, and the other's crawl found no email form.
 
 - Broken text. After a submit or a click, text the page did not show before
   and that only a bug produces is a finding: `NaN`, `undefined`,
@@ -53,24 +64,74 @@ goes from 18 to 24 of 30 bugs, with no false positive on the clean build.
 
 Two more checks catch a delete that removes the wrong record and a duplicate
 signup the application answers with a generic error. The crawler alone now
-finds 26 of the 30 planted bugs, with no false positive on the clean build.
+finds 26 of the 30 planted bugs, with no false positive on the clean build: in
+the nightly benchmark of 15 November on `93a56ac`, whose history line is in
+that run's artifact, not in the committed history. Those are planted bugs too.
+Neither check ran on the two AI-built apps: `benchmark/run.sh` passes no
+`--allow-deletes`, so the delete check is off there, and the second signup did
+not happen, because one app sends a signed-in visitor from its signup page to
+the dashboard and the other's crawl found no signup form. The check skips such
+a page without saying so. Those runs used the code of #8, before this release
+narrowed the delete and signup checks.
 
-- A delete removes its own row. With `--allow-deletes`, on a page whose form
-  added a row, the crawler adds two rows of its own ("Delete check first
-  bma-…" and "Delete check second bma-…"), clicks the delete control in the
-  first, confirms, and reloads. When the first is still listed and the second
-  is gone, that is a critical finding. The control clicked is in a row that
-  shows text the run just typed, and a replay types texts of its own. It runs
-  during the crawl, once per route pattern, so a run that spends its action
-  limit still makes it.
+- A delete removes its own row. With `--allow-writes --allow-deletes`, on a
+  page whose form added a row, the crawler adds two rows of its own ("Delete
+  check first bma-…" and "Delete check second bma-…"), clicks the delete
+  button in the first, confirms, and reloads. When the first is still listed
+  and the second is gone, that is a critical finding. A replay confirms it
+  only when it sent at least three writes, the two adds and the delete, and
+  the application refused none. The control clicked is in a row that shows
+  text the run just typed, and a replay types texts of its own. It runs during
+  the crawl, once per route pattern, so a run that spends its action limit
+  still makes it. With `--verbose`, a page where it started but could not
+  finish is named with the reason. It does not start on a page whose form
+  opens behind a button, whose form the Enter check could not use, or after
+  the action limit is spent, and says nothing then.
 - A second signup says the address is taken. After a signup the application
-  accepted, the crawler loads the page again and submits the same values.
-  When it answers with a generic failure such as "Something went wrong" and
-  says nothing about the address, that is a finding. It waits up to six
-  seconds, past a "Checking…" message, for a slow check. Once per route
-  pattern.
-- The planted-bug benchmark gives the crawler pass `--allow-deletes`, as the
-  AI passes have.
+  accepted, the crawler loads the page again and submits the same values. When
+  it answers with a generic failure such as "Something went wrong" and says
+  nothing about the address, that is a finding. It waits up to six seconds,
+  past a "Checking…" message, for a slow check. A second signup during which
+  any write request got a 429, from any origin, is not a finding, in the run
+  or in a replay, and "try again" alone no longer counts as a generic failure.
+  Once per route pattern.
+- A delete is clicked on a button only, never through a link, even with
+  `--allow-deletes`: a link dressed as a button, or a button inside a link, is
+  a link. The delete pass and the agent's delete followed such a link when its
+  address named a record the run created; they no longer do. A replay of their
+  findings finds the control by its name as well as its place, and clicks
+  nothing when it is gone or renamed, instead of the first button with the
+  same name or whatever now sits in its place.
+- The planted-bug benchmark gives the crawler pass `--allow-deletes`, so the
+  delete check reaches `delete-removes-wrong-task`, as the AI passes have.
+  `benchmark/run.sh` does not pass it on the AI-built apps.
+
+Five of these checks rely on English words, so on an application in another
+language they check nothing or less. The refused-email, second-signup, and
+upload checks read the page's message by its wording. The impossible-date
+check runs only on a field whose name or label says date, due, birthday,
+deadline, or DOB, and recognizes the date the application saved instead only
+as 2026-03-01, 03/01/2026, or with an English month name, and the delete check
+only clicks a control named delete, remove, destroy, or trash.
+
+An agent's hypothesis is confirmed only by its own check. Before, when the
+check the agent stated did not show the bug, or already held right before the
+last step, a new failure the replay happened to show confirmed the hypothesis
+anyway, under the agent's title with the other failure's evidence and check.
+Now that failure becomes a finding of its own, with its own title, check, and
+replay. A hypothesis that stated no check is attached to it; one whose stated
+check did not show the bug stays suspected under its own title, unless its
+replay showed a failure the run already holds and the hypothesis describes it,
+in which case it is attached to that finding. No agent finding is confirmed by
+a detector failure any more.
+
+For contributors: `AGENTS.md` guides coding agents working on this
+repository, and `docs/EMPIRICAL_HYGIENE.md` lists the mistakes it has made
+before, by lens. Every pull request's description reports a review against each
+lens, and the new `Empirical hygiene review` check fails until that report
+covers every lens at the head commit. The check reads the report; it cannot
+tell whether the reviews behind it ran. `SPEC.md` matches the
+CLI again.
 
 ## 0.4.0
 
