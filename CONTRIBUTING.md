@@ -24,11 +24,10 @@ and need no API key.
    state, and so on). A verifier that runs that check right before the last
    step refuses the finding if the check already holds there. Some do not run
    it, such as the lost-save and wrong-row delete checks, which read the page after a reload,
-   and the mobile-menu check, which taps the menu itself. One gap remains
-   today: an agent's hypothesis is also confirmed by any new failure the
-   detectors see in its replay, even when its stated check held before the
-   last step, did not show, or was never given, and that failure is not
-   matched against the hypothesis. A model's assertion is never enough. If you
+   and the mobile-menu check, which taps the menu itself. An agent's
+   hypothesis is confirmed only by the check it states. A new failure the
+   detectors see in its replay is recorded as a finding of its own, under its
+   own title and check, and never proves the hypothesis. A model's assertion is never enough. If you
    add a detector, add the defect to `fixtures/broken` and the assertion to
    `test/browser`.
 2. **No noise.** `fixtures/healthy` must stay at zero findings and zero
