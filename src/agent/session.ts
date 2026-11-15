@@ -1195,6 +1195,9 @@ export class AgentSession {
     let observed: { console: ConsoleEvent[]; network: NetworkEvent[]; summary: string } | undefined;
     // The signature of the detected failure that confirmed the hypothesis, if one did.
     let detected: string | undefined;
+    // A new failure a replay showed that is not what the agent's stated checks describe. It is a
+    // finding of its own, recorded under its own title and check after the replays.
+    let unclaimed: Candidate | undefined;
     // A failure the run already holds, which the replay showed and the hypothesis describes.
     let known: { failure: Candidate; finding: Finding } | undefined;
     // The finding the hypothesis was attached to instead of becoming a new one, and its status before.
@@ -1233,7 +1236,12 @@ export class AgentSession {
       // A 4xx answer to a submit is the application rejecting the input, usually from an earlier step,
       // so it is not proof either.
       const fresh = deterministic.find((item) => !this.recorder.holder(item) && !item.signature.startsWith("net:thirdparty:") && !rejectsInput(item));
-      if (fresh) {
+      // With no stated check, the hypothesis is about whatever new failure the last step causes, so
+      // that failure is its proof. With one, only the stated check proves the hypothesis: it did not
+      // show the bug, or it already held before the last step, so the claim is not what this failure
+      // shows. Confirming the claim with it would put the agent's title on another failure's evidence.
+      if (fresh && stated) unclaimed ??= fresh;
+      else if (fresh) {
         detected = fresh.signature;
         observed = { console: fresh.evidence.console, network: fresh.evidence.network, summary: fresh.evidence.summary };
         return fresh.assertion ?? true;
@@ -1278,6 +1286,10 @@ export class AgentSession {
       },
     });
     const finding = this.recorder.findings.find((item) => ids.includes(item.id));
+    // The other failure goes through `record`, as one the agent's own step showed would: its own replay, title, and check.
+    const otherIds = unclaimed ? await this.recorder.record(unclaimed, { kind: "load" }, await replayOptions(this.ctx, this.account)) : [];
+    const other = this.recorder.findings.find((item) => otherIds.includes(item.id));
+    const also = other ? ` The replay also showed a failure your checks do not describe. It is recorded on its own as ${other.id} ("${other.title}"), ${other.status}.` : "";
     if (finding && attached) {
       const confirmedNow = attached.status === "suspected" && finding.status === "confirmed";
       return {
@@ -1285,7 +1297,7 @@ export class AgentSession {
         data: {
           finding_id: finding.id,
           status: finding.status,
-          note: `The run already records this failure as ${finding.id} ("${finding.title}"). The hypothesis was added to it, not recorded as a new finding.${confirmedNow ? " Its replay confirmed the finding." : ""}`,
+          note: `The run already records this failure as ${finding.id} ("${finding.title}"). The hypothesis was added to it, not recorded as a new finding.${confirmedNow ? " Its replay confirmed the finding." : ""}${also}`,
           evidence: finding.evidence.summary,
         },
       };
@@ -1297,14 +1309,14 @@ export class AgentSession {
       finding.evidence.summary = observed.summary;
       this.recorder.persist();
     }
-    if (!finding) return { ok: true, data: { status: "duplicate", note: "A finding with the same signature already exists." } };
+    if (!finding) return { ok: true, data: { status: "duplicate", note: `A finding with the same signature already exists.${also}` } };
     return {
       ok: true,
       data: {
         finding_id: finding.id,
         status: finding.status,
         note:
-          finding.status !== "confirmed" && controlShowed
+          (finding.status !== "confirmed" && controlShowed
             ? `${finding.reproduction.note} Your checks already held right before the last step, so that step did not cause them: the page was like that before. Give a check that only the last step makes true, or, for a bug that shows as the page loads, propose it right after navigating there.`
             : finding.status === "confirmed"
               ? finding.reproduction.note
@@ -1312,7 +1324,7 @@ export class AgentSession {
                 ? `${finding.reproduction.note} The replay used only the steps since the last navigation. If the bug depends on earlier state, propose it again with steps_from: "all".`
                 : finding.reproduction.note.startsWith(CANNOT_REPLAY) && (reproductionSequences(this.steps)[0] ?? this.steps).length < this.steps.length
                   ? `${finding.reproduction.note} A step of the session could not be performed again, as happens with a step that goes to a record by its number from a page with no link to it: in the replay's new account the record has another number. Click the link to the record, or go to it from the page that links to it, and propose again. Or, if the bug shows on the page as it loads, whatever came before, propose it again with steps_from: "last_navigation": that replay starts on the page, with this session's cookies.`
-                  : finding.reproduction.note,
+                  : finding.reproduction.note) + also,
         evidence: finding.evidence.summary,
       },
     };
