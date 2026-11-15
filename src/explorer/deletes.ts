@@ -53,6 +53,14 @@ function inspectOwnership(el: Element, input: { records: string[] }): Ownership 
   };
 
   const own = norm(el.textContent);
+  /** The control by its accessible name: its aria-label, its value, or its exact text. `path` is where it is, or "" for its tag alone. */
+  const named = (path: string): string => {
+    const label = el.getAttribute("aria-label");
+    const at = path || el.tagName.toLowerCase();
+    if (label) return `${at}[aria-label=${quote(label)}]`;
+    if (el instanceof HTMLInputElement) return `${path || "input"}[value=${quote(el.value)}]`;
+    return `${at}:text-is(${quote(own)})`;
+  };
   let container: Element | null = el.parentElement;
   while (container && container !== document.body && norm(container.textContent) === own) container = container.parentElement;
   const pageLevel = !container || container === document.body;
@@ -86,12 +94,11 @@ function inspectOwnership(el: Element, input: { records: string[] }): Ownership 
     const tag = container.tagName.toLowerCase();
     const has = `${evidence.holder.tagName.toLowerCase()}[${evidence.attr}=${quote(evidence.value)}]`;
     const scope = evidence.holder === container ? `${tag}${classes}[${evidence.attr}=${quote(evidence.value)}]` : `${tag}${classes}:has(${has})`;
-    const label = el.getAttribute("aria-label");
-    const elTag = el.tagName.toLowerCase();
-    const target = label ? `${elTag}[aria-label=${quote(label)}]` : el instanceof HTMLInputElement ? `input[value=${quote(el.value)}]` : `${elTag}:text-is(${quote(own)})`;
-    return { owned: true, selector: `${scope} >> ${target}` };
+    return { owned: true, selector: `${scope} >> ${named("")}` };
   }
-  if (evidence || (!namesARecord && matches(location.pathname))) return { owned: true, selector: cssPath(el) };
+  // A control on the record's own page is found by its place, and its name too: a replay whose
+  // page now has another control in that place, such as Log out, finds nothing to click.
+  if (evidence || (!namesARecord && matches(location.pathname))) return { owned: true, selector: named(cssPath(el)) };
   return { owned: false };
 }
 

@@ -130,6 +130,11 @@ describe("second signup", () => {
     expect(genericDuplicateMessage(["Something went wrong", "An account with this email exists"])).toBeUndefined();
   });
 
+  it("leaves a message that only asks to try again, as a rate limit says", () => {
+    expect(genericDuplicateMessage(["Please try again later."])).toBeUndefined();
+    expect(genericDuplicateMessage(["Too many requests. Try again later."])).toBeUndefined();
+  });
+
   it("leaves a refusal about something else", () => {
     expect(genericDuplicateMessage(["Password must be at least 8 characters."])).toBeUndefined();
   });

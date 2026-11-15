@@ -66,6 +66,6 @@ export function isSafeToFollow(href: string, text: string, allowWrites: boolean)
     .map((parts) => parts.join(" ").replace(/\b(log|sign)(out)\b/gi, "$1 $2"))
     .join(" ");
   const label = `${text} ${words}`;
-  if (/\b(delete|destroy|remove|trash)\b/i.test(label)) return false;
+  if (DELETE_WORDS.test(label)) return false;
   return isSafeToClick(label, allowWrites);
 }

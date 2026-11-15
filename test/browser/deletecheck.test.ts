@@ -64,5 +64,19 @@ describe("the delete controls BreakMyApp clicks", () => {
     it("is never a button inside a link", async () => {
       expect(await owned('<a href="/tasks/17/delete"><button type="button">Delete</button></a>')).toBeUndefined();
     });
+
+    it("on the record's own page, is found by its name as well as its place", async () => {
+      await page.route("http://bma.test/**", (route) => route.fulfill({ contentType: "text/html", body: '<main><h1>Task 17</h1><button type="button">Edit</button><button type="button">Delete</button></main>' }));
+      await page.goto("http://bma.test/tasks/17");
+      const locator = await ownedDeleteLocator(page, { role: "button", name: "Delete" }, ["tasks/17"]);
+      expect(locator?.css).toBeDefined();
+      expect(await page.locator(locator!.css!).count()).toBe(1);
+      // A replay whose page now has another control in that place clicks nothing.
+      await page.evaluate(() => {
+        document.querySelectorAll("button")[1]!.textContent = "Log out";
+      });
+      expect(await page.locator(locator!.css!).count()).toBe(0);
+      await page.unroute("http://bma.test/**");
+    });
   });
 });

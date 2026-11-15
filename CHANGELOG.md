@@ -78,26 +78,30 @@ narrowed the delete and signup checks.
   page whose form added a row, the crawler adds two rows of its own ("Delete
   check first bma-…" and "Delete check second bma-…"), clicks the delete
   button in the first, confirms, and reloads. When the first is still listed
-  and the second is gone, that is a critical finding. A replay confirms it only
-  when it sent at least three writes, the two adds and the delete, and the
-  application refused none.
-  The control clicked is in a row that shows text the run just typed, and a
-  replay types texts of its own. It runs during the crawl, once per route
-  pattern, so a run that spends its action limit still makes it. With
-  `--verbose`, a page it could not check is named with the reason.
+  and the second is gone, that is a critical finding. A replay confirms it
+  only when it sent at least three writes, the two adds and the delete, and
+  the application refused none. The control clicked is in a row that shows
+  text the run just typed, and a replay types texts of its own. It runs during
+  the crawl, once per route pattern, so a run that spends its action limit
+  still makes it. With `--verbose`, a page where it started but could not
+  finish is named with the reason. It does not start on a page whose form
+  opens behind a button, whose form the Enter check could not use, or after
+  the action limit is spent, and says nothing then.
 - A second signup says the address is taken. After a signup the application
   accepted, the crawler loads the page again and submits the same values. When
   it answers with a generic failure such as "Something went wrong" and says
   nothing about the address, that is a finding. It waits up to six seconds,
-  past a "Checking…" message, for a slow check. A second signup the
-  application rate limits, with a 429 to the signup request from any origin,
-  is not a finding, in the run or in a replay. Once per route pattern.
+  past a "Checking…" message, for a slow check. A second signup during which
+  any write request got a 429, from any origin, is not a finding, in the run
+  or in a replay, and "try again" alone no longer counts as a generic failure.
+  Once per route pattern.
 - A delete is clicked on a button only, never through a link, even with
   `--allow-deletes`: a link dressed as a button, or a button inside a link, is
   a link. The delete pass and the agent's delete followed such a link when its
-  address named a record the run created; they no longer do. A replay of
-  their findings clicks nothing when that control is gone, instead of the
-  first button with the same name.
+  address named a record the run created; they no longer do. A replay of their
+  findings finds the control by its name as well as its place, and clicks
+  nothing when it is gone or renamed, instead of the first button with the
+  same name or whatever now sits in its place.
 - The planted-bug benchmark gives the crawler pass `--allow-deletes`, so the
   delete check reaches `delete-removes-wrong-task`, as the AI passes have.
   `benchmark/run.sh` does not pass it on the AI-built apps.
