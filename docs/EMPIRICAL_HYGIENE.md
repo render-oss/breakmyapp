@@ -83,7 +83,7 @@ swallows an error or a skip, and output that reports a skipped or failed check a
 claim is also Overclaiming.
 
 - **AI pass scored without an agent.** OpenAI and then Anthropic refused the credentials. The CLI kept the crawler's findings, and the bench scored them as the AI pass: green, at $0. The fix records `summary.agentError` and fails the pass. ([render-oss/breakmyapp#4](https://github.com/render-oss/breakmyapp/pull/4), 2026-11-13, merged)
-- **A check that gave up without a word.** The delete check returned quietly when its rows did not show, its row had no delete button, or the reload after the delete failed, so a run where it checked nothing read like one where deletes worked. Each of those now logs why in `--verbose`. The check still says nothing when it never starts: on a page whose form opens behind a button, whose form the Enter check could not use, or after the action limit is spent; and the second-signup check skips a page that sends a signed-in visitor away without a word. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15; those three skips, now logged, merged; the quiet ones on main)
+- **A check that gave up without a word.** The delete check returned quietly when its rows did not show, its row had no delete button, or the reload after the delete failed, so a run where it checked nothing read like one where deletes worked. Each of those now logs why in `--verbose`. The check still says nothing when it never starts: on a page whose form opens behind a button, whose form the Enter check could not use, or after the action limit is spent; and the second-signup check skips a page that sends a signed-in visitor away without a word. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15; those skips, now logged, merged; the quiet ones on main)
 - **A gate with nothing to compare.** Main squash-merges, so branch runs are never ancestors of later commits. The bench gate "usually printed 'gate: no earlier commit to compare with' and passed without checking anything". The fix resolves squash commits through `gh`. (2026-11-09, merged)
 
 ## Engine drift
@@ -187,7 +187,8 @@ The benchmark's history, labels, and saved results back every recall and precisi
 request reports. If they're edited by hand, lost, or never reviewed, nobody can reproduce those
 numbers. Change them only through the bench tooling, keep the raw results each label is based on,
 and get a maintainer to sign off on new ground-truth labels. A recall or precision number in a pull
-request or the changelog names the history line or saved run it comes from.
+request or the changelog names the committed history line it comes from, or a saved run from a
+clean commit that others can retrieve, such as a CI artifact.
 
 - **Labels applied without raw findings.** The baseline runs' raw findings were deleted along with a temporary worktree, so a relabel was written into six history entries directly. (2026-11-09, merged)
 - **Hand-edited history.** Several lines of the bench history on main had been edited by hand, and an earlier failure "can't be checked now". Saved results moved to `~/.cache`. (2026-11-09, merged)
