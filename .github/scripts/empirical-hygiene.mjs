@@ -2,9 +2,11 @@
 // The `Empirical hygiene review` job in empirical-hygiene.yml runs it. AGENTS.md describes the review.
 //
 // The description needs a `## Empirical hygiene review` section that names the reviewed commit and has
-// one table row per lens: `| Lens | Reviewer | Verdict | Score | Assessment |`. The commit must be
-// the pull request's head. A lens passes when its verdict is Accept, Waived (with a name), or Not
-// relevant. A lens marked "always reviewed" cannot be Not relevant. The check reads that report; it
+// one table row per lens, with the columns Lens, Reviewer, Verdict, Score, and Assessment in any order.
+// A cell can be a link (a lens name), a shields.io score badge (the first image in the cell, at any
+// depth; the number it shows must match its alt text), or a verdict with the marker AGENTS.md gives it in front, such as
+// "✅ Accept". The commit must be the pull request's head. A badge's color is not checked. A lens
+// passes when its verdict is Accept, Waived (with a name), or Not relevant. A lens marked "always reviewed" cannot be Not relevant. The check reads that report; it
 // cannot tell whether the reviews behind it ran.
 //
 // marked's lexer reads the description the way GitHub renders it, so a report quoted in a code block,
@@ -13,12 +15,47 @@
 //   PR_BODY=<description> HEAD_SHA=<sha> node .github/scripts/empirical-hygiene.mjs
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { lexer } from "marked";
+import { lexer, walkTokens } from "marked";
 
 const HEADING = "Empirical hygiene review";
 
+/** The marker each verdict may carry in front of it, as AGENTS.md lists them. */
+export const MARKERS = { accept: "✅", waived: "🟡", "not relevant": "➖", "request changes": "❌", pending: "⏳" };
+
 /** The text a reader sees in inline tokens, without emphasis or code marks. */
 const plain = (tokens = []) => tokens.map((token) => (token.tokens ? plain(token.tokens) : (token.text ?? ""))).join("").trim();
+
+/** The message a shields.io badge shows, from its path: /badge/MESSAGE-COLOR or /badge/LABEL-MESSAGE-COLOR. */
+function badgeMessage(href) {
+  let path;
+  try {
+    path = decodeURIComponent(new URL(href).pathname);
+  } catch {
+    return undefined;
+  }
+  if (new URL(href).hostname !== "img.shields.io" || !path.startsWith("/badge/")) return undefined;
+  const parts = path.slice("/badge/".length).split(/(?<!-)-(?!-)/);
+  return parts.length === 3 ? parts[1] : parts.length === 2 ? parts[0] : undefined;
+}
+
+/**
+ * The commit the report names: the first code span after "Reviewed commit:" in the paragraph that has
+ * the label. It walks the paragraph's inline tokens in document order, so bold, italics, links, and line
+ * breaks around the label or the commit do not matter.
+ */
+function reviewedCommit(blocks) {
+  const LABEL = "Reviewed commit:";
+  for (const block of blocks.filter((block) => block.type === "paragraph")) {
+    let read = "";
+    let commit;
+    walkTokens(block.tokens, (token) => {
+      if (commit !== undefined || token.tokens) return;
+      if (token.type === "codespan" && read.replace(/\s+/g, " ").includes(LABEL)) commit = token.text;
+      else read += token.type === "br" ? " " : (token.text ?? "");
+    });
+    if (read.replace(/\s+/g, " ").includes(LABEL)) return commit;
+  }
+}
 
 /** Each lens in the guide: its name, and whether every pull request must have it reviewed. */
 export function lenses(guide) {
@@ -42,19 +79,37 @@ export function problems(guide, body, headSha) {
   const blocks = report(body);
   if (!blocks) return [`The description has no \`## ${HEADING}\` section.`];
   const found = [];
-  const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).startsWith("Reviewed commit:"));
-  const reviewed = line?.tokens.find((token) => token.type === "codespan")?.text;
+  const reviewed = reviewedCommit(blocks);
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
-  const rows = blocks.filter((block) => block.type === "table").flatMap((table) => table.rows.map((row) => row.map((cell) => plain(cell.tokens))));
+  const rows = blocks
+    .filter((block) => block.type === "table")
+    .flatMap((table) => {
+      const columns = table.header.map((cell) => plain(cell.tokens).toLowerCase());
+      const repeated = columns.filter((column, i) => columns.indexOf(column) !== i);
+      if (repeated.length) found.push(`A table repeats the column ${repeated.join(", ")}; keep one of each.`);
+      return table.rows.map((row) => Object.fromEntries(row.map((cell, i) => [columns[i], { text: plain(cell.tokens), tokens: cell.tokens }])));
+    });
   for (const lens of lenses(guide)) {
-    const matches = rows.filter((cells) => cells[0] === lens.name);
+    const matches = rows.filter((row) => row.lens?.text === lens.name);
     if (matches.length === 0) {
       found.push(`${lens.name}: no row.`);
       continue;
     }
     if (matches.length > 1) found.push(`${lens.name}: ${matches.length} rows; keep one.`);
-    const [, reviewer, verdict = "", score, assessment] = matches[0];
+    const [reviewer, score, assessment] = ["reviewer", "score", "assessment"].map((column) => matches[0][column]?.text);
+    const [, marker = "", verdict = ""] = /^([^\p{L}]*)(.*)$/u.exec(matches[0].verdict?.text ?? "") ?? [];
     const kind = verdict.toLowerCase();
+    const shown = marker.replace(/[\s\uFE0E\uFE0F]/gu, "");
+    if (shown && shown !== MARKERS[kind]) found.push(`${lens.name}: the marker ${shown} does not match the verdict ${verdict || "(none)"}.`);
+    let badge;
+    walkTokens(matches[0].score?.tokens ?? [], (token) => {
+      if (token.type === "image") badge ??= token;
+    });
+    if (badge) {
+      const message = badgeMessage(badge.href);
+      if (message === undefined) found.push(`${lens.name}: the score image is not a shields.io badge, so the number it shows can't be read.`);
+      else if (message.split("/")[0] !== badge.text.split("/")[0]) found.push(`${lens.name}: the score badge shows ${message}, but its alt text says ${badge.text}.`);
+    }
     if (!reviewer) found.push(`${lens.name}: no reviewer.`);
     if (!assessment) found.push(`${lens.name}: no assessment.`);
     if (kind === "not relevant") {

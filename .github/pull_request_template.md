@@ -12,4 +12,4 @@
 
 ## Empirical hygiene review
 
-<!-- One row per lens in docs/EMPIRICAL_HYGIENE.md, for the head commit. See AGENTS.md. -->
+<!-- One row per lens in docs/EMPIRICAL_HYGIENE.md, for the head commit, in the format AGENTS.md step 4 shows. -->
