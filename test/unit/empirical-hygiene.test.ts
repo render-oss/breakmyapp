@@ -50,6 +50,22 @@ describe("Empirical hygiene review check", () => {
     expect(problems(guide, report("```", noise, "```", drift), head)).toEqual(["Noise: no row."]);
   });
 
+  it("ignores an example quoted in an indented or tilde fence, or hidden by an unclosed comment", () => {
+    const example = ["4. Record the results:", "", "   ```markdown", "   ## Empirical hygiene review", "", "   | Noise | x | Accept | 1/100 | example |", "   ```", ""].join("\n");
+    expect(problems(guide, `${example}\n${report(noise, drift)}`, head)).toEqual([]);
+    expect(problems(guide, `~~~\n## Empirical hygiene review\n~~~\n${report(noise, drift)}`, head)).toEqual([]);
+    expect(problems(guide, report(noise, "<!-- unfinished", drift), head)).toEqual(["Engine drift: no row."]);
+  });
+
+  it("reads rows without outer pipes and a bold commit line", () => {
+    const body = ["## Empirical hygiene review", "", `**Reviewed commit:** \`${head}\``, "", "Lens | Reviewer | Verdict | Score | Assessment", "--- | --- | --- | --- | ---", "Noise | Opus reviewer | Accept | 90/100 | Fine \\| still one cell.", drift].join("\n");
+    expect(problems(guide, body, head)).toEqual([]);
+  });
+
+  it("fails when the guide has no lenses", () => {
+    expect(problems("# Empirical hygiene", report(noise, drift), head)).toEqual(["docs/EMPIRICAL_HYGIENE.md has no lenses (no `## ` headings), so there is nothing to check against."]);
+  });
+
   it("accepts a waiver only when it names the maintainer and what was waived", () => {
     expect(problems(guide, report("| Noise | Opus reviewer | Waived | 40/100 | Waived by Anurag: the one healthy-fixture hit is a known Chromium bug. |", drift), head)).toEqual([]);
     expect(problems(guide, report("| Noise | Opus reviewer | Waived | 40/100 | Fine. |", drift), head)).toEqual([

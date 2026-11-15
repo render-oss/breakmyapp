@@ -15,16 +15,8 @@ Read these when your change needs them:
 
 ## The two rules
 
-Every change keeps both. A finding is only worth something if a developer can trust it.
-
-1. **No fabricated findings.** A finding exists only when its steps reproduce in a fresh browser
-   context and the check the finding states (visible text, a URL, an element's state, an HTTP
-   status, a page error, and so on) sees the failure, and that check did not already hold before
-   the last step. A model
-   saying so is never enough.
-2. **No noise.** `fixtures/healthy` stays at zero findings and zero accessibility violations on
-   both viewports. To fix a false positive, add its pattern to the healthy fixture first, then fix
-   the detector.
+Every change keeps [the two rules in `CONTRIBUTING.md`](./CONTRIBUTING.md#the-two-rules): no
+fabricated findings, and no noise. They are why a developer can trust a finding.
 
 ## Working on the code
 

@@ -78,9 +78,10 @@ npm run typecheck
   make one shard the slowest. Split a file that grows past about five minutes.
 - Write commit messages and PR descriptions in plain, direct English: what
   changed and why.
-- Every pull request gets an empirical hygiene review. One independent
-  reviewer checks each lens in `docs/EMPIRICAL_HYGIENE.md`, and the results go
-  in the PR description. `AGENTS.md` explains the steps, and a coding agent
+- Every pull request gets an empirical hygiene review against the lenses in
+  `docs/EMPIRICAL_HYGIENE.md`: a quick triage, then an independent reviewer
+  for each lens that applies and each lens marked always reviewed, with the
+  results in the PR description. `AGENTS.md` explains the steps, and a coding agent
   working in this repository runs them. If you don't use one, a maintainer
   runs the review for you. The `Empirical hygiene review` check stays red
   until then.

@@ -20,7 +20,7 @@ else that confirms it is a fabrication, including:
 A developer who catches one false bug stops trusting the rest.
 
 - **Any new failure counted as proof.** `requestReproduction` in `src/agent/session.ts` accepted any new detector failure as proof before it looked at the claim. In the baseline Anthropic runs, every unproven finding rested only on a `POST /api/projects` or `POST /api/settings` 400 from a blank-name submit. The fix checks the hypothesis's own `visible_text` or `url_contains` first, and never accepts a 4xx answer to a write. Anthropic's median precision went from 82% to 100% (`benchmark/bugbench/history.jsonl`, ab193ed to 511ba8c). (2026-11-08, merged)
-- **A check that already held.** On the clean build, 3 of 12 OpenAI runs confirmed "Clicking Archive project leaves the project active" from `visible_text "Active"`. The page likely showed that text before the click. The fix runs the checks right before the last step and refuses them if they already hold. (2026-11-09, merged)
+- **A check that already held.** On the clean build, 3 of 12 OpenAI runs confirmed "Clicking Archive project leaves the project active" from `visible_text "Active"` (`benchmark/bugbench/history.jsonl`, ab193ed and 511ba8c). The page likely showed that text before the click. The fix runs the checks right before the last step and refuses them if they already hold. (2026-11-09, merged)
 - **Text no one can see.** Live runs confirmed a hidden "Body" label as stray text and SVG `<defs>` text as a duplicated word. A hydration error was confirmed by the page heading, so `verify` could never call it fixed. The fix reads only visible text (`src/browser/visibletext.ts`) and drops text checks when the proof is an error. (2026-11-08, merged)
 - **A stale reference.** After a redirect to the same URL, a ref listed as "Mark as not done" clicked a different task's button, and BMA-0002 was confirmed against a correct application. The fix, `currentRef`, re-reads what the element is now and refuses a mismatch. (2026-11-10, merged)
 - **The agent's word about state.** The reviewer accepted clean-build findings on the agent's word about state the page did not show, until a fix made it judge from the evidence (2026-11-09). A day later the reviewer still accepted "Archived project still accepts new tasks", which the brief does not say. (2026-11-10, listed as not covered)
@@ -57,7 +57,7 @@ Past examples:
 
 - **Bugbench as the only evidence.** #7's crawler checks took the crawler from 18 to 24 of 30 planted bugs. Its only other evidence was a run on two AI-built apps that reported nothing, which shows no false positives there but no finds either. #8 took the crawler to 26 of 30, with the same kind of run on the same two apps, which again reported nothing. The checks themselves target common bugs and most compare against a control. What's missing is proof that they find those bugs anywhere else. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13; [render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14; on main)
 - **Re-ranking for a missed bug.** Edge-case variants were added because the agent never found two planted input bugs. A later change moved email ahead of date, number, and text, because no run had put the apostrophe in the signup email. (2026-11-09, merged)
-- **A flag for one bug.** The AI bench passes switched to `--allow-deletes` to reach `delete-removes-wrong-task`. The agent then found it in 0 of 6 runs. (2026-11-09, merged)
+- **A flag for one bug.** The AI bench passes switched to `--allow-deletes` to reach `delete-removes-wrong-task`. No AI run recorded that day found it (`benchmark/bugbench/history.jsonl`, 2026-11-09). (2026-11-09, merged)
 
 ## Band-aid fixes (always reviewed)
 
@@ -120,7 +120,7 @@ check spends on a typical application, and where the run stops now.
 
 - **Key presses on every page.** Pressing shortcut keys on every page spent 26 of the 150 actions, so the crawl never reached `/account`. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13, fixed in the same pull request)
 - **Checks on every project and signup page.** The new checks spent the limit on every project and signup page, and the crawl stopped reaching `/settings` and `/account`. They now run once per route pattern. ([render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14, fixed in the same pull request)
-- **The mobile pass cut.** New state checks took both benchmark runs from 131 actions to the 150-action cap, and the cut fell on the last page of the mobile pass. (2026-11-10, merged)
+- **The mobile pass cut.** New state checks took both benchmark runs to the 150-action cap, and the cut fell on the last page of the mobile pass. (2026-11-10, merged)
 
 ## Scope and safety (always reviewed)
 

@@ -12,15 +12,41 @@ import { pathToFileURL } from "node:url";
 
 const lines = (text) => text.replaceAll("\r\n", "\n").split("\n");
 
+/**
+ * The lines a reader sees on GitHub: no HTML comments (an unclosed one hides the rest), and no fenced
+ * code blocks at any indentation (an unclosed one also hides the rest), so a quoted example is not
+ * read as the report.
+ */
+function shown(text) {
+  const out = [];
+  let fence;
+  for (const line of lines(text.replace(/<!--[\s\S]*?(?:-->|$)/g, ""))) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = undefined;
+    } else if (marker) fence = marker;
+    else out.push(line);
+  }
+  return out;
+}
+
 /** The lines under a heading, up to the next heading of the same level. */
-function section(text, heading) {
-  const all = lines(text);
-  const start = all.findIndex((line) => line.trim() === heading);
+function section(all, heading) {
+  const start = all.findIndex((line) => line.trimEnd() === heading);
   if (start < 0) return undefined;
   const level = `${heading.split(" ")[0]} `;
   const end = all.findIndex((line, i) => i > start && line.startsWith(level));
   return all.slice(start + 1, end < 0 ? undefined : end);
 }
+
+/** The cells of a table row, with or without its outer pipes; an escaped pipe stays in its cell. */
+const cells = (line) =>
+  line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.replace(/[*`]/g, "").trim());
 
 /** Each lens in the guide: its name, and whether every pull request must have it reviewed. */
 export function lenses(guide) {
@@ -31,15 +57,13 @@ export function lenses(guide) {
 
 /** Everything wrong with a description's review, or an empty list when every lens passed. */
 export function problems(guide, body, headSha) {
-  const shown = body.replace(/<!--[\s\S]*?-->/g, "").replace(/^```[\s\S]*?^```/gm, "");
-  const report = section(shown, "## Empirical hygiene review");
+  if (lenses(guide).length === 0) return ["docs/EMPIRICAL_HYGIENE.md has no lenses (no `## ` headings), so there is nothing to check against."];
+  const report = section(shown(body), "## Empirical hygiene review");
   if (!report) return ["The description has no `## Empirical hygiene review` section."];
   const found = [];
-  const reviewed = report.find((line) => line.startsWith("Reviewed commit:"))?.split("`")[1];
+  const reviewed = report.find((line) => line.replace(/[*_]/g, "").trim().startsWith("Reviewed commit:"))?.split("`")[1];
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
-  const rows = report
-    .filter((line) => line.trim().startsWith("|"))
-    .map((line) => line.split("|").slice(1, -1).map((cell) => cell.replace(/[*`]/g, "").trim()));
+  const rows = report.filter((line) => line.includes("|")).map(cells);
   for (const lens of lenses(guide)) {
     const matches = rows.filter((cells) => cells[0] === lens.name);
     if (matches.length === 0) {

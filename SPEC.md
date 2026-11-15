@@ -155,7 +155,7 @@ Rules for this output:
 - `breakmyapp test <url>`: Explore and test an application.
 - `breakmyapp replay <finding-id>`: Reproduce a finding from its recorded sequence, with the browser visible by default.
 - `breakmyapp report [run-id]`: Open a report. Defaults to the latest.
-- `breakmyapp verify <finding-id>`: Replay a finding's steps in a fresh browser and run the check that confirmed it. Exit 0: fixed. Exit 1: the bug still shows. Exit 2: the steps no longer run.
+- `breakmyapp verify <finding-id>`: Replay a finding's steps in a fresh browser and run the check that confirmed it. Its exit code says whether the bug still shows; `breakmyapp verify --help` lists the codes.
 - `breakmyapp fix [finding-id]`: Write a fix brief for a confirmed finding and hand it to a coding agent. `--all --headless` fixes each confirmed finding on its own branch and pull request, and pushes only what `verify` proves.
 - `breakmyapp ignore <finding-id>`: Leave a finding out of the counts, the score, and `fail-on` in this run and every later one, through `.breakmyapp/ignore.json`.
 - `breakmyapp card [finding-id]`: Render a finding as a PNG card, or every confirmed finding with `--all`.
@@ -166,7 +166,7 @@ Rules for this output:
 
 ### 4.4 Flags for `test`
 
-`breakmyapp test --help` lists every flag with its default, and is the only list. Budgets, the browser, the AI provider and its cost caps, writes, and output each have flags there.
+`breakmyapp test --help` lists every flag with its default, and is the reference. Budgets, the browser, the AI provider and its cost caps, writes, and output each have flags there.
 
 The only configuration file is the optional `breakmyapp.config.json`, whose `writeOrigins` lists the remote origins `--allow-writes` may change. Environment variables cover credentials.
 
