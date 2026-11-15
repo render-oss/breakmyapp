@@ -100,6 +100,18 @@ function script(): ScriptStep[] {
     reproduce(6),
     { calls: [propose("Dismissing the archive prompt shows the list as Active", { element: { text: "Active" }, element_state: "visible" })] },
     reproduce(7),
+    // 27-30: a claim the page showed before the click, and a request that fails only when a replay sends it again.
+    // The failure is real but is not the claim: it is a finding of its own, and the claim is not confirmed.
+    open("/status"),
+    { calls: (previous) => [{ name: "click_element", input: { ref: buttonRef(listed(previous, 1), "Refresh status") } }] },
+    { calls: [propose("Refreshing the status leaves it Active", { visible_text: "Active" })] },
+    reproduce(8),
+    // 31-34: a claim with no check, and a request that fails only when a replay sends it again. The claim is
+    // attached to the failure's own finding, which keeps the failure's title.
+    open("/status"),
+    { calls: (previous) => [{ name: "click_element", input: { ref: buttonRef(listed(previous, 1), "Sync status") } }] },
+    { calls: [propose("Syncing the status does nothing", {})] },
+    reproduce(9),
   ];
 }
 
@@ -185,6 +197,37 @@ describe("richer assertions: element state, counts, field values, console errors
     // The finding says so too, for a reviewer who reads the report and not the agent's transcript.
     const suspected = result.findings.find((finding) => finding.id === control.finding_id);
     expect(suspected?.proof?.suspected).toMatch(/already held right before the last step/);
+  });
+
+  it("records a new failure in the replay under its own title, not as proof of a claim whose check did not show it", () => {
+    const refused = provider.resultData(31, 0);
+    expect(refused.status, JSON.stringify(refused)).toBe("suspected");
+    expect(refused.note).toMatch(/already held right before the last step/);
+    const claim = result.findings.find((item) => item.id === refused.finding_id);
+    expect(claim?.title).toBe("Refreshing the status leaves it Active");
+    expect(claim?.status).toBe("suspected");
+    expect(claim?.evidence.network).toEqual([]);
+    // The replay's POST /api/refresh got a 500 the live click did not. It is recorded with a title and evidence about that request.
+    const refresh = result.findings.filter((item) => item.evidence.network.some((event) => event.url.endsWith("/api/refresh")));
+    expect(refresh).toHaveLength(1);
+    expect(refresh[0]!.status).toBe("confirmed");
+    expect(refresh[0]!.signature).toMatch(/^net:POST:.*\/api\/refresh:500$/);
+    expect(refresh[0]!.title).toMatch(/\/api\/refresh/);
+    expect(refresh[0]!.evidence.summary).toMatch(/POST \/api\/refresh.*500/);
+    expect(refused.note).toContain(`recorded on its own as ${refresh[0]!.id}`);
+  });
+
+  it("attaches a claim with no check to the new failure its replay showed, which keeps its own title and evidence", () => {
+    const attached = provider.resultData(35, 0);
+    const sync = result.findings.filter((item) => item.evidence.network.some((event) => event.url.endsWith("/api/sync")));
+    expect(sync).toHaveLength(1);
+    expect(attached.finding_id, JSON.stringify(attached)).toBe(sync[0]!.id);
+    expect(attached.status).toBe("confirmed");
+    expect(attached.note).toMatch(/already records this failure/);
+    expect(sync[0]!.signature).toMatch(/^net:POST:.*\/api\/sync:500$/);
+    expect(sync[0]!.title).toMatch(/\/api\/sync/);
+    expect(sync[0]!.evidence.summary).toMatch(/POST \/api\/sync.*500/);
+    expect(result.findings.some((item) => item.title === "Syncing the status does nothing")).toBe(false);
   });
 
   it("records what the replay saw beside each check, what the page held before the last step, and a marked screenshot", () => {
@@ -279,5 +322,7 @@ describe("richer assertions: element state, counts, field values, console errors
     const run = await runAgainst(fixture.url, { maxPages: 1, agent: { provider: clean, maxSteps: 40, maxTokens: 10_000_000, maxActions: 60 } });
     const agentConfirmed = run.findings.filter((finding) => finding.status === "confirmed" && finding.signature.startsWith("agent:"));
     expect(agentConfirmed.map((finding) => finding.title)).toEqual([]);
+    // The clean build answers every refresh and sync, so no request finding comes from them either.
+    expect(run.findings.filter((finding) => /\/api\/(refresh|sync)/.test(finding.signature)).map((finding) => finding.title)).toEqual([]);
   }, 400_000);
 });
