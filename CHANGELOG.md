@@ -71,14 +71,16 @@ Neither check ran on the two AI-built apps: `benchmark/run.sh` passes no
 `--allow-deletes`, so the delete check is off there, and the second signup did
 not happen, because one app sends a signed-in visitor from its signup page to
 the dashboard and the other's crawl found no signup form. The check skips such
-a page without saying so.
+a page without saying so. Those runs used the code of #8, before this release
+narrowed the delete and signup checks.
 
 - A delete removes its own row. With `--allow-writes --allow-deletes`, on a
   page whose form added a row, the crawler adds two rows of its own ("Delete
   check first bma-…" and "Delete check second bma-…"), clicks the delete
   button in the first, confirms, and reloads. When the first is still listed
   and the second is gone, that is a critical finding. A replay confirms it only
-  when its own two adds and its delete were each accepted by the application.
+  when it sent at least three writes, the two adds and the delete, and the
+  application refused none.
   The control clicked is in a row that shows text the run just typed, and a
   replay types texts of its own. It runs during the crawl, once per route
   pattern, so a run that spends its action limit still makes it. With
@@ -88,11 +90,14 @@ a page without saying so.
   it answers with a generic failure such as "Something went wrong" and says
   nothing about the address, that is a finding. It waits up to six seconds,
   past a "Checking…" message, for a slow check. A second signup the
-  application rate limits (429) is not a finding. Once per route pattern.
+  application rate limits, with a 429 to the signup request from any origin,
+  is not a finding, in the run or in a replay. Once per route pattern.
 - A delete is clicked on a button only, never through a link, even with
   `--allow-deletes`: a link dressed as a button, or a button inside a link, is
   a link. The delete pass and the agent's delete followed such a link when its
-  address named a record the run created; they no longer do.
+  address named a record the run created; they no longer do. A replay of
+  their findings clicks nothing when that control is gone, instead of the
+  first button with the same name.
 - The planted-bug benchmark gives the crawler pass `--allow-deletes`, so the
   delete check reaches `delete-removes-wrong-task`, as the AI passes have.
   `benchmark/run.sh` does not pass it on the AI-built apps.

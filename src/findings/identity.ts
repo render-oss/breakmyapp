@@ -160,6 +160,23 @@ export class Signups {
  * to the application, and none was refused or failed.
  */
 export function submitAccepted(capture: Capture, inScope: (url: string) => boolean): boolean {
-  const writes = capture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url));
-  return writes.length > 0 && writes.every((event) => event.failure === undefined && (event.status ?? 0) < 400);
+  return writesAccepted(capture, inScope);
+}
+
+/** The methods of a request that changes state: a form sends the first three, a delete control may send the last. */
+const SUBMIT_METHODS = ["POST", "PUT", "PATCH"];
+
+/**
+ * Whether the application accepted every state-changing request it was sent, and there were at
+ * least `atLeast`. `withDelete` counts DELETE requests too, as a delete control sends.
+ */
+export function writesAccepted(capture: Capture, inScope: (url: string) => boolean, options: { withDelete?: boolean; atLeast?: number } = {}): boolean {
+  const methods = options.withDelete ? [...SUBMIT_METHODS, "DELETE"] : SUBMIT_METHODS;
+  const writes = capture.network.filter((event) => methods.includes(event.method.toUpperCase()) && inScope(event.url));
+  return writes.length >= (options.atLeast ?? 1) && writes.every((event) => event.failure === undefined && (event.status ?? 0) < 400);
+}
+
+/** Whether the application turned a state-changing request away for coming too fast (429), on any origin, as a hosted sign-up service may. */
+export function writeRateLimited(capture: Capture): boolean {
+  return capture.network.some((event) => event.status === 429 && SUBMIT_METHODS.includes(event.method.toUpperCase()));
 }

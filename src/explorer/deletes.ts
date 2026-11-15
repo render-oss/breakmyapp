@@ -7,6 +7,7 @@ import { routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Locator, PageRecord, RowAdder, TestConfig } from "../core/types.js";
 import { detect, type DetectContext } from "../detectors/index.js";
 import { bugShows } from "../findings/assertion.js";
+import { writesAccepted } from "../findings/identity.js";
 import type { Verifier } from "../findings/reproduce.js";
 import { countText } from "./statechecks.js";
 import { discover } from "./discover.js";
@@ -107,7 +108,9 @@ export async function ownedDeleteLocator(page: Page, locator: Locator, records: 
     if (await original.evaluate((el) => Boolean(el.closest("a[href]")))) return undefined;
     const result = await original.evaluate(inspectOwnership, { records });
     if (!result.owned || !result.selector) return undefined;
-    const scoped: Locator = { css: result.selector, role: locator.role, name: locator.name };
+    // The selector alone: with a role and name too, a replay that no longer finds this control would
+    // click the first button of that name instead, which may be a record the run did not create.
+    const scoped: Locator = { css: result.selector };
     // The scoped selector must find the very element that was checked, or nothing is clicked.
     const handle = await resolveLocator(page, scoped).elementHandle({ timeout: 2_000 });
     if (!handle) return undefined;
@@ -156,8 +159,8 @@ function afterVerifier(candidate: Candidate, origin: string): Verifier {
   return async (capture, navigation, page, values) => {
     const assertion = candidate.assertion;
     if (!assertion) return false;
-    const writes = capture.network.filter((event) => ["POST", "PUT", "PATCH", "DELETE"].includes(event.method.toUpperCase()) && inScope(event.url, origin));
-    if (writes.length < 3 || writes.some((event) => event.failure !== undefined || (event.status ?? 0) >= 400)) return false;
+    // Two adds and a delete: at least three writes, and the application refused none.
+    if (!writesAccepted(capture, (url) => inScope(url, origin), { withDelete: true, atLeast: 3 })) return false;
     return (await bugShows(values.fresh(assertion), { capture, navigation, page, steps: values.steps(candidate.steps) })) ? assertion : false;
   };
 }
@@ -259,10 +262,14 @@ export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig,
   await ctx.waitForQuietCapture(300, 1_500);
   ctx.flushCapture();
   const reload: BrowserAction = { kind: "navigate", url: pageUrl, description: `reload ${routePath(pageUrl)}` };
-  await navigate(ctx, pageUrl);
+  const reloaded = await navigate(ctx, pageUrl);
   ctx.flushCapture();
   steps.push(action, ...(confirmed ? [{ kind: "dialog" as const, value: "accept", description: `accept the dialog "${confirmed.message}"` }] : []), reload);
-  if (canonicalUrl(ctx.page.url()) !== pageUrl) return true;
+  // The delete was clicked: true either way, but a reload that fails or lands elsewhere checks nothing.
+  if (reloaded.error || canonicalUrl(ctx.page.url()) !== pageUrl) {
+    skip(reloaded.error ? `the reload after the delete failed (${reloaded.error})` : `the reload after the delete landed on ${routePath(ctx.page.url())}`);
+    return true;
+  }
   const kept = await countText(ctx.page, first);
   const left = await countText(ctx.page, second);
   hooks.log(`deleted the row "${first}" on ${routePath(pageUrl)}: ${kept} left of it, ${left} of "${second}"`);
