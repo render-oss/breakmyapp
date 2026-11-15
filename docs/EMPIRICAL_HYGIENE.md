@@ -187,11 +187,12 @@ The benchmark's history, labels, and saved results back every recall and precisi
 request reports. If they're edited by hand, lost, or never reviewed, nobody can reproduce those
 numbers. Change them only through the bench tooling, keep the raw results each label is based on,
 and get a maintainer to sign off on new ground-truth labels. A recall or precision number in a pull
-request or the changelog names the committed history line it comes from, or a saved run from a
-clean commit that others can retrieve, such as a CI artifact.
+request or the changelog names the committed history line it comes from. A local results cache or
+a CI artifact can back it up, but neither is the record: one stays on one machine, and GitHub
+deletes the other after 90 days.
 
 - **Labels applied without raw findings.** The baseline runs' raw findings were deleted along with a temporary worktree, so a relabel was written into six history entries directly. (2026-11-09, merged)
 - **Hand-edited history.** Several lines of the bench history on main had been edited by hand, and an earlier failure "can't be checked now". Saved results moved to `~/.cache`. (2026-11-09, merged)
 - **Agent-set ground truth.** A review noted that 11 ground-truth labels the agent had set "require human sign-off". That pull request and two later ones that set labels asked a person to check them. (2026-11-08, merged)
-- **Numbers from runs only one machine kept.** In the 0.5.0 changelog's "18 to 24", the 18 is a committed history line (`976eb52`, 2026-11-10), but the 24 came from an `npm run bench --no-history` run on a tree with uncommitted changes, saved only in one person's local results cache. Its "26 of 30" came from a nightly run's artifact. Neither the 24 nor the 26 is in the committed history: the changelog names the 24's run only as `--no-history` runs, and the 26's only by a nightly artifact outside the committed history. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, on main)
+- **Numbers nobody committed.** In the 0.5.0 changelog's "18 to 24", the 18 is a committed history line (`976eb52`, 2026-11-10), but the 24 came from an `npm run bench --no-history` run on a tree with uncommitted changes, saved only in one person's local results cache. Its "26 of 30" came from the nightly run on `93a56ac`, whose history line is only in that run's artifact, which GitHub deletes on 2027-02-13. Neither the 24 nor the 26 is in the committed history. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, on main)
 - **Labels pushed after a merge.** `symptomOf` labels for three findings were pushed to a pull request's branch after it had merged, so main never had them, and another pull request had to add them. (2026-11-09, fixed)
