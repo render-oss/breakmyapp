@@ -37,6 +37,7 @@ account. Ask what the run did to produce the state it reports.
 - **The run's own account.** The agent's second apostrophe signup hit the account it had just made, and the reviewer accepted the 409 as a bug on the clean build. The fix adds a `.2` or `.3` suffix to repeated edge-case emails. (2026-11-09, merged)
 - **Per-account sample data.** "New user can view and edit another account's project by URL" was labelled a false positive more than once. Each account gets its own sample projects, so `/projects/1` was the user's own copy. (2026-11-09, merged)
 - **Input validation reported as a failure.** A 4xx answer to a write sent by an input, such as Enter on a blank title or a 12 MB upload, was reported as a bug. It now counts as validation. (2026-11-09, merged)
+- **The run's own second signup, rate limited.** The duplicate-signup check submits the same form twice, so an application that rate limits the second try would have been reported for answering it with "Please try again later." A 429 on a write, in the run or in a replay, now drops the finding. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged)
 
 ## Benchmark overfitting (always reviewed)
 
@@ -77,9 +78,12 @@ band-aid too.
 
 An error, a missing comparison, or an unconfirmed finding gets turned into a pass, so a run, a
 gate, or a report looks green. A failure has to reach whoever reads the result, with enough detail
-to diagnose it. A fallback is fine when the result says it fell back.
+to diagnose it. A fallback is fine when the result says it fell back. This lens is about code that
+swallows an error or a skip; what the output, a pull request, or the changelog then claims is
+Overclaiming.
 
 - **AI pass scored without an agent.** OpenAI and then Anthropic refused the credentials. The CLI kept the crawler's findings, and the bench scored them as the AI pass: green, at $0. The fix records `summary.agentError` and fails the pass. ([render-oss/breakmyapp#4](https://github.com/render-oss/breakmyapp/pull/4), 2026-11-13, merged)
+- **A check that gave up without a word.** The delete check returned quietly when its rows did not show, its row had no delete button, or the reload after the delete failed, so a run where it checked nothing read like one where deletes worked. Each of those now logs why in `--verbose`. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged)
 - **A gate with nothing to compare.** Main squash-merges, so branch runs are never ancestors of later commits. The bench gate "usually printed 'gate: no earlier commit to compare with' and passed without checking anything". The fix resolves squash commits through `gh`. (2026-11-09, merged)
 
 ## Engine drift
@@ -92,6 +96,7 @@ change on every engine CI runs.
 - **Error wording.** Firefox and WebKit network errors are mapped to `net::` codes. Tests that matched Chromium's TypeError wording failed on the other engines until they matched the error type instead. (2026-11-07 and 11-09, merged)
 - **Late change handlers.** A Firefox `change`-handler exception arrived after capture had closed. The fix waits for capture to go quiet after a fill or select. (2026-11-09, merged)
 - **Browser UI over the page.** Firefox's form-history popup covered "Create project" and swallowed the click in 22 of 100 runs. The fix turns `browser.formfill.enable` off in runs and exported tests. (2026-11-10, merged)
+- **A browser test pinned to Chromium.** A new browser test called `chromium.launch()` directly, so the Firefox and WebKit CI jobs ran it in Chromium again. It now launches `browserType(TEST_BROWSER)`. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged)
 - **A lost form submission.** In WebKit, a deferred form submission was lost when an exported test's `goto` ran. That failed a required check in 2 of 3 runs. The fix added a wait for the page's own navigations before each visit, on top of a retry helper added three days earlier for the same family of failures. ([render-oss/breakmyapp#5](https://github.com/render-oss/breakmyapp/pull/5), 2026-11-13, merged)
 
 ## Provider drift
@@ -132,6 +137,8 @@ replay, an exported test. The policy judges what the element is when the action 
 - **Links around the button policy.** Any in-scope link was followed, so a plain link got around the button policy. The fix refuses delete links, requires `writeOrigins` for remote writes, and only deletes records the run made. (2026-11-08, merged)
 - **Logging out.** The agent accepted "Log out of Bugbench?" and killed the session for every later replay. Then the crawler clicked Log out on a benchmark application with `--allow-writes`. Logout is now always refused. (2026-11-09, merged)
 - **Writes after a dismissed dialog.** The crawler dismissed confirms, but a buggy build archived three projects per run anyway. State-changing requests after a dismissal are now held back. (2026-11-10, merged)
+- **A delete through a link dressed as a button.** The delete pass and the agent's delete proved ownership from a control's own address, so `<a href="/tasks/17/delete" role="button">` or a button inside a link was clicked on a record the run made, though delete links are never followed. Any control inside `a[href]` is now refused. (#8 and earlier; [render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, fixed)
+- **A replay that clicks something else.** The owned-delete locator carried the control's role and name, so a replay that no longer found it clicked the first button with that name, with the confirm accepted. Removing the name made a control on the record's own page match by its place alone, so a layout change could put Log out there. The selector now names the control as well as its place, and clicks nothing when either changed. Each fix opened the next hole. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, fixed)
 - **A policy that read the old name.** `checkClick` judged the listed name. A ref listed as "Mark as done" whose selector now found "Delete" would have passed. (2026-11-10, merged)
 
 ## Hand-rolling
@@ -165,10 +172,13 @@ is the answer, say what each combination does and how it's tested.
 ## Overclaiming
 
 Output reads as clean or complete when coverage or confirmation is missing. That output can be a
-score, a badge, a summary line, or a benchmark table. A clean run counts as a result only when it
-says what it covered and what it couldn't confirm.
+score, a badge, a summary line, a benchmark table, a pull request, or the changelog. A clean run
+counts as a result only when it says what it covered and what it couldn't confirm. A check that was
+off, or found nothing to test, did not run: say so, and why, rather than count its silence as
+clean.
 
 - **"No confirmed bugs" at 100/100.** A run with a real but unconfirmed bug reported a clean score. The fix shows suspected findings beside the score and on the badge. (2026-11-10, merged)
+- **"Found nothing" from checks that never ran.** The 0.5.0 changelog said the new crawler checks found nothing on the two AI-built apps. Review after review found another check that had not run there: the delete check was off (no `--allow-deletes`), both apps take dates with a date picker, neither has a file field, and one app sends a signed-in visitor away from its signup page. The changelog now says which checks ran. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, fixed before merging)
 - **Results that would read as clean.** The first builder-app results were left out of a pull request because they would read as clean reports: the crawler never reached the core flows, and nobody knew whether those applications had other kinds of bugs. (2026-11-09, caught before committing)
 
 ## Benchmark records
@@ -176,9 +186,11 @@ says what it covered and what it couldn't confirm.
 The benchmark's history, labels, and saved results back every recall and precision number a pull
 request reports. If they're edited by hand, lost, or never reviewed, nobody can reproduce those
 numbers. Change them only through the bench tooling, keep the raw results each label is based on,
-and get a maintainer to sign off on new ground-truth labels.
+and get a maintainer to sign off on new ground-truth labels. A recall or precision number in a pull
+request or the changelog names the history line or saved run it comes from.
 
 - **Labels applied without raw findings.** The baseline runs' raw findings were deleted along with a temporary worktree, so a relabel was written into six history entries directly. (2026-11-09, merged)
 - **Hand-edited history.** Several lines of the bench history on main had been edited by hand, and an earlier failure "can't be checked now". Saved results moved to `~/.cache`. (2026-11-09, merged)
 - **Agent-set ground truth.** A review noted that 11 ground-truth labels the agent had set "require human sign-off". That pull request and two later ones that set labels asked a person to check them. (2026-11-08, merged)
+- **Numbers from runs nobody kept.** The 0.5.0 changelog's "18 to 24" came from `npm run bench --no-history` runs, and its "26 of 30" from a nightly run's artifact, so neither was in the committed history. The changelog now says where each came from. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged)
 - **Labels pushed after a merge.** `symptomOf` labels for three findings were pushed to a pull request's branch after it had merged, so main never had them, and another pull request had to add them. (2026-11-09, fixed)

@@ -84,6 +84,10 @@ npm run typecheck
   make one shard the slowest. Split a file that grows past about five minutes.
 - Write commit messages and PR descriptions in plain, direct English: what
   changed and why.
+- Main requires signed commits. Rewriting a branch's commits (an amend, a
+  rebase, or a message filter) drops their signatures, and GitHub then blocks
+  the merge with every check green. Re-sign them, for example with
+  `git rebase --exec 'git commit --amend --no-edit -S' origin/main`.
 - Every pull request gets an empirical hygiene review against the lenses in
   `docs/EMPIRICAL_HYGIENE.md`: a quick triage, then an independent reviewer
   for each lens that applies and each lens marked always reviewed, with the

@@ -69,11 +69,15 @@ commit.
    against the fixtures, and bugbench before and after. Reviewers get these files and the source
    tree. They never get your summary.
 2. **Triage.** Give one subagent on the latest Haiku model the diff and every lens not marked
-   _always reviewed_. It marks each lens relevant or not relevant, with a one-line reason. If it's
-   unsure about a lens, that lens is relevant.
+   _always reviewed_. It marks each lens relevant or not relevant, with a one-line reason. A lens is
+   relevant when the diff changes code, tests, or claims in that lens's area; a changelog that only
+   names a flag or quotes a number does not make Config-matrix expansion or Overclaiming relevant
+   by itself. If it's unsure about a lens, that lens is relevant.
 3. **Review.** Start one fresh subagent for each relevant lens and each _always reviewed_ lens, all
    in parallel. Keep working on the pull request while they run. Each reviewer reads its lens and
-   examples, examines the diff and the code it touches, and returns:
+   examples, examines the diff and the code it touches, and judges what the pull request adds,
+   changes, or claims. A problem the pull request inherits from main is not its to fix, unless its
+   own claims cover it. Each reviewer returns:
    - **Accept** or **Request changes**
    - a **score out of 100**, higher is better
    - **one or two sentences** citing `file:line`, with the smallest correction needed or the
