@@ -59,7 +59,7 @@ signup the application answers with a generic error. The crawler alone now
 finds 26 of the 30 planted bugs, with no false positive on the clean build. On
 the two AI-built apps they again found nothing, bugs or false positives.
 
-- A delete removes its own row. With `--allow-deletes`, on a page whose form
+- A delete removes its own row. With `--allow-writes --allow-deletes`, on a page whose form
   added a row, the crawler adds two rows of its own ("Delete check first
   bma-…" and "Delete check second bma-…"), clicks the delete control in the
   first, confirms, and reloads. When the first is still listed and the second
