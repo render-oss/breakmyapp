@@ -156,7 +156,7 @@ Rules for this output:
 - `breakmyapp replay <finding-id>`: Reproduce a finding from its recorded sequence, with the browser visible by default.
 - `breakmyapp report [run-id]`: Open a report. Defaults to the latest.
 - `breakmyapp verify <finding-id>`: Replay a finding's steps in a fresh browser and run the check that confirmed it. Its exit code says whether the bug still shows; `breakmyapp verify --help` lists the codes.
-- `breakmyapp fix [finding-id]`: Write a fix brief for a confirmed finding and hand it to a coding agent. `--all --headless` fixes each confirmed finding on its own branch and pull request, and pushes only what `verify` proves.
+- `breakmyapp fix [finding-id]`: Write a fix brief for a confirmed finding and hand it to a coding agent. `--all --headless` tries to fix each confirmed finding that has a saved check on its own branch, and pushes the branch, opening a pull request where `gh` can, only when `verify` proves the fix.
 - `breakmyapp ignore <finding-id>`: Leave a finding out of the counts, the score, and `fail-on` in this run and every later one, through `.breakmyapp/ignore.json`.
 - `breakmyapp card [finding-id]`: Render a finding as a PNG card, or every confirmed finding with `--all`.
 - `breakmyapp badge`: Write the badge data file and print the README markdown.
@@ -449,7 +449,7 @@ The deterministic pipeline runs with no model key. The reporting layer consumes 
 
 `benchmark/bugbench`: a task tracker with about 30 planted bugs, each on or off by name, and a clean build with none. It measures recall, precision, cost per confirmed finding, and time to first finding, and every change to the crawler, the agent, or the verifiers is judged on it. CI runs the crawler pass; the AI passes run daily in `bench-ai.yml` and by hand.
 
-`benchmark/apps`: the AI-generated applications from section 2.1, the real-world test. `benchmark/run.sh` runs BreakMyApp on them.
+`benchmark/apps`: applications from section 2.1 built by Claude Code and Codex, the real-world test. `benchmark/run.sh` runs BreakMyApp on them.
 
 ### 14.2 Automated tests
 

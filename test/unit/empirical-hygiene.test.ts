@@ -57,6 +57,11 @@ describe("Empirical hygiene review check", () => {
     expect(problems(guide, report(noise, "<!-- unfinished", drift), head)).toEqual(["Engine drift: no row."]);
   });
 
+  it("reads a row that mentions a comment or a fence inline, as GitHub shows it", () => {
+    const mentions = "| Noise | Opus reviewer | Accept | 90/100 | `shown()` strips `<!--` comments; ```npm test``` passes. |";
+    expect(problems(guide, report(mentions, drift), head)).toEqual([]);
+  });
+
   it("reads rows without outer pipes and a bold commit line", () => {
     const body = ["## Empirical hygiene review", "", `**Reviewed commit:** \`${head}\``, "", "Lens | Reviewer | Verdict | Score | Assessment", "--- | --- | --- | --- | ---", "Noise | Opus reviewer | Accept | 90/100 | Fine \\| still one cell.", drift].join("\n");
     expect(problems(guide, body, head)).toEqual([]);

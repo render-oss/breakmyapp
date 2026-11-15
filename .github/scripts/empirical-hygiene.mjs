@@ -13,15 +13,20 @@ import { pathToFileURL } from "node:url";
 const lines = (text) => text.replaceAll("\r\n", "\n").split("\n");
 
 /**
- * The lines a reader sees on GitHub: no HTML comments (an unclosed one hides the rest), and no fenced
+ * The lines a reader sees on GitHub: no HTML comment blocks, which start a line (an unclosed one hides
+ * the rest), and no fenced
  * code blocks at any indentation (an unclosed one also hides the rest), so a quoted example is not
  * read as the report.
  */
 function shown(text) {
   const out = [];
   let fence;
-  for (const line of lines(text.replace(/<!--[\s\S]*?(?:-->|$)/g, ""))) {
-    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+  for (const line of lines(text.replace(/^ {0,3}<!--[\s\S]*?(?:-->|(?![\s\S]))/gm, ""))) {
+    const [, marker, info = ""] = /^\s*(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    if (marker?.[0] === "`" && info.includes("`")) {
+      out.push(line);
+      continue;
+    }
     if (fence) {
       if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = undefined;
     } else if (marker) fence = marker;
