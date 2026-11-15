@@ -1193,10 +1193,8 @@ export class AgentSession {
     let controlShowed = false;
     const controlSteps = hypothesis.steps.slice(0, Math.max(0, lastActionIndex(hypothesis.steps)));
     let observed: { console: ConsoleEvent[]; network: NetworkEvent[]; summary: string } | undefined;
-    // The signature of the detected failure that confirmed the hypothesis, if one did.
-    let detected: string | undefined;
-    // A new failure a replay showed that is not what the agent's stated checks describe. It is a
-    // finding of its own, recorded under its own title and check after the replays.
+    // The first new failure a replay showed when no stated check confirmed the hypothesis. It goes to
+    // `record`, to be a finding under its own title and check, never this hypothesis's proof.
     let unclaimed: Candidate | undefined;
     // A failure the run already holds, which the replay showed and the hypothesis describes.
     let known: { failure: Candidate; finding: Finding } | undefined;
@@ -1218,7 +1216,7 @@ export class AgentSession {
         isLanding: false,
         ignore: this.recorder.config.ignore,
       });
-      // The checks the agent stated come first, and all must hold. A failure that the detectors find is proof only when they do not.
+      // The checks the agent stated come first, and all must hold. Only they can prove the hypothesis.
       if (stated && control !== true && (await bugShows(values.fresh(stated), { capture: seen, navigation, page, steps: values.steps(hypothesis.steps), baseline }))) {
         // A stated console error or request that the run already holds is that finding seen again, as for the detectors below.
         const failuresOnly = checksOf(stated).every((check) => check.kind === "console_error" || check.kind === "http_status");
@@ -1236,16 +1234,11 @@ export class AgentSession {
       // A 4xx answer to a submit is the application rejecting the input, usually from an earlier step,
       // so it is not proof either.
       const fresh = deterministic.find((item) => !this.recorder.holder(item) && !item.signature.startsWith("net:thirdparty:") && !rejectsInput(item));
-      // With no stated check, the hypothesis is about whatever new failure the last step causes, so
-      // that failure is its proof. With one, only the stated check proves the hypothesis: it did not
-      // show the bug, or it already held before the last step, so the claim is not what this failure
-      // shows. Confirming the claim with it would put the agent's title on another failure's evidence.
-      if (fresh && stated) unclaimed ??= fresh;
-      else if (fresh) {
-        detected = fresh.signature;
-        observed = { console: fresh.evidence.console, network: fresh.evidence.network, summary: fresh.evidence.summary };
-        return fresh.assertion ?? true;
-      }
+      // A new failure is not this hypothesis's proof: nothing ties it to what the agent described, and
+      // confirming the hypothesis with it would put the agent's title on that failure's evidence. It
+      // goes to `record` instead. A hypothesis with no stated check is about such a failure, so it is
+      // then attached to the failure's own finding (`belongsTo` below), as for a failure the run holds.
+      if (fresh) unclaimed ??= fresh;
       // A hypothesis about a failure the run already holds is that finding seen again, not a new one.
       known = this.knownFailure(hypothesis, deterministic);
       if (known) {
@@ -1274,22 +1267,37 @@ export class AgentSession {
         },
       },
     );
+    // The new failure goes through `record`, as one the agent's own step showed would: its own replay, title, and check. Once.
+    let recording: Promise<Finding | undefined> | undefined;
+    const recordUnclaimed = () =>
+      (recording ??= unclaimed
+        ? (async () => {
+            const otherIds = await this.recorder.record(unclaimed, { kind: "load" }, await replayOptions(this.ctx, this.account));
+            return this.recorder.findings.find((item) => otherIds.includes(item.id));
+          })()
+        : Promise.resolve(undefined));
     const ids = await this.recorder.recordWith(candidate, verify, {
       storageState: await this.ctx.context.storageState(),
-      belongsTo: () => {
-        // A hypothesis proved by its own check or by a new failure is a finding of its own. One that
-        // did not reproduce still belongs to a known failure that the agent's own steps showed.
-        const owner = known?.finding ?? (observed ? undefined : this.knownFailure(hypothesis, hypothesis.seen)?.finding);
+      belongsTo: async () => {
+        // A hypothesis proved by its own check is a finding of its own. One with no stated check is the
+        // new failure its replay showed, recorded on its own. One that did not reproduce still belongs
+        // to a known failure that the agent's own steps showed.
+        const other = await recordUnclaimed();
+        const owner = known?.finding ?? (stated ? undefined : other) ?? (observed ? undefined : this.knownFailure(hypothesis, hypothesis.seen)?.finding);
         if (!owner) return undefined;
         attached = { id: owner.id, status: owner.status };
         return { id: owner.id, evidence: known && observed };
       },
     });
     const finding = this.recorder.findings.find((item) => ids.includes(item.id));
-    // The other failure goes through `record`, as one the agent's own step showed would: its own replay, title, and check.
-    const otherIds = unclaimed ? await this.recorder.record(unclaimed, { kind: "load" }, await replayOptions(this.ctx, this.account)) : [];
-    const other = this.recorder.findings.find((item) => otherIds.includes(item.id));
-    const also = other ? ` The replay also showed a failure your checks do not describe. It is recorded on its own as ${other.id} ("${other.title}"), ${other.status}.` : "";
+    // A candidate the run already had is not asked `belongsTo`, so the new failure may not be recorded yet.
+    const other = await recordUnclaimed();
+    const also =
+      other && other.id !== finding?.id
+        ? ` The replay also showed a failure your checks do not describe. It is recorded on its own as ${other.id} ("${other.title}"), ${other.status}.`
+        : unclaimed && !other
+          ? ` The replay also showed a failure your checks do not describe (${unclaimed.evidence.summary}), but it was not recorded.`
+          : "";
     if (finding && attached) {
       const confirmedNow = attached.status === "suspected" && finding.status === "confirmed";
       return {
@@ -1302,7 +1310,6 @@ export class AgentSession {
         },
       };
     }
-    if (finding && detected && finding.status === "confirmed") this.recorder.alias(detected, finding.id);
     if (finding && observed) {
       finding.evidence.console = observed.console;
       finding.evidence.network = observed.network;

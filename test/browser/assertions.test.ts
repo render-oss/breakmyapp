@@ -106,6 +106,12 @@ function script(): ScriptStep[] {
     { calls: (previous) => [{ name: "click_element", input: { ref: buttonRef(listed(previous, 1), "Refresh status") } }] },
     { calls: [propose("Refreshing the status leaves it Active", { visible_text: "Active" })] },
     reproduce(8),
+    // 31-34: a claim with no check, and a request that fails only when a replay sends it again. The claim is
+    // attached to the failure's own finding, which keeps the failure's title.
+    open("/status"),
+    { calls: (previous) => [{ name: "click_element", input: { ref: buttonRef(listed(previous, 1), "Sync status") } }] },
+    { calls: [propose("Syncing the status does nothing", {})] },
+    reproduce(9),
   ];
 }
 
@@ -211,6 +217,19 @@ describe("richer assertions: element state, counts, field values, console errors
     expect(refused.note).toContain(`recorded on its own as ${refresh[0]!.id}`);
   });
 
+  it("attaches a claim with no check to the new failure its replay showed, which keeps its own title and evidence", () => {
+    const attached = provider.resultData(35, 0);
+    const sync = result.findings.filter((item) => item.evidence.network.some((event) => event.url.endsWith("/api/sync")));
+    expect(sync).toHaveLength(1);
+    expect(attached.finding_id, JSON.stringify(attached)).toBe(sync[0]!.id);
+    expect(attached.status).toBe("confirmed");
+    expect(attached.note).toMatch(/already records this failure/);
+    expect(sync[0]!.signature).toMatch(/^net:POST:.*\/api\/sync:500$/);
+    expect(sync[0]!.title).toMatch(/\/api\/sync/);
+    expect(sync[0]!.evidence.summary).toMatch(/POST \/api\/sync.*500/);
+    expect(result.findings.some((item) => item.title === "Syncing the status does nothing")).toBe(false);
+  });
+
   it("records what the replay saw beside each check, what the page held before the last step, and a marked screenshot", () => {
     const [rename, enter, save, date, widget, archive] = mine.map((finding) => finding.proof);
     expect(rename?.observed).toEqual(['no visible element matched "Launch plan"']);
@@ -303,5 +322,7 @@ describe("richer assertions: element state, counts, field values, console errors
     const run = await runAgainst(fixture.url, { maxPages: 1, agent: { provider: clean, maxSteps: 40, maxTokens: 10_000_000, maxActions: 60 } });
     const agentConfirmed = run.findings.filter((finding) => finding.status === "confirmed" && finding.signature.startsWith("agent:"));
     expect(agentConfirmed.map((finding) => finding.title)).toEqual([]);
+    // The clean build answers every refresh and sync, so no request finding comes from them either.
+    expect(run.findings.filter((finding) => /\/api\/(refresh|sync)/.test(finding.signature)).map((finding) => finding.title)).toEqual([]);
   }, 400_000);
 });

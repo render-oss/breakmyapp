@@ -31,11 +31,13 @@ category, the `BrowserAction[]` that led there, evidence, and a `signature`.
 The `Recorder` owns the rest. It deduplicates by signature, replays the steps
 in a fresh browser context, and runs a verifier. The deterministic verifier
 reruns the detectors and looks for the same signature. Responsive findings
-rerun the responsive scan. An agent hypothesis with stated checks is confirmed
-only by those checks, all of which must hold. A new failure the detectors find
-in its replay is recorded as a finding of its own, with its own title and
-check, and never confirms the hypothesis. A hypothesis with no stated check
-is confirmed by a new failure the detectors find. Right before the
+rerun the responsive scan. An agent hypothesis is confirmed only by the checks
+the agent stated, all of which must hold. When they do not confirm it, the
+first new failure the detectors find in its replay goes to `record`, to be a
+finding of its own with its own title, check, and replay; it never confirms
+the hypothesis. A hypothesis with no stated check is attached to that
+failure's finding, and one that describes a failure the run already holds is
+attached to that one. Right before the
 last step, the replay runs the stated checks once more as a control: when they
 already hold there, the last step did not cause the bug, so they confirm
 nothing. Steps with a single action skip the control. A finding is `confirmed` only when the verifier

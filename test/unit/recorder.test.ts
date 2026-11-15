@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -176,22 +176,6 @@ describe("Recorder.recordWith", () => {
     expect(run.findings[0]!.occurrences).toHaveLength(10);
   });
 
-  it("records a detected failure that confirmed a hypothesis as that finding, not a new one", async () => {
-    const run = recorder();
-    // The agent's hypothesis, confirmed when its replay saw GET /api/stats fail with 500.
-    await run.recordWith({ ...statsCandidate("/dashboard", ["open dashboard"]), signature: "agent:/dashboard:stats fail" }, verify);
-    reproducesWhen = () => true;
-    const id = run.findings[0]!.id;
-    expect(run.isKnown("net:GET:/api/stats:500")).toBe(false);
-    run.alias("net:GET:/api/stats:500", id);
-    expect(run.isKnown("net:GET:/api/stats:500")).toBe(true);
-
-    // A later click logs the same failure. The detectors give it their own signature.
-    replays.length = 0;
-    expect(await run.recordWith(statsCandidate("/settings", ["open settings"]), verify)).toEqual([id]);
-    expect(run.findings).toHaveLength(1);
-  });
-
   it("does not replay the same steps again", async () => {
     const run = recorder();
     await run.recordWith(statsCandidate("/signup", ["submit signup"]), verify);
@@ -298,7 +282,7 @@ describe("Recorder.recordWith with belongsTo", () => {
     expect(finding.steps.map((step) => step.description)).toEqual(["open dashboard"]);
     expect(finding.evidence.summary).toBe(replayed.summary);
     expect(finding.reproduction.note).toMatch(/AI agent's hypothesis/);
-    // The replay wrote its files as BMA-0002, the id a new finding would have had. They now carry the finding's own name.
+    // The replay wrote its files under a provisional name. They now carry the finding's own name.
     expect(finding.evidence.screenshot).toBe(path.join("screenshots", `${id}-retry1.png`));
     expect(existsSync(path.join(run.dir, finding.evidence.screenshot!))).toBe(true);
     expect(existsSync(path.join(run.dir, "screenshots", "BMA-0002.png"))).toBe(false);
@@ -338,6 +322,25 @@ describe("Recorder.recordWith with belongsTo", () => {
     expect(id).toBe("BMA-0002");
     expect(run.findings.map((finding) => finding.signature)).toEqual(["net:GET:/api/stats:500", "agent:/dashboard:the stats panel stays empty"]);
   });
+
+  it("gives the hypothesis the next free id when belongsTo records a finding of its own first", async () => {
+    const run = recorder();
+    reproducesWhen = () => true;
+    // As an agent's replay that saw another failure: that failure is recorded before the hypothesis is.
+    const ids = await run.recordWith(proposal("/dashboard", ["open dashboard"]), verify, {
+      belongsTo: async () => {
+        await run.recordWith(statsCandidate("/dashboard", ["open dashboard", "click Refresh"]), verify);
+        return undefined;
+      },
+    });
+    expect(run.findings.map((finding) => finding.id)).toEqual(["BMA-0001", "BMA-0002"]);
+    expect(ids).toEqual(["BMA-0002"]);
+    expect(run.findings[1]!.signature).toBe("agent:/dashboard:the stats panel stays empty");
+    // Each finding has files of its own: the other one's did not replace the hypothesis's, or the other way round.
+    expect(run.findings.map((finding) => finding.evidence.screenshot)).toEqual([path.join("screenshots", "BMA-0001.png"), path.join("screenshots", "BMA-0002.png")]);
+    for (const finding of run.findings) expect(existsSync(path.join(run.dir, finding.evidence.screenshot!)), finding.id).toBe(true);
+    expect(readdirSync(path.join(run.dir, "screenshots")).sort()).toEqual(["BMA-0001.png", "BMA-0002.png"]);
+  });
 });
 
 describe("Recorder.holder", () => {
@@ -361,13 +364,11 @@ describe("Recorder.holder", () => {
     expect(run.holder({ signature: "js:load:typeerror: y is undefined", url: "http://app.test/dashboard" })).toBeUndefined();
   });
 
-  it("finds a finding by its signature and by a failure that confirmed it", async () => {
+  it("finds a finding by its signature", async () => {
     const run = recorder();
     const [id] = await run.recordWith({ ...statsCandidate("/dashboard", ["open dashboard"]), signature: "agent:/dashboard:stats fail" }, verify);
     expect(run.holder({ signature: "agent:/dashboard:stats fail", url: "http://app.test/" })?.id).toBe(id);
     expect(run.holder({ signature: "net:GET:/api/stats:500", url: "http://app.test/" })).toBeUndefined();
-    run.alias("net:GET:/api/stats:500", id!);
-    expect(run.holder({ signature: "net:GET:/api/stats:500", url: "http://app.test/" })?.id).toBe(id);
   });
 });
 

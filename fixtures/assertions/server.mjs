@@ -10,7 +10,7 @@
 //   /rename    a project name to rename
 //   /widget    a Load widget button
 //   /archive   an Archive button with a confirm prompt
-//   /status    a status that reads Active, and a Refresh button whose request fails after its first call
+//   /status    a status that reads Active, and Refresh and Sync buttons whose requests fail after their first call
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 4450);
@@ -19,6 +19,7 @@ const bugs = process.env.BUGS !== "0";
 const tasks = ["Write tests"];
 let projectName = "Website";
 let refreshes = 0;
+let syncs = 0;
 
 const esc = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
@@ -122,9 +123,10 @@ document.getElementById("archive").addEventListener("click", async () => {
   "/status": () =>
     layout(
       "Status",
-      `<h1>Status</h1><p id="status">Active</p><button type="button" id="refresh">Refresh status</button>`,
+      `<h1>Status</h1><p id="status">Active</p><button type="button" id="refresh">Refresh status</button><button type="button" id="sync">Sync status</button>`,
       `<script>
 document.getElementById("refresh").addEventListener("click", () => { fetch("/api/refresh", { method: "POST" }); });
+document.getElementById("sync").addEventListener("click", () => { fetch("/api/sync", { method: "POST" }); });
 </script>`,
     ),
 };
@@ -162,6 +164,7 @@ createServer(async (req, res) => {
   if (req.method === "POST" && pathname === "/api/archive") return json(200, { ok: true });
   // The first refresh succeeds and every later one fails, so a replay sees a failure the first click did not.
   if (req.method === "POST" && pathname === "/api/refresh") return json(bugs && refreshes++ > 0 ? 500 : 200, { ok: true });
+  if (req.method === "POST" && pathname === "/api/sync") return json(bugs && syncs++ > 0 ? 500 : 200, { ok: true });
   const page = pages[pathname];
   if (!page) {
     res.writeHead(404, { "content-type": "text/html" });

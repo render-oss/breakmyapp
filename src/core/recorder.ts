@@ -70,8 +70,9 @@ export interface RecordOptions extends ReproduceOptions {
    * Asked after the replay of a new candidate. When it names a finding of this run, the candidate is
    * that finding seen again, such as an agent's hypothesis about a failure a detector recorded: it
    * becomes an occurrence of that finding, and a replay that reproduced confirms it if it was suspected.
+   * It may record findings of its own first, such as a new failure the candidate's replay showed.
    */
-  belongsTo?: () => Owner | undefined;
+  belongsTo?: () => Owner | undefined | Promise<Owner | undefined>;
 }
 
 export interface RecorderOptions {
@@ -127,7 +128,6 @@ export class Recorder {
   baseline?: BaselineComparison;
   private readonly deduper = new Deduper();
   /** Signatures of detected failures that confirmed an agent's hypothesis, mapped to that finding's id. */
-  private readonly aliases = new Map<string, string>();
   /** Ids of findings whose error was first seen on an interaction, by the signature the error has at load. */
   private readonly loadKeys = new Map<string, string[]>();
   /** For each suspected finding, the step sequences already replayed. */
@@ -191,32 +191,19 @@ export class Recorder {
     this.options.output.page(page);
   }
 
-  /** True when a finding of this run has this signature, or was confirmed by a failure with it. */
-  isKnown(signature: string): boolean {
-    return this.aliases.has(signature) || this.findings.some((finding) => finding.signature === signature);
-  }
-
   /**
-   * The finding of this run that already holds this failure: one with its signature, one it
-   * confirmed, or, for an exception or a console error, one with the same message seen on an
+   * The finding of this run that already holds this failure: one with its signature, or, for an
+   * exception or a console error, one with the same message seen on an
    * interaction. A replay detects errors in load context, where that message has a load signature.
    * Prefers a finding on the failure's route.
    */
   holder(candidate: Pick<Candidate, "signature" | "url">): Finding | undefined {
     const byId = (id: string | undefined) => (id === undefined ? undefined : this.findings.find((finding) => finding.id === id));
-    const exact = this.findings.find((finding) => finding.signature === candidate.signature) ?? byId(this.aliases.get(candidate.signature));
+    const exact = this.findings.find((finding) => finding.signature === candidate.signature);
     if (exact) return exact;
     const same = (this.loadKeys.get(candidate.signature) ?? []).map(byId).filter((finding): finding is Finding => finding !== undefined);
     const route = routePattern(candidate.url);
     return same.find((finding) => finding.route === route) ?? same[0];
-  }
-
-  /**
-   * Records that a failure with this signature confirmed the finding with this id. The detectors can
-   * see the same failure again after a later click, and it is the same bug, not a new finding.
-   */
-  alias(signature: string, id: string): void {
-    this.aliases.set(signature, id);
   }
 
   /**
@@ -286,22 +273,26 @@ export class Recorder {
     // An error that already shows when the page loads is one bug, whatever interaction logs it again.
     const atLoad = candidate.loadSignature ? this.findings.find((finding) => finding.signature === candidate.loadSignature) : undefined;
     if (atLoad) return [atLoad.id];
-    const knownAs = this.aliases.get(candidate.signature);
-    if (knownAs !== undefined || !this.deduper.isNew(candidate)) {
-      const existing = this.findings.find((finding) => finding.signature === candidate.signature || finding.id === knownAs);
+    if (!this.deduper.isNew(candidate)) {
+      const existing = this.findings.find((finding) => finding.signature === candidate.signature);
       if (!existing) return [];
       if (existing.status === "suspected" && (await this.reverify(existing, candidate, verify, options))) return [existing.id];
       this.addOccurrence(existing, candidate.url);
       return [existing.id];
     }
-    const id = nextId(this.findings.length);
-    const { reproduction, steps } = await this.replay(candidate, verify, id, options);
-    const owner = options.belongsTo?.();
+    // `belongsTo` can record findings of its own, which take the next ids and write their files under
+    // them. A candidate that asks it replays under a name no finding takes, and gets its id after.
+    const replayedAs = options.belongsTo ? `${nextId(this.findings.length)}-pending` : nextId(this.findings.length);
+    const replayed = await this.replay(candidate, verify, replayedAs, options);
+    const { steps } = replayed;
+    const owner = await options.belongsTo?.();
     const existing = owner && this.findings.find((finding) => finding.id === owner.id);
     if (owner && existing) {
       this.deduper.forget(candidate.signature);
-      return [this.attach(existing, owner, candidate, reproduction, steps)];
+      return [this.attach(existing, owner, candidate, replayed.reproduction, steps)];
     }
+    const id = nextId(this.findings.length);
+    const reproduction = id === replayedAs ? replayed.reproduction : moveArtifacts(replayed.reproduction, id);
     const finding = this.buildFinding(id, candidate, reproduction, steps);
     this.findings.push(finding);
     if (candidate.loadSignature) this.loadKeys.set(candidate.loadSignature, [...(this.loadKeys.get(candidate.loadSignature) ?? []), id]);
