@@ -155,7 +155,7 @@ Rules for this output:
 - `breakmyapp test <url>`: Explore and test an application.
 - `breakmyapp replay <finding-id>`: Reproduce a finding from its recorded sequence, with the browser visible by default.
 - `breakmyapp report [run-id]`: Open a report. Defaults to the latest.
-- `breakmyapp verify <finding-id>`: Replay a finding's steps in a fresh browser and run the check that confirmed it. Its exit code says whether the bug still shows; `breakmyapp verify --help` lists the codes.
+- `breakmyapp verify <finding-id>`: Replay a confirmed finding's steps in a fresh browser and run the check that confirmed it. Its exit code says whether the bug still shows; `breakmyapp verify --help` lists the codes. A suspected finding never reproduced, so `verify` can exit 0 on it before any fix.
 - `breakmyapp fix [finding-id]`: Write a fix brief for a confirmed finding and hand it to a coding agent. `--all --headless` tries to fix each confirmed finding that has a saved check on its own branch, and pushes the branch, opening a pull request where `gh` can, only when `verify` shows the fix: the steps run and the saved check no longer holds.
 - `breakmyapp ignore <finding-id>`: Leave a finding out of the counts, the score, and `fail-on` in this run and every later one, through `.breakmyapp/ignore.json`.
 - `breakmyapp card [finding-id]`: Render a finding as a PNG card, or every confirmed finding with `--all`.
