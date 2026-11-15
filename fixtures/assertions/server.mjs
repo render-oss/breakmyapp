@@ -1,6 +1,7 @@
 // A small app whose bugs the agent can see but not state as visible text: a row added twice, a
 // button left enabled, a field that changes what was typed, a rename that does not persist, an
-// error in the console, and a request a dismissed prompt still sends. BUGS=0 serves the clean
+// error in the console, a request a dismissed prompt still sends, and a request that fails only
+// when it is sent again. BUGS=0 serves the clean
 // build, where every check passes. Data lives in memory, so a replay sees what earlier runs left.
 //
 //   /tasks     a task list with a title field; Enter adds the task
@@ -9,6 +10,7 @@
 //   /rename    a project name to rename
 //   /widget    a Load widget button
 //   /archive   an Archive button with a confirm prompt
+//   /status    a status that reads Active, and Refresh and Sync buttons whose requests fail after their first call
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 4450);
@@ -16,17 +18,19 @@ const bugs = process.env.BUGS !== "0";
 
 const tasks = ["Write tests"];
 let projectName = "Website";
+let refreshes = 0;
+let syncs = 0;
 
 const esc = (text) => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 const layout = (title, body, script = "") => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Assertions</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;color:#222}nav{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid #ddd}main{padding:20px;max-width:720px}li{margin:6px 0}</style></head><body>
-<nav><a href="/">Home</a><a href="/tasks">Tasks</a><a href="/profile">Profile</a><a href="/dates">Dates</a><a href="/rename">Rename</a><a href="/widget">Widget</a><a href="/archive">Archive</a></nav>
+<nav><a href="/">Home</a><a href="/tasks">Tasks</a><a href="/profile">Profile</a><a href="/dates">Dates</a><a href="/rename">Rename</a><a href="/widget">Widget</a><a href="/archive">Archive</a><a href="/status">Status</a></nav>
 <main>${body}</main>${script}</body></html>`;
 
 const pages = {
-  "/": () => layout("Home", `<h1>Home</h1><p>Six small pages, one bug each.</p>`),
+  "/": () => layout("Home", `<h1>Home</h1><p>Seven small pages, one bug each.</p>`),
   "/tasks": () =>
     layout(
       "Tasks",
@@ -116,6 +120,15 @@ document.getElementById("archive").addEventListener("click", async () => {
 });
 </script>`,
     ),
+  "/status": () =>
+    layout(
+      "Status",
+      `<h1>Status</h1><p id="status">Active</p><button type="button" id="refresh">Refresh status</button><button type="button" id="sync">Sync status</button>`,
+      `<script>
+document.getElementById("refresh").addEventListener("click", () => { fetch("/api/refresh", { method: "POST" }); });
+document.getElementById("sync").addEventListener("click", () => { fetch("/api/sync", { method: "POST" }); });
+</script>`,
+    ),
 };
 
 function readBody(req) {
@@ -149,6 +162,9 @@ createServer(async (req, res) => {
     return json(200, { ok: true });
   }
   if (req.method === "POST" && pathname === "/api/archive") return json(200, { ok: true });
+  // The first refresh succeeds and every later one fails, so a replay sees a failure the first click did not.
+  if (req.method === "POST" && pathname === "/api/refresh") return json(bugs && refreshes++ > 0 ? 500 : 200, { ok: true });
+  if (req.method === "POST" && pathname === "/api/sync") return json(bugs && syncs++ > 0 ? 500 : 200, { ok: true });
   const page = pages[pathname];
   if (!page) {
     res.writeHead(404, { "content-type": "text/html" });
