@@ -316,7 +316,7 @@ export function uploadActions(form: FormRecord): BrowserAction[] {
 
 
 /** A message that says something failed without saying what. */
-const GENERIC_FAILURE = /something went wrong|went wrong|unexpected error|an error occurred|error occurred|unknown error|internal (server )?error|please try again|try again later/i;
+const GENERIC_FAILURE = /something went wrong|went wrong|unexpected error|an error occurred|error occurred|unknown error|internal (server )?error/i;
 /** A message that says the address is already in use. */
 const NAMES_TAKEN = /already|registered|exists|in use|taken|duplicate|have an account|sign in instead|log in instead/i;
 

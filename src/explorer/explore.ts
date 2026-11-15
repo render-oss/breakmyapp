@@ -6,7 +6,7 @@ import { canonicalUrl, inScope, namesRecord, NO_LIMIT, routePath, routePattern }
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
-import { Signups, submitAccepted } from "../findings/identity.js";
+import { Signups, submitAccepted, writeRateLimited } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
@@ -674,10 +674,20 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             for (const step of retry) await performAction(ctx, step);
             count();
             const message = genericDuplicateMessage(await waitForRejection(ctx.page, 6_000));
-            if (message && canonicalUrl(ctx.page.url()) === pageUrl) {
+            // A second signup the application turned away for coming too fast (429) is right to fail.
+            const limited = writeRateLimited(ctx.flushCapture());
+            if (limited) input.log(`a second signup with ${registered} on ${routePath(pageUrl)} was rate limited; not a finding`);
+            if (message && !limited && canonicalUrl(ctx.page.url()) === pageUrl) {
               const label = formLabel(form, pageUrl);
               input.log(`a second signup with ${registered} on ${routePath(pageUrl)} shows "${message}"`);
-              await reportChecked(duplicateSignupCandidate({ formLabel: label, pageUrl, steps: [...steps, reloadStep(pageUrl), ...retry], address: registered, message }));
+              const candidate = duplicateSignupCandidate({ formLabel: label, pageUrl, steps: [...steps, reloadStep(pageUrl), ...retry], address: registered, message });
+              // A replay whose second signup was rate limited proves nothing either.
+              const base = checkVerifier(candidate);
+              const verify: Verifier = Object.assign(
+                async (...args: Parameters<Verifier>) => (writeRateLimited(args[0]) ? false : base(...args)),
+                { beforeLast: base.beforeLast },
+              );
+              await reportChecked(candidate, verify);
             }
           } catch {
             // The form is not there again, as after a signup that leaves the page.
