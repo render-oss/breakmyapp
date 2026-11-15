@@ -168,7 +168,7 @@ Rules for this output:
 
 `breakmyapp test --help` lists every flag with its default, and is the reference. Budgets, the browser, the AI provider and its cost caps, writes, and output each have flags there.
 
-The only configuration files are the optional `breakmyapp.config.json`, whose `writeOrigins` lists the remote origins `--allow-writes` may change, and `.breakmyapp/ignore.json`, which `breakmyapp ignore` writes. Environment variables cover credentials.
+The only project configuration files are the optional `breakmyapp.config.json`, whose `writeOrigins` lists the remote origins `--allow-writes` may change, and `.breakmyapp/ignore.json`, which `breakmyapp ignore` writes. Environment variables cover credentials.
 
 ### 4.5 Time to first finding
 
