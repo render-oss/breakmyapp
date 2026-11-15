@@ -76,7 +76,8 @@ commit.
    in parallel. Keep working on the pull request while they run. Each reviewer reads its lens and
    examples, examines the diff and the code it touches, and judges what the pull request adds,
    changes, or claims. A problem the pull request inherits from main is not its to fix, unless its
-   own claims cover it. Each reviewer returns:
+   own claims cover it or its changes newly reach or expose it. Report any other inherited problem
+   you find as a note in the assessment, without requesting changes for it. Each reviewer returns:
    - **Accept** or **Request changes**
    - a **score out of 100**, higher is better
    - **one or two sentences** citing `file:line`, with the smallest correction needed or the
