@@ -38,6 +38,25 @@ function badgeMessage(href) {
   return parts.length === 3 ? parts[1] : parts.length === 2 ? parts[0] : undefined;
 }
 
+/**
+ * The commit the report names: the first code span after "Reviewed commit:" in the paragraph that has
+ * the label. It walks the paragraph's inline tokens in document order, so bold, italics, links, and line
+ * breaks around the label or the commit do not matter.
+ */
+function reviewedCommit(blocks) {
+  const LABEL = "Reviewed commit:";
+  for (const block of blocks.filter((block) => block.type === "paragraph")) {
+    let read = "";
+    let commit;
+    walkTokens(block.tokens, (token) => {
+      if (commit !== undefined || token.tokens) return;
+      if (token.type === "codespan" && read.replace(/\s+/g, " ").includes(LABEL)) commit = token.text;
+      else read += token.type === "br" ? " " : (token.text ?? "");
+    });
+    if (read.replace(/\s+/g, " ").includes(LABEL)) return commit;
+  }
+}
+
 /** Each lens in the guide: its name, and whether every pull request must have it reviewed. */
 export function lenses(guide) {
   return lexer(guide)
@@ -60,9 +79,7 @@ export function problems(guide, body, headSha) {
   const blocks = report(body);
   if (!blocks) return [`The description has no \`## ${HEADING}\` section.`];
   const found = [];
-  const line = blocks.find((block) => block.type === "paragraph" && plain(block.tokens).includes("Reviewed commit:"));
-  const label = line?.tokens.findIndex((_, i) => plain(line.tokens.slice(0, i + 1)).includes("Reviewed commit:")) ?? -1;
-  const reviewed = label < 0 ? undefined : line.tokens.slice(label + 1).find((token) => token.type === "codespan")?.text;
+  const reviewed = reviewedCommit(blocks);
   if (reviewed !== headSha) found.push(`The reviewed commit is ${reviewed ?? "missing"}, but the head is ${headSha}.`);
   const rows = blocks
     .filter((block) => block.type === "table")

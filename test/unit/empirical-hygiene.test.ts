@@ -92,6 +92,10 @@ describe("Empirical hygiene review check", () => {
     expect(problems(guide, bold, head)).toEqual([]);
     expect(problems(guide, example.replace("Reviewed commit:", "**Reviewed** commit:"), head)).toEqual([]);
     expect(problems(guide, example.replace("Reviewed commit:", "Reviewed *commit*:"), head)).toEqual([]);
+    expect(problems(guide, example.replace(`Reviewed commit: \`${head}\``, `**Reviewed commit: \`${head}\`**`), head)).toEqual([]);
+    expect(problems(guide, example.replace(`\`${head}\``, `[\`${head}\`](https://example.com/commit)`), head)).toEqual([]);
+    expect(problems(guide, example.replace("Reviewed commit:", "Reviewed\ncommit:"), head)).toEqual([]);
+    expect(problems(guide, example.replace("Reviewed commit:", "Reviewed\u00a0commit:"), head)).toEqual([]);
     const stale = bold.replace(`\`${head}\``, "`old`").replace("[Read the lenses]", `\`${head}\` [Read the lenses]`).replace("\n\n**Reviewed commit**", "\n**Reviewed commit**");
     expect(problems(guide, stale, head)).toEqual([`The reviewed commit is old, but the head is ${head}.`]);
   });
