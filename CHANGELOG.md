@@ -28,6 +28,9 @@ model. Until now a page that showed "NaN tasks", a name escaped as
 `O&#39;Brien`, or an impossible date saved as another one went by unseen unless
 an AI pass happened to look. On the planted-bug benchmark the crawler alone
 goes from 18 to 24 of 30 bugs, with no false positive on the clean build.
+Those are planted bugs. On the two AI-built apps in `benchmark/apps`, which
+nobody planted bugs in, these checks found nothing: no bugs, and no false
+positives.
 
 - Broken text. After a submit or a click, text the page did not show before
   and that only a bug produces is a finding: `NaN`, `undefined`,
@@ -53,7 +56,8 @@ goes from 18 to 24 of 30 bugs, with no false positive on the clean build.
 
 Two more checks catch a delete that removes the wrong record and a duplicate
 signup the application answers with a generic error. The crawler alone now
-finds 26 of the 30 planted bugs, with no false positive on the clean build.
+finds 26 of the 30 planted bugs, with no false positive on the clean build. On
+the two AI-built apps they again found nothing, bugs or false positives.
 
 - A delete removes its own row. With `--allow-deletes`, on a page whose form
   added a row, the crawler adds two rows of its own ("Delete check first
@@ -77,8 +81,9 @@ check the agent stated did not show the bug, or already held right before the
 last step, a new failure the replay happened to show confirmed the hypothesis
 anyway, under the agent's title with the other failure's evidence and check.
 Now that failure becomes a finding of its own, with its own title, check, and
-replay, and the hypothesis is attached to it. No agent finding is confirmed by
-a detector failure any more.
+replay. A hypothesis that stated no check is attached to it; one whose stated
+check did not show the bug stays suspected under its own title. No agent
+finding is confirmed by a detector failure any more.
 
 For contributors: `AGENTS.md` guides coding agents working on this
 repository, and `docs/EMPIRICAL_HYGIENE.md` lists the mistakes it has made
