@@ -7,7 +7,7 @@ import type { Recorder } from "../core/recorder.js";
 import { canonicalUrl, namesRecord, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
 import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
-import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
+import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, requestShows, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
 import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
@@ -131,8 +131,8 @@ function failureWords(text: string): Set<string> {
 
 /**
  * How much of a detected failure a hypothesis is about, from 0 to 1. A hypothesis whose checks name
- * a request or an error is about the failure whose own request (method and path) or error that is:
- * 1, whatever its words say. A failure's own lines are the key lines of its evidence, the ones its
+ * a request or an error is about the failure whose own request (method and path, failed or
+ * succeeded as the check says) or error that is: 1, whatever its words say. A failure's own lines are the key lines of its evidence, the ones its
  * check names, and any uncaught exception in it: a detector puts one there only for the failure it
  * is about, as in "fails: GET …, then throws …", whose check is the request alone. The rest is
  * context from the same step, such as console messages beside a failed request or the failed
@@ -144,10 +144,12 @@ function failureWords(text: string): Set<string> {
 export function describes(hypothesis: { text: string; assertion?: Assertion }, failure: Candidate): number {
   const named = namedBy(hypothesis.assertion);
   if (!named.any) return sharedWords(hypothesis.text, failure);
+  const checks = hypothesis.assertion ? checksOf(hypothesis.assertion) : [];
+  const shows = (event: NetworkEvent) => checks.some((check) => requestShows(check, event));
   const own = keyEvidence(failure);
   const errors = [...own.console.key, ...failure.evidence.console.filter((event) => event.type === "pageerror")];
-  if (own.network.key.some(named.network) || errors.some(named.console)) return 1;
-  const context = failure.evidence.network.some(named.network) || failure.evidence.console.some(named.console);
+  if (own.network.key.some(shows) || errors.some(named.console)) return 1;
+  const context = failure.evidence.network.some(shows) || failure.evidence.console.some(named.console);
   return context ? sharedWords(hypothesis.text, failure) / 2 : 0;
 }
 

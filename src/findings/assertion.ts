@@ -105,6 +105,20 @@ function isFailure(value: string): boolean {
   return !Number.isFinite(status) || status >= 400;
 }
 
+/** What a request got: its status, or its network error. */
+function outcomeOf(event: { status?: number; failure?: string }): string {
+  return event.status !== undefined ? String(event.status) : (event.failure ?? "failed");
+}
+
+/**
+ * Whether this request shows the bug an http_status check describes: the check names it, and the
+ * request failed (4xx, 5xx, no response) or succeeded as the check says. A check that expects a 2xx,
+ * for a request that should have been rejected, is not shown by that request failing.
+ */
+export function requestShows(check: Assertion, event: { method: string; url: string; status?: number; failure?: string }): boolean {
+  return namesRequest(check, event) && isFailure(outcomeOf(event)) === isFailure(check.value);
+}
+
 /**
  * Text with each run of white space as one space. A check spans lines, such as two options of one
  * select, so a line break in the page and a space in the assertion must match, as in `toHaveText`.
@@ -191,11 +205,8 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const method = (assertion.method ?? "GET").toUpperCase();
       const target = pathOf(assertion.url ?? "");
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
-      const failed = isFailure(assertion.value);
-      const outcomes = capture.network
-        .filter((event) => namesRequest(assertion, event))
-        .map((event) => (event.status !== undefined ? String(event.status) : (event.failure ?? "failed")));
-      const shows = outcomes.some((outcome) => isFailure(outcome) === failed);
+      const outcomes = capture.network.filter((event) => namesRequest(assertion, event)).map(outcomeOf);
+      const shows = capture.network.some((event) => requestShows(assertion, event));
       if (outcomes.length === 0) return { shows, observed: `the page sent no ${method} ${target}` };
       if (outcomes.includes(HELD_AFTER_DISMISS)) return { shows, observed: `the page sent ${method} ${target} after the dialog was dismissed` };
       return { shows, observed: `${method} ${target} got ${[...new Set(outcomes)].map(clip).join(", then ")}` };

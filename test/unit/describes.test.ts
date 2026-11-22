@@ -33,6 +33,15 @@ describe("describes", () => {
     expect(describes({ text: "Nothing happens", assertion: { kind: "console_error", value: "reading 'length'" } }, typeError)).toBe(1);
   });
 
+  it("does not match a check that expects the request to succeed against the request failing", () => {
+    // "A visitor can read the admin list": the bug is a 200 that should have been refused. A 500 on
+    // the same request is another bug, and does not show this one.
+    const admin = failure("GET /api/admin → 500", "http://app.test/api/admin", 500);
+    const succeeds = { kind: "http_status" as const, method: "GET", url: "http://app.test/api/admin", value: "200" };
+    expect(describes({ text: "A visitor can read the admin list at GET /api/admin", assertion: succeeds }, admin)).toBe(0);
+    expect(describes({ text: "x", assertion: { ...succeeds, value: "500" } }, admin)).toBe(1);
+  });
+
   it("does not match a hypothesis whose check names another request, though its words name this one", () => {
     const settings = { kind: "http_status" as const, method: "POST", url: "http://app.test/api/settings", value: "500" };
     expect(describes({ text: "The reports list never loads: GET /api/reports returns 500", assertion: settings }, reports)).toBe(0);
