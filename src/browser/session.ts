@@ -1,6 +1,6 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
-import { canonicalUrl, inScope, routePath } from "../core/scope.js";
+import { canonicalUrl, inScope } from "../core/scope.js";
 import { browserType, clipboardPermissions, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import type { WriteLedger } from "../core/ledger.js";
 
