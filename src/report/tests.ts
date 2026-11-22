@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { WRITE_METHODS } from "../core/scope.js";
 import type { Assertion, BrowserAction, Finding, Locator } from "../core/types.js";
 import { assertionBeforeLastCode, assertionCheckCode, assertionSetupCode, lastActionIndex } from "../findings/assertion.js";
 import { ownAddressCode } from "../findings/identity.js";
@@ -186,7 +187,7 @@ export function stepsCode(steps: BrowserAction[], before?: { index: number; line
         `  const origin${index} = new URL(page.url()).origin;`,
         `  await page.route("**/*", (route) => {`,
         `    const request = route.request();`,
-        `    const held = dismissed${index} && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && new URL(request.url()).origin === origin${index};`,
+        `    const held = dismissed${index} && ${JSON.stringify(WRITE_METHODS)}.includes(request.method()) && new URL(request.url()).origin === origin${index};`,
         `    return held ? route.abort("blockedbyclient") : route.fallback();`,
         `  });`,
         `  page.once("dialog", (dialog) => {`,

@@ -62,9 +62,10 @@ export interface BrowserAction {
   text?: string;
   description: string;
   /**
-   * fill only: the value is an address the application accepted for the first time in this step's
-   * form, such as the email of a signup. It cannot be registered again, so a replay types an address
-   * of its own here, and the same one wherever the steps use this value again.
+   * fill only: the value is one the application may take only once, such as the email of a signup
+   * it accepted for the first time, or a name and an address that a replay after a fix would
+   * register. A replay types a value of its own here, and the same one wherever the steps use this
+   * value again.
    */
   unique?: boolean;
   /**

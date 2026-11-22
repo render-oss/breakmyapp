@@ -290,13 +290,6 @@ describe("findings seen while signed in to an account the run created", () => {
     expect(exported.assertion).toMatchObject({ kind: "http_status", method: "GET", value: "500" });
   });
 
-  // The signup page sends a signed-in visitor on to /app, so the second signup has no form to submit.
-  it("lists the second-signup check as not run on a signup page that sends a signed-in visitor away", () => {
-    const check = crawl.summary.checks?.find((entry) => entry.id === "second-signup");
-    expect(check).toMatchObject({ ran: [], skipped: [{ route: "/signup", reason: "after the first signup, /signup now sends the run on to /app" }] });
-    expect(crawl.log).toContain("second-signup check (/signup: after the first signup, /signup now sends the run on to /app)");
-  });
-
   it("confirms a crawler finding on the page of a record the crawl created, with a record of the replay's own", () => {
     // A new account cannot open /app/projects/1, so the steps create a project first, as the crawl did.
     expect(done?.status, crawl.findings.map((finding) => `${finding.status} ${finding.title}`).join(" | ")).toBe("confirmed");

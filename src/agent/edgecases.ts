@@ -1,3 +1,5 @@
+import { APOSTROPHE_LOCAL } from "../explorer/forms.js";
+
 /**
  * Edge-case values for the agent's fill_input tool. Each variant makes a concrete synthetic value
  * that carries the run tag where the application may store it, so the step that types it replays
@@ -118,7 +120,7 @@ export function edgeValue(variant: EdgeVariant, kind: FieldKind, ctx: EdgeContex
   };
   switch (variant) {
     case "apostrophe":
-      return kind === "email" ? email("o'brien") : withTag("O'Brien", tag);
+      return kind === "email" ? email(APOSTROPHE_LOCAL) : withTag("O'Brien", tag);
     case "plus":
       return kind === "email" ? email("qa.tester+edge") : withTag("A+B", tag);
     case "duplicate":

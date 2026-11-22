@@ -1,8 +1,9 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
-import { canonicalUrl, inScope } from "../core/scope.js";
+import { canonicalUrl, inScope, isWriteMethod } from "../core/scope.js";
 import { browserType, clipboardPermissions, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import type { WriteLedger } from "../core/ledger.js";
+import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
   desktop: { width: 1440, height: 900 },
@@ -42,7 +43,6 @@ const LISTENER_SCRIPT = `(() => {
   };
 })();`;
 
-const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** The page function a blocked SharedWorker reports to: it lists the attempt with the blocked writes. */
 const BLOCKED_BINDING = "__breakmyappBlocked";
@@ -95,6 +95,9 @@ export interface SessionOptions {
    */
   blockWrites?: string;
 }
+
+/** How long a submit or a click waits for the page to load and its network to go quiet, at most. */
+export const SETTLE_MS = 2_500;
 
 export class BrowserSession {
   private constructor(
@@ -210,7 +213,7 @@ export class SessionContext {
     });
     page.on("response", (response) => {
       const request = response.request();
-      if (response.status() < 400 && !["fetch", "xhr", "document"].includes(request.resourceType())) return;
+      if (response.status() < 400 && !isAppRequest({ resourceType: request.resourceType() })) return;
       this.lastCaptureAt = Date.now();
       this.network.push({
         method: request.method(),
@@ -284,7 +287,7 @@ export class SessionContext {
     this.confirmDismissed = false;
     const guard = (route: Route) => {
       const request = route.request();
-      if (!this.confirmDismissed || !WRITE_METHODS.has(request.method().toUpperCase()) || !inScope(request.url(), origin)) return route.fallback();
+      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || !inScope(request.url(), origin)) return route.fallback();
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
       this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
@@ -366,7 +369,7 @@ export class SessionContext {
     await this.context.addInitScript(SHARED_WORKER_STUB);
     await this.context.route("**/*", (route) => {
       const request = route.request();
-      if (!WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
+      if (!isWriteMethod(request.method(), { withDelete: true })) return route.fallback();
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
       this.blockedWrites.push(`${request.method().toUpperCase()} ${writeTarget(request.url(), origin)}`);
@@ -476,7 +479,7 @@ export class SessionContext {
     }
   }
 
-  async settle(ms = 2_500): Promise<void> {
+  async settle(ms = SETTLE_MS): Promise<void> {
     await this.page.waitForLoadState("load", { timeout: ms }).catch(() => undefined);
     await this.page.waitForLoadState("networkidle", { timeout: ms }).catch(() => undefined);
     await this.page.waitForTimeout(250);

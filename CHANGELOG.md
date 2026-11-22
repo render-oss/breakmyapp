@@ -48,6 +48,24 @@
     action that tries one is not tested. GET
     and HEAD requests and WebSocket messages are not blocked.
     README's Limitations says both, and a test pins the first per engine.
+- The second-signup check is gone. It reported a second signup whose page
+  answered with a generic failure, and it decided which messages were generic
+  by matching English phrases, so it missed the same bug in any other language.
+  Without the phrases nothing tells "Something went wrong" from a page that
+  answers every failed signup with "This email is already registered", which is
+  right for a second signup. Runs list 11 page checks, not 12. On bugbench the
+  crawler finds 25 of the 30 planted bugs instead of 26 (crawler history lines
+  at `7caa841` and `06db423`): the planted bug it no longer finds is one the
+  benchmark expects the AI agent to find.
+- The apostrophe-email check no longer reads the refusal's wording. A signup
+  form that registered a new address is submitted twice more with the same
+  fresh values: with an apostrophe in the address, and with a plain address.
+  It is a finding only when the first is refused, at the page or with a 4xx and
+  a message, and the second is accepted. A form that accepts the apostrophe
+  address once only the address changes was refusing another field, and the
+  check counts as run there. Where it cannot decide, as for a sign-in form, a
+  server failure, or a plain address refused too, such as for a phone number
+  the run already registered, it reports nothing and its coverage says why.
 - `fix --headless` skips a finding about a failed request to a known
   third-party service, such as Segment, and says why, instead of running an
   agent on it. On a Segment settings proxy whose upstream was unreachable,

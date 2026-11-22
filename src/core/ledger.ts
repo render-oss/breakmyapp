@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
+import { isWriteMethod } from "./scope.js";
 
 /** One state-changing request to the target origin. */
 export interface WriteEntry {
@@ -23,7 +24,6 @@ export interface WriteLedgerFile {
   writes: WriteEntry[];
 }
 
-const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const ID_LIKE = /^(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{1,64}$/;
 
 function pathSegments(pathname: string): string[] {
@@ -110,7 +110,7 @@ export class WriteLedger {
   watch(context: BrowserContext): void {
     context.on("response", (response) => {
       const method = response.request().method();
-      if (!WRITE_METHODS.has(method)) return;
+      if (!isWriteMethod(method, { withDelete: true })) return;
       let origin: string;
       try {
         origin = new URL(response.url()).origin;
