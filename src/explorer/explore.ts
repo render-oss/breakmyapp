@@ -2,7 +2,7 @@ import path from "node:path";
 import type { Request } from "playwright";
 import { SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
-import { detect, isAppRequest, isServerFailure, type DetectContext } from "../detectors/index.js";
+import { detect, isAppRequest, isServerFailure, refusesInput, type DetectContext } from "../detectors/index.js";
 import { canonicalUrl, inScope, namesRecord, NO_LIMIT, routePath, routePattern } from "../core/scope.js";
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type NetworkEvent, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
@@ -651,7 +651,6 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const accepted = submitAccepted(capture, (url) => inScope(url, config.origin));
       await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
       const stayed = canonicalUrl(ctx.page.url()) === pageUrl;
-      const answers = writes.map((event) => event.status ?? 0);
       return {
         steps,
         capture,
@@ -661,7 +660,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         /** The page refused the values itself: the submit sent the application nothing at all. */
         refusedByPage: sent.length === 0,
         /** The application answered every write with a 4xx: it refused the input rather than failed on it. A 429 is a rate limit. */
-        refusedInput: unanswered === 0 && answers.length > 0 && answers.every((status) => status >= 400 && status < 500 && status !== 429),
+        refusedInput: unanswered === 0 && writes.length > 0 && writes.every(refusesInput),
         writes,
       };
     };

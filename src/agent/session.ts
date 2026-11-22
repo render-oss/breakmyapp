@@ -9,7 +9,7 @@ import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, Elemen
 import { SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
-import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
+import { detect, normalizeMessage, rateLimited, refusesInput, type DetectContext } from "../detectors/index.js";
 import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import { replayOptions, type Account } from "../explorer/explore.js";
@@ -107,13 +107,13 @@ function mergeCapture(into: Capture, from: Capture): void {
 const emptyCapture = (): Capture => ({ pageErrors: [], consoleErrors: [], network: [], navigations: [] });
 
 /**
- * True when a detector failure is a 4xx answer to a request that is not a GET, such as a form that
- * rejects a blank name. The crawler ignores these after a submit for the same reason.
+ * True when a detector failure is the application refusing a write's input, such as a form that
+ * rejects a blank name, or turning a write away for coming too fast (429). Neither is a failure of
+ * the application. The crawler ignores these after an input for the same reason.
  */
 function rejectsInput(candidate: Candidate): boolean {
   const event = candidate.signature.startsWith("net:") ? candidate.evidence.network[0] : undefined;
-  const status = event?.status ?? 0;
-  return event !== undefined && event.method.toUpperCase() !== "GET" && status >= 400 && status < 500;
+  return event !== undefined && (refusesInput(event) || rateLimited(event));
 }
 
 // Words that say nothing about which failure it is.

@@ -1,5 +1,5 @@
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
-import { inScope, routePath, routePattern } from "../core/scope.js";
+import { inScope, isWriteMethod, routePath, routePattern } from "../core/scope.js";
 import type { NavigationResult } from "../browser/actions.js";
 import { isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
 
@@ -119,6 +119,21 @@ export function isAppRequest(event: { resourceType: string }): boolean {
   return ["fetch", "xhr", "document"].includes(event.resourceType);
 }
 
+/**
+ * A state-changing request the application refused as input: a 4xx answer to a POST, PUT, PATCH, or
+ * DELETE, such as a form with a blank name. A 429 is not one: the application turned the request
+ * away for coming too fast, whatever its input. See rateLimited.
+ */
+export function refusesInput(event: NetworkEvent): boolean {
+  const status = event.status ?? 0;
+  return isWriteMethod(event.method, { withDelete: true }) && status >= 400 && status < 500 && status !== 429;
+}
+
+/** A state-changing request the application turned away for coming too fast (429). Neither a refusal of its input nor a failure. */
+export function rateLimited(event: NetworkEvent): boolean {
+  return isWriteMethod(event.method, { withDelete: true }) && event.status === 429;
+}
+
 /** A request of the page's own that the server failed on: answered with a 5xx, or not answered at all. */
 export function isServerFailure(event: NetworkEvent): boolean {
   return isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure !== undefined);
@@ -204,7 +219,7 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
         // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
         // drop), is the application rejecting the input, not a failure.
         if (context.kind === "submit") continue;
-        if (context.kind === "input" && event.method.toUpperCase() !== "GET") continue;
+        if (context.kind === "input" && (refusesInput(event) || rateLimited(event))) continue;
         if (status === 401 || status === 403) continue;
         if (!isAppRequest(event)) continue;
       }
@@ -221,7 +236,7 @@ function formCandidates(input: DetectInput): Candidate[] {
   const { context, capture, origin, pageUrl, steps } = input;
   if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
   const accepted = capture.network.find(
-    (event) => inScope(event.url, origin) && event.method.toUpperCase() !== "GET" && event.status !== undefined && event.status < 400 && isAppRequest(event),
+    (event) => inScope(event.url, origin) && isWriteMethod(event.method, { withDelete: true }) && event.status !== undefined && event.status < 400 && isAppRequest(event),
   );
   if (!accepted) return [];
   return [
