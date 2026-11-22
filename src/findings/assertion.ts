@@ -83,6 +83,11 @@ function pathOf(url: string): string {
   }
 }
 
+/** Whether a check is about an error or a request, a line the console or the network shows, rather than the page. */
+export function namesFailure(check: Assertion): boolean {
+  return check.kind === "no_page_error" || check.kind === "console_error" || check.kind === "http_status";
+}
+
 /**
  * Whether a check names this error: for no_page_error, the same first line; for console_error, an
  * error whose text contains the check's. The replay's check and namedBy() in proof.ts both use it,

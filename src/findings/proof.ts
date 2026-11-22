@@ -1,5 +1,5 @@
 import type { Assertion, Candidate, ConsoleEvent, Finding, Impact, NetworkEvent, Proof, Rationale, Severity } from "../core/types.js";
-import { checksOf, collapseSpace, namesError, namesRequest } from "./assertion.js";
+import { checksOf, collapseSpace, namesError, namesFailure, namesRequest } from "./assertion.js";
 import type { ReplayAttempt } from "./reproduce.js";
 
 /**
@@ -143,7 +143,7 @@ function failed(event: NetworkEvent): boolean {
 export function namedBy(assertion: Assertion | undefined): { any: boolean; console: (event: ConsoleEvent) => boolean; network: (event: NetworkEvent) => boolean } {
   const checks = assertion ? checksOf(assertion) : [];
   return {
-    any: checks.some((check) => check.kind === "no_page_error" || check.kind === "console_error" || check.kind === "http_status"),
+    any: checks.some(namesFailure),
     console: (event) => checks.some((check) => namesError(check, event)),
     network: (event) => checks.some((check) => namesRequest(check, event)),
   };

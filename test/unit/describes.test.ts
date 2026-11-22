@@ -42,6 +42,16 @@ describe("describes", () => {
     expect(describes({ text: "x", assertion: { ...succeeds, value: "500" } }, admin)).toBe(1);
   });
 
+  it("lets the words decide for a hypothesis that also checks the page", () => {
+    // Its request check names the held failure, but its text check may not hold in the replay, so the
+    // failure's request alone does not make it that finding.
+    const request = { kind: "http_status" as const, method: "GET", url: "http://app.test/api/reports", value: "500" };
+    const both = { kind: "all" as const, value: "", all: [request, { kind: "visible_text" as const, value: "No error message" }] };
+    expect(describes({ text: "Nothing explains the empty list", assertion: both }, reports)).toBe(0);
+    expect(describes({ text: "The reports list never loads: GET /api/reports returns 500", assertion: both }, reports)).toBe(1);
+    expect(describes({ text: "Nothing explains the empty list", assertion: request }, reports)).toBe(1);
+  });
+
   it("does not match a hypothesis whose check names another request, though its words name this one", () => {
     const settings = { kind: "http_status" as const, method: "POST", url: "http://app.test/api/settings", value: "500" };
     expect(describes({ text: "The reports list never loads: GET /api/reports returns 500", assertion: settings }, reports)).toBe(0);
@@ -49,7 +59,7 @@ describe("describes", () => {
     expect(describes({ text: "x", assertion: { ...settings, url: "http://app.test/api/reports" } }, reports)).toBe(0);
   });
 
-  it("does not match a hypothesis whose request or error is only context in the failure's evidence", () => {
+  it("does not tie a hypothesis to a failure by a line that is only context there, without shared words", () => {
     // A failed request carries the console errors of its step, and an exception carries the failed
     // requests of its step. Neither is the failure itself.
     const avatar = failure("GET /api/avatar → 404", "http://app.test/api/avatar", 404);
