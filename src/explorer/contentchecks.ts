@@ -1,6 +1,7 @@
 import type { Page } from "playwright";
 import { routePath, routePattern } from "../core/scope.js";
-import type { BrowserAction, Candidate, FormField, FormRecord } from "../core/types.js";
+import type { BrowserAction, Candidate, FormRecord } from "../core/types.js";
+import { IMPOSSIBLE_DATE } from "./forms.js";
 
 /**
  * Checks on what a page shows after an action, which no exception or failed request shows: text
@@ -173,14 +174,8 @@ export function escapedCandidate(input: { formLabel: string; pageUrl: string; st
   };
 }
 
-/** A date that does not exist, and the dates an application that rolls it over shows instead. */
-export const IMPOSSIBLE_DATE = "2026-02-30";
+/** The dates an application shows when it rolls IMPOSSIBLE_DATE over to March. */
 const ROLLED = /2026-03-0[12]|0?3\/0?[12]\/2026|Mar(?:ch)? 0?[12],? 2026|0?[12] Mar(?:ch)? 2026/;
-
-export function isDateTextField(field: FormField): boolean {
-  if (field.type !== "text" && field.type !== "") return false;
-  return /\b(date|due|birthday|deadline|dob)\b/i.test(`${field.name} ${field.label}`);
-}
 
 /** The element that shows the rolled-over date, when the page shows one more than before and not the typed one. */
 export async function rolledDate(page: Page, before: Shown[]): Promise<Shown | undefined> {

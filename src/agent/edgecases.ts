@@ -4,6 +4,8 @@
  * and exports like any other fill.
  */
 
+import { dateField, IMPOSSIBLE_DATE } from "../explorer/forms.js";
+
 export const EDGE_VARIANTS = [
   "apostrophe",
   "plus",
@@ -47,7 +49,7 @@ export function fieldKind(field: { name?: string; label?: string; type?: string 
   const words = `${field.name ?? ""} ${field.label ?? ""}`.toLowerCase();
   if (type === "email" || /mail/.test(words)) return "email";
   if (["password", "file", "checkbox", "radio", "select", "hidden", "color", "range", "tel", "url", "time", "month", "week", "search"].includes(type)) return "other";
-  if (type === "date" || type === "datetime-local" || /\b(date|due|birthday|deadline|dob)\b/.test(words)) return "date";
+  if (dateField(field)) return "date";
   if (type === "number" || /\b(amount|qty|quantity|count|price|age|total|budget|limit)\b/.test(words)) return "number";
   if (/pass|phone|\btel\b|\burl\b|website|search/.test(words)) return "other";
   return "text";
@@ -135,7 +137,7 @@ export function edgeValue(variant: EdgeVariant, kind: FieldKind, ctx: EdgeContex
     case "non_latin":
       return withTag("Ελένη 测试 مريم", tag);
     case "feb_30":
-      return "2026-02-30";
+      return IMPOSSIBLE_DATE;
     case "today":
       return ctx.today ?? localDate();
     case "leap_day":
