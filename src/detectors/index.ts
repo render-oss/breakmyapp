@@ -114,8 +114,14 @@ function requestAssertion(event: NetworkEvent): Assertion {
   return { kind: "http_status", method: event.method, url: event.url, value: String(event.status ?? event.failure ?? "failed") };
 }
 
-function isAppRequest(event: NetworkEvent): boolean {
+/** A request the page's own code or a page load sent: a fetch, an XHR, or a document, not a script, style, or image. */
+export function isAppRequest(event: { resourceType: string }): boolean {
   return ["fetch", "xhr", "document"].includes(event.resourceType);
+}
+
+/** A request of the page's own that the server failed on: answered with a 5xx, or not answered at all. */
+export function isServerFailure(event: NetworkEvent): boolean {
+  return isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure !== undefined);
 }
 
 /** A Next.js router prefetch or client-side navigation request, marked by the _rsc parameter. */
@@ -257,7 +263,7 @@ export function detect(input: DetectInput): Candidate[] {
   const pageErrors = capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
   const allFailures = failedRequests(capture, origin, context, ignore);
   const failures = allFailures.filter((event) => !thirdPartyVendor(event.url));
-  const serverFailures = failures.filter((event) => isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure));
+  const serverFailures = failures.filter(isServerFailure);
   const serverFailure = serverFailures.length === 1 ? serverFailures[0] : undefined;
 
   const seenVendors = new Set<string>();

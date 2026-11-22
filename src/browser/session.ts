@@ -3,6 +3,7 @@ import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, 
 import { canonicalUrl, inScope, isWriteMethod, routePath } from "../core/scope.js";
 import { browserType, clipboardPermissions, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import type { WriteLedger } from "../core/ledger.js";
+import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
   desktop: { width: 1440, height: 900 },
@@ -183,7 +184,7 @@ export class SessionContext {
     });
     page.on("response", (response) => {
       const request = response.request();
-      if (response.status() < 400 && !["fetch", "xhr", "document"].includes(request.resourceType())) return;
+      if (response.status() < 400 && !isAppRequest({ resourceType: request.resourceType() })) return;
       this.lastCaptureAt = Date.now();
       this.network.push({
         method: request.method(),

@@ -2,9 +2,9 @@ import path from "node:path";
 import type { Request } from "playwright";
 import { SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
-import { detect, type DetectContext } from "../detectors/index.js";
+import { detect, isAppRequest, isServerFailure, type DetectContext } from "../detectors/index.js";
 import { canonicalUrl, inScope, namesRecord, NO_LIMIT, routePath, routePattern } from "../core/scope.js";
-import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
+import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type NetworkEvent, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
 import { Signups, submitAccepted, submitWrites } from "../findings/identity.js";
@@ -566,7 +566,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const sent: Request[] = [];
       const done = new Set<Request>();
       const onRequest = (request: Request) => {
-        if (["fetch", "xhr", "document"].includes(request.resourceType()) && inScope(request.url(), config.origin)) sent.push(request);
+        if (isAppRequest({ resourceType: request.resourceType() }) && inScope(request.url(), config.origin)) sent.push(request);
       };
       ctx.page.on("request", onRequest);
       try {
@@ -602,10 +602,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           // Every request so far has its answer. One the page sends on that answer starts within
           // the quiet window the crawl waits for after any input.
           await ctx.waitForQuietCapture(300, Math.min(left, 1_500));
+          // No request started in that window: the page has its answers, and shows them as it gets them.
           if (sent.every((request) => done.has(request))) break;
         }
-        // The page shows its answer once it has the response.
-        if (sent.length > 0) await ctx.settle(1_500);
       } finally {
         ctx.page.off("request", onRequest);
       }
@@ -755,18 +754,24 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       // such as a phone number, are the ones the valid signup already registered. So the form is
       // submitted twice more with the same fresh values: with the apostrophe address, and with a plain
       // one. Only the first refused and the second accepted makes the address the cause.
-      const address = fills.find((fill) => fill.kind === "fill" && form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value;
-      if (content && variant.name === "apostrophe" && validSteps && !accepted && address?.includes("'")) {
+      const emailOf = (fills: BrowserAction[]) => fills.find((fill) => fill.kind === "fill" && form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value ?? "";
+      const address = emailOf(fills);
+      if (content && variant.name === "apostrophe" && validSteps && !accepted && address.includes("'")) {
         const label = formLabel(form, pageUrl);
         const where = `the ${label} on ${routePath(pageUrl)}`;
         const tag = config.runTag ? `${config.runTag}2` : undefined;
-        const emailOf = (fills: BrowserAction[]) => fills.find((fill) => form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value ?? "";
+        const inApp = (url: string) => inScope(url, config.origin);
+        /** How the application answered a submit's writes, for the log, and whether it failed on one. */
+        const answersOf = (writes: NetworkEvent[]) => {
+          const answers = writes.map((event) => `${event.method} ${routePath(event.url)} → ${event.status ?? event.failure ?? "no answer"}`).join(", ") || "no write";
+          return writes.some(isServerFailure) ? `${answers}; that failure is not reported from this check` : answers;
+        };
         // A form whose valid values registered a new address makes accounts. One that accepted an
         // address the run had registered already signs in to it, and rightly refuses one it does not know.
         if (!validSteps.some((step) => step.kind === "fill" && step.unique)) {
           input.log(`${where} refused ${address}, but its valid values registered no new address, as a sign-in form's do; not checked`);
-        } else if (submitWrites(submitCapture, () => true).some((event) => (event.status ?? 0) >= 500 || event.failure !== undefined)) {
-          input.log(`${where} failed on ${address} rather than refused it; the failure is reported on its own`);
+        } else if (submitWrites(submitCapture, inApp).some(isServerFailure)) {
+          input.log(`${where} failed on ${address} rather than refused it (${answersOf(submitWrites(submitCapture, inApp))}); not checked`);
         } else {
           const apostropheFills = fillActions(form, APOSTROPHE_ADDRESS_ONLY, tag);
           const alone = emailOf(apostropheFills);
@@ -777,9 +782,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           } else if (refused.accepted) {
             input.log(`${where} accepted ${alone} with the valid values: its refusal of the apostrophe values was about another field`);
           } else if (!refused.refusedByPage && !refused.refusedInput) {
-            const answers = refused.writes.map((event) => event.status ?? event.failure ?? "no answer").join(", ") || "no answer";
-            const failed = refused.writes.some((event) => (event.status ?? 0) >= 500 || event.failure !== undefined);
-            input.log(`${where} did not refuse ${alone} as input (${answers}); not checked${failed ? ". The failure of this submit is not reported" : ""}`);
+            input.log(`${where} did not refuse ${alone} as input (${answersOf(refused.writes)}); not checked`);
           } else if (!message) {
             input.log(`${where} refused ${alone} without a message on the page; not reported`);
           } else {
@@ -788,8 +791,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             const plain = await submitOnce(plainFills);
             if (!plain) {
               // Logged by submitOnce.
+            } else if (plain.refusedByPage || plain.refusedInput) {
+              input.log(`${where} refused ${alone}, and the same values with ${emailOf(plainFills)} as well (${plain.refusedByPage ? "at the page" : answersOf(plain.writes)}): the refusal is not about the apostrophe; not reported`);
             } else if (!plain.accepted) {
-              input.log(`${where} refused ${alone}, and the same values with ${emailOf(plainFills)} as well: the refusal is not about the apostrophe; not reported`);
+              input.log(`${where} neither accepted nor refused the same values with ${emailOf(plainFills)} (${answersOf(plain.writes)}); not checked`);
             } else {
               input.log(`${where} refused ${alone} and accepted the same values with ${emailOf(plainFills)}`);
               await reportChecked(refusedEmailCandidate({ formLabel: label, pageUrl, steps: [...navigateSteps(pageUrl), ...refused.steps], address: alone, plain: emailOf(plainFills), message }));

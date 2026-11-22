@@ -63,6 +63,6 @@ describe("signup checks", () => {
 
   it("does not take a refusal of the run's own phone number, typed again, as a refusal of the address", () => {
     expect(correct.members.findings.map((item) => item.title), correct.members.log).toEqual([]);
-    expect(correct.members.log).toMatch(/refused o'brien\S+, and the same values with qa\.tester\S+ as well: the refusal is not about the apostrophe; not reported/);
+    expect(correct.members.log).toMatch(/refused o'brien\S+, and the same values with qa\.tester\S+ as well \(POST \/api\/members → 409\): the refusal is not about the apostrophe; not reported/);
   });
 });
