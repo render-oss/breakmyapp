@@ -142,8 +142,8 @@ function failureWords(text: string): Set<string> {
  * a line in the failure's evidence but not all are its own, the words decide, as for a hypothesis
  * that names nothing, at half weight, so that the failure whose own lines they are wins. A failure
  * whose evidence lacks a named line is not it: 0. A hypothesis that also checks the page, such as a
- * text that should show, is about more than a failure's lines, and the replay attaches it only as
- * the stated checks allow, so its words decide.
+ * text that should show, is about more than a failure's lines, so its words decide, as on main;
+ * when its words name a held failure, it is attached to that finding even if its page check fails.
  */
 export function describes(hypothesis: { text: string; assertion?: Assertion }, failure: Candidate): number {
   const checks = hypothesis.assertion ? checksOf(hypothesis.assertion) : [];
@@ -159,11 +159,12 @@ export function describes(hypothesis: { text: string; assertion?: Assertion }, f
 
 /**
  * For a hypothesis whose checks do not all name a request or an error, its words are all that can
- * tie it to a failure: the share of the failure's words (the request's path and status, or the
- * error message) that the hypothesis uses. 0 when it uses fewer than two of them, so a hypothesis
- * about something else on a page with a known failure stays its own. It depends on the agent naming the path or the
- * error in its title, its actual behavior, or its description; the tool description asks it to state
- * the request or the error as a check instead.
+ * tie it to a failure (describes() also uses them, at half weight, for a named line that is only
+ * context in the failure's evidence): the share of the failure's words (the request's path and
+ * status, or the error message) that the hypothesis uses. 0 when it uses fewer than two of them, so
+ * a hypothesis about something else on a page with a known failure stays its own. It depends on the
+ * agent naming the path or the error in its title, its actual behavior, or its description; the
+ * tool description asks it to state the request or the error as a check instead.
  */
 function sharedWords(hypothesis: string, failure: Candidate): number {
   const event = failure.evidence.network[0];
