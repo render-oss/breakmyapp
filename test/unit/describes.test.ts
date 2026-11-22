@@ -67,6 +67,17 @@ describe("describes", () => {
     expect(describes({ text: "x", assertion: { kind: "console_error", value: "chart failed" } }, thenThrows)).toBe(0);
   });
 
+  it("lets the words decide for a line that is only context in the failure's evidence", () => {
+    const logged = failure("GET /api/reports → 500", "http://app.test/api/reports", 500);
+    logged.assertion = { kind: "http_status", method: "GET", url: "http://app.test/api/reports", value: "500" };
+    logged.evidence.console = [{ type: "error", text: "Failed to load reports" }];
+    const check = { kind: "console_error" as const, value: "Failed to load reports" };
+    expect(describes({ text: "The reports never load: GET /api/reports returns 500", assertion: check }, logged)).toBeGreaterThan(0);
+    expect(describes({ text: "A message about loading appears", assertion: check }, logged)).toBe(0);
+    // The failure whose own line it is wins: 1 against a context match's share of words.
+    expect(describes({ text: "The reports never load: GET /api/reports returns 500", assertion: check }, logged)).toBeLessThan(1);
+  });
+
   it("goes by shared words only when the hypothesis names no request or error", () => {
     expect(describes(words("The reports list never loads: GET /api/reports returns 500"), reports)).toBe(1);
     expect(describes(words("Uncaught TypeError: cannot read properties of undefined when choosing Archived"), typeError)).toBeGreaterThan(0.5);

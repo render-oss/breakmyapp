@@ -131,19 +131,24 @@ function failureWords(text: string): Set<string> {
 
 /**
  * How much of a detected failure a hypothesis is about, from 0 to 1. A hypothesis whose checks name
- * a request or an error is about the failure whose own request (method and path) or error that is,
- * and no other: 1 or 0, whatever its words say. A failure's own lines are the key lines of its
- * evidence, the ones its check names, and any uncaught exception in it: a detector puts one there
- * only for the failure it is about, as in "fails: GET …, then throws …", whose check is the request
- * alone. The rest is context from the same step, such as console messages beside a failed request
- * or the failed requests beside an exception, and does not tie a hypothesis to it.
+ * a request or an error is about the failure whose own request (method and path) or error that is:
+ * 1, whatever its words say. A failure's own lines are the key lines of its evidence, the ones its
+ * check names, and any uncaught exception in it: a detector puts one there only for the failure it
+ * is about, as in "fails: GET …, then throws …", whose check is the request alone. The rest is
+ * context from the same step, such as console messages beside a failed request or the failed
+ * requests beside an exception. A line that is only context there may or may not be the same bug
+ * (an app often logs "Failed to load" after a failed request), so its words decide, as for a
+ * hypothesis that names nothing, at half weight, so that the failure whose own line it is wins. A
+ * failure whose evidence lacks the named line is not it: 0.
  */
 export function describes(hypothesis: { text: string; assertion?: Assertion }, failure: Candidate): number {
   const named = namedBy(hypothesis.assertion);
   if (!named.any) return sharedWords(hypothesis.text, failure);
   const own = keyEvidence(failure);
   const errors = [...own.console.key, ...failure.evidence.console.filter((event) => event.type === "pageerror")];
-  return own.network.key.some(named.network) || errors.some(named.console) ? 1 : 0;
+  if (own.network.key.some(named.network) || errors.some(named.console)) return 1;
+  const context = failure.evidence.network.some(named.network) || failure.evidence.console.some(named.console);
+  return context ? sharedWords(hypothesis.text, failure) / 2 : 0;
 }
 
 /**
