@@ -11,8 +11,8 @@ import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
-import { applicableVariants, fillActions, formLabel, isEmailField, submitAction, type FormVariant } from "./forms.js";
-import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, IMPOSSIBLE_DATE, isDateTextField, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
+import { applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, type FormVariant } from "./forms.js";
+import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
 import { checkOff, type CheckId, type Coverage } from "../core/coverage.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
@@ -561,7 +561,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     };
     const unsent = !form.submitLocator ? "the form has no submit button" : !canSubmit ? "needs --allow-writes to submit this form" : undefined;
     if (unsent) for (const [check] of ownChecks) cover(check, unsent);
-    if (checks && !form.fields.some(isDateTextField) && form.fields.some((field) => field.type === "date" || field.type === "datetime-local")) {
+    if (checks && !form.fields.some(isDateTextField) && form.fields.some((field) => dateField(field) === "picker")) {
       cover("impossible-date", "its date field is a date picker, which cannot hold a day that does not exist");
     }
     for (const variant of variants) {
