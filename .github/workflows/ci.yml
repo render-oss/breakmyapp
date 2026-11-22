@@ -69,6 +69,38 @@ jobs:
     with:
       browser: webkit
 
+  # The Action in this checkout against fixtures/broken, the way a workflow that uses it runs it: it
+  # installs the published CLI and its browser, tests the app, and sets its outputs. A run like this
+  # one is what showed an Action that installed one Playwright's browser and ran the CLI with another.
+  action:
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.test == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Start fixtures/broken
+        run: |
+          nohup node fixtures/broken/server.mjs > broken.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4310/ && exit 0; sleep 1; done
+          cat broken.log; exit 1
+      - id: breakmyapp
+        uses: ./action
+        with:
+          url: http://127.0.0.1:4310
+          baseline: none
+          comment: "false"
+          max-pages: "5"
+      - name: The run confirmed findings
+        run: |
+          echo "confirmed: $CONFIRMED"
+          [ "${CONFIRMED:-0}" -gt 0 ]
+        env:
+          CONFIRMED: ${{ steps.breakmyapp.outputs.confirmed }}
+
   # The required checks on main: test, engines (firefox), engines (webkit). Each passes when the jobs
   # behind it passed, or were skipped because the change does not need them. A cancelled run reports
   # none of them, so it can't pass by skipping.
