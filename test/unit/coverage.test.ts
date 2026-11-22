@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { Coverage } from "../../src/core/coverage.js";
+import { Coverage, describeNotTested } from "../../src/core/coverage.js";
 import { renderHtml } from "../../src/report/html.js";
 import { commentBody } from "../../action/body.mjs";
+import { buildBadge } from "../../src/report/badge.js";
 
 const writes = { allowWrites: true, allowDeletes: false };
 
@@ -80,5 +81,43 @@ describe("check coverage", () => {
     expect(body).toContain("1 of the crawler's 11 page checks ran. Not run: Enter check, delete check, delete pass,");
     // A findings.json from before the field says nothing about checks, rather than that none ran.
     expect(commentBody({ ...file, summary: { ...summary, checks: undefined } }, {})).not.toContain("page checks");
+  });
+
+  it("counts the actions and page loads that sent a blocked write, by route, and says so in the report and the comment", () => {
+    const coverage = new Coverage();
+    expect(coverage.blocked("http://localhost:3000/projects/1", 'click "Star"', [])).toBe(false);
+    expect(coverage.notTested()).toBeUndefined();
+    expect(coverage.blocked("http://localhost:3000/projects/1", 'click "Star"', ["POST /api/star"])).toBe(true);
+    expect(coverage.blocked("http://localhost:3000/projects/2", "loading the page", ["POST /api/visit"])).toBe(true);
+    const notTested = coverage.notTested();
+    expect(notTested).toEqual({ count: 2, routes: ["/projects/:id"] });
+    expect(describeNotTested(notTested!)).toBe("Not tested: 2 actions or page loads sent a write that was blocked (/projects/:id). --allow-writes would test them.");
+    const summary = {
+      schemaVersion: 1 as const,
+      version: "0.6.0",
+      runId: "r1",
+      target: "http://localhost:3000",
+      startedAt: "2026-11-12T00:00:00.000Z",
+      finishedAt: "2026-11-12T00:01:00.000Z",
+      durationMs: 60_000,
+      pages: 3,
+      interactions: 9,
+      viewports: ["desktop" as const],
+      limits: { maxPages: 10, maxActions: 50, maxDepth: 3, timeoutMs: 60_000 },
+      accessibilityChecked: false,
+      counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0, confirmed: 0, suspected: 0, accessibility: 0 },
+      score: { value: 100, pages: 3, interactions: 9 },
+      timeToFirstFindingMs: null,
+      notTested,
+    };
+    const file = { summary, findings: [], pages: [], accessibility: [] };
+    const html = renderHtml(file, { footer: false });
+    expect(html).toContain("Not tested: 2 actions or page loads sent a write that was blocked (/projects/:id). --allow-writes would test them.");
+    expect(html).toContain("2 more actions or page loads were not tested, because a write they sent was blocked.");
+    expect(commentBody(file, {})).toContain("Not tested: 2 actions or page loads sent a write that was blocked (/projects/:id). `allow-writes` would test them.");
+    // A run with nothing confirmed but something untested is not a clean run on the badge either.
+    expect(buildBadge(summary)).toMatchObject({ message: "0 bugs · 2 not tested · 3 pages", color: "yellowgreen" });
+    expect(buildBadge({ ...summary, notTested: undefined })).toMatchObject({ message: "0 bugs · 3 pages", color: "brightgreen" });
+    expect(commentBody({ ...file, summary: { ...summary, notTested: undefined } }, {})).not.toContain("Not tested");
   });
 });

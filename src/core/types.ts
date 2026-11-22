@@ -1,4 +1,4 @@
-import type { CheckCoverage } from "./coverage.js";
+import type { CheckCoverage, NotTested } from "./coverage.js";
 export type Viewport = "desktop" | "mobile";
 export type BrowserName = "chromium" | "firefox" | "webkit";
 export type ViewportChoice = Viewport | "both";
@@ -121,6 +121,12 @@ export interface Capture {
   consoleErrors: ConsoleEvent[];
   network: NetworkEvent[];
   navigations: string[];
+  /**
+   * Without --allow-writes: the writes the browser sent in this capture and the run blocked, as
+   * "POST /path". A capture with any tests nothing: what the page showed after a blocked write is
+   * what the run did to it, not what the application does.
+   */
+  blockedWrites?: string[];
 }
 
 export interface FormField {
@@ -452,6 +458,11 @@ export interface RunSummary {
    * from before 0.6.
    */
   checks?: CheckCoverage[];
+  /**
+   * Without --allow-writes: the actions and page loads during which the browser sent a write that
+   * the run blocked, and the routes they were on. Each tested nothing. Absent when there were none.
+   */
+  notTested?: NotTested;
   agent?: string;
   agentTokens?: { input: number; cachedInput: number; cacheWrite: number; output: number; total: number };
   /** Estimated spend in US dollars, when the model's price is known. */

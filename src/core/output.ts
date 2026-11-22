@@ -1,7 +1,7 @@
 import pc from "picocolors";
 import type { BaselineComparison, BrowserName, Finding, PageRecord, RunSummary, Severity } from "./types.js";
 import { routePath } from "./scope.js";
-import { describeNotRun } from "./coverage.js";
+import { describeNotRun, describeNotTested } from "./coverage.js";
 
 export interface Output {
   header(version: string, target: string, viewport: string, browser?: BrowserName): void;
@@ -122,6 +122,7 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
         write(`Checks    ${summary.checks.length - notRun.length} of the crawler's ${summary.checks.length} page checks ran`);
         if (notRun.length) write(paint.yellow(`Not run   ${notRun.map(describeNotRun).join(", ")}`));
       }
+      if (summary.notTested) write(paint.yellow(describeNotTested(summary.notTested)));
       if (summary.changes) {
         const changes = summary.changes;
         write();

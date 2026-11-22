@@ -87,6 +87,19 @@ request comment say which checks ran and which did not, and `findings.json`
 lists each one under `summary.checks`: the route patterns it ran on, and
 where it did not run and why.
 
+Without `--allow-writes`, an action or a page load during which the browser
+sent a write tested nothing, because the write was blocked (see
+[Safety and scope](#safety-and-scope)). The summary, the report, and the pull
+request comment count them, for example `Not tested: 12 actions or page loads
+sent a write that was blocked (/, /pricing). --allow-writes would test them.`,
+and `findings.json` has the count and the route patterns under
+`summary.notTested`. They are left out of the pages and interactions the run
+reports as tested, and so out of the headline and the score, and the badge
+shows them, as in `0 bugs · 2 not tested · 7 pages`. A failure whose replay
+sends a write that is blocked, such as a button that needs the answer to an
+earlier POST, is dropped rather than kept as suspected, and counted the same
+way.
+
 With `--allow-writes` a run may sign up for an account and find bugs behind
 the login. An application accepts an email address once, so a replay of steps
 that signed up types an address of its own, and a replay of a failure behind
@@ -298,8 +311,9 @@ shell commands, leave the target origin, click destructive controls, upload a
 file from disk (`upload_file` sends only files BreakMyApp makes), accept a
 dialog without `--allow-writes`, or take more than 200 browser actions in
 one server session. Without
-`--allow-writes`, a hover, key, scroll, drag, or upload cannot save: its
-state-changing requests are blocked.
+`--allow-writes`, the browser blocks every POST, PUT, PATCH, and DELETE
+request an action sends, the tool result lists them under `blocked_writes`,
+and the action tested nothing.
 
 ```bash
 npx breakmyapp mcp --url http://localhost:3000 --allow-writes   # or omit --url and pass a full URL to run_test
@@ -503,7 +517,7 @@ Flags for `test`:
 | `--ai-model <id>` | claude-haiku-5-5 or gpt-6-luna | Exploring model that drives the browser |
 | `--ai-review-model <id>` | claude-opus-5-5 or gpt-6.1-sol | Reviewing model that checks each proposed bug before its replay, or `none` |
 | `--ai-max-cost <usd>` | 5 | Stop AI exploration when the estimated spend of both models reaches this many dollars |
-| `--allow-writes` | off | Submit state-changing forms such as signup with synthetic data. A remote origin must be in `writeOrigins` in `breakmyapp.config.json` |
+| `--allow-writes` | off | Let the browser send POST, PUT, PATCH, and DELETE requests, and submit state-changing forms such as signup with synthetic data. A remote origin must be in `writeOrigins` in `breakmyapp.config.json` |
 | `--allow-deletes` | off | With `--allow-writes`, click delete controls on records this run created and listed in `writes.json` |
 | `--setup <command>` | | Shell command that runs before the crawl and writes a storage state for a fresh test account to `$BREAKMYAPP_STORAGE_STATE` |
 | `--teardown <command>` | | Shell command that runs after the report is written, also when the run fails or is interrupted |
@@ -516,8 +530,17 @@ Flags for `test`:
 | `--no-footer` | | Omit the BreakMyApp footer from the HTML report |
 | `--verbose` | off | Print skipped actions |
 
-Without `--allow-writes`, BreakMyApp fills forms but only submits ones that
-cannot change state (GET and search forms). Use `--allow-writes` against a
+Without `--allow-writes`, the browser sends no POST, PUT, PATCH, or DELETE
+request. Every one, to any origin, is blocked before it leaves the browser: from a
+click, a submit, a key, or a page as it loads, and also when it goes out after
+the action, as a debounced save does. Forms with `method="post"` are filled
+but not submitted. Other forms, such as one a script submits, are submitted,
+and when the submit sends one of those requests, it is blocked and the form
+is not tried again in the run. An action or page load that sent a blocked
+request tested nothing: it reports no finding, and the summary counts it under
+`Not tested`. On a page whose load sent one, no control is tried. Other
+traffic goes through: GET and HEAD requests, and WebSocket messages (see
+[Limitations](#limitations-in-this-release)). Use `--allow-writes` against a
 local or disposable environment to test signup, create, and settings forms
 with bounded synthetic data. To test create, edit, and delete flows on a
 staging app, see [Safe writes on staging](#safe-writes-on-staging).
@@ -557,10 +580,16 @@ A remote origin asks one question first: confirm you own it or have
 permission. `--yes` answers it in CI. Private-network addresses other than
 localhost are refused.
 
-Against a live site, leave `--allow-writes` off. State-changing forms are then
-filled but never submitted, and nothing that looks destructive or financial is
-ever clicked, so the run reads and navigates but does not create accounts,
-orders, or messages. Requests are sequential with short waits, and
+Against a live site, leave `--allow-writes` off. The browser then sends no
+POST, PUT, PATCH, or DELETE request to any origin (Chromium has one exception,
+under [Limitations](#limitations-in-this-release)), and nothing that looks
+destructive or financial is ever clicked, so a form that creates an account,
+an order, or a message through one of those requests is never sent. That is
+not a promise that nothing changes: a GET still goes through, so an
+application that changes data on a GET can still be changed by one (links
+that look destructive are never followed), and a WebSocket message goes
+through too, so a chat or a live editor that saves over a WebSocket can still
+save. Requests are sequential with short waits, and
 `--max-pages`, `--max-actions`, and `--timeout` bound the run. A cookie banner
 or a login wall is just a page to BreakMyApp; pass `--auth` with a Playwright
 storage state to test behind a login.
@@ -583,7 +612,9 @@ npx breakmyapp test https://app.example.com --auth auth.json
 
 The file holds live session cookies. Keep it out of version control and delete
 it when you are done. Writes stay off unless you pass `--allow-writes`, so an
-authenticated run reads and clicks but never submits a form in the account.
+authenticated run reads and clicks, and the browser sends no POST, PUT,
+PATCH, or DELETE request in the account, with the exceptions under
+[Limitations](#limitations-in-this-release).
 
 ## Safe writes on staging
 
@@ -660,6 +691,15 @@ A ledger entry:
 
 - Only the exact origin you pass is tested. External links, embedded content,
   and redirects to other origins are never followed.
+- Without `--allow-writes`, the browser sends no POST, PUT, PATCH, or DELETE,
+  to the target or to any other origin, in the run and in every replay of it,
+  including the replays of `--baseline`. An action, page load, or replay that
+  sent one tested nothing and confirms nothing. GET and HEAD requests and
+  WebSocket messages are not blocked, and Chromium lets one kind of POST
+  through; both are under [Limitations](#limitations-in-this-release).
+  `breakmyapp verify`, `breakmyapp replay`, and the exported tests, which you
+  run yourself to check or watch a finding, block nothing; the MCP server's `verify_finding` blocks these
+  requests unless it was started with `--allow-writes`.
 - Localhost needs no confirmation. Any other origin asks one question: confirm
   you own it or have permission. `--yes` answers it in CI.
 - Private-network addresses other than localhost are refused.
@@ -720,6 +760,26 @@ application under test. Treat the results directory as private.
   and form interactions as the desktop pass, within the same `--max-actions`
   budget. When the desktop pass spends the budget, the mobile pass only runs
   the checks.
+- Without `--allow-writes`, Chromium sends a beacon (`navigator.sendBeacon`)
+  or a `keepalive` fetch from a page that is being left without routing it,
+  so BreakMyApp cannot block it, and the application receives it. Firefox and
+  WebKit block it. Against a page that saves as it is left, use
+  `--browser firefox`.
+- Without `--allow-writes`, only POST, PUT, PATCH, and DELETE requests are
+  blocked. GET and HEAD requests go through, and so do WebSocket messages, so
+  an application that saves on a GET or over a WebSocket can still be
+  changed.
+- Without `--allow-writes`, a SharedWorker's requests would skip the block in
+  every engine, so a SharedWorker cannot start: the page's attempt throws, and
+  it counts as a blocked write (`SharedWorker /worker.js`). The page load or
+  action that tried it is not tested, as with a blocked request.
+- Without `--allow-writes`, a page that sends one of those requests as it
+  loads, as many analytics scripts and GraphQL clients do, is not tested: its
+  load reports nothing and none of its controls is tried, since the page the
+  block left is not what the application shows. The summary counts its load
+  under `Not tested`. A request of that kind that goes out after an action's
+  capture closed, such as a slow debounced save, is counted against the next
+  action or page load.
 - `--browser webkit` runs Playwright's WebKit build. It comes from the same
   source as Safari but is not Safari, so a bug that shows only in Safari can
   still pass.

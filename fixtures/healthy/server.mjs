@@ -122,6 +122,37 @@ document.getElementById('copy-link').addEventListener('click', function () {
 });
 </script>${formScript("settings", "settings-result", "Saved.", "Could not save.")}`,
     ),
+  // A page that reads its data with a POST as it loads, as a GraphQL client does, and whose button
+  // needs that answer. A run without --allow-writes blocks the POST, so the button then throws: that is
+  // the run's doing, and the page's controls must not be tested.
+  "/team": () =>
+    layout(
+      "Team",
+      `<h1>Team</h1><p id="lead-name">Loading…</p><button type="button" id="show-lead">Show the lead</button>
+<script>
+let team;
+fetch('/api/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: '{ team { lead { name } } }' }) })
+  .then((response) => response.json())
+  .then((answer) => { team = answer.data.team; document.getElementById('lead-name').textContent = 'Ready'; })
+  .catch(() => undefined);
+document.getElementById('show-lead').addEventListener('click', () => {
+  document.getElementById('lead-name').textContent = team.lead.name;
+});
+</script>`,
+    ),
+  // A page that shares one connection across its tabs with a SharedWorker and sends no write. A run
+  // without --allow-writes cannot let a SharedWorker start, since its requests skip the block, so the
+  // page then throws: that is the run's doing, and its load must not be tested.
+  "/chat": () =>
+    layout(
+      "Chat",
+      `<h1>Chat</h1><p id="chat-status">Connecting…</p>
+<script>
+const worker = new SharedWorker('/chat-worker.js');
+worker.port.onmessage = (event) => { document.getElementById('chat-status').textContent = event.data; };
+worker.port.start();
+</script>`,
+    ),
   // A German signup whose user name is letters, digits, and spaces, and a German sign-in that
   // refuses an address it does not know.
   "/konto": () =>
@@ -180,7 +211,7 @@ document.getElementById('join').addEventListener('submit', async (event) => {
   "/about": () =>
     layout(
       "About",
-      `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a></p>
+      `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a> <a href="/team">Team</a> <a href="/chat">Chat</a></p>
 <form method="post" action="/subscribe"><label for="newsletter">Email for the newsletter</label><input id="newsletter" name="email" type="email" required>
 <button type="submit">Subscribe</button></form>`,
     ),
@@ -206,6 +237,7 @@ const server = createServer(async (request, response) => {
   };
   if (request.method === "GET") {
     if (url.pathname === "/favicon.ico") return send(204, "");
+    if (url.pathname === "/chat-worker.js") return send(200, "onconnect = (event) => event.ports[0].postMessage('Connected');", "text/javascript");
     if (url.pathname === "/seg/cdn/analytics.min.js") {
       // A vendor script that loads fine but logs an error, like Segment does when its settings request fails.
       return send(200, "console.error('Internal Server Error');", "text/javascript");
@@ -260,6 +292,8 @@ const server = createServer(async (request, response) => {
       case "/api/contact":
         if (!emailOk(body.email) || !body.message) return json(400, { error: "Email and message are required." });
         return json(200, { ok: true });
+      case "/api/graphql":
+        return json(200, { data: { team: { lead: { name: "Ada" } } } });
       case "/api/settings":
         if (!body.display) return json(400, { error: "Display name is required." });
         settings.display = String(body.display);

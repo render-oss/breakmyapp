@@ -8,6 +8,7 @@ import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, type Ba
 import { replayValues, uniqueValues, type ReplayValues } from "./identity.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
 import { canonicalUrl } from "../core/scope.js";
+import { BLOCKED_WRITE } from "../core/coverage.js";
 import type { Assertion, BrowserAction, Candidate, Capture } from "../core/types.js";
 
 /** Errors thrown after the page settles, such as a React hydration mismatch, need a moment to show. */
@@ -32,6 +33,11 @@ export interface ReproductionResult {
   marked?: string;
   /** The replays this call ran, in order, as the proof of the finding reports them. */
   attempts: ReplayAttempt[];
+  /**
+   * Without --allow-writes: the writes the replay sent, which were blocked. The replay then tested
+   * nothing, and neither did the action it replays: the caller drops the candidate.
+   */
+  blocked?: string[];
 }
 
 /** One replay of the steps, as the proof of a finding reports it. */
@@ -145,11 +151,12 @@ export async function reproduce(
   const fresh = options.tried ?? (await withoutState(session, candidate, verify, artifactDir, id, options.setup));
   // The replays this call ran: a result passed in as `tried` was counted by the caller.
   const ran = options.tried ? [] : fresh.attempts;
-  if (fresh.succeeded || !options.storageState) return { ...fresh, attempts: ran };
+  if (fresh.succeeded || fresh.blocked || !options.storageState) return { ...fresh, attempts: ran };
   // A bug that needs state the run built up, such as a collapsed sidebar kept in local storage, shows only with that state.
   const withState = await attempt(session, candidate, verify, artifactDir, id, { storageState: options.storageState });
   const attempts = [...ran, ...withState.attempts];
-  if (!withState.succeeded) return { ...fresh, attempts };
+  // A replay with the stored state that sent a blocked write tested nothing either: the caller drops the candidate.
+  if (!withState.succeeded) return { ...fresh, attempts, ...(withState.blocked ? { blocked: withState.blocked } : {}) };
   // Keep the state, so `breakmyapp verify` replays with it too. It stays in the run folder, like the trace.
   const stateFile = path.join(artifactDir, "state", `${id}.json`);
   mkdirSync(path.dirname(stateFile), { recursive: true });
@@ -174,14 +181,14 @@ async function withoutState(
   setup: BrowserAction[] | undefined,
 ): Promise<ReproductionResult> {
   const fresh = await attempt(session, candidate, verify, artifactDir, id);
-  if (fresh.succeeded) return fresh;
+  if (fresh.succeeded || fresh.blocked) return fresh;
   // A failure behind a login the run made for itself: sign up again, for a new account, then run the steps.
   // Steps that sign up themselves need no help.
   if (setup?.length && uniqueValues(candidate.steps).length === 0) {
     const signedUp = await attempt(session, candidate, verify, artifactDir, id, { setup });
     const attempts = [...fresh.attempts, ...signedUp.attempts];
     if (signedUp.succeeded) return { ...signedUp, attempts, steps: [...setup, ...candidate.steps] };
-    return { ...fresh, attempts };
+    return { ...fresh, attempts, ...(signedUp.blocked ? { blocked: signedUp.blocked } : {}) };
   }
   return fresh;
 }
@@ -237,6 +244,9 @@ async function attempt(
       );
       await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
     } catch (error) {
+      // A step that failed after a blocked write failed because of the block.
+      const writes = ctx.peekCapture().blockedWrites;
+      if (writes?.length) return blockedReplay(how, writes, ctx.page.url());
       const message = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
       return {
         succeeded: false,
@@ -246,7 +256,11 @@ async function attempt(
       };
     }
     const capture = ctx.flushCapture();
+    if (capture.blockedWrites?.length) return blockedReplay(how, capture.blockedWrites, ctx.page.url());
     const verdict = await verify(capture, navigation, ctx.page, values);
+    // A write blocked while the check was read: the page it read may be the block's doing.
+    const late = ctx.peekCapture().blockedWrites;
+    if (late?.length) return blockedReplay(how, late, ctx.page.url());
     const succeeded = verdict !== false;
     // What each check found, in the recorded values, as the finding stores its check. A failed replay says what was there instead.
     const decided = typeof verdict === "object" ? verdict : candidate.assertion;
@@ -278,6 +292,12 @@ async function attempt(
   } finally {
     await ctx.close();
   }
+}
+
+/** A replay that sent a write the run blocked: what the page showed after it is what the block did, so it confirms nothing. */
+function blockedReplay(how: string, writes: string[], endedOn: string): ReproductionResult {
+  const error = `it ${BLOCKED_WRITE}: ${writes.join(", ")}`;
+  return { succeeded: false, blocked: writes, note: `The replay ran the steps in a fresh browser context, but ${error}, so it confirms nothing.`, endedOn, attempts: [{ how, shown: false, error }] };
 }
 
 /** How a replay ran, for the proof: "4 steps in a fresh browser context, after a new signup". */

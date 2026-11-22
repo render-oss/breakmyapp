@@ -136,7 +136,7 @@ export function resolveBaseline(spec: string, outDir: string): LoadedRun {
 export interface CompareOptions {
   /** The address this run tested. The baseline's findings that this run did not see are replayed there. */
   target: string;
-  /** Whether this run may send state-changing requests. Without it, steps that submit a form are not replayed. */
+  /** Whether this run may send state-changing requests. Without it, the replays block every write, and one that sends a write is not checked. */
   allowWrites: boolean;
   /** This run's --auth storage state. The replays start signed in with it, as this run did. */
   storageStatePath?: string;
@@ -186,10 +186,6 @@ export async function compareWithBaseline(current: Finding[], baseline: LoadedRu
       comparison.unchecked.push(entry("Not replayed: it has no saved check."));
       continue;
     }
-    if (!options.allowWrites && finding.steps.some((step) => step.kind === "submit")) {
-      comparison.unchecked.push(entry("Not replayed: its steps submit a form, and this run has no --allow-writes."));
-      continue;
-    }
     if (replays >= max) {
       comparison.unchecked.push(entry(`Not replayed: the cap of ${max} replays was reached.`));
       continue;
@@ -198,7 +194,8 @@ export async function compareWithBaseline(current: Finding[], baseline: LoadedRu
     options.log?.(`Baseline ${finding.id}: replaying "${finding.title}"`);
     let result: VerifyResult;
     try {
-      result = await verify(finding, baseline.dir, { url: options.target, storageStatePath: options.storageStatePath });
+      // Without --allow-writes, a replay that sends a write is blocked as the run is, and checks nothing.
+      result = await verify(finding, baseline.dir, { url: options.target, storageStatePath: options.storageStatePath, blockWrites: !options.allowWrites });
     } catch (error) {
       comparison.unchecked.push(entry(`The replay failed: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`));
       continue;
