@@ -22,7 +22,12 @@
     request comment, and the MCP `run_test` result count them, as
     `Not tested: 2 actions or page loads sent a write that was blocked (/).
     --allow-writes would test them.`, and `findings.json` has the count and
-    the routes under `summary.notTested`. A page that writes as it loads,
+    the routes under `summary.notTested`. They are left out of the pages and
+    interactions a run reports, and so out of the headline and the score, and
+    the badge reads, for example, `0 bugs · 2 not tested · 7 pages`. A failure
+    whose replay sends a blocked write, such as a button that needs the answer
+    to an earlier blocked POST, is dropped rather than kept as suspected, and
+    counted as not tested. A page that writes as it loads,
     such as an analytics call or a GraphQL read sent as a POST, is not tested:
     its load reports nothing and none of its controls is tried, because they
     would act on a page the block broke. The agent's actions on such a page

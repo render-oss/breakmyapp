@@ -93,7 +93,12 @@ sent a write tested nothing, because the write was blocked (see
 request comment count them, for example `Not tested: 12 actions or page loads
 sent a write that was blocked (/, /pricing). --allow-writes would test them.`,
 and `findings.json` has the count and the route patterns under
-`summary.notTested`.
+`summary.notTested`. They are left out of the pages and interactions the run
+reports as tested, and so out of the headline and the score, and the badge
+shows them, as in `0 bugs · 2 not tested · 7 pages`. A failure whose replay
+sends a write that is blocked, such as a button that needs the answer to an
+earlier POST, is dropped rather than kept as suspected, and counted the same
+way.
 
 With `--allow-writes` a run may sign up for an account and find bugs behind
 the login. An application accepts an email address once, so a replay of steps

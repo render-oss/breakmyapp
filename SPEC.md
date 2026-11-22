@@ -326,7 +326,7 @@ Design direction: the summary and the top three findings must fit in one screens
 
 `summary.checks` lists the crawler checks that need something on a page to test, each with `id`, `name`, `ran` (the route patterns it ran on), and `skipped` (each with a `reason`, and the `route` when the reason is about one page). A check whose `ran` is empty did not run. The field is absent when no crawl ran.
 
-`summary.notTested`, in a run without `--allow-writes`, counts the actions and page loads during which the browser sent a write that was blocked: `count`, and the route patterns they were on as `routes`. Each tested nothing. The field is absent when there were none.
+`summary.notTested`, in a run without `--allow-writes`, counts the actions and page loads during which the browser sent a write that was blocked, and the candidates whose replay did: `count`, and the route patterns they were on as `routes`. Each tested nothing. The field is absent when there were none. `summary.pages` and `summary.interactions`, and the score's coverage, count only pages and interactions that tested something: a page whose load sent a blocked write and an interaction that sent one are left out.
 
 ### 9.3 Finding cards
 
