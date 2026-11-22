@@ -33,6 +33,17 @@ describe("describes", () => {
     expect(describes({ text: "Nothing happens", assertion: { kind: "console_error", value: "reading 'length'" } }, typeError)).toBe(1);
   });
 
+  it("matches only when every request or error the hypothesis checks is the failure's own", () => {
+    // A request check that names the held failure does not carry an error check beside it that the
+    // failure never logged.
+    const request = { kind: "http_status" as const, method: "GET", url: "http://app.test/api/reports", value: "500" };
+    const both = { kind: "all" as const, value: "", all: [request, { kind: "console_error" as const, value: "chart failed" }] };
+    expect(describes({ text: "Nothing explains the empty list", assertion: both }, reports)).toBe(0);
+    const logged = failure("GET /api/reports → 500", "http://app.test/api/reports", 500);
+    logged.evidence.console = [{ type: "pageerror", text: "TypeError: chart failed" }];
+    expect(describes({ text: "x", assertion: both }, logged)).toBe(1);
+  });
+
   it("does not match a check that expects the request to succeed against the request failing", () => {
     // "A visitor can read the admin list": the bug is a 200 that should have been refused. A 500 on
     // the same request is another bug, and does not show this one.

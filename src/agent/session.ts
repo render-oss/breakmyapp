@@ -7,7 +7,7 @@ import type { Recorder } from "../core/recorder.js";
 import { canonicalUrl, namesRecord, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
 import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
-import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesFailure, requestShows, type Baseline } from "../findings/assertion.js";
+import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesError, namesFailure, requestShows, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
 import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
@@ -131,28 +131,30 @@ function failureWords(text: string): Set<string> {
 
 /**
  * How much of a detected failure a hypothesis is about, from 0 to 1. A hypothesis whose checks all
- * name a request or an error is about the failure whose own request (method and path, failed or
- * succeeded as the check says) or error that is: 1, whatever its words say. A failure's own lines
- * are the key lines of its evidence, the ones its check names, and any uncaught exception in it: a
- * detector puts one there only for the failure it is about, as in "fails: GET …, then throws …",
- * whose check is the request alone. The rest is context from the same step, such as console
- * messages beside a failed request or the failed requests beside an exception. A line that is only
- * context there may or may not be the same bug (an app often logs "Failed to load" after a failed
- * request), so its words decide, as for a hypothesis that names nothing, at half weight, so that the
- * failure whose own line it is wins. A failure whose evidence lacks the named line is not it: 0.
- * A hypothesis that also checks the page, such as a text that should show, is about more than a
- * failure's lines, and the replay attaches it only as the stated checks allow, so its words decide.
+ * name a request or an error is about the failure each of whose own lines one of them names: 1,
+ * whatever its words say. A check names a request by method and path, failing or succeeding as the
+ * check says, and an error by its text. A failure's own lines are the key lines of its evidence,
+ * the ones its check names, and any uncaught exception in it: a detector puts one there only for
+ * the failure it is about, as in "fails: GET …, then throws …", whose check is the request alone.
+ * The rest is context from the same step, such as console messages beside a failed request or the
+ * failed requests beside an exception. A line that is only context there may or may not be the
+ * same bug (an app often logs "Failed to load" after a failed request), so when every check names
+ * a line in the failure's evidence but not all are its own, the words decide, as for a hypothesis
+ * that names nothing, at half weight, so that the failure whose own lines they are wins. A failure
+ * whose evidence lacks a named line is not it: 0. A hypothesis that also checks the page, such as a
+ * text that should show, is about more than a failure's lines, and the replay attaches it only as
+ * the stated checks allow, so its words decide.
  */
 export function describes(hypothesis: { text: string; assertion?: Assertion }, failure: Candidate): number {
   const checks = hypothesis.assertion ? checksOf(hypothesis.assertion) : [];
   if (checks.length === 0 || !checks.every(namesFailure)) return sharedWords(hypothesis.text, failure);
-  const named = namedBy(hypothesis.assertion);
-  const shows = (event: NetworkEvent) => checks.some((check) => requestShows(check, event));
   const own = keyEvidence(failure);
-  const errors = [...own.console.key, ...failure.evidence.console.filter((event) => event.type === "pageerror")];
-  if (own.network.key.some(shows) || errors.some(named.console)) return 1;
-  const context = failure.evidence.network.some(shows) || failure.evidence.console.some(named.console);
-  return context ? sharedWords(hypothesis.text, failure) / 2 : 0;
+  const ownErrors = [...own.console.key, ...failure.evidence.console.filter((event) => event.type === "pageerror")];
+  const names = (check: Assertion, network: NetworkEvent[], console: ConsoleEvent[]) =>
+    network.some((event) => requestShows(check, event)) || console.some((event) => namesError(check, event));
+  if (checks.every((check) => names(check, own.network.key, ownErrors))) return 1;
+  if (checks.every((check) => names(check, failure.evidence.network, failure.evidence.console))) return sharedWords(hypothesis.text, failure) / 2;
+  return 0;
 }
 
 /**
