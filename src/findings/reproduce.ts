@@ -155,7 +155,8 @@ export async function reproduce(
   // A bug that needs state the run built up, such as a collapsed sidebar kept in local storage, shows only with that state.
   const withState = await attempt(session, candidate, verify, artifactDir, id, { storageState: options.storageState });
   const attempts = [...ran, ...withState.attempts];
-  if (!withState.succeeded) return { ...fresh, attempts };
+  // A replay with the stored state that sent a blocked write tested nothing either: the caller drops the candidate.
+  if (!withState.succeeded) return { ...fresh, attempts, ...(withState.blocked ? { blocked: withState.blocked } : {}) };
   // Keep the state, so `breakmyapp verify` replays with it too. It stays in the run folder, like the trace.
   const stateFile = path.join(artifactDir, "state", `${id}.json`);
   mkdirSync(path.dirname(stateFile), { recursive: true });
@@ -187,7 +188,7 @@ async function withoutState(
     const signedUp = await attempt(session, candidate, verify, artifactDir, id, { setup });
     const attempts = [...fresh.attempts, ...signedUp.attempts];
     if (signedUp.succeeded) return { ...signedUp, attempts, steps: [...setup, ...candidate.steps] };
-    return { ...fresh, attempts };
+    return { ...fresh, attempts, ...(signedUp.blocked ? { blocked: signedUp.blocked } : {}) };
   }
   return fresh;
 }
@@ -257,6 +258,9 @@ async function attempt(
     const capture = ctx.flushCapture();
     if (capture.blockedWrites?.length) return blockedReplay(how, capture.blockedWrites, ctx.page.url());
     const verdict = await verify(capture, navigation, ctx.page, values);
+    // A write blocked while the check was read: the page it read may be the block's doing.
+    const late = ctx.peekCapture().blockedWrites;
+    if (late?.length) return blockedReplay(how, late, ctx.page.url());
     const succeeded = verdict !== false;
     // What each check found, in the recorded values, as the finding stores its check. A failed replay says what was there instead.
     const decided = typeof verdict === "object" ? verdict : candidate.assertion;

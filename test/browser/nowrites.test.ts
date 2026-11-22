@@ -57,6 +57,37 @@ document.getElementById("load").addEventListener("click", () =>
   fetch("/api/graphql", { method: "POST", body: "{ team { lead } }" }).then((response) => response.json()).then((answer) => { data = answer; }).catch(() => undefined));
 document.getElementById("show").addEventListener("click", () => { document.getElementById("lead").textContent = data.team.lead; });
 </script>`;
+// Starts a SharedWorker, as a page that shares one connection across its tabs does, and the worker POSTs.
+// A SharedWorker's requests skip context routing in every engine, so the run must not let one start.
+const shared = `<!doctype html><title>Shared</title><p id="status"></p>
+<script>
+if ("SharedWorker" in window) {
+  const worker = new SharedWorker("/shared-worker.js");
+  worker.port.onmessage = (event) => { document.getElementById("status").textContent = event.data; };
+  worker.port.start();
+} else {
+  document.getElementById("status").textContent = "no shared worker";
+}
+</script>`;
+const sharedWorker = `onconnect = (event) => {
+  const port = event.ports[0];
+  fetch("/api/from-shared", { method: "POST", body: "hi" }).then(() => port.postMessage("sent"), () => port.postMessage("failed"));
+};`;
+// Saves the plan to the server once per tab session, as it loads, when local storage has one. The
+// button shows an error with a stored plan. So the failure needs the stored state, and a replay with
+// that state, in a new tab, sends the save.
+const setPlan = `<!doctype html><title>Plan</title><p>Plan chosen</p>
+<script>localStorage.setItem("plan", "pro"); sessionStorage.setItem("synced", "1");</script>`;
+const member = `<!doctype html><title>Member</title><p id="out">Ready</p><button type="button" id="plan">Show plan</button>
+<script>
+if (localStorage.getItem("plan") && !sessionStorage.getItem("synced")) {
+  sessionStorage.setItem("synced", "1");
+  fetch("/api/sync-plan", { method: "POST", body: localStorage.getItem("plan") }).catch(() => undefined);
+}
+document.getElementById("plan").addEventListener("click", () => {
+  document.getElementById("out").textContent = localStorage.getItem("plan") ? "Could not load the plan" : "No plan";
+});
+</script>`;
 // Sends a beacon and a keepalive fetch as the page is left.
 const leave = `<!doctype html><title>Leave</title><a href="/">Home</a>
 <script>addEventListener("pagehide", () => {
@@ -74,7 +105,11 @@ describe("without --allow-writes, the browser sends no write", () => {
   beforeAll(async () => {
     app = createServer((req, res) => {
       if (req.method && WRITES.has(req.method)) received.push(`${req.method} ${req.url}`);
-      const page = ({ "/": home, "/other": other, "/tracked": tracked, "/leave": leave, "/team": team } as Record<string, string>)[req.url ?? ""];
+      if (req.url === "/shared-worker.js") {
+        res.writeHead(200, { "content-type": "text/javascript" });
+        return res.end(sharedWorker);
+      }
+      const page = ({ "/": home, "/other": other, "/tracked": tracked, "/leave": leave, "/team": team, "/shared": shared, "/set-plan": setPlan, "/member": member } as Record<string, string>)[req.url ?? ""];
       if (page) {
         res.writeHead(200, { "content-type": "text/html" });
         return res.end(page);
@@ -174,7 +209,7 @@ describe("without --allow-writes, the browser sends no write", () => {
             name: "propose_bug",
             input: {
               title: "Starring says it could not star",
-              impact: "functional", why_expected: "A star should be saved.", basis: "convention",
+              impact: "wrong_information", why_expected: "A star should be saved.", basis: "convention",
               expected: "The star is saved.",
               actual: 'The page says "Could not star".',
               visible_text: "Could not star",
@@ -187,7 +222,7 @@ describe("without --allow-writes, the browser sends no write", () => {
     const result = await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: false, maxPages: 1, maxActions: 1, agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 } });
     // The page does say it, but only because the run blocked the save: the replay blocks it again and confirms nothing.
     expect(provider.resultData(1, 0).blocked_writes).toEqual(["POST /api/star"]);
-    expect(provider.resultData(3, 0).status).not.toBe("confirmed");
+    expect(provider.resultData(3, 0).status).toBe("not_tested");
     expect(result.findings.filter((finding) => finding.status === "confirmed")).toEqual([]);
     expect(received).toEqual([]);
   });
@@ -231,6 +266,59 @@ describe("without --allow-writes, the browser sends no write", () => {
     expect(result.log).toMatch(/Not tested: \d+ actions? or page loads? sent a write that was blocked \(.*\/team/);
   });
 
+  it("lets no SharedWorker start, so none can send a write past the route", async () => {
+    received.length = 0;
+    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, blockWrites: `http://127.0.0.1:${APP_PORT}` });
+    try {
+      const ctx = await session.newContext();
+      await navigate(ctx, `http://127.0.0.1:${APP_PORT}/shared`);
+      // The page says what happened: no worker, or the worker's POST went out (or failed).
+      await ctx.page.waitForFunction(() => document.getElementById("status")?.textContent !== "");
+      expect(await ctx.page.textContent("#status")).toBe("no shared worker");
+      await ctx.close();
+    } finally {
+      await session.close();
+    }
+    expect(received).toEqual([]);
+  });
+
+  it("drops a hypothesis whose replay with the stored state sends a blocked write", async () => {
+    received.length = 0;
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/set-plan" } }, { name: "navigate_internal", input: { path: "/member" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => {
+          const buttons = (JSON.parse(previous[2]!.content) as { buttons: Array<{ ref: string; text: string }> }).buttons;
+          return [{ name: "click_element", input: { ref: buttons.find((button) => button.text === "Show plan")!.ref } }];
+        },
+      },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "Show plan says it could not load the plan",
+              impact: "wrong_information", why_expected: "A chosen plan should show.", basis: "convention",
+              expected: "The plan shows.",
+              actual: 'The page says "Could not load the plan".',
+              visible_text: "Could not load the plan",
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const result = await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: false, maxPages: 1, maxActions: 1, agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 } });
+    // The run's own tab had saved the plan already, so its actions sent nothing.
+    expect(provider.resultData(0, 1).blocked_writes).toBeUndefined();
+    expect(provider.resultData(1, 0).blocked_writes).toBeUndefined();
+    // A fresh context has no plan, so it shows nothing; one with the run's stored state saves the plan as it loads, and that is blocked.
+    expect(provider.resultData(3, 0).status).toBe("not_tested");
+    expect(result.findings.map((finding) => `${finding.status} ${finding.title}`)).toEqual([]);
+    expect(result.summary.notTested?.routes).toContain("/member");
+    expect(received).toEqual([]);
+  });
+
   // Chromium sends a beacon and a keepalive fetch from a page being left without routing them, so
   // the context route never sees them. README's Limitations says so. This pins it per engine.
   it("blocks the writes of a page being left, except Chromium's beacon and keepalive", async () => {
@@ -244,6 +332,8 @@ describe("without --allow-writes, the browser sends no write", () => {
       // Elsewhere, navigate() has waited for the new page to load and its network to go idle, which
       // is after the old page's unload: a write that got through would be in by now.
       if (TEST_BROWSER === "chromium") await expect.poll(() => received.length, { timeout: 3_000 }).toBe(2);
+      // Elsewhere the route saw both and blocked them.
+      else expect((ctx.flushCapture().blockedWrites ?? []).sort()).toEqual(expect.arrayContaining(["POST /api/beacon", "POST /api/keepalive"]));
       await ctx.close();
     } finally {
       await session.close();

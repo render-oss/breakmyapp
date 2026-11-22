@@ -334,12 +334,16 @@ export class SessionContext {
   /**
    * Block every write the context sends from now on: a POST, PUT, PATCH, or DELETE, to any origin,
    * from the page or a page load, while an action runs or after it returned. A context route sees
-   * them all, since service workers are blocked, except in Chromium a beacon or a keepalive fetch
+   * them all, since service workers are blocked and SharedWorker is removed from the page, except in Chromium a beacon or a keepalive fetch
    * from a page being left, which skips routing (test/browser/nowrites.test.ts pins it). Each one goes into the capture as "POST /path" on
    * the target's origin and "POST host/path" on another. Page routes, such as the guard after a
    * dismissed confirm, run first.
    */
   async blockWrites(origin: string): Promise<void> {
+    // A SharedWorker's requests skip context routing in every engine, as a service worker's would.
+    // Service workers are blocked for the context; a SharedWorker is taken away from the page, so a
+    // page that checks for it falls back as it would in a browser without it.
+    await this.context.addInitScript("try { delete globalThis.SharedWorker; } catch {}");
     await this.context.route("**/*", (route) => {
       const request = route.request();
       if (!WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();

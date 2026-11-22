@@ -697,8 +697,8 @@ A ledger entry:
   sent one tested nothing and confirms nothing. GET and HEAD requests and
   WebSocket messages are not blocked, and Chromium lets one kind of POST
   through; both are under [Limitations](#limitations-in-this-release).
-  `breakmyapp verify` and the exported tests, which you run yourself to check
-  a fix, block nothing; the MCP server's `verify_finding` blocks these
+  `breakmyapp verify`, `breakmyapp replay`, and the exported tests, which you
+  run yourself to check or watch a finding, block nothing; the MCP server's `verify_finding` blocks these
   requests unless it was started with `--allow-writes`.
 - Localhost needs no confirmation. Any other origin asks one question: confirm
   you own it or have permission. `--yes` answers it in CI.
@@ -769,6 +769,10 @@ application under test. Treat the results directory as private.
   blocked. GET and HEAD requests go through, and so do WebSocket messages, so
   an application that saves on a GET or over a WebSocket can still be
   changed.
+- Without `--allow-writes`, a SharedWorker's requests would skip the block in
+  every engine, so the page gets no `SharedWorker`, as in a browser without
+  one. A page that checks for it falls back; one that uses it without
+  checking throws, and that error can be reported.
 - Without `--allow-writes`, a page that sends one of those requests as it
   loads, as many analytics scripts and GraphQL clients do, is not tested: its
   load reports nothing and none of its controls is tried, since the page the

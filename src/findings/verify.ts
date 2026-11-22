@@ -132,6 +132,9 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     if (late) return late;
     const capture = ctx.flushCapture();
     const { shows, observed } = await inspect(check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
+    // A write blocked while the check was read: the page it read may be the block's doing.
+    const whileReading = blocked();
+    if (whileReading) return whileReading;
     // What the page held, in the recorded values: the reader compares it with the check.
     const seen = observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : "";
     const dir = path.join(runDir, "verify");
