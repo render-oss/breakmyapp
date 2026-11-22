@@ -133,14 +133,17 @@ function failureWords(text: string): Set<string> {
  * How much of a detected failure a hypothesis is about, from 0 to 1. A hypothesis whose checks name
  * a request or an error is about the failure whose own request (method and path) or error that is,
  * and no other: 1 or 0, whatever its words say. A failure's own lines are the key lines of its
- * evidence, the ones its check names; the rest is context from the same step, such as the console
- * errors beside a failed request, and does not tie a hypothesis to it.
+ * evidence, the ones its check names, and any uncaught exception in it: a detector puts one there
+ * only for the failure it is about, as in "fails: GET …, then throws …", whose check is the request
+ * alone. The rest is context from the same step, such as console messages beside a failed request
+ * or the failed requests beside an exception, and does not tie a hypothesis to it.
  */
 export function describes(hypothesis: { text: string; assertion?: Assertion }, failure: Candidate): number {
   const named = namedBy(hypothesis.assertion);
   if (!named.any) return sharedWords(hypothesis.text, failure);
   const own = keyEvidence(failure);
-  return own.network.key.some(named.network) || own.console.key.some(named.console) ? 1 : 0;
+  const errors = [...own.console.key, ...failure.evidence.console.filter((event) => event.type === "pageerror")];
+  return own.network.key.some(named.network) || errors.some(named.console) ? 1 : 0;
 }
 
 /**

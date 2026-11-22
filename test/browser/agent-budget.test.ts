@@ -79,6 +79,40 @@ describe("AI exploration with a scripted provider", () => {
     expect(result.findings.filter((item) => item.signature.startsWith("agent:"))).toEqual([]);
   });
 
+  it("adds a proposal whose check names the exception a failed request's finding throws to that finding", async () => {
+    // The run holds /reports as "GET /api/reports → 500, then throws TypeError …", whose check is the
+    // request alone. The exception is that finding's own error, not a new bug.
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "The page crashes",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
+              category: "javascript-error",
+              expected: "No exception.",
+              actual: "An exception is thrown.",
+              console_error: "map is not a function",
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 },
+    });
+    const reports = result.findings.find((item) => item.signature === "net:GET:/api/reports:500");
+    expect(reports?.title).toMatch(/then throws/);
+    const reproduction = provider.resultData(2, 0);
+    expect(reproduction.finding_id).toBe(reports?.id);
+    expect(String(reproduction.note)).toMatch(/already records this failure/);
+    expect(result.findings.filter((item) => item.signature.startsWith("agent:"))).toEqual([]);
+  });
+
   it("keeps a proposal whose check names another request off a failure its words name", async () => {
     const provider = new ScriptedProvider([
       { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },

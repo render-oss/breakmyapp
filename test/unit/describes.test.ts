@@ -56,6 +56,17 @@ describe("describes", () => {
     expect(describes({ text: "x", assertion: { kind: "console_error", value: "x is undefined" } }, thrown)).toBe(1);
   });
 
+  it("matches the exception a failed request's finding says it throws, though its check is the request alone", () => {
+    const thenThrows = failure("GET /api/reports → 500", "http://app.test/api/reports", 500);
+    thenThrows.assertion = { kind: "http_status", method: "GET", url: "http://app.test/api/reports", value: "500" };
+    thenThrows.evidence.console = [
+      { type: "pageerror", text: "TypeError: Cannot read properties of undefined (reading 'length')" },
+      { type: "error", text: "chart failed to render" },
+    ];
+    expect(describes({ text: "x", assertion: { kind: "console_error", value: "reading 'length'" } }, thenThrows)).toBe(1);
+    expect(describes({ text: "x", assertion: { kind: "console_error", value: "chart failed" } }, thenThrows)).toBe(0);
+  });
+
   it("goes by shared words only when the hypothesis names no request or error", () => {
     expect(describes(words("The reports list never loads: GET /api/reports returns 500"), reports)).toBe(1);
     expect(describes(words("Uncaught TypeError: cannot read properties of undefined when choosing Archived"), typeError)).toBeGreaterThan(0.5);
