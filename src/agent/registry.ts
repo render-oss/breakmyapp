@@ -26,10 +26,17 @@ export const DEFAULT_MAX_STEPS: Record<(typeof PROVIDERS)[number], number> = {
   openai: 60,
 };
 
-/** The step limit when --ai-max-steps is not given. */
+/** The step limit of AI exploration for a provider. */
 export function defaultMaxSteps(name: string): number {
   return DEFAULT_MAX_STEPS[name as (typeof PROVIDERS)[number]] ?? 40;
 }
+
+/**
+ * The other limits of AI exploration, the same for both providers. A user sets only the dollar cap,
+ * --ai-max-cost. The token cap is also what stops a model the price table has no price for.
+ */
+export const DEFAULT_MAX_TOKENS = 400_000;
+export const DEFAULT_MAX_AGENT_ACTIONS = 60;
 
 /** The value of --ai-review-model that turns the review off. */
 export const NO_REVIEW = "none";

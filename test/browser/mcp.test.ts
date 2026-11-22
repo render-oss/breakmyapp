@@ -25,7 +25,7 @@ describe("MCP server", () => {
     client = new Client({ name: "scripted-client", version: "1.0.0" });
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [path.join(root, "node_modules", "tsx", "dist", "cli.mjs"), path.join(root, "src", "cli", "index.ts"), "mcp", "--url", fixture.url, "--allow-writes", "--out", outDir, "--max-actions", "20"],
+      args: [path.join(root, "node_modules", "tsx", "dist", "cli.mjs"), path.join(root, "src", "cli", "index.ts"), "mcp", "--url", fixture.url, "--allow-writes", "--out", outDir],
       stderr: "pipe",
     });
     await client.connect(transport);

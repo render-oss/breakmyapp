@@ -3,6 +3,8 @@ import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, sugge
 import { anchorOf, matchEchoes, watchValue, type WatchedValue } from "../../src/agent/echoes.js";
 import { checkFill } from "../../src/agent/policy.js";
 import { toolByName } from "../../src/agent/tools.js";
+import type { FormField, FormRecord } from "../../src/core/types.js";
+import { applicableVariants, fillActions, syntheticValue, VARIANTS } from "../../src/explorer/forms.js";
 
 const TAG = "bma-7f3a1c";
 
@@ -16,6 +18,37 @@ describe("edge-case field kinds", () => {
     expect(fieldKind({ label: "Seats", type: "number" })).toBe("number");
     expect(fieldKind({ name: "name", label: "Display name", type: "text" })).toBe("text");
     expect(fieldKind({ label: "Notes", type: "textarea" })).toBe("text");
+  });
+
+  it("calls a field a date field exactly when the crawler does, and types the same impossible date", () => {
+    // The crawler probes a typed date with the impossible-date variant and leaves a date picker to the browser;
+    // the agent suggests feb_30 for both. Each field goes through both callers, so the two cannot drift apart.
+    const fields: Array<{ name: string; type: string; label: string; date: "text" | "picker" | false }> = [
+      { name: "due", type: "text", label: "Due date (YYYY-MM-DD)", date: "text" },
+      { name: "DOB", type: "text", label: "DOB", date: "text" },
+      { name: "deadline", type: "TEXT", label: "Deadline", date: "text" },
+      { name: "birthday", type: "", label: "Birthday", date: "text" },
+      { name: "starts", type: "date", label: "Starts", date: "picker" },
+      { name: "at", type: "datetime-local", label: "Meeting time", date: "picker" },
+      { name: "month", type: "month", label: "Billing month", date: false },
+      { name: "days", type: "number", label: "Days until due", date: false },
+      { name: "notes", type: "textarea", label: "Notes on the due date", date: false },
+      { name: "updated", type: "text", label: "Update notes", date: false },
+      { name: "title", type: "text", label: "Title", date: false },
+    ];
+    const impossible = VARIANTS.find((variant) => variant.name === "impossible-date")!;
+    for (const { date, ...rest } of fields) {
+      const field: FormField = { ...rest, required: false, locator: { css: `#${rest.name}` } };
+      const form: FormRecord = { index: 1, method: "post", action: "http://a.test/tasks", fields: [field], stateChanging: true };
+      const crawlerProbes = applicableVariants(form).includes(impossible);
+      expect.soft(crawlerProbes, field.label).toBe(date === "text");
+      expect.soft(fieldKind(field) === "date", field.label).toBe(date !== false);
+      if (date === "text") {
+        const typed = fillActions(form, impossible, TAG)[0];
+        expect.soft(typed && "value" in typed ? typed.value : undefined, field.label).toBe(edgeValue("feb_30", "date", { tag: TAG }));
+        expect.soft(syntheticValue(field, TAG), field.label).toBe("2026-01-15");
+      }
+    }
   });
 
   it("gives passwords, phones, files, and search boxes no edge cases", () => {

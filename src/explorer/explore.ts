@@ -11,8 +11,8 @@ import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
-import { applicableVariants, fillActions, formLabel, isEmailField, submitAction } from "./forms.js";
-import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, IMPOSSIBLE_DATE, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
+import { applicableVariants, fillActions, formLabel, IMPOSSIBLE_DATE, isEmailField, submitAction } from "./forms.js";
+import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
@@ -400,6 +400,21 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     ctx.flushCapture();
     needsReload = false;
   };
+  /**
+   * Queues the page an action led to, for the crawl to visit. A page that answered a POST, as a
+   * form the browser posted with no redirect after it does, stays out: a visit loads its address
+   * with GET, which is not what the application did, and the address need not answer one.
+   */
+  const followed = (capture: Capture, url: string, name: string, created?: boolean, arrival?: Arrival) => {
+    if (!inScope(url, config.origin)) return;
+    const target = canonicalUrl(url);
+    const load = capture.network.filter((event) => event.resourceType === "document" && canonicalUrl(event.url) === target).at(-1);
+    if (load && load.method.toUpperCase() !== "GET") {
+      input.log(`${name} on ${routePath(pageUrl)} led to ${routePath(url)} with a ${load.method.toUpperCase()}; not visited, since a visit would send a GET`);
+      return;
+    }
+    input.onDestination?.(url, name, created, arrival);
+  };
 
   // The state checks run once per page, in the desktop crawl.
   const checks = input.onVerifiedCandidate;
@@ -701,7 +716,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       // same form ends on the page of its own record.
       if (canonicalUrl(now) !== pageUrl && inScope(now, config.origin)) {
         const arrival: Arrival | undefined = namesRecord(now) ? { steps: [...steps.slice(0, -1), { ...submit, lands: canonicalUrl(now) }] } : undefined;
-        input.onDestination?.(now, submit.description, true, arrival);
+        followed(submitCapture, now, submit.description, true, arrival);
       }
       needsReload = true;
       const writes = submitCapture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
@@ -838,7 +853,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         itemContext,
       );
       if (canonicalUrl(now) !== pageUrl) {
-        if (inScope(now, config.origin)) input.onDestination?.(now, item.name);
+        followed(itemCapture, now, item.name);
         await reload();
       }
     }
@@ -886,7 +901,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     );
     if (brokenBefore && canonicalUrl(now) === pageUrl) await reportBroken(brokenBefore, [...navigateSteps(pageUrl), action], `clicking "${button.name}"`, "interaction");
     if (canonicalUrl(now) !== pageUrl) {
-      if (inScope(now, config.origin)) input.onDestination?.(now, button.name);
+      followed(clickCapture, now, button.name);
       needsReload = true;
       continue;
     }
@@ -1043,7 +1058,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         }),
         clickContext,
       );
-      if (navigatedAway) input.onDestination?.(after, control.name);
+      if (navigatedAway) followed(clickCapture, after, control.name);
       needsReload = true;
     }
   }
