@@ -5,7 +5,7 @@ import type { TestConfig } from "./types.js";
  * The crawler's checks that test only what a page gives them: a form that adds a row, a signup, a
  * date field, and so on. Each one tells `Coverage.record` where it ran and where it could not, so a
  * clean run says which checks it covered instead of reading as if every check passed.
- * `needs` completes "found no …". `flag` is the flag that turns the check on.
+ * `needs` completes "tried no …". `flag` is the flag that turns the check on.
  */
 export const CHECKS = {
   enter: { name: "Enter check", needs: "form that adds a row, shown as the page loads", flag: "--allow-writes" },
@@ -102,7 +102,7 @@ export class Coverage {
       if (off) skipped.unshift({ reason: off });
       else if (ran.length === 0 && skipped.length === 0) {
         // A run that stopped early may have had such a page further on, or on a page it reached but did not finish.
-        skipped.push({ reason: `found no ${CHECKS[id].needs}${stoppedEarly ? ` before the run stopped: ${stoppedEarly}` : ""}` });
+        skipped.push({ reason: `tried no ${CHECKS[id].needs}${stoppedEarly ? ` before the run stopped: ${stoppedEarly}` : ""}` });
       } else if (stoppedEarly) {
         // A check that ran on some pages did not get to the pages the run never finished.
         skipped.push({ reason: `the run stopped before it finished: ${stoppedEarly}` });

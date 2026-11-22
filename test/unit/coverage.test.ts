@@ -36,9 +36,9 @@ describe("check coverage", () => {
   });
 
   it("does not say no page had what a check needs when the run stopped before it could look", () => {
-    expect(covered(() => undefined).get("upload-type")?.skipped).toEqual([{ reason: "found no form with a file field" }]);
+    expect(covered(() => undefined).get("upload-type")?.skipped).toEqual([{ reason: "tried no form with a file field" }]);
     expect(covered(() => undefined, writes, "reached the limit of 60 actions").get("upload-type")?.skipped).toEqual([
-      { reason: "found no form with a file field before the run stopped: reached the limit of 60 actions" },
+      { reason: "tried no form with a file field before the run stopped: reached the limit of 60 actions" },
     ]);
   });
 
@@ -73,7 +73,7 @@ describe("check coverage", () => {
     };
     const file = { summary, findings: [], pages: [], accessibility: [] };
     const html = renderHtml(file, { footer: false });
-    expect(html).toContain("1 of the crawler's 12 page checks ran. Not run: Enter check (found no form that adds a row, shown as the page loads), ");
+    expect(html).toContain("1 of the crawler's 12 page checks ran. Not run: Enter check (tried no form that adds a row, shown as the page loads), ");
     expect(html).toContain("delete check (needs --allow-deletes)");
     expect(html).toContain("11 of the crawler's page checks did not run");
     const body = commentBody(file, {});

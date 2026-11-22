@@ -38,7 +38,7 @@ describe("healthy fixture", () => {
     expect(checks.get("delete-row")).toMatchObject({ name: "delete check", ran: [], skipped: [{ reason: "needs --allow-deletes" }] });
     expect(checks.get("delete-records")).toMatchObject({ ran: [], skipped: [{ reason: "needs --allow-deletes" }] });
     expect(checks.get("second-signup")?.ran).toEqual(["/signup"]);
-    expect(checks.get("upload-type")).toMatchObject({ ran: [], skipped: [{ reason: "found no form with a file field" }] });
+    expect(checks.get("upload-type")).toMatchObject({ ran: [], skipped: [{ reason: "tried no form with a file field" }] });
 
     const ran = [...checks.values()].filter((check) => check.ran.length > 0).length;
     expect(result.log).toContain(`Checks    ${ran} of the crawler's ${checks.size} page checks ran`);

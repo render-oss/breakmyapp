@@ -132,7 +132,7 @@ Target  http://localhost:3000   Browser  Chromium   Viewport  desktop
 Results   18 pages  ·  74 interactions  ·  2m 14s
   2 high  ·  2 medium  ·  0 low  ·  1 suspected  ·  6 accessibility
 Checks    9 of the crawler's 12 page checks ran
-Not run   delete check (needs --allow-deletes), delete pass (needs --allow-deletes), upload check (found no form with a file field)
+Not run   delete check (needs --allow-deletes), delete pass (needs --allow-deletes), upload check (tried no form with a file field)
 
 Score     71 / 100   (coverage: 18 pages, 74 interactions)
 
@@ -149,7 +149,7 @@ Rules for this output:
 - Confirmed findings print the moment reproduction succeeds, with timestamp, severity, title, the primary evidence line, and a one-line repro.
 - The top findings in the summary are functional bugs. Accessibility findings are a count, never a headline, even when they are the only findings.
 - A clean run prints "No confirmed bugs in 18 pages and 74 interactions" as the headline, then the coverage detail, then the badge prompt. A clean run is a result worth sharing.
-- The coverage detail names each crawler check that did not run, and why: a flag keeps it off, the run found nothing for it to test, or the run stopped first. A check that never ran is not counted as one that passed.
+- The coverage detail names each crawler check that did not run, and why: a flag keeps it off, the action policy or a cap left its controls alone, the run tried nothing it could test, or the run stopped first. A check that never ran is not counted as one that passed.
 - No spinner-only phases longer than ten seconds. If discovery is slow, print what is being discovered.
 - Color and symbols degrade cleanly when the output is not a TTY.
 

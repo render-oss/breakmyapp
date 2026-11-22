@@ -844,10 +844,22 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     needsReload = true;
   }
 
+  // A control the crawl leaves unclicked could have asked to confirm or changed what the browser stores:
+  // the checks on clicks say it was left alone, not that the page had no such click.
+  const unclicked = (reason: string) => {
+    cover("dismissed-confirm", reason);
+    cover("reload", reason);
+  };
+  /** Why the action policy leaves a control alone. */
+  const leftAlone = (name: string) => `does not click "${name}"${!config.allowWrites && isSafeToClick(name, true) ? " without --allow-writes" : ""}`;
+
   // Menus first: open each one, try what appears in it, and close it with Escape.
   const opened = new Set<string>();
   for (const control of popupControls(record.buttons, input.targets ?? [], config.allowWrites)) {
-    if (opened.size >= MAX_POPUPS_PER_PAGE) break;
+    if (opened.size >= MAX_POPUPS_PER_PAGE) {
+      unclicked(`the page's menus past the first ${MAX_POPUPS_PER_PAGE} were not opened`);
+      break;
+    }
     const key = `${viewport}:${control.via}:${locatorKey(control.locator)}`;
     if (input.popupsOpened?.has(key)) continue;
     input.popupsOpened?.add(key);
@@ -865,6 +877,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       await performAction(ctx, open);
     } catch {
       ctx.flushCapture();
+      unclicked(`"${control.name}" could not be opened`);
       continue;
     }
     count();
@@ -887,7 +900,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     for (const href of shownLinks) {
       if (isSafeToFollow(href, after.linkText.get(href) ?? "", config.allowWrites)) input.onDestination?.(href, after.linkText.get(href) ?? "");
     }
-    for (const item of items.filter((button) => isSafeToClick(button.name, config.allowWrites)).slice(0, MAX_MENU_ITEMS)) {
+    for (const item of items.filter((button) => !isSafeToClick(button.name, config.allowWrites))) unclicked(leftAlone(item.name));
+    const safeItems = items.filter((button) => isSafeToClick(button.name, config.allowWrites));
+    if (safeItems.length > MAX_MENU_ITEMS) unclicked(`the items past the first ${MAX_MENU_ITEMS} in "${control.name}" were not clicked`);
+    for (const item of safeItems.slice(0, MAX_MENU_ITEMS)) {
       stopped = budget();
       if (stopped) return stopped;
       const click: BrowserAction = { kind: "click", locator: item.locator, description: `click "${item.name}"` };
@@ -898,6 +914,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         await performAction(ctx, click);
       } catch {
         ctx.flushCapture();
+        unclicked(`"${item.name}" could not be clicked`);
         continue;
       }
       count();
@@ -932,18 +949,12 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     ctx.flushCapture();
   }
 
-  // A button the loop leaves unclicked could have asked to confirm or changed what the browser stores:
-  // the checks on clicks say it was left alone, not that the page had no such click.
-  const unclicked = (reason: string) => {
-    cover("dismissed-confirm", reason);
-    cover("reload", reason);
-  };
   if (record.buttons.length > MAX_BUTTONS_PER_PAGE) unclicked(`the page's buttons past the first ${MAX_BUTTONS_PER_PAGE} were not clicked`);
   for (const button of record.buttons.slice(0, MAX_BUTTONS_PER_PAGE)) {
     stopped = budget();
     if (stopped) return stopped;
     if (!isSafeToClick(button.name, config.allowWrites)) {
-      unclicked(`does not click "${button.name}"${!config.allowWrites && isSafeToClick(button.name, true) ? " without --allow-writes" : ""}`);
+      unclicked(leftAlone(button.name));
       continue;
     }
     // A menu button was opened above, with what is in its menu.
@@ -1009,6 +1020,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
   }
 
+  if (record.selects.length > MAX_SELECTS_PER_PAGE) cover("reload", `the page's selects past the first ${MAX_SELECTS_PER_PAGE} were not changed`);
   for (const select of record.selects.slice(0, MAX_SELECTS_PER_PAGE)) {
     for (const option of select.options) {
       stopped = budget();
@@ -1022,6 +1034,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         await ctx.settle(1_000);
       } catch {
         ctx.flushCapture();
+        cover("reload", `${action.description} could not be done`);
         continue;
       }
       count();
@@ -1108,10 +1121,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
     const seen = new Set<string>();
     const once = (key: string) => !seen.has(key) && Boolean(seen.add(key));
-    const oneButtonForms = now.forms.filter((form) => form.fields.length === 0 && form.submitLocator?.name && isSafeToClick(form.submitLocator.name, config.allowWrites));
+    const buttonForms = now.forms.filter((form) => form.fields.length === 0 && form.submitLocator?.name);
+    for (const form of buttonForms) if (!isSafeToClick(form.submitLocator?.name ?? "", config.allowWrites)) unclicked(leftAlone(form.submitLocator?.name ?? ""));
+    const oneButtonForms = buttonForms.filter((form) => isSafeToClick(form.submitLocator?.name ?? "", config.allowWrites));
     const skipped = oneButtonForms.filter((form) => form.stateChanging && !config.allowWrites);
     if (skipped.length > 0) {
       input.log(`skipped ${[...new Set(skipped.map((form) => `"${form.submitLocator?.name}"`))].join(", ")} on ${routePath(pageUrl)} (use --allow-writes to submit state-changing forms)`);
+      for (const form of skipped) unclicked(`does not submit "${form.submitLocator?.name}" without --allow-writes`);
     }
     const atLoad = new Set(record.buttons.map((button) => locatorKey(button.locator)));
     const controls: Array<{ name: string; locator: Locator }> = [
@@ -1124,9 +1140,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         .map((button) => ({ name: button.name, locator: button.locator })),
     ]
       // What changes the page most goes last: Archive after Mark done.
-      .sort((a, b) => Number(DESTRUCTIVE.test(a.name)) - Number(DESTRUCTIVE.test(b.name)))
-      .slice(0, MAX_ROW_CONTROLS_PER_PAGE);
-    for (const control of controls) {
+      .sort((a, b) => Number(DESTRUCTIVE.test(a.name)) - Number(DESTRUCTIVE.test(b.name)));
+    if (controls.length > MAX_ROW_CONTROLS_PER_PAGE) unclicked(`the one-click controls past the first ${MAX_ROW_CONTROLS_PER_PAGE} were not clicked`);
+    for (const control of controls.slice(0, MAX_ROW_CONTROLS_PER_PAGE)) {
       stopped = budget();
       if (stopped) return stopped;
       if (needsReload) await reload();
@@ -1140,6 +1156,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       } catch {
         ctx.flushCapture();
         needsReload = true;
+        unclicked(`"${control.name}" could not be clicked`);
         continue;
       }
       count();
