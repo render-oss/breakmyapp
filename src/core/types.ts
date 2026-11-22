@@ -459,6 +459,11 @@ export interface RunSummary {
    */
   checks?: CheckCoverage[];
   /**
+   * The application's calls to another origin that got no answer the page could read, such as a CORS
+   * block, as "GET api.example.com/stats": their status was not checked. Absent when there were none.
+   */
+  unreadRequests?: string[];
+  /**
    * Without --allow-writes: the actions and page loads during which the browser sent a write that
    * the run blocked, and the routes they were on. Each tested nothing. Absent when there were none.
    */

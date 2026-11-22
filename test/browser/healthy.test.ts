@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { findingsFileSchema } from "../../src/findings/schema.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst } from "../helpers/run.js";
+import { buildBadge } from "../../src/report/badge.js";
+import { commentBody } from "../../action/body.mjs";
 import type { RunResult } from "../../src/core/run.js";
 
 describe("healthy fixture", () => {
@@ -20,6 +22,27 @@ describe("healthy fixture", () => {
 
   it("produces zero findings", () => {
     expect(result.findings.map((finding) => finding.title)).toEqual([]);
+  });
+
+  // Calls to the API that CORS stops are not findings, in any engine; the run says it did not check them.
+  it("lists the API calls CORS kept from the page as not checked", () => {
+    const api = `127.0.0.1:${Number(new URL(fixture.url).port) + 1000}`;
+    expect([...(result.summary.unreadRequests ?? [])].sort()).toEqual(
+      [
+        `DELETE ${api}/drafts/1`,
+        `GET ${api}/shared/latest`,
+        `GET ${api}/tips`,
+        `GET 127.0.0.1:${Number(new URL(fixture.url).port) + 2000}/feed-data`,
+        `POST ${api}/drafts`,
+      ].sort(),
+    );
+    // The terminal, the HTML report, the Action comment, and the badge all say so.
+    const said = "Not checked: 5 calls to another origin got no answer the page could read, as when CORS blocks them, so their status is unknown (";
+    expect(result.log).toContain(said);
+    expect(readFileSync(result.paths.report, "utf8")).toContain(said);
+    const file = findingsFileSchema.parse(JSON.parse(readFileSync(result.paths.findings, "utf8")));
+    expect(commentBody(file)).toContain(said);
+    expect(buildBadge(file.summary).message).toContain("0 bugs · 5 not tested");
   });
 
   it("explores every page and prints the clean headline", () => {

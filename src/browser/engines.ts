@@ -52,6 +52,16 @@ const FIREFOX_CODES: Record<string, string> = {
   NS_ERROR_FAILURE: "ERR_FAILED",
 };
 
+
+/**
+ * The address a Firefox CORS report names. Firefox hands Playwright the response CORS kept from the
+ * page, with its status, where Chromium and WebKit report a failed request; the session records the
+ * request as they do once Firefox reports the block.
+ */
+export function corsBlockedAddress(text: string): string | undefined {
+  return /Cross-Origin Request Blocked: .*? at \u2018?(\S+?)\u2019?\. \(Reason/.exec(text)?.[1];
+}
+
 // WebKit reports network errors as sentences. They differ between macOS (CFNetwork) and Linux (libsoup).
 const WEBKIT_PATTERNS: Array<[RegExp, string]> = [
   [/too many (http )?redirects|cannot follow more than \d+ redirections/i, "ERR_TOO_MANY_REDIRECTS"],

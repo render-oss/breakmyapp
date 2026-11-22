@@ -17,8 +17,9 @@ export interface BadgeData {
 export function buildBadge(summary: RunSummary): BadgeData {
   const bugs = summary.counts.confirmed;
   const pages = summary.score.pages;
-  // Actions and page loads that tested nothing because a write was blocked: a run with some is not a clean run.
-  const untested = summary.notTested?.count ?? 0;
+  // Actions and page loads that tested nothing because a write was blocked, and calls whose answer the
+  // browser kept from the page: a run with some is not a clean run.
+  const untested = (summary.notTested?.count ?? 0) + (summary.unreadRequests?.length ?? 0);
   const notTested = untested ? ` · ${untested} not tested` : "";
   let message: string;
   let color: string;

@@ -176,6 +176,30 @@ export const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 /** How many links deep a crawl follows from the start URL, in the CLI and the MCP server alike. --unlimited lifts it. */
 export const MAX_DEPTH = 4;
 
+/** The origin of an address, or undefined when it is not one or has none of its own (about:blank, data:, "null"). */
+export function originOf(url: string): string | undefined {
+  try {
+    const origin = new URL(url).origin;
+    return origin === "null" ? undefined : origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A request as a finding names it: its path, with the host in front when it went to another origin
+ * than `origin`, such as the application's API. With no origin, or for a bare path, only the path.
+ * Titles, keys, checks, and their descriptions all name a request this way.
+ */
+export function requestName(url: string, origin: string | undefined, path: (url: string) => string = routePath): string {
+  try {
+    const parsed = new URL(url);
+    return origin === undefined || parsed.origin === origin ? path(url) : `${parsed.host}${path(url)}`;
+  } catch {
+    return url;
+  }
+}
+
 export function routePath(candidate: string): string {
   try {
     const url = new URL(candidate);

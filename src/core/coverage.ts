@@ -77,6 +77,17 @@ export function describeNotTested(notTested: NotTested): string {
   return `Not tested: ${many} sent a write that was blocked (${where}). --allow-writes would test ${notTested.count === 1 ? "it" : "them"}.`;
 }
 
+/**
+ * "Not checked: 2 calls to another origin got no answer the page could read, as when CORS blocks
+ * them, so their status is unknown (GET api.example.com/stats, …)." The terminal, the HTML report,
+ * and the Action comment say it this way.
+ */
+export function describeUnread(requests: string[]): string {
+  const [first, more] = [requests.slice(0, 5), requests.length - 5];
+  const many = requests.length === 1 ? "1 call to another origin" : `${requests.length} calls to another origin`;
+  return `Not checked: ${many} got no answer the page could read, as when CORS blocks ${requests.length === 1 ? "it" : "them"}, so ${requests.length === 1 ? "its" : "their"} status is unknown (${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}).`;
+}
+
 /** What the crawler's checks covered in one run. The recorder owns one; the crawl and the agent report to it. */
 export class Coverage {
   private started = false;

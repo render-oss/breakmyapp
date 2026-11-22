@@ -48,6 +48,44 @@
     action that tries one is not tested. GET
     and HEAD requests and WebSocket messages are not blocked.
     README's Limitations says both, and a test pins the first per engine.
+- A failed call to your API on another origin is a finding. A Vite or React
+  front end that calls `api.example.com` or a hosted backend got "No confirmed
+  bugs" while its API answered 500, because every request off the target's
+  origin was dropped. A `fetch` or XHR the page sends there now counts when it
+  answers 5xx or never reaches the server (connection refused or reset, a name
+  that does not resolve). Its title and key name the host, as in
+  `Loading /dashboard fails: GET api.example.com/stats → 500`, and its saved
+  check matches the host as well as the path in the run, `verify`, and the
+  exported test. What stays out: that origin's 4xx answers, known vendors
+  (matched there by host alone, so your own `/ingest/` path is yours),
+  requests from an embedded frame of another origin, and any response the
+  browser keeps from the page under CORS, whatever its status, because
+  Chromium does not show it (Firefox shows Playwright the response, so the
+  run goes by Firefox's own report of the block). A `no-cors` request is never
+  kept from the page, so its 5xx counts in every engine. The hold after
+  a dismissed confirm covers the same traffic: a write sent to your API after
+  one is held back, in the run and in the exported test.
+  Such a call is listed as not checked, by method, host, and path, in the
+  terminal summary, the HTML report, the Action comment, and `findings.json`
+  (`summary.unreadRequests`), and the badge counts it as not tested. The run's
+  headline and score do not change. `verify` says a check on such a call
+  cannot be checked (exit 2), not that it is fixed. The console
+  lines and page errors the browser writes about such a call, which name its
+  address or repeat its error, are no longer findings either, whatever their
+  wording (CORS failures, failed preflights, a blocked redirect): before, a
+  404 sent without CORS headers was reported as a console error in Chromium
+  and as a high exception in WebKit. An application's own error that names a
+  CORS header is still reported. A replay or `verify` counts a check on
+  another origin as showing only for a 5xx or no connection, as the run does.
+- A preview or dev build often calls its own API host. When a build sends
+  nothing to the origin a check names but sends the same method and path to
+  another one that is the application's own traffic (not a vendor's host),
+  `verify` runs the check on that request and says so. Before
+  this, it would have called the finding fixed because nothing went to the
+  named host. A baseline takes that other origin out of a finding's identity,
+  as it already did the application's own, so the same API failure on a
+  preview is "still open", not new.
+
 - The second-signup check is gone. It reported a second signup whose page
   answered with a generic failure, and it decided which messages were generic
   by matching English phrases, so it missed the same bug in any other language.

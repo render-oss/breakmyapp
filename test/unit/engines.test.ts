@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeMessage } from "../../src/detectors/index.js";
-import { clipboardPermissions, isBrowserName, launchOptions, netErrorCode, stripRejectionPrefix } from "../../src/browser/engines.js";
+import { clipboardPermissions, corsBlockedAddress, isBrowserName, launchOptions, netErrorCode, stripRejectionPrefix } from "../../src/browser/engines.js";
 import { findingSchema } from "../../src/findings/schema.js";
 import { renderTest } from "../../src/report/tests.js";
 import type { Finding } from "../../src/core/types.js";
@@ -76,6 +76,23 @@ describe("netErrorCode", () => {
   it("leaves other errors alone", () => {
     expect(netErrorCode("page.goto: Timeout 15000ms exceeded.")).toBeUndefined();
     expect(netErrorCode("failed")).toBeUndefined();
+  });
+});
+
+describe("corsBlockedAddress", () => {
+  // Firefox's console lines, as Playwright 1.65 reports them. The address is quoted for some reasons and not for others.
+  it("reads the address a Firefox CORS report names", () => {
+    expect(
+      corsBlockedAddress(
+        '[JavaScript Error: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at http://127.0.0.1:4762/none. (Reason: CORS header ‘Access-Control-Allow-Origin’ missing). Status code: 500."]',
+      ),
+    ).toBe("http://127.0.0.1:4762/none");
+    expect(
+      corsBlockedAddress(
+        "[JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at ‘http://127.0.0.1:4762/star-cred’. (Reason: Credential is not supported if the CORS header ‘Access-Control-Allow-Origin’ is ‘*’).\"]",
+      ),
+    ).toBe("http://127.0.0.1:4762/star-cred");
+    expect(corsBlockedAddress("Access to fetch at 'http://a.test/x' from origin 'http://b.test' has been blocked by CORS policy")).toBeUndefined();
   });
 });
 
