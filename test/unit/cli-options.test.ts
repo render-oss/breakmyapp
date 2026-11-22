@@ -1,0 +1,101 @@
+import { cpSync, mkdtempSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// Records what the report command would open, so no browser window starts.
+const opened: string[] = [];
+vi.mock("../../src/fix/launch.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/fix/launch.js")>()),
+  openUrl: (target: string) => opened.push(target),
+}));
+
+const { buildProgram } = await import("../../src/cli/index.js");
+
+/** Runs the CLI with these arguments, and returns what it wrote to stderr and stdout and the code it exited with. */
+async function run(args: string[]): Promise<{ stderr: string; stdout: string; exit: number | undefined }> {
+  let stderr = "";
+  let stdout = "";
+  const errSpy = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => ((stderr += String(chunk)), true));
+  const outSpy = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => ((stdout += String(chunk)), true));
+  const exitSpy = vi.spyOn(process, "exit").mockImplementation((code) => {
+    throw new Error(`exit ${code}`);
+  });
+  let exit: number | undefined;
+  try {
+    await buildProgram().parseAsync(["node", "breakmyapp", ...args]);
+    exit = typeof process.exitCode === "number" ? process.exitCode : undefined;
+  } catch (error) {
+    const match = /^exit (\d+)$/.exec(error instanceof Error ? error.message : "");
+    if (!match) throw error;
+    exit = Number(match[1]);
+  } finally {
+    errSpy.mockRestore();
+    outSpy.mockRestore();
+    exitSpy.mockRestore();
+  }
+  return { stderr, stdout, exit };
+}
+
+afterEach(() => {
+  process.exitCode = undefined;
+  opened.length = 0;
+});
+
+const REMOVED: Array<[string[], string]> = [
+  [["test", "http://127.0.0.1:9", "--model", "claude-haiku-5-5"], "--model was removed. Use --ai-model."],
+  [["test", "http://127.0.0.1:9", "--max-depth", "2"], "--max-depth was removed. Links are followed 4 deep"],
+  [["test", "http://127.0.0.1:9", "--ai-max-steps=30"], "--ai-max-steps was removed. Cap AI exploration with --ai-max-cost."],
+  [["test", "http://127.0.0.1:9", "--ai-max-tokens", "1000"], "--ai-max-tokens was removed. Cap AI exploration with --ai-max-cost."],
+  [["test", "http://127.0.0.1:9", "--ai-max-actions", "10"], "--ai-max-actions was removed. Cap AI exploration with --ai-max-cost."],
+  [["report", "--no-open"], "--no-open was removed. The report opens only when the output is a terminal"],
+  [["replay", "BMA-0001", "--headless"], "--headless was removed. Use breakmyapp verify"],
+  [["fix", "--all", "--headless", "--agent-timeout", "5"], "--agent-timeout was removed. Each agent run gets 15 minutes."],
+  [["fix", "--all", "--headless", "--remote", "upstream"], "--remote was removed. Fix branches are pushed to origin."],
+  [["badge", "--repo", "a/b"], "--repo was removed. The repository comes from the origin remote."],
+  [["badge", "--branch", "dev"], "--branch was removed. The branch is the origin remote's default branch, else main."],
+  [["mcp", "--max-actions", "50"], "--max-actions was removed. The agent tools allow 200 browser actions per server session"],
+];
+
+describe("removed options", () => {
+  it.each(REMOVED)("%j fails with one line that says what to do instead", async (args, message) => {
+    const result = await run(args);
+    expect(result.exit).toBe(2);
+    expect(result.stderr).toBe(`${result.stderr.split("\n")[0]}\n`);
+    expect(result.stderr).toContain(`error: ${message}`);
+    expect(result.stdout).toBe("");
+  });
+
+  it("are left out of every command's help", () => {
+    const program = buildProgram();
+    const help = (name: string) => program.commands.find((command) => command.name() === name)!.helpInformation();
+    for (const flag of ["--model ", "--max-depth", "--ai-max-steps", "--ai-max-tokens", "--ai-max-actions"]) expect(help("test")).not.toContain(flag);
+    expect(help("test")).toContain("--ai-model");
+    expect(help("test")).toContain("--ai-max-cost");
+    expect(help("report")).not.toContain("--no-open");
+    expect(help("replay")).not.toContain("--headless");
+    expect(help("fix")).not.toContain("--agent-timeout");
+    expect(help("fix")).not.toContain("--remote");
+    expect(help("fix")).toContain("--headless");
+    expect(help("badge")).not.toContain("--repo");
+    expect(help("badge")).not.toContain("--branch");
+    expect(help("mcp")).not.toContain("--max-actions");
+    expect(help("test")).toContain("--max-actions");
+  });
+
+  it("leave fix --headless, which shares a name with the one removed from replay, working", async () => {
+    // The option is accepted, and the command goes on to look for the run.
+    await expect(run(["fix", "--all", "--headless", "--out", mkdtempSync(path.join(os.tmpdir(), "bma-none-"))])).rejects.toThrow(/No run found/);
+  });
+});
+
+describe("report", () => {
+  it("prints the report's path, and opens it only when the output is a terminal", async () => {
+    const out = mkdtempSync(path.join(os.tmpdir(), "bma-report-"));
+    cpSync("site/examples/broken/findings.json", path.join(out, "latest", "findings.json"));
+    const result = await run(["report", "--out", out]);
+    expect(result.stdout).toBe(`${path.join(out, "latest", "index.html")}\n`);
+    expect(process.stdout.isTTY).toBeFalsy();
+    expect(opened).toEqual([]);
+  });
+});

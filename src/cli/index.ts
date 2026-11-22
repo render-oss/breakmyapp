@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
-import { Command, InvalidArgumentError } from "commander";
+import { Command, InvalidArgumentError, Option } from "commander";
 import { BrowserSession } from "../browser/session.js";
 import { isBrowserName } from "../browser/engines.js";
 import { performSteps } from "../browser/actions.js";
@@ -10,14 +10,14 @@ import { createOutput } from "../core/output.js";
 import { makeRunId, makeRunTag, runTest, VERSION, type RunOptions } from "../core/run.js";
 import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
 import { createRunHooks } from "../core/hooks.js";
-import { createProvider, createReviewer, defaultMaxSteps, detectProvider, NO_REVIEW } from "../agent/registry.js";
+import { createProvider, createReviewer, DEFAULT_MAX_AGENT_ACTIONS, DEFAULT_MAX_TOKENS, defaultMaxSteps, detectProvider, NO_REVIEW } from "../agent/registry.js";
 import { describeModels } from "../agent/loop.js";
-import { serveMcp } from "../mcp/server.js";
+import { MCP_AGENT_ACTIONS, serveMcp } from "../mcp/server.js";
 import { renderCards } from "../report/cards.js";
 import { badgeMarkdown, buildBadge, writeBadge } from "../report/badge.js";
 import { execFileSync } from "node:child_process";
 import { buildPayload, isDisabledByEnv, readConsent, send, writeConsent } from "../core/telemetry.js";
-import { checkTarget, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
+import { checkTarget, MAX_DEPTH, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
 import type { Finding, RunSummary, TestConfig, ViewportChoice } from "../core/types.js";
 import { findFinding, loadRun, runFixContext } from "../core/runs.js";
 import { verifyFinding } from "../findings/verify.js";
@@ -33,6 +33,28 @@ import { computeScore, countFindings } from "../findings/score.js";
 import { writeFindingsFile } from "../report/json.js";
 import { findProjectDir } from "../fix/prompt.js";
 import type { LoadedRun } from "../core/runs.js";
+
+/** How long one headless agent run may take before it is stopped. */
+const AGENT_TIMEOUT_MINUTES = 15;
+
+/** What to do instead of each option that was removed, keyed by the option. */
+const insteadOf = new Map<Option, string>();
+
+/** An option that was removed: hidden from --help, and refused with what to do instead. */
+function removed(flags: string, instead: string): Option {
+  const option = new Option(flags).hideHelp();
+  insteadOf.set(option, instead);
+  return option;
+}
+
+/** Fails a command given a removed option with one line, rather than commander's "unknown option" or silence. */
+function refuseRemoved(_: Command, action: Command): void {
+  for (const option of action.options) {
+    const instead = insteadOf.get(option);
+    if (instead === undefined || action.getOptionValueSource(option.attributeName()) !== "cli") continue;
+    action.error(`error: ${option.long} was removed. ${instead}`, { exitCode: 2, code: "breakmyapp.removedOption" });
+  }
+}
 
 function collect(value: string, previous: string[] = []): string[] {
   return [...previous, ...value.split(",").map((item) => item.trim()).filter(Boolean)];
@@ -79,7 +101,7 @@ async function reachable(url: string): Promise<string | undefined> {
 
 export function buildProgram(): Command {
   const program = new Command();
-  program.name("breakmyapp").description("Find the bugs in your web app before your users do.").version(VERSION);
+  program.name("breakmyapp").description("Find the bugs in your web app before your users do.").version(VERSION).hook("preAction", refuseRemoved);
 
   program
     .command("test")
@@ -87,18 +109,13 @@ export function buildProgram(): Command {
     .argument("<url>", "URL of the application to test, for example http://localhost:3000")
     .option("--max-pages <n>", "maximum number of pages to explore", positiveInt, 25)
     .option("--max-actions <n>", "maximum number of interactions", positiveInt, 100)
-    .option("--max-depth <n>", "maximum link depth from the start URL", positiveInt, 4)
-    .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration is capped by the --ai-max-* flags instead", positiveInt, 300)
+    .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration is capped by --ai-max-cost instead", positiveInt, 300)
     .option("--viewport <name>", "viewports to test: both, desktop, or mobile. both runs a mobile subset after the desktop pass", "both")
     .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
     .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
     .option("--ai <provider>", "AI exploration provider: auto, anthropic, openai, or none. auto uses anthropic when ANTHROPIC_API_KEY (or Anthropic workload identity) is set, else openai when OPENAI_API_KEY (or OpenAI workload identity) is set", "auto")
     .option("--ai-model <id>", "exploring model that drives the browser (default: claude-haiku-5-5 for anthropic, gpt-6-luna for openai)")
-    .option("--model <id>", "the same as --ai-model")
     .option("--ai-review-model <id>", `reviewing model that checks each proposed bug before its replay, or ${NO_REVIEW} (default: claude-opus-5-5 for anthropic, gpt-6.1-sol for openai)`)
-    .option("--ai-max-steps <n>", "maximum model turns in AI exploration (default: 60)", positiveInt)
-    .option("--ai-max-tokens <n>", "maximum tokens the AI provider may use, not counting prompt-cache reads", positiveInt, 400_000)
-    .option("--ai-max-actions <n>", "maximum browser actions in AI exploration", positiveInt, 60)
     .option("--ai-max-cost <usd>", "stop AI exploration when the estimated spend reaches this many US dollars", positiveNumber, 5)
     .option("--out <dir>", "output directory", "./breakmyapp-results")
     .option("--baseline <run>", "compare with an earlier run and label each finding new, still open, fixed, or flaky: latest, a run ID, a run folder, or a findings.json file")
@@ -110,10 +127,15 @@ export function buildProgram(): Command {
     .option("--setup <command>", "shell command to run before the crawl; it writes a Playwright storage state for a fresh test account to $BREAKMYAPP_STORAGE_STATE")
     .option("--teardown <command>", "shell command to run after the report is written, even when the run fails or is interrupted; $BREAKMYAPP_WRITES is the write ledger")
     .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
-    .option("--unlimited", "no cap on pages, actions, depth, or time; --timeout still caps the crawl when given. The AI cost cap stays", false)
+    .option("--unlimited", `no cap on pages, actions, link depth (${MAX_DEPTH} otherwise), or time; --timeout still caps the crawl when given. The AI cost cap stays`, false)
     .option("--a11y", "run axe-core accessibility checks and list the violations in the report (off by default; never scored)", false)
     .option("--no-footer", "omit the BreakMyApp footer from the HTML report")
     .option("--verbose", "print skipped actions and other detail", false)
+    .addOption(removed("--model <id>", "Use --ai-model."))
+    .addOption(removed("--max-depth <n>", `Links are followed ${MAX_DEPTH} deep, and --unlimited lifts that with the other caps.`))
+    .addOption(removed("--ai-max-steps <n>", "Cap AI exploration with --ai-max-cost."))
+    .addOption(removed("--ai-max-tokens <n>", "Cap AI exploration with --ai-max-cost."))
+    .addOption(removed("--ai-max-actions <n>", "Cap AI exploration with --ai-max-cost."))
     .action(async (rawUrl: string, opts, command: Command) => {
       const check = checkTarget(rawUrl);
       if (!check.ok) {
@@ -185,11 +207,11 @@ export function buildProgram(): Command {
       if (providerName) {
         try {
           agent = {
-            provider: createProvider(providerName, opts.aiModel ?? opts.model),
+            provider: createProvider(providerName, opts.aiModel),
             reviewer: createReviewer(providerName, opts.aiReviewModel),
-            maxSteps: opts.aiMaxSteps ?? defaultMaxSteps(providerName),
-            maxTokens: opts.aiMaxTokens,
-            maxActions: opts.aiMaxActions,
+            maxSteps: defaultMaxSteps(providerName),
+            maxTokens: DEFAULT_MAX_TOKENS,
+            maxActions: DEFAULT_MAX_AGENT_ACTIONS,
             maxCostUsd: opts.aiMaxCost,
             log: (message) => output.info(message),
           };
@@ -238,7 +260,7 @@ export function buildProgram(): Command {
         origin: check.origin,
         maxPages: opts.unlimited ? NO_LIMIT : opts.maxPages,
         maxActions: opts.unlimited ? NO_LIMIT : opts.maxActions,
-        maxDepth: opts.unlimited ? NO_LIMIT : opts.maxDepth,
+        maxDepth: opts.unlimited ? NO_LIMIT : MAX_DEPTH,
         timeoutMs: opts.unlimited && !timeoutGiven ? NO_LIMIT : opts.timeout * 1000,
         viewport: opts.viewport as ViewportChoice,
         storageStatePath,
@@ -296,24 +318,24 @@ export function buildProgram(): Command {
 
   program
     .command("report")
-    .description("Open the HTML report for a run. Defaults to the latest run.")
+    .description("Print the path of a run's HTML report, and open it when the output is a terminal. Defaults to the latest run.")
     .argument("[run-id]", "run ID (a directory name under the output directory)")
     .option("--out <dir>", "output directory", "./breakmyapp-results")
-    .option("--no-open", "print the path instead of opening the report")
+    .addOption(removed("--no-open", "The report opens only when the output is a terminal, so `breakmyapp report | cat` prints the path alone."))
     .action((runId: string | undefined, opts) => {
       const { dir } = loadRun(opts.out, runId);
       const report = path.join(dir, "index.html");
       process.stdout.write(`${report}\n`);
-      if (opts.open) openUrl(report);
+      if (process.stdout.isTTY) openUrl(report);
     });
 
   program
     .command("replay")
-    .description("Replay a finding's recorded steps in a visible browser.")
+    .description("Replay a finding's recorded steps in a visible browser. To check a finding without a window, use verify.")
     .argument("<finding-id>", "finding ID, for example BMA-0001")
     .option("--run <run-id>", "run ID; defaults to the latest run")
     .option("--out <dir>", "output directory", "./breakmyapp-results")
-    .option("--headless", "replay without showing the browser", false)
+    .addOption(removed("--headless", "Use breakmyapp verify, which replays the steps without a window and runs the finding's check."))
     .action(async (findingId: string, opts) => {
       const { data } = loadRun(opts.out, opts.run);
       const finding = findFinding(data, findingId);
@@ -324,7 +346,7 @@ export function buildProgram(): Command {
       }
       process.stderr.write(`Replaying ${finding.id}: ${finding.title}\n`);
       for (const step of finding.steps) process.stderr.write(`  - ${step.description}\n`);
-      const session = await BrowserSession.launch({ headed: !opts.headless, viewport: finding.viewport, browser: finding.browser });
+      const session = await BrowserSession.launch({ headed: true, viewport: finding.viewport, browser: finding.browser });
       const ctx = await session.newContext();
       try {
         // Steps that signed up type an address of their own, as in the replay that confirmed the finding.
@@ -357,10 +379,8 @@ export function buildProgram(): Command {
           );
           process.exitCode = 1;
         }
-        if (!opts.headless) {
-          process.stderr.write("The browser stays open for 20 seconds so you can inspect the page.\n");
-          await ctx.page.waitForTimeout(20_000);
-        }
+        process.stderr.write("The browser stays open for 20 seconds so you can inspect the page.\n");
+        await ctx.page.waitForTimeout(20_000);
       } catch (error) {
         const message = error instanceof Error ? error.message.split("\n")[0] : String(error);
         process.stderr.write(`Replay failed while running the steps: ${message}\nThe application may have changed since the run.\n`);
@@ -432,10 +452,10 @@ export function buildProgram(): Command {
     .option("--url <url>", "with --headless: the app verify replays against after each fix; defaults to the run's target")
     .option("--auth <file>", "with --headless: a Playwright storage state for verify, as for breakmyapp verify --auth")
     .option("--restart <command>", "with --headless: a command run before each verify, for an app that does not reload on its own")
-    .option("--agent-timeout <minutes>", "with --headless: minutes one agent run may take", "15")
-    .option("--remote <name>", "with --headless: the git remote fix branches are pushed to", "origin")
     .option("--run <run-id>", "run ID; defaults to the latest run")
     .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .addOption(removed("--agent-timeout <minutes>", `Each agent run gets ${AGENT_TIMEOUT_MINUTES} minutes.`))
+    .addOption(removed("--remote <name>", "Fix branches are pushed to origin."))
     .action(async (findingId: string | undefined, opts) => {
       const run = loadRun(opts.out, opts.run);
       const { dir, data } = run;
@@ -559,18 +579,18 @@ export function buildProgram(): Command {
 
   program
     .command("badge")
-    .description("Write .breakmyapp/badge.json from the latest run and print the README markdown for a shields.io badge.")
+    .description("Write .breakmyapp/badge.json from the latest run and print the README markdown for a shields.io badge that reads it from the origin remote's default branch.")
     .option("--run <run-id>", "run ID; defaults to the latest run")
     .option("--out <dir>", "output directory of the runs", "./breakmyapp-results")
-    .option("--repo <owner/name>", "GitHub repository that will host badge.json; detected from the git remote when omitted")
-    .option("--branch <name>", "branch that will host badge.json", "main")
+    .addOption(removed("--repo <owner/name>", "The repository comes from the origin remote. Without one, replace OWNER/REPO in the printed markdown."))
+    .addOption(removed("--branch <name>", "The branch is the origin remote's default branch, else main. For another, edit the printed markdown."))
     .action((opts) => {
       const { data } = loadRun(opts.out, opts.run);
       const badge = buildBadge(data.summary);
       const file = writeBadge(process.cwd(), badge);
-      const repo = opts.repo ?? detectGitHubRepo();
+      const repo = detectGitHubRepo();
       process.stderr.write(`Wrote ${file}: "${badge.label} · ${badge.message}". Commit it, then add this to your README:\n\n`);
-      process.stdout.write(`${badgeMarkdown(repo, opts.branch)}\n`);
+      process.stdout.write(`${badgeMarkdown(repo, detectDefaultBranch())}\n`);
       if (!repo) process.stderr.write("\nReplace OWNER/REPO with your repository.\n");
     });
 
@@ -582,11 +602,11 @@ export function buildProgram(): Command {
     .option("--allow-writes", "allow state-changing actions such as submitting signup and create forms; a remote origin must be in writeOrigins in breakmyapp.config.json", false)
     .option("--allow-deletes", "with --allow-writes, allow delete controls on records this session created and listed in writes.json", false)
     .option("--out <dir>", "output directory", "./breakmyapp-results")
-    .option("--max-actions <n>", "maximum browser actions for the agent in this session", positiveInt, 200)
     .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
     .option("--a11y", "run axe-core accessibility checks during run_test (off by default)", false)
     .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
     .option("--headed", "show the browser window", false)
+    .addOption(removed("--max-actions <n>", `The agent tools allow ${MCP_AGENT_ACTIONS} browser actions per server session; start the server again for ${MCP_AGENT_ACTIONS} more.`))
     .action(async (opts) => {
       if (!isBrowserName(opts.browser)) {
         process.stderr.write(`--browser must be chromium, firefox, or webkit, not "${opts.browser}".\n`);
@@ -598,7 +618,7 @@ export function buildProgram(): Command {
         process.exitCode = 2;
         return;
       }
-      await serveMcp({ url: opts.url, yes: opts.yes, allowWrites: opts.allowWrites, allowDeletes: opts.allowDeletes, outDir: opts.out, maxActions: opts.maxActions, headed: opts.headed, ignore: opts.ignore, a11y: opts.a11y, browser: opts.browser });
+      await serveMcp({ url: opts.url, yes: opts.yes, allowWrites: opts.allowWrites, allowDeletes: opts.allowDeletes, outDir: opts.out, headed: opts.headed, ignore: opts.ignore, a11y: opts.a11y, browser: opts.browser });
     });
 
   return program;
@@ -634,6 +654,16 @@ async function maybeSendTelemetry(summary: RunSummary, findings: Finding[], ai: 
   if (consent.enabled) await send(buildPayload(summary, findings, ai));
 }
 
+/** The origin remote's default branch, as git last fetched it, else main. */
+function detectDefaultBranch(): string {
+  try {
+    const head = execFileSync("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return head.replace(/^origin\//, "") || "main";
+  } catch {
+    return "main";
+  }
+}
+
 function detectGitHubRepo(): string | undefined {
   try {
     const remote = execFileSync("git", ["remote", "get-url", "origin"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -667,12 +697,6 @@ async function headlessFix(findingId: string | undefined, opts: Record<string, u
     process.exitCode = 2;
     return;
   }
-  const minutes = Number(opts.agentTimeout);
-  if (!Number.isFinite(minutes) || minutes <= 0) {
-    process.stderr.write(`--agent-timeout must be a number of minutes, not "${String(opts.agentTimeout)}".\n`);
-    process.exitCode = 2;
-    return;
-  }
   if (typeof opts.auth === "string" && !existsSync(opts.auth)) {
     process.stderr.write(`Storage state file not found: ${opts.auth}\n`);
     process.exitCode = 2;
@@ -699,10 +723,10 @@ async function headlessFix(findingId: string | undefined, opts: Record<string, u
   try {
     const outcomes = await runHeadlessFixes(findings, ctx, {
       agent,
-      timeoutMinutes: minutes,
+      timeoutMinutes: AGENT_TIMEOUT_MINUTES,
       verify: { url: typeof opts.url === "string" ? opts.url : undefined, storageStatePath: typeof opts.auth === "string" ? opts.auth : undefined },
       restart: typeof opts.restart === "string" ? opts.restart : undefined,
-      remote: typeof opts.remote === "string" ? opts.remote : "origin",
+      remote: "origin",
       verifyFinding,
       log: (message) => process.stderr.write(`${message}\n`),
     });
