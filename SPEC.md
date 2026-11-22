@@ -279,6 +279,8 @@ Combine deterministic signals and agent hypotheses. Categories: unhandled JavaSc
 
 Validate the resulting browser state, not only HTTP status. A 200 can be a broken page. An intentional 404 or a failed analytics beacon is not a high-severity bug.
 
+The application's traffic is every request to the target origin, and every fetch or XHR its own pages send to another origin whose host is not a known vendor's, such as its API host or a hosted backend. Another origin's 5xx answers and connections that never reach its server are failures; its 4xx answers are its own, and a response the browser keeps from the page under CORS is never a failure, in any engine. What an embedded frame of another origin sends is the embed's traffic. A finding about another origin names its host.
+
 Form testing uses safe synthetic inputs: required fields, invalid email, empty and whitespace input, very long text, Unicode, apostrophes and quotation marks, length limits, numeric boundaries, dates. Never submit a state-changing form without `--allow-writes`. With it, use bounded test data and record created entities.
 
 Responsive testing runs a smaller subset at 390×844 and detects horizontal overflow, elements outside the viewport, obstructed primary controls, and unreachable navigation. Prefer concrete evidence such as blocked hit targets.
@@ -448,7 +450,7 @@ The deterministic pipeline runs with no model key. The reporting layer consumes 
 
 ### 14.1 Fixtures
 
-`fixtures/broken`: a small application that contains a broken internal link, a redirect loop, a route that throws, a form with an apostrophe bug and missing validation, a filter that throws on empty data, a failed API request with client-side handling missing, horizontal overflow, a mobile menu that does not open, and a blocked call to action. Every defect has a known finding ID in the test suite.
+`fixtures/broken`: a small application that contains a broken internal link, a redirect loop, a route that throws, a form with an apostrophe bug and missing validation, a filter that throws on empty data, a failed API request with client-side handling missing, an API on another origin that answers 500 and a service there that refuses the connection, horizontal overflow, a mobile menu that does not open, and a blocked call to action. Every defect has a known finding ID in the test suite.
 
 `fixtures/healthy`: a small application with working routes, forms, and interactions. The suite requires zero confirmed functional findings. This fixture guards against false positives and is the one to grow first when a user reports noise.
 

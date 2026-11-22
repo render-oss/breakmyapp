@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- A failed call to your API on another origin is a finding. A Vite or React
+  front end that calls `api.example.com` or a hosted backend got "No confirmed
+  bugs" while its API answered 500, because every request off the target's
+  origin was dropped. A `fetch` or XHR the page sends there now counts when it
+  answers 5xx or never reaches the server (connection refused or reset, a name
+  that does not resolve). Its title and key name the host, as in
+  `Loading /dashboard fails: GET api.example.com/stats → 500`, and its saved
+  check matches the host as well as the path in the run, `verify`, and the
+  exported test. What stays out: that origin's 4xx answers, known vendors
+  (matched there by host alone, so your own `/ingest/` path is yours),
+  requests from an embedded frame of another origin, and any response the
+  browser keeps from the page under CORS, whatever its status, because
+  Chromium does not show it. The console lines each engine writes about a CORS
+  block, and the page error WebKit raises for one even when the page catches
+  the failed fetch, are no longer findings either: before, a 404 sent without
+  CORS headers was reported as a console error in Chromium and as a high
+  exception in WebKit.
+- `verify --url` against a build that sends the checked request to another
+  host, such as a dev server that calls its own API, says the check cannot be
+  run there and exits 2, instead of calling the finding fixed because nothing
+  went to the host the check names.
+
 - `fix --headless` skips a finding about a failed request to a known
   third-party service, such as Segment, and says why, instead of running an
   agent on it. On a Segment settings proxy whose upstream was unreachable,

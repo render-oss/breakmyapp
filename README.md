@@ -58,6 +58,9 @@ landing page, signup and login, primary navigation, and forms, and it reports:
 
 - Unhandled JavaScript exceptions on load and after interactions
 - Failed requests to your own origin, including API calls the page does not handle
+- Failed calls to your API on another origin, such as `api.example.com` or a
+  hosted backend: a 5xx answer, or a connection that never reached the server.
+  The title names the host, as in `GET api.example.com/stats → 500`
 - Broken internal links, server errors, and redirect loops
 - Forms that fail on realistic input such as an apostrophe in a password
 - Forms that accept an invalid email address
@@ -535,6 +538,15 @@ through your own origin. A failing vendor request is rated low, grouped per
 vendor, and explained as what it usually is: an ad blocker, a network policy,
 or a development proxy.
 
+A request to another origin counts only when the page itself sends it with
+`fetch` or `XMLHttpRequest`, to a host that is not a known vendor's (on another
+origin only the host is matched, so your own `/ingest/` path stays yours), and
+only when it answers 5xx or never reaches the server. Another service's 4xx,
+such as a 404 or a 429, is its own answer and stays out. So does a response the
+browser keeps from the page under CORS, whatever its status: Chromium does not
+show the status, so no engine reports it. What an embedded frame of another
+origin sends, such as a support widget, stays out too.
+
 For anything else you do not want to see, pass `--ignore`:
 
 ```bash
@@ -720,6 +732,16 @@ application under test. Treat the results directory as private.
   and form interactions as the desktop pass, within the same `--max-actions`
   budget. When the desktop pass spends the budget, the mobile pass only runs
   the checks.
+- A call to your API on another origin is reported only for a 5xx answer the
+  page may read, or a connection that never reached the server. A 5xx sent
+  without CORS headers is not: the browser keeps it from the page, and
+  Chromium does not show its status. Nor is a 4xx from that API, or a write it
+  accepted that it should have rejected: the form checks look only at your own
+  origin.
+- In Firefox, a 5xx with `Access-Control-Allow-Origin: *` to a request sent
+  with credentials, which the browser keeps from the page, is still reported
+  by its status. Chromium and WebKit report that request as failed, with no
+  status, and BreakMyApp leaves it out there.
 - `--browser webkit` runs Playwright's WebKit build. It comes from the same
   source as Safari but is not Safari, so a bug that shows only in Safari can
   still pass.
