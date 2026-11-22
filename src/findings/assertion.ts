@@ -3,6 +3,7 @@ import type { NavigationResult } from "../browser/actions.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget, type NetworkEvent } from "../core/types.js";
 import { failedApiCall, normalizeMessage } from "../detectors/index.js";
 import { originOf, requestName } from "../core/scope.js";
+import { isConnectionError } from "../core/outage.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
 import { detectResponsive } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
@@ -138,6 +139,21 @@ export function movedRequest(assertion: Assertion, network: Array<{ method: stri
     if (host === undefined || network.some((event) => namesRequest(check, event))) continue;
     const other = network.find((event) => namesRequest({ ...check, url: path }, event) && isAppTraffic(event.url, event.resourceType, origin));
     if (other) return { from: new URL(check.url!).origin, to: new URL(other.url).origin };
+  }
+  return undefined;
+}
+
+/**
+ * The request an http_status check on another origin than `origin` names, when the page sent it and
+ * every time got no answer it could read and no connection error: a CORS block. Its status is
+ * unknown, so the check can say neither that the bug still shows nor that it is gone.
+ */
+export function unreadRequest(assertion: Assertion, network: NetworkEvent[], origin: string): string | undefined {
+  for (const check of checksOf(assertion)) {
+    if (check.kind !== "http_status") continue;
+    const sent = network.filter((event) => namesRequest(check, event));
+    const unread = (event: NetworkEvent) => event.status === undefined && event.failure !== HELD_AFTER_DISMISS && !isConnectionError(event.failure);
+    if (sent.length > 0 && originOf(sent[0]!.url) !== origin && sent.every(unread)) return `${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)}`;
   }
   return undefined;
 }

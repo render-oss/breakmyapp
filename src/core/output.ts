@@ -1,7 +1,7 @@
 import pc from "picocolors";
 import type { BaselineComparison, BrowserName, Finding, PageRecord, RunSummary, Severity } from "./types.js";
 import { routePath } from "./scope.js";
-import { describeNotRun, describeNotTested } from "./coverage.js";
+import { describeNotRun, describeNotTested, describeUnread } from "./coverage.js";
 
 export interface Output {
   header(version: string, target: string, viewport: string, browser?: BrowserName): void;
@@ -123,8 +123,7 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
         if (notRun.length) write(paint.yellow(`Not run   ${notRun.map(describeNotRun).join(", ")}`));
       }
       // A call the browser gave the page no answer to, such as a CORS block, was not checked: say so rather than count it as passing.
-      const unread = summary.unreadRequests ?? [];
-      if (unread.length) write(paint.yellow(`Unread    status not checked, the browser kept the answer from the page (CORS): ${unread.join(", ")}`));
+      if (summary.unreadRequests?.length) write(paint.yellow(describeUnread(summary.unreadRequests)));
       if (summary.notTested) write(paint.yellow(describeNotTested(summary.notTested)));
       if (summary.changes) {
         const changes = summary.changes;

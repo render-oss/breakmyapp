@@ -572,8 +572,10 @@ answered with `*` or without `Access-Control-Allow-Credentials: true`. Chromium
 does not show the status of such a response, so no engine reports it; Firefox
 shows Playwright the response, and BreakMyApp goes by Firefox's own report of
 the block. Such a call, a failed preflight or a blocked redirect included, is
-listed under "Unread" in the summary and as `summary.unreadRequests` in
-`findings.json`: its status was not checked. A `no-cors` request is never kept
+listed as "Not checked" in the terminal summary, the HTML report, and the
+Action comment, as `summary.unreadRequests` in `findings.json`, and as not
+tested on the badge: its status was not checked. The headline and score do not
+change. `verify` says a check on such a call cannot be checked (exit 2). A `no-cors` request is never kept
 from the page that way, so its 5xx is reported in every engine. What an embedded frame of another origin
 sends, such as a support widget, stays out too.
 

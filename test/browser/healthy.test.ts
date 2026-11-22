@@ -3,6 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { findingsFileSchema } from "../../src/findings/schema.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst } from "../helpers/run.js";
+import { buildBadge } from "../../src/report/badge.js";
+import { commentBody } from "../../action/body.mjs";
 import type { RunResult } from "../../src/core/run.js";
 
 describe("healthy fixture", () => {
@@ -34,7 +36,13 @@ describe("healthy fixture", () => {
         `POST ${api}/drafts`,
       ].sort(),
     );
-    expect(result.log).toContain("Unread    status not checked, the browser kept the answer from the page (CORS):");
+    // The terminal, the HTML report, the Action comment, and the badge all say so.
+    const said = "Not checked: 5 calls to another origin got no answer the page could read, as when CORS blocks them, so their status is unknown (";
+    expect(result.log).toContain(said);
+    expect(readFileSync(result.paths.report, "utf8")).toContain(said);
+    const file = findingsFileSchema.parse(JSON.parse(readFileSync(result.paths.findings, "utf8")));
+    expect(commentBody(file)).toContain(said);
+    expect(buildBadge(file.summary).message).toContain("0 bugs · 5 not tested");
   });
 
   it("explores every page and prints the clean headline", () => {

@@ -92,7 +92,7 @@ describe("writes to the application's API on another origin", () => {
 
   // A replay or verify against a build whose API's CORS does not allow the page cannot see the status,
   // so a failed request there does not show "GET …/prices → 500": only a 5xx or no connection does.
-  it("does not call a check on the API's 500 still showing when CORS kept the answer from the page", async () => {
+  it("says a check on the API cannot be checked, neither fixed nor still showing, when CORS kept the answer from the page", async () => {
     const finding = {
       id: "BMA-0001",
       title: `Loading / fails: GET 127.0.0.1:${API_PORT}/prices → 500`,
@@ -104,7 +104,9 @@ describe("writes to the application's API on another origin", () => {
       assertion: { kind: "http_status", method: "GET", url: `${api}/prices`, value: "500" },
     } as unknown as Finding;
     const result = await verifyFinding(finding, mkdtempSync(path.join(os.tmpdir(), "bma-verify-")));
-    expect(result.status, result.message).not.toBe("broken");
+    expect(result.status, result.message).toBe("steps_failed");
+    expect(result.exitCode).toBe(2);
+    expect(result.message).toContain(`BMA-0001 cannot be checked: the page got no answer to GET 127.0.0.1:${API_PORT}/prices that it could read`);
   });
 
   it("holds the POST a page sends there after a confirm was dismissed", async () => {

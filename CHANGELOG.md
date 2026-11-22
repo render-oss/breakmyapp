@@ -65,9 +65,11 @@
   kept from the page, so its 5xx counts in every engine. The hold after
   a dismissed confirm covers the same traffic: a write sent to your API after
   one is held back, in the run and in the exported test.
-  Such a call is listed in the summary and in `findings.json`
-  (`summary.unreadRequests`) as not checked, by method, host, and path, so a
-  run that could not read the answer does not read as a pass. The console
+  Such a call is listed as not checked, by method, host, and path, in the
+  terminal summary, the HTML report, the Action comment, and `findings.json`
+  (`summary.unreadRequests`), and the badge counts it as not tested. The run's
+  headline and score do not change. `verify` says a check on such a call
+  cannot be checked (exit 2), not that it is fixed. The console
   lines and page errors the browser writes about such a call, which name its
   address or repeat its error, are no longer findings either, whatever their
   wording (CORS failures, failed preflights, a blocked redirect): before, a

@@ -3,7 +3,7 @@ import path from "node:path";
 import { BrowserSession } from "../browser/session.js";
 import { performStepAt, type NavigationResult } from "../browser/actions.js";
 import type { BrowserAction, Finding } from "../core/types.js";
-import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, movedRequest, retarget, retargetAssertion, type Baseline } from "./assertion.js";
+import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, movedRequest, retarget, retargetAssertion, unreadRequest, type Baseline } from "./assertion.js";
 import { replayValues } from "./identity.js";
 import { LATE_ERROR_GRACE_MS } from "./reproduce.js";
 import { canonicalUrl, routePath } from "../core/scope.js";
@@ -135,13 +135,20 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     // own API, sends nothing to the one the check names. The check runs on the request it did send:
     // nothing sent there would otherwise read as fixed.
     const moved = movedRequest(check(), capture.network, to);
-    const { shows, observed } = await inspect(moved ? retargetAssertion(check(), moved.from, moved.to) : check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
+    const checked = moved ? retargetAssertion(check(), moved.from, moved.to) : check();
+    const { shows, observed } = await inspect(checked, { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
     // A write blocked while the check was read: the page it read may be the block's doing.
     const whileReading = blocked();
     if (whileReading) return whileReading;
     // What the page held, in the recorded values: the reader compares it with the check.
     const where = moved ? ` This build sent the request to ${new URL(moved.to).host} instead of ${new URL(moved.from).host}, and the check ran on it.` : "";
     const seen = `${observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : ""}${where}`;
+    // A request to another origin whose answer the browser kept from the page, as CORS does: its status is
+    // unknown, so neither "fixed" nor "still shows" would be true.
+    const unread = shows ? undefined : unreadRequest(checked, capture.network, to);
+    if (unread) {
+      return { status: "steps_failed", exitCode: 2, message: `${finding.id} cannot be checked: the page got no answer to ${unread} that it could read, as when CORS blocks it, so its status is unknown.${seen}` };
+    }
     const dir = path.join(runDir, "verify");
     mkdirSync(dir, { recursive: true });
     const screenshot = await ctx.screenshot(path.join(dir, `${finding.id}.png`));
