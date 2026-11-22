@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The Action's comment names a baseline finding that this run did not reach by
+  its ID in the baseline, as the Fixed list does. Each run numbers its own
+  findings, so the bare ID could be another finding of this run in the same
+  table.
+
 Twelve options are gone from five commands, so there is less to read in
 `--help` and less to test. Each one was a second name for another option, a
 limit with one value that suits every run, or something the run can work out

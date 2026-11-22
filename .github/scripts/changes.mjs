@@ -22,12 +22,18 @@ const DOCS = [
   /^\.github\/workflows\/bench-ai\.yml$/,
 ];
 
+/**
+ * The benchmark's records. No test reads them, but the bench job does: review.json labels change its
+ * score, and history.jsonl holds the runs its gate compares with.
+ */
+const BENCH_RECORDS = /^benchmark\/bugbench\/(history\.jsonl|history\.svg|review\.json)$/;
+
 /** For each job, the files it does not depend on. */
 export const IGNORED = {
   // typecheck and every test.
-  test: DOCS,
+  test: [...DOCS, BENCH_RECORDS],
   // The browser tests in Firefox and WebKit.
-  browser: [...DOCS, /^test\/unit\//],
+  browser: [...DOCS, BENCH_RECORDS, /^test\/unit\//],
   // The crawler pass of bugbench: the CLI against benchmark/bugbench.
   bench: [...DOCS, /^test\//, /^fixtures\//, /^plugins\//, /^\.agents\//, /^telemetry\//, /^action\//],
 };
