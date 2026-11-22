@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { originOf, WRITE_METHODS } from "../core/scope.js";
 import type { Assertion, BrowserAction, Finding, Locator } from "../core/types.js";
 import { assertionBeforeLastCode, assertionCheckCode, assertionSetupCode, lastActionIndex } from "../findings/assertion.js";
 import { ownAddressCode } from "../findings/identity.js";
@@ -7,7 +8,6 @@ import { recordAddressCode } from "../findings/records.js";
 import { isUploadKind, syntheticFileCode } from "../browser/files.js";
 import { FIREFOX_PREFS } from "../browser/engines.js";
 import { APP_TRAFFIC_SOURCE } from "../detectors/thirdparty.js";
-import { originOf } from "../core/scope.js";
 
 function js(value: string): string {
   return JSON.stringify(value);
@@ -190,7 +190,7 @@ export function stepsCode(steps: BrowserAction[], before?: { index: number; line
         `  const appTraffic${index} = ${APP_TRAFFIC_SOURCE.split("\n").join("\n  ")};`,
         `  await page.route("**/*", (route) => {`,
         `    const request = route.request();`,
-        `    const held = dismissed${index} && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && appTraffic${index}(request.url(), request.resourceType(), origin${index});`,
+        `    const held = dismissed${index} && ${JSON.stringify(WRITE_METHODS)}.includes(request.method()) && appTraffic${index}(request.url(), request.resourceType(), origin${index});`,
         `    return held ? route.abort("blockedbyclient") : route.fallback();`,
         `  });`,
         `  page.once("dialog", (dialog) => {`,

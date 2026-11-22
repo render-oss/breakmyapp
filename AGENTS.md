@@ -77,7 +77,17 @@ commit.
    examples, examines the diff and the code it touches, and judges what the pull request adds,
    changes, or claims. A problem the pull request inherits from main is not its to fix, unless its
    own claims cover it or its changes newly reach or expose it. Report any other inherited problem
-   you find as a note in the assessment, without requesting changes for it. Each reviewer returns:
+   you find as a note in the assessment, without requesting changes for it.
+
+   Request changes only for a problem this pull request adds or makes worse that a user would
+   hit: a false or noisy finding, a broken safety promise, a claim its own evidence contradicts,
+   or a check that quietly does nothing. Show it with `file:line`, and for behavior, with a run or
+   a probe that reproduces it. Everything else is a note on an Accept: small duplication, wording,
+   style, a test that could be stronger, or an edge case nobody has reproduced. A note can be
+   followed up later; it does not hold the pull request. Two things hold it without a probe: a path
+   around the action policy or to a fabricated confirmation that the reviewer can trace through the
+   code by `file:line`, and evidence this guide requires that is missing, such as the bench before
+   and after or the run on an application not built for bugbench. Each reviewer returns:
    - **Accept** or **Request changes**
    - a **score out of 100**, higher is better
    - **one or two sentences** citing `file:line`, with the smallest correction needed or the
@@ -110,8 +120,9 @@ commit.
      number and alt text must match. COLOR is `1a7f37` for 90 and up, `4d7c0f` for 80 to 89,
      `9a6700` for 70 to 79, `bc4c00` for 60 to 69, and `cf222e` below 60, all dark enough for the
      badge's white text. The check does not read the color. A Not relevant row has `—`.
-5. **Act on requested changes** before merging. After new commits, have fresh reviewers reassess
-   the lenses those commits could affect. Carry the other rows forward, say in the report which
+5. **Act on requested changes** before merging. Fix what was requested and nothing more; leave
+   notes for a later pull request. After new commits, have fresh reviewers reassess the lenses that
+   requested changes and any lens whose area the new commits touch. Carry the other rows forward, say in the report which
    rows were carried and from which commit, and update the reviewed commit.
 
 Only a maintainer can waive a lens, for one pull request, in their own words. To record it, keep

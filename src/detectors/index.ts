@@ -1,5 +1,5 @@
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
-import { inScope, requestName, routePath, routePattern } from "../core/scope.js";
+import { inScope, isWriteMethod, requestName, routePath, routePattern } from "../core/scope.js";
 import { isConnectionError } from "../core/outage.js";
 import type { NavigationResult } from "../browser/actions.js";
 import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
@@ -127,15 +127,37 @@ function requestKey(event: NetworkEvent, origin: string): string {
  */
 export function failedApiCall(event: NetworkEvent, origin: string): boolean {
   if (inScope(event.url, origin) || !isAppTraffic(event.url, event.resourceType, origin)) return false;
-  return event.status !== undefined ? event.status >= 500 : isConnectionError(event.failure);
+  // isServerFailure, except that a call another origin did not answer counts only when it never connected.
+  return isServerFailure(event) && (event.status !== undefined || isConnectionError(event.failure));
 }
 
 function requestAssertion(event: NetworkEvent): Assertion {
   return { kind: "http_status", method: event.method, url: event.url, value: String(event.status ?? event.failure ?? "failed") };
 }
 
-function isAppRequest(event: NetworkEvent): boolean {
+/** A request the page's own code or a page load sent: a fetch, an XHR, or a document, not a script, style, or image. */
+export function isAppRequest(event: { resourceType: string }): boolean {
   return ["fetch", "xhr", "document"].includes(event.resourceType);
+}
+
+/**
+ * A state-changing request the application refused as input: a 4xx answer to a POST, PUT, PATCH, or
+ * DELETE, such as a form with a blank name. A 429 is not one: the application turned the request
+ * away for coming too fast, whatever its input. See rateLimited.
+ */
+export function refusesInput(event: NetworkEvent): boolean {
+  const status = event.status ?? 0;
+  return isWriteMethod(event.method, { withDelete: true }) && status >= 400 && status < 500 && status !== 429;
+}
+
+/** A state-changing request the application turned away for coming too fast (429). Neither a refusal of its input nor a failure. */
+export function rateLimited(event: NetworkEvent): boolean {
+  return isWriteMethod(event.method, { withDelete: true }) && event.status === 429;
+}
+
+/** A request of the page's own that the server failed on: answered with a 5xx, or not answered at all. */
+export function isServerFailure(event: NetworkEvent): boolean {
+  return isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure !== undefined);
 }
 
 /** A Next.js router prefetch or client-side navigation request, marked by the _rsc parameter. */
@@ -218,7 +240,7 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
         // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
         // drop), is the application rejecting the input, not a failure.
         if (context.kind === "submit") continue;
-        if (context.kind === "input" && event.method.toUpperCase() !== "GET") continue;
+        if (context.kind === "input" && (refusesInput(event) || rateLimited(event))) continue;
         if (status === 401 || status === 403) continue;
         if (!isAppRequest(event)) continue;
       }
@@ -235,7 +257,7 @@ function formCandidates(input: DetectInput): Candidate[] {
   const { context, capture, origin, pageUrl, steps } = input;
   if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
   const accepted = capture.network.find(
-    (event) => inScope(event.url, origin) && event.method.toUpperCase() !== "GET" && event.status !== undefined && event.status < 400 && isAppRequest(event),
+    (event) => inScope(event.url, origin) && isWriteMethod(event.method, { withDelete: true }) && event.status !== undefined && event.status < 400 && isAppRequest(event),
   );
   if (!accepted) return [];
   return [
@@ -279,7 +301,7 @@ export function detect(input: DetectInput): Candidate[] {
   // A vendor proxied through the target's origin. A vendor on its own host never reaches the failures (isAppTraffic).
   const vendorOf = (event: NetworkEvent) => (inScope(event.url, origin) ? thirdPartyVendor(event.url) : undefined);
   const failures = allFailures.filter((event) => !vendorOf(event));
-  const serverFailures = failures.filter((event) => isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure));
+  const serverFailures = failures.filter(isServerFailure);
   const serverFailure = serverFailures.length === 1 ? serverFailures[0] : undefined;
 
   const seenVendors = new Set<string>();

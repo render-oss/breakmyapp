@@ -10,7 +10,6 @@ import type { TestConfig } from "./types.js";
 export const CHECKS = {
   enter: { name: "Enter check", needs: "form that adds a row, shown as the page loads", flag: "--allow-writes" },
   "lost-save": { name: "lost-save check", needs: "form whose button it reads as a save, by its English name", flag: "--allow-writes" },
-  "second-signup": { name: "second-signup check", needs: "signup form the application accepted", flag: "--allow-writes" },
   "delete-row": { name: "delete check", needs: "form that adds a row the Enter check could use", flag: "--allow-deletes" },
   "delete-records": { name: "delete pass", needs: "button it reads as delete, by its English name, on a record the run created", flag: "--allow-deletes" },
   "impossible-date": { name: "impossible-date check", needs: "date field that takes typed text, by its type or its English name or label" },
@@ -50,7 +49,7 @@ export function checkOff(check: CheckId, config: Pick<TestConfig, "allowWrites" 
   return undefined;
 }
 
-/** "delete check (needs --allow-deletes)", or "second-signup check (/signup: …)": a check that did not run, with its first reason. */
+/** "delete check (needs --allow-deletes)", or "apostrophe-email check (/signup: …)": a check that did not run, with its first reason. */
 export function describeNotRun(check: CheckCoverage): string {
   const [first, ...rest] = check.skipped;
   const reason = first ? `${first.route ? `${first.route}: ` : ""}${first.reason}` : "no reason recorded";

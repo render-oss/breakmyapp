@@ -3,17 +3,14 @@ import type { BrowserAction, FormField, FormRecord } from "../../src/core/types.
 import { wrongDeleteCandidate } from "../../src/explorer/deletes.js";
 import {
   brokenTextCandidate,
-  duplicateSignupCandidate,
-  genericDuplicateMessage,
   escapedForms,
   newMatches,
   refusesAllowedType,
-  refusesEmailFormat,
   rolledDateCandidate,
   uploadActions,
   type Shown,
 } from "../../src/explorer/contentchecks.js";
-import { applicableVariants, fillActions, IMPOSSIBLE_DATE, isDateTextField, VARIANTS } from "../../src/explorer/forms.js";
+import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, fillActions, IMPOSSIBLE_DATE, isDateTextField, VARIANTS } from "../../src/explorer/forms.js";
 
 const field = (name: string, type = "text", label = name): FormField => ({ name, type, label, required: false, locator: { css: `#${name}` } });
 const form = (fields: FormField[]): FormRecord => ({ index: 1, method: "post", action: "http://a.test/tasks", fields, submitLocator: { role: "button", name: "Add" }, stateChanging: true });
@@ -92,15 +89,9 @@ describe("impossible date", () => {
 });
 
 describe("refusals", () => {
-  it("takes a message about the address's format as a refused email", () => {
-    expect(refusesEmailFormat("Please enter a valid email address")).toBe(true);
-    expect(refusesEmailFormat("That doesn't look like an e-mail")).toBe(true);
-  });
-
-  it("leaves a refusal of credentials or a taken address alone", () => {
-    expect(refusesEmailFormat("Invalid email or password")).toBe(false);
-    expect(refusesEmailFormat("An account with this email already exists")).toBe(false);
-    expect(refusesEmailFormat("Email is already registered")).toBe(false);
+  it("changes only the address for the apostrophe control, and keeps the other values valid", () => {
+    const signup = form([field("name", "text", "Name"), field("email", "email", "Email"), field("password", "password", "Password")]);
+    expect(fillActions(signup, APOSTROPHE_ADDRESS_ONLY, "bma-12").map((fill) => fill.value)).toEqual(["Test User bma-12", "o'brien+bma-12@example.com", "Passw0rd!Test"]);
   });
 
   it("finds an upload refused with a message that allows its type", () => {
@@ -115,32 +106,6 @@ describe("uploads", () => {
     expect(uploadActions(form([field("name"), field("avatar", "file", "Avatar")]))).toEqual([
       { kind: "upload", locator: { css: "#avatar" }, value: "image", description: "upload breakmyapp-test.png to Avatar" },
     ]);
-  });
-});
-
-describe("second signup", () => {
-  it("takes a generic failure that says nothing about the address", () => {
-    expect(genericDuplicateMessage(["Something went wrong. Try again later."])).toBe("Something went wrong. Try again later.");
-  });
-
-  it("leaves a message that says the address is taken", () => {
-    expect(genericDuplicateMessage(["That email is already registered."])).toBeUndefined();
-    expect(genericDuplicateMessage(["Something went wrong", "An account with this email exists"])).toBeUndefined();
-  });
-
-  it("leaves a message that only asks to try again, as a rate limit says", () => {
-    expect(genericDuplicateMessage(["Please try again later."])).toBeUndefined();
-    expect(genericDuplicateMessage(["Too many requests. Try again later."])).toBeUndefined();
-  });
-
-  it("leaves a refusal about something else", () => {
-    expect(genericDuplicateMessage(["Password must be at least 8 characters."])).toBeUndefined();
-  });
-
-  it("names the address and the message", () => {
-    const candidate = duplicateSignupCandidate({ formLabel: '"Sign up" form', pageUrl: "http://a.test/signup?plan=free", steps, address: "qa+bma-1@example.com", message: "Something went wrong." });
-    expect(candidate.title).toBe('The "Sign up" form answers a second signup with qa+bma-1@example.com with "Something went wrong.", not that the address is taken');
-    expect(candidate.assertion).toEqual({ kind: "visible_text", value: "Something went wrong." });
   });
 });
 
