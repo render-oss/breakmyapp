@@ -27,9 +27,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
  *              once the browser has stored the cookie of the answer to the form.
  *   /gone      the server closes the connection without an answer: the test's own navigation fails,
  *              and nothing of the page's took its place.
+ *   /no-content  answers 204: the browser drops the test's own navigation, and nothing of the page's
+ *              took its place. Counted, so a test that goes again shows.
  *   /export    a link and a form whose answer is a file to save (/export.csv): a navigation the page
  *              starts that commits no document. /done is where the test goes next.
  */
+/** How many requests for /no-content the server has had. */
+let noContent = 0;
+
 function startApp(): Promise<Server> {
   let asked = 0;
   let waiting: ServerResponse | undefined;
@@ -56,6 +61,11 @@ function startApp(): Promise<Server> {
       return html(response, `<form method="post" action="/signup" onsubmit="${busy}"><input name="name" aria-label="Name"><button type="submit">Create account</button></form>`);
     }
     if (url.pathname === "/gone") return void request.socket.destroy();
+    if (url.pathname === "/no-content") {
+      noContent += 1;
+      response.writeHead(204);
+      return void response.end();
+    }
     if (url.pathname === "/export") return html(response, `<a href="/export.csv">Export CSV</a><form method="post" action="/export.csv"><button type="submit">Download</button></form>`);
     if (url.pathname === "/export.csv") {
       request.resume();
@@ -158,6 +168,18 @@ describe("an exported test whose navigation overlaps one the page started", () =
     const { outcome, notes } = await runReport("gone", code);
     expect(outcome).toMatch(/^failed: Error: page\.goto: /);
     expect(notes).toEqual([]);
+  });
+
+  // An answer with no content drops the test's own navigation with the error a page's navigation would
+  // cause (ERR_ABORTED in Chromium, NS_BINDING_ABORTED in Firefox), though the page started none. The
+  // test fails with it the first time, and asks the server once.
+  it("fails with the browser's error the first time when an answer with no content drops the test's own navigation", async () => {
+    noContent = 0;
+    const code = stepsCode([...steps("/timed").slice(0, 1), { kind: "navigate", url: `${base}/no-content`, description: "/no-content" }]);
+    const { outcome, notes } = await runReport("no-content", code);
+    expect(outcome).toMatch(/^failed: Error: page\.goto: /);
+    expect(notes).toEqual([]);
+    expect(noContent).toBe(1);
   });
 
   it("waits until nothing loads before it goes again, so its own dropped navigation cannot interrupt the next", async () => {
