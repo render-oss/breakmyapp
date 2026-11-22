@@ -543,9 +543,19 @@ A request to another origin counts only when the page itself sends it with
 origin only the host is matched, so your own `/ingest/` path stays yours), and
 only when it answers 5xx or never reaches the server. Another service's 4xx,
 such as a 404 or a 429, is its own answer and stays out. So does a response the
-browser keeps from the page under CORS, whatever its status: Chromium does not
-show the status, so no engine reports it. What an embedded frame of another
-origin sends, such as a support widget, stays out too.
+browser keeps from the page under CORS, whatever its status: one without an
+`Access-Control-Allow-Origin` for the page, or a request sent with credentials
+answered with `*` or without `Access-Control-Allow-Credentials: true`. Chromium
+does not show the status of such a response, so no engine reports it; Firefox
+shows Playwright the response, and BreakMyApp goes by Firefox's own report of
+the block. A `no-cors` request is never kept from the page that way, so its
+5xx is reported in every engine. What an embedded frame of another origin
+sends, such as a support widget, stays out too.
+
+The write guards cover the same traffic: a state-changing request sent to
+your API after a dismissed confirm is held back, and one that a hover, key,
+scroll, drag, or upload sends there without `--allow-writes` is blocked, as
+for your own origin.
 
 For anything else you do not want to see, pass `--ignore`:
 
@@ -732,16 +742,12 @@ application under test. Treat the results directory as private.
   and form interactions as the desktop pass, within the same `--max-actions`
   budget. When the desktop pass spends the budget, the mobile pass only runs
   the checks.
-- A call to your API on another origin is reported only for a 5xx answer the
-  page may read, or a connection that never reached the server. A 5xx sent
-  without CORS headers is not: the browser keeps it from the page, and
-  Chromium does not show its status. Nor is a 4xx from that API, or a write it
-  accepted that it should have rejected: the form checks look only at your own
-  origin.
-- In Firefox, a 5xx with `Access-Control-Allow-Origin: *` to a request sent
-  with credentials, which the browser keeps from the page, is still reported
-  by its status. Chromium and WebKit report that request as failed, with no
-  status, and BreakMyApp leaves it out there.
+- A call to your API on another origin is reported only for a 5xx answer that
+  CORS does not keep from the page, or a connection that never reached the
+  server. A 5xx sent without the CORS headers the request needs is not: the
+  browser keeps it from the page, and Chromium does not show its status. Nor
+  is a 4xx from that API, or a write it accepted that it should have rejected:
+  the form checks look only at your own origin.
 - `--browser webkit` runs Playwright's WebKit build. It comes from the same
   source as Safari but is not Safari, so a bug that shows only in Safari can
   still pass.

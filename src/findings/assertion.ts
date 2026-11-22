@@ -2,6 +2,8 @@ import type { Locator as PwLocator, Page } from "playwright";
 import type { NavigationResult } from "../browser/actions.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget } from "../core/types.js";
 import { normalizeMessage } from "../detectors/index.js";
+import { originOf, requestName } from "../core/scope.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
 import { detectResponsive } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
 
@@ -126,13 +128,15 @@ export function namesRequest(check: Assertion, event: { method: string; url: str
  * The origin an http_status check names and the origin the page sent that request to instead, such
  * as a preview or dev build that calls its own API: the method and path match, the origin does not,
  * and nothing went to the named one. `verify` then runs the check on the request the build sent.
+ * Only a request that is the application's own traffic (isAppTraffic) at `origin`, the origin the
+ * steps ran on, counts: the same path on a vendor's host is another service's request.
  */
-export function movedRequest(assertion: Assertion, network: Array<{ method: string; url: string }>): { from: string; to: string } | undefined {
+export function movedRequest(assertion: Assertion, network: Array<{ method: string; url: string; resourceType: string }>, origin: string): { from: string; to: string } | undefined {
   for (const check of checksOf(assertion)) {
     if (check.kind !== "http_status") continue;
     const { host, path } = requestTarget(check.url ?? "");
     if (host === undefined || network.some((event) => namesRequest(check, event))) continue;
-    const other = network.find((event) => namesRequest({ ...check, url: path }, event));
+    const other = network.find((event) => namesRequest({ ...check, url: path }, event) && isAppTraffic(event.url, event.resourceType, origin));
     if (other) return { from: new URL(check.url!).origin, to: new URL(other.url).origin };
   }
   return undefined;
@@ -242,9 +246,8 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => namesError(assertion, event));
     case "http_status": {
       const method = (assertion.method ?? "GET").toUpperCase();
-      // With its host when it went to another one than the page's, as the finding's title names it.
-      const { host, path } = requestTarget(assertion.url ?? "");
-      const target = host !== undefined && host !== requestTarget(page.url()).host ? `${host}${path}` : path;
+      // With its host when it went to another origin than the page's, as the finding's title names it.
+      const target = requestName(assertion.url ?? "", originOf(page.url()), pathOf);
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const outcomes = capture.network.filter((event) => namesRequest(assertion, event)).map(outcomeOf);
       const shows = capture.network.some((event) => requestShows(assertion, event));
@@ -348,7 +351,7 @@ export function nameElement(target: ElementTarget = {}): string {
 }
 
 /** One sentence that says what the bug does, for the report, the fix brief, and verify output. */
-export function describeAssertion(assertion: Assertion): string {
+export function describeAssertion(assertion: Assertion, origin?: string): string {
   switch (assertion.kind) {
     case "visible_text":
       return `The page shows "${assertion.value}".`;
@@ -356,11 +359,12 @@ export function describeAssertion(assertion: Assertion): string {
       return `The steps end on an address that contains "${assertion.value}".`;
     case "no_page_error":
       return `The page throws or logs the error "${assertion.value}".`;
-    case "http_status":
-      if (assertion.value === HELD_AFTER_DISMISS) return `The page sends ${assertion.method ?? "GET"} ${pathOf(assertion.url ?? "")} after the dialog was dismissed.`;
-      return isFailure(assertion.value)
-        ? `${assertion.method ?? "GET"} ${pathOf(assertion.url ?? "")} fails with ${assertion.value}.`
-        : `${assertion.method ?? "GET"} ${pathOf(assertion.url ?? "")} succeeds with ${assertion.value}, but it should be rejected or not sent.`;
+    case "http_status": {
+      // With its host when it is on another origin than the finding's, as its title names it.
+      const request = `${assertion.method ?? "GET"} ${requestName(assertion.url ?? "", origin, pathOf)}`;
+      if (assertion.value === HELD_AFTER_DISMISS) return `The page sends ${request} after the dialog was dismissed.`;
+      return isFailure(assertion.value) ? `${request} fails with ${assertion.value}.` : `${request} succeeds with ${assertion.value}, but it should be rejected or not sent.`;
+    }
     case "layout": {
       const [check, ...rest] = assertion.value.split(":");
       const name = rest.join(":");
@@ -379,7 +383,7 @@ export function describeAssertion(assertion: Assertion): string {
     case "console_error":
       return `The page throws or logs an error that contains "${assertion.value}".`;
     case "all":
-      return checksOf(assertion).map(describeAssertion).join(" ");
+      return checksOf(assertion).map((check) => describeAssertion(check, origin)).join(" ");
   }
 }
 
@@ -473,8 +477,8 @@ export function assertionBeforeLastCode(assertion: Assertion): string[] {
 const OWN_CODE = new Set<Assertion["kind"]>(["visible_text", "url_contains", "no_page_error", "http_status", "layout"]);
 
 /** Playwright test code that fails while the bug shows and passes once it is fixed. Runs after the steps. */
-export function assertionCheckCode(assertion: Assertion): string[] {
-  const why = describeAssertion(assertion);
+export function assertionCheckCode(assertion: Assertion, origin?: string): string[] {
+  const why = describeAssertion(assertion, origin);
   const checks = checksOf(assertion);
   if (checks.length === 1 && OWN_CODE.has(checks[0]!.kind)) return ownCheckCode(checks[0]!, why);
   // Combined checks, and the newer kinds: the bug shows only while every check holds, as in the live verifier.

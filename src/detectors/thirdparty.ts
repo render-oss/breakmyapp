@@ -62,22 +62,36 @@ export function failedVendor(item: { signature: string }): string | undefined {
   return item.signature.startsWith(VENDOR_FAILURE) ? item.signature.slice(VENDOR_FAILURE.length).split(":")[0] : undefined;
 }
 
-/**
- * Name of the known vendor a request belongs to, or undefined for the application's own traffic.
- * On the target's origin, or with no origin given, the patterns are matched against the URL and its
- * path, so a vendor proxied there still counts. On another origin only the host is matched: a path
- * such as /ingest/ there is the application's own API, not PostHog's.
- */
-export function thirdPartyVendor(url: string, origin?: string): string | undefined {
-  let subjects = [url, routePath(url)];
-  try {
-    const parsed = new URL(url);
-    if (origin !== undefined && parsed.origin !== origin) subjects = [parsed.host];
-  } catch {
-    // Not an address: match it as it is.
+/** Name of the known vendor a request belongs to, or undefined for the application's own traffic. */
+export function thirdPartyVendor(url: string): string | undefined {
+  const path = routePath(url);
+  for (const [name, pattern] of VENDORS) {
+    if (pattern.test(url) || pattern.test(path)) return name;
   }
-  return VENDORS.find(([, pattern]) => subjects.some((subject) => pattern.test(subject)))?.[0];
+  return undefined;
 }
+
+/**
+ * Whether a request is the application's own traffic: any request to the target's origin, and a
+ * fetch or XHR to another origin, such as its API host or a hosted backend, unless that host is a
+ * known vendor's. On another origin only the host is matched: a path such as /ingest/ there is the
+ * application's own API, not PostHog's. The detectors, the write guards of a run, and the exported
+ * test all use this rule, so it is JavaScript source the exported test embeds.
+ */
+export const APP_TRAFFIC_SOURCE = `function isAppTraffic(url, resourceType, origin) {
+  let target;
+  try {
+    target = new URL(url);
+  } catch {
+    return false;
+  }
+  if (target.origin === origin) return true;
+  if (resourceType !== "fetch" && resourceType !== "xhr") return false;
+  return ![${VENDORS.map(([, pattern]) => pattern.toString()).join(", ")}].some((pattern) => pattern.test(target.host));
+}`;
+
+/** See APP_TRAFFIC_SOURCE. */
+export const isAppTraffic = new Function(`return ${APP_TRAFFIC_SOURCE}`)() as (url: string, resourceType: string, origin: string) => boolean;
 
 function globToRegExp(pattern: string): RegExp {
   const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");

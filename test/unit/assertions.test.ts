@@ -108,11 +108,23 @@ describe("assertion test code", () => {
 
   it("tells when a build sent the request a check names to another origin, so verify runs the check there", () => {
     const check: Assertion = { kind: "http_status", method: "GET", url: "http://127.0.0.1:5610/prices", value: "500" };
-    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }])).toEqual({ from: "http://127.0.0.1:5610", to: "http://127.0.0.1:5620" });
+    const at = "http://127.0.0.1:4620";
+    const fetched = (url: string) => ({ method: "GET", url, resourceType: "fetch" });
+    expect(movedRequest(check, [fetched("http://127.0.0.1:5620/prices")], at)).toEqual({ from: "http://127.0.0.1:5610", to: "http://127.0.0.1:5620" });
+    // The same path on a vendor's host, or a request that is not a fetch or XHR, is another service's.
+    expect(movedRequest(check, [fetched("https://api.segment.io/prices")], at)).toBeUndefined();
+    expect(movedRequest(check, [{ ...fetched("http://127.0.0.1:5620/prices"), resourceType: "image" }], at)).toBeUndefined();
     // Sent to the named origin as well, or not sent at all: the check decides as it is.
-    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }, { method: "GET", url: "http://127.0.0.1:5610/prices" }])).toBeUndefined();
-    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/other" }])).toBeUndefined();
-    expect(movedRequest({ ...check, url: "/prices" }, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }])).toBeUndefined();
+    expect(movedRequest(check, [fetched("http://127.0.0.1:5620/prices"), fetched("http://127.0.0.1:5610/prices")], at)).toBeUndefined();
+    expect(movedRequest(check, [fetched("http://127.0.0.1:5620/other")], at)).toBeUndefined();
+    expect(movedRequest({ ...check, url: "/prices" }, [fetched("http://127.0.0.1:5620/prices")], at)).toBeUndefined();
+  });
+
+  it("names a request on another origin with its host, as the finding's title does", () => {
+    const check: Assertion = { kind: "http_status", method: "GET", url: "http://api.test:8080/items", value: "500" };
+    expect(describeAssertion(check, "http://app.test")).toBe("GET api.test:8080/items fails with 500.");
+    expect(describeAssertion({ ...check, url: "http://app.test/items" }, "http://app.test")).toBe("GET /items fails with 500.");
+    expect(assertionCheckCode(check, "http://app.test").join("\n")).toContain("// Bug: GET api.test:8080/items fails with 500.");
   });
 
   it("counts right before the last step and fails only while every check holds", () => {

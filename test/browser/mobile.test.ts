@@ -47,7 +47,7 @@ describe("mobile subset, accessibility, and cards on the broken fixture", () => 
 
   it("keeps the desktop findings and counts unique pages", () => {
     const desktop = result.findings.filter((finding) => finding.viewport === "desktop" && finding.status === "confirmed");
-    expect(desktop.length).toBe(12);
+    expect(desktop.length).toBe(13);
     const uniquePages = new Set(result.pages.map((page) => page.url)).size;
     expect(result.summary.pages).toBe(uniquePages);
     expect(result.pages.some((page) => page.viewport === "mobile")).toBe(true);

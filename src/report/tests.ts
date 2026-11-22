@@ -6,6 +6,8 @@ import { ownAddressCode } from "../findings/identity.js";
 import { recordAddressCode } from "../findings/records.js";
 import { isUploadKind, syntheticFileCode } from "../browser/files.js";
 import { FIREFOX_PREFS } from "../browser/engines.js";
+import { APP_TRAFFIC_SOURCE } from "../detectors/thirdparty.js";
+import { originOf } from "../core/scope.js";
 
 function js(value: string): string {
   return JSON.stringify(value);
@@ -181,12 +183,14 @@ export function stepsCode(steps: BrowserAction[], before?: { index: number; line
     if (next?.kind === "dialog" && next.value !== "accept" && next.guard) {
       // The route is set before the step: a browser answers no routing command while a dialog is open.
       lines.push(
-        `  // The dialog is dismissed. What the page still sends to its own origin after that is held back: it is the bug, and it must not go through.`,
+        `  // The dialog is dismissed. What the page still sends to its own origin or its API after that is held back: it is the bug, and it must not go through.`,
         `  let dismissed${index} = false;`,
         `  const origin${index} = new URL(page.url()).origin;`,
+        `  // The application's own traffic, as BreakMyApp tells it.`,
+        `  const appTraffic${index} = ${APP_TRAFFIC_SOURCE.split("\n").join("\n  ")};`,
         `  await page.route("**/*", (route) => {`,
         `    const request = route.request();`,
-        `    const held = dismissed${index} && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && new URL(request.url()).origin === origin${index};`,
+        `    const held = dismissed${index} && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && appTraffic${index}(request.url(), request.resourceType(), origin${index});`,
         `    return held ? route.abort("blockedbyclient") : route.fallback();`,
         `  });`,
         `  page.once("dialog", (dialog) => {`,
@@ -258,7 +262,7 @@ function renderAssertionTest(finding: Finding, assertion: Assertion): string {
     `  await page.waitForLoadState("networkidle").catch(() => undefined);`,
     ...stillSignedIn,
     ``,
-    ...code(assertionCheckCode(assertion)),
+    ...code(assertionCheckCode(assertion, originOf(finding.url))),
     `});`,
     ``,
   );

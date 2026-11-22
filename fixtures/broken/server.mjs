@@ -20,6 +20,9 @@
 //  17. /settings answers "Saved." and keeps nothing: the old name and timezone are back after a reload
 //  18. /pricing loads its prices from the application's API on another origin (PORT + 1000), whose GET /prices answers 500
 //  19. /pricing asks a status service on another origin (PORT + 2000) that is not running: the connection is refused
+//  20. /pricing pings the API with a no-cors fetch, GET /ping, which answers 500: a no-cors request is never blocked
+// Not reported, in any engine: /pricing's credentialed GET /badge answers 500 with Access-Control-Allow-Origin: *,
+// which the browser keeps from the page. Chromium shows no status for it, so no engine counts it.
 // FIXED=1 serves the same application with every defect fixed, for the fix and verify tests.
 import { createServer } from "node:http";
 
@@ -152,6 +155,8 @@ fetch('${api}/prices').then((response) => { if (!response.ok) throw new Error();
   .then((prices) => { document.getElementById('prices').textContent = 'Pro is $' + prices.pro + ' today.'; })
   .catch(() => { document.getElementById('prices').textContent = 'Live prices are unavailable.'; });
 ${fixed ? "" : `fetch('${statusService}/status').catch(() => {});`}
+fetch('${api}/ping', { mode: 'no-cors' }).catch(() => {});
+fetch('${api}/badge', { credentials: 'include' }).catch(() => {});
 </script>`,
     ),
   "/settings": () =>
@@ -263,6 +268,14 @@ const apiServer = createServer((request, response) => {
   if (request.method === "GET" && request.url === "/prices") {
     response.writeHead(fixed ? 200 : 500, headers);
     return response.end(JSON.stringify(fixed ? { pro: 9 } : { error: "pricing database unavailable" }));
+  }
+  if (request.method === "GET" && request.url === "/ping") {
+    response.writeHead(fixed ? 204 : 500);
+    return response.end();
+  }
+  if (request.method === "GET" && request.url === "/badge") {
+    response.writeHead(500, { "content-type": "application/json", "access-control-allow-origin": "*" });
+    return response.end(JSON.stringify({ error: "badge service unavailable" }));
   }
   response.writeHead(404, headers);
   response.end(JSON.stringify({ error: "not found" }));

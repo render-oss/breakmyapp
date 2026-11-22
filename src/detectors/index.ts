@@ -1,8 +1,8 @@
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
-import { inScope, routePath, routePattern } from "../core/scope.js";
+import { inScope, requestName, routePath, routePattern } from "../core/scope.js";
 import { isConnectionError } from "../core/outage.js";
 import type { NavigationResult } from "../browser/actions.js";
-import { isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
+import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
 
 export type DetectContext =
   | { kind: "load"; linkText?: string; sourceUrl?: string }
@@ -106,19 +106,14 @@ function aboutThirdParty(text: string, origin: string): boolean {
   return urls.length > 0 && urls.every((url) => !inScope(url, origin) || thirdPartyVendor(url));
 }
 
-/** A request's address as a finding names it: its path, with the host in front when it is on another origin. */
-export function requestPath(url: string, origin: string, path: (url: string) => string = routePath): string {
-  return inScope(url, origin) ? path(url) : `${new URL(url).host}${path(url)}`;
-}
-
 function networkLabel(event: NetworkEvent, origin: string): string {
-  const target = requestPath(event.url, origin);
+  const target = requestName(event.url, origin);
   return event.status ? `${event.method} ${target} → ${event.status}` : `${event.method} ${target} → ${event.failure}`;
 }
 
 /** One key per failure: the same request failing the same way is one bug, whichever page sent it. */
 function requestKey(event: NetworkEvent, origin: string): string {
-  return `${event.method}:${requestPath(event.url, origin, routePattern)}:${event.status ?? event.failure}`;
+  return `${event.method}:${requestName(event.url, origin, routePattern)}:${event.status ?? event.failure}`;
 }
 
 /**
@@ -131,8 +126,7 @@ function requestKey(event: NetworkEvent, origin: string): string {
  * widget, is not captured at all.
  */
 export function failedApiCall(event: NetworkEvent, origin: string): boolean {
-  if (inScope(event.url, origin) || (event.resourceType !== "fetch" && event.resourceType !== "xhr")) return false;
-  if (thirdPartyVendor(event.url, origin)) return false;
+  if (inScope(event.url, origin) || !isAppTraffic(event.url, event.resourceType, origin)) return false;
   return event.status !== undefined ? event.status >= 500 : isConnectionError(event.failure);
 }
 
@@ -282,13 +276,15 @@ export function detect(input: DetectInput): Candidate[] {
   const consoleErrors = capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
   const pageErrors = capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
   const allFailures = failedRequests(capture, origin, context, ignore);
-  const failures = allFailures.filter((event) => !thirdPartyVendor(event.url, origin));
+  // A vendor proxied through the target's origin. A vendor on its own host never reaches the failures (isAppTraffic).
+  const vendorOf = (event: NetworkEvent) => (inScope(event.url, origin) ? thirdPartyVendor(event.url) : undefined);
+  const failures = allFailures.filter((event) => !vendorOf(event));
   const serverFailures = failures.filter((event) => isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure));
   const serverFailure = serverFailures.length === 1 ? serverFailures[0] : undefined;
 
   const seenVendors = new Set<string>();
   for (const event of allFailures) {
-    const vendor = thirdPartyVendor(event.url, origin);
+    const vendor = vendorOf(event);
     if (!vendor || seenVendors.has(vendor)) continue;
     seenVendors.add(vendor);
     const label = networkLabel(event, origin);

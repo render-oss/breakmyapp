@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeMessage } from "../../src/detectors/index.js";
-import { clipboardPermissions, isBrowserName, launchOptions, netErrorCode, stripRejectionPrefix } from "../../src/browser/engines.js";
+import { clipboardPermissions, corsBlockedAddress, isBrowserName, launchOptions, netErrorCode, stripRejectionPrefix } from "../../src/browser/engines.js";
 import { findingSchema } from "../../src/findings/schema.js";
 import { renderTest } from "../../src/report/tests.js";
 import type { Finding } from "../../src/core/types.js";
@@ -68,6 +68,8 @@ describe("netErrorCode", () => {
     ["Could not connect: Connection refused", "net::ERR_CONNECTION_REFUSED"],
     // A response CORS keeps from the page: WebKit's sentence, Chromium's code. Firefox reports no failure (see the session).
     ["Origin http://127.0.0.1:4731 is not allowed by Access-Control-Allow-Origin. Status code: 404", "net::ERR_FAILED"],
+    ["Cannot use wildcard in Access-Control-Allow-Origin when credentials flag is true.", "net::ERR_FAILED"],
+    ['Credentials flag is true, but Access-Control-Allow-Credentials is not "true".', "net::ERR_FAILED"],
     ["NS_BINDING_ABORTED", "net::ERR_ABORTED"],
     ["cancelled", "net::ERR_ABORTED"],
     ["Load request cancelled", "net::ERR_ABORTED"],
@@ -78,6 +80,23 @@ describe("netErrorCode", () => {
   it("leaves other errors alone", () => {
     expect(netErrorCode("page.goto: Timeout 15000ms exceeded.")).toBeUndefined();
     expect(netErrorCode("failed")).toBeUndefined();
+  });
+});
+
+describe("corsBlockedAddress", () => {
+  // Firefox's console lines, as Playwright 1.65 reports them. The address is quoted for some reasons and not for others.
+  it("reads the address a Firefox CORS report names", () => {
+    expect(
+      corsBlockedAddress(
+        '[JavaScript Error: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at http://127.0.0.1:4762/none. (Reason: CORS header ‘Access-Control-Allow-Origin’ missing). Status code: 500."]',
+      ),
+    ).toBe("http://127.0.0.1:4762/none");
+    expect(
+      corsBlockedAddress(
+        "[JavaScript Error: \"Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at ‘http://127.0.0.1:4762/star-cred’. (Reason: Credential is not supported if the CORS header ‘Access-Control-Allow-Origin’ is ‘*’).\"]",
+      ),
+    ).toBe("http://127.0.0.1:4762/star-cred");
+    expect(corsBlockedAddress("Access to fetch at 'http://a.test/x' from origin 'http://b.test' has been blocked by CORS policy")).toBeUndefined();
   });
 });
 

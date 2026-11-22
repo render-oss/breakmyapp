@@ -117,7 +117,7 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     // A build that sends the request to another origin, such as a preview or dev build that calls its
     // own API, sends nothing to the one the check names. The check runs on the request it did send:
     // nothing sent there would otherwise read as fixed.
-    const moved = movedRequest(check(), capture.network);
+    const moved = movedRequest(check(), capture.network, to);
     const { shows, observed } = await inspect(moved ? retargetAssertion(check(), moved.from, moved.to) : check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
     // What the page held, in the recorded values: the reader compares it with the check.
     const where = moved ? ` This build sent the request to ${new URL(moved.to).host} instead of ${new URL(moved.from).host}, and the check ran on it.` : "";
@@ -125,7 +125,7 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     const dir = path.join(runDir, "verify");
     mkdirSync(dir, { recursive: true });
     const screenshot = await ctx.screenshot(path.join(dir, `${finding.id}.png`));
-    const what = describeAssertion(saved);
+    const what = describeAssertion(saved, to);
     return shows
       ? { status: "broken", exitCode: 1, message: `${finding.id} still shows. ${what}${seen}`, screenshot }
       : { status: "fixed", exitCode: 0, message: `${finding.id} is fixed. The steps ran, and this no longer happens: ${what}${seen}`, screenshot };

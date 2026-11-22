@@ -1,7 +1,8 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
-import { canonicalUrl, inScope, routePath } from "../core/scope.js";
-import { browserType, clipboardPermissions, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
+import { canonicalUrl, requestName } from "../core/scope.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
+import { browserType, clipboardPermissions, CORS_REPORT, corsBlockedAddress, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import type { WriteLedger } from "../core/ledger.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -9,23 +10,9 @@ export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
   mobile: { width: 390, height: 844 },
 };
 
-// The browser's own lines about a request. The network capture reports the request itself. A
-// response kept from the page under CORS is worded by each engine in its own way: Chromium, Firefox, WebKit.
-const NOISE_CONSOLE = [
-  /Failed to load resource/i,
-  /the server responded with a status/i,
-  /has been blocked by CORS policy/,
-  /Cross-Origin Request Blocked/,
-  /is not allowed by Access-Control-Allow-Origin/,
-];
-
-// WebKit also reports a CORS block as a page error, "Fetch API cannot load <address> due to access
-// control checks.", even when the page catches the failed fetch. A fetch the page does not catch
-// still throws its own error ("TypeError: Load failed"), which is kept.
-const CORS_PAGE_ERROR = /cannot load .* due to access control checks\.?$/;
-
-/** What every engine records for a response CORS keeps from the page: Chromium's error for it. */
-const CORS_BLOCKED = "net::ERR_FAILED";
+// The browser's own lines about a request, a CORS block among them (CORS_REPORT). The network
+// capture reports the request itself.
+const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i, CORS_REPORT];
 
 function originOf(url: string): string | undefined {
   try {
@@ -37,31 +24,19 @@ function originOf(url: string): string | undefined {
 }
 
 /**
- * The origin of the document that sent a request, and whether that document is a frame of another
- * origin than its page, such as an embedded widget or video: its traffic is the embed's, not the
- * application's. A request with no frame, such as a service worker's, has no sender here.
+ * True when a frame of another origin than its page sent a request, such as an embedded widget or
+ * video: its traffic is the embed's, not the application's. A request with no frame, such as a
+ * service worker's, is not.
  */
-function sender(request: Request): { origin?: string; foreign: boolean } {
+function fromForeignFrame(request: Request): boolean {
   try {
     const frame = request.frame();
-    const origin = originOf(frame.url());
     const top = frame.page().mainFrame();
-    return { origin, foreign: frame !== top && origin !== undefined && origin !== originOf(top.url()) };
+    const origin = originOf(frame.url());
+    return frame !== top && origin !== undefined && origin !== originOf(top.url());
   } catch {
-    return { foreign: false };
+    return false;
   }
-}
-
-/**
- * True when CORS keeps a response from the page that asked for it: a fetch or XHR to another origin
- * answered without an Access-Control-Allow-Origin for the page's origin. Chromium and WebKit report
- * such a request as failed, with no status. Firefox hands Playwright the response, so it is recorded
- * here as the other two record it.
- */
-function blockedByCors(request: Request, headers: Record<string, string>, from: string | undefined): boolean {
-  if (!from || originOf(request.url()) === from || !["fetch", "xhr"].includes(request.resourceType())) return false;
-  const allowed = headers["access-control-allow-origin"];
-  return allowed !== "*" && allowed !== from;
 }
 
 export type StorageState = NonNullable<BrowserContextOptions["storageState"]>;
@@ -184,7 +159,7 @@ export class SessionContext {
   holdDialogs = false;
   /**
    * When a confirm dialog is dismissed, hold back the state-changing requests the page then sends to
-   * its own origin: Cancel must send nothing, and a page that sends it anyway must not get it
+   * its own origin or its API (isAppTraffic): Cancel must send nothing, and a page that sends it anyway must not get it
    * through. The crawl sets it. Held requests show in the capture with HELD_AFTER_DISMISS as failure.
    */
   guardDismiss = false;
@@ -210,19 +185,23 @@ export class SessionContext {
     page.setDefaultNavigationTimeout(15_000);
     page.on("pageerror", (error) => {
       const text = stripRejectionPrefix(`${error.name}: ${error.message}`);
-      if (CORS_PAGE_ERROR.test(text)) return;
+      // WebKit reports a CORS block as a page error too, even when the page catches the failed fetch.
+      // A fetch the page does not catch still throws its own error ("TypeError: Load failed"), which is kept.
+      if (CORS_REPORT.test(text)) return;
       this.lastCaptureAt = Date.now();
       this.pageErrors.push({ type: "pageerror", text, stack: error.stack });
     });
     page.on("console", (message) => {
       if (message.type() !== "error") return;
       const text = message.text();
+      const blocked = corsBlockedAddress(text);
+      if (blocked) this.markCorsBlocked(blocked);
       if (NOISE_CONSOLE.some((pattern) => pattern.test(text))) return;
       this.lastCaptureAt = Date.now();
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
     page.on("requestfailed", (request) => {
-      if (this.blockedRequests.has(request) || sender(request).foreign) return;
+      if (this.blockedRequests.has(request) || fromForeignFrame(request)) return;
       const errorText = request.failure()?.errorText ?? "failed";
       const failure = netErrorCode(errorText) ?? errorText;
       if (failure === "net::ERR_ABORTED") return;
@@ -237,13 +216,12 @@ export class SessionContext {
     page.on("response", (response) => {
       const request = response.request();
       if (response.status() < 400 && !["fetch", "xhr", "document"].includes(request.resourceType())) return;
-      const from = sender(request);
-      if (from.foreign) return;
+      if (fromForeignFrame(request)) return;
       this.lastCaptureAt = Date.now();
       this.network.push({
         method: request.method(),
         url: response.url(),
-        ...(blockedByCors(request, response.headers(), from.origin) ? { failure: CORS_BLOCKED } : { status: response.status() }),
+        status: response.status(),
         resourceType: request.resourceType(),
       });
     });
@@ -297,7 +275,7 @@ export class SessionContext {
 
   /**
    * Run a click or a submit that may open a confirm dialog. When the confirm is dismissed under
-   * guard, the state-changing requests the page then sends to its own origin are held back and
+   * guard, the state-changing requests the page then sends to its own origin or its API (isAppTraffic) are held back and
    * recorded with HELD_AFTER_DISMISS. The route is set before the action: a browser answers no
    * routing command while a dialog is open. Requests before the dismissal pass as always.
    */
@@ -312,7 +290,7 @@ export class SessionContext {
     this.confirmDismissed = false;
     const guard = (route: Route) => {
       const request = route.request();
-      if (!this.confirmDismissed || !WRITE_METHODS.has(request.method().toUpperCase()) || !inScope(request.url(), origin)) return route.fallback();
+      if (!this.confirmDismissed || !WRITE_METHODS.has(request.method().toUpperCase()) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
       this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
@@ -375,7 +353,7 @@ export class SessionContext {
   }
 
   /**
-   * Run an input action. When the run may not write, a state-changing request to the target that it
+   * Run an input action. When the run may not write, a state-changing request to the target or its API (isAppTraffic) that it
    * sends is blocked: it never reaches the server, and it is not a failure of the application.
    */
   async blockingWrites<T>(run: () => Promise<T>): Promise<T> {
@@ -383,9 +361,9 @@ export class SessionContext {
     if (!origin) return run();
     const handler = (route: Route) => {
       const request = route.request();
-      if (WRITE_METHODS.has(request.method().toUpperCase()) && inScope(request.url(), origin)) {
+      if (WRITE_METHODS.has(request.method().toUpperCase()) && isAppTraffic(request.url(), request.resourceType(), origin)) {
         this.blockedRequests.add(request);
-        this.blockedWrites.push(`${request.method()} ${routePath(request.url())}`);
+        this.blockedWrites.push(`${request.method()} ${requestName(request.url(), origin)}`);
         return route.abort("blockedbyclient");
       }
       return route.fallback();
@@ -476,6 +454,17 @@ export class SessionContext {
       network: [...this.network],
       navigations: [...this.navigations],
     };
+  }
+
+  /**
+   * Record a response Firefox reported CORS kept from the page as Chromium and WebKit record it: a
+   * failed request, net::ERR_FAILED, with no status. Firefox reports the block after the response.
+   */
+  private markCorsBlocked(address: string): void {
+    const event = [...this.network].reverse().find((item) => item.url === address && item.status !== undefined);
+    if (!event) return;
+    delete event.status;
+    event.failure = "net::ERR_FAILED";
   }
 
   flushCapture(): Capture {

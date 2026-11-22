@@ -22,6 +22,9 @@ const EXPECTED: Array<{ name: string; severity: string; category: string; match:
   // The application's own calls to other origins: its API (PORT + 1000) and a status service that is not running (PORT + 2000).
   { name: "API on another origin answers 500", severity: "high", category: "http-failure", match: /^Loading \/pricing fails: GET 127\.0\.0\.1:\d+\/prices → 500$/ },
   { name: "service on another origin refuses the connection", severity: "high", category: "resource-failure", match: /^Loading \/pricing fails: GET 127\.0\.0\.1:\d+\/status → net::ERR_CONNECTION_REFUSED$/ },
+  // A no-cors request is never blocked, so its 500 is reported in every engine. The credentialed GET /badge,
+  // which CORS blocks, is in no engine: "reports nothing beyond the known defects" checks that.
+  { name: "no-cors ping to the API answers 500", severity: "high", category: "http-failure", match: /^Loading \/pricing fails: GET 127\.0\.0\.1:\d+\/ping → 500$/ },
 ];
 
 describe("broken fixture", () => {
@@ -59,6 +62,7 @@ describe("broken fixture", () => {
       "nav:/old-dashboard:net::ERR_TOO_MANY_REDIRECTS",
       "net:GET:/api/reports:500",
       "net:GET:/vendor/flags.js:500",
+      `net:GET:127.0.0.1:${port + 1000}/ping:500`,
       `net:GET:127.0.0.1:${port + 1000}/prices:500`,
       `net:GET:127.0.0.1:${port + 2000}/status:net::ERR_CONNECTION_REFUSED`,
       "net:POST:/api/signup:500",

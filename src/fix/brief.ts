@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Finding } from "../core/types.js";
 import { describeAssertion } from "../findings/assertion.js";
+import { originOf } from "../core/scope.js";
 import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 import { uniqueValues } from "../findings/identity.js";
 import { briefFile, fixPrompt, projectPath, verifyCommand, type FixContext } from "./prompt.js";
@@ -79,7 +80,7 @@ export function renderBrief(finding: Finding, ctx: FixContext, hints: SourceHint
   ];
   if (finding.assertion) {
     sections.push(
-      `${describeAssertion(finding.assertion)} The bug shows while this is true. \`verify\` replays the steps and runs this check, the same check that confirmed the bug.`,
+      `${describeAssertion(finding.assertion, originOf(finding.url))} The bug shows while this is true. \`verify\` replays the steps and runs this check, the same check that confirmed the bug.`,
       ``,
       fence(JSON.stringify(finding.assertion, null, 2), "json"),
       ``,

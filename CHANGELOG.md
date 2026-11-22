@@ -14,14 +14,20 @@
   (matched there by host alone, so your own `/ingest/` path is yours),
   requests from an embedded frame of another origin, and any response the
   browser keeps from the page under CORS, whatever its status, because
-  Chromium does not show it. The console lines each engine writes about a CORS
-  block, and the page error WebKit raises for one even when the page catches
+  Chromium does not show it (Firefox shows Playwright the response, so the
+  run goes by Firefox's own report of the block). A `no-cors` request is never
+  kept from the page, so its 5xx counts in every engine. The write guards
+  cover the same traffic: a write sent to your API after a dismissed confirm is
+  held back, in the run and in the exported test, and one a hover, key,
+  scroll, drag, or upload sends there without `--allow-writes` is blocked.
+  The console lines each engine writes about a CORS block, and the page error WebKit raises for one even when the page catches
   the failed fetch, are no longer findings either: before, a 404 sent without
   CORS headers was reported as a console error in Chromium and as a high
   exception in WebKit.
 - A preview or dev build often calls its own API host. When a build sends
   nothing to the origin a check names but sends the same method and path to
-  another one, `verify` runs the check on that request and says so. Before
+  another one that is the application's own traffic (not a vendor's host),
+  `verify` runs the check on that request and says so. Before
   this, it would have called the finding fixed because nothing went to the
   named host. A baseline takes that other origin out of a finding's identity,
   as it already did the application's own, so the same API failure on a

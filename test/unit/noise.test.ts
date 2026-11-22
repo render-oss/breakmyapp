@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isIgnored, thirdPartyVendor } from "../../src/detectors/thirdparty.js";
+import { APP_TRAFFIC_SOURCE, isAppTraffic, isIgnored, thirdPartyVendor } from "../../src/detectors/thirdparty.js";
 import { detect, type DetectInput } from "../../src/detectors/index.js";
 import type { Capture } from "../../src/core/types.js";
 
@@ -25,13 +25,25 @@ describe("thirdPartyVendor", () => {
     expect(thirdPartyVendor("http://localhost:3000/settings")).toBeUndefined();
   });
 
-  it("matches only the host of an address on another origin than the target's", () => {
-    const origin = "http://localhost:3000";
-    expect(thirdPartyVendor("https://us.i.posthog.com/e/?ip=1", origin)).toBe("PostHog");
-    expect(thirdPartyVendor("https://api.myapp.com/ingest/batch", origin)).toBeUndefined();
-    expect(thirdPartyVendor("https://api.myapp.com/v1/browser-logs", origin)).toBeUndefined();
-    // On the target's own origin a proxied vendor still counts.
-    expect(thirdPartyVendor(`${origin}/ingest/batch`, origin)).toBe("PostHog");
+});
+
+describe("isAppTraffic", () => {
+  const origin = "http://localhost:3000";
+
+  it("counts every request to the target's origin, and a fetch or XHR to another origin unless its host is a vendor's", () => {
+    expect(isAppTraffic(`${origin}/ingest/batch`, "fetch", origin)).toBe(true);
+    expect(isAppTraffic(`${origin}/logo.png`, "image", origin)).toBe(true);
+    // On another origin only the host is matched: /ingest/ and /browser-logs/ there are the application's own API.
+    expect(isAppTraffic("https://api.myapp.com/ingest/batch", "fetch", origin)).toBe(true);
+    expect(isAppTraffic("https://api.myapp.com/v1/browser-logs", "xhr", origin)).toBe(true);
+    expect(isAppTraffic("https://us.i.posthog.com/e/?ip=1", "fetch", origin)).toBe(false);
+    expect(isAppTraffic("https://api.segment.io/v1/batch", "fetch", origin)).toBe(false);
+    expect(isAppTraffic("https://cdn.example.com/app.js", "script", origin)).toBe(false);
+  });
+
+  it("is the same rule as the source the exported test embeds", () => {
+    expect(APP_TRAFFIC_SOURCE).toMatch(/^function isAppTraffic\(url, resourceType, origin\)/);
+    expect(new Function(`return ${APP_TRAFFIC_SOURCE}`)()("https://api.myapp.com/ingest/batch", "fetch", origin)).toBe(true);
   });
 });
 
