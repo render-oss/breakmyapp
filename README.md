@@ -57,7 +57,7 @@ landing page, signup and login, primary navigation, and forms, and it reports:
 - Unhandled JavaScript exceptions on load and after interactions
 - Failed requests to your own origin, including API calls the page does not handle,
   and fetch and XHR calls to its API on another origin, such as a separate API
-  host or a hosted backend, that answer with a 5xx or not at all
+  host or a hosted backend, that answer with a 5xx
 - Broken internal links, server errors, and redirect loops
 - Forms that fail on realistic input such as an apostrophe in a password
 - Forms that accept an invalid email address
@@ -510,13 +510,16 @@ Flags for `test`:
 | `--verbose` | off | Print skipped actions |
 
 Without `--allow-writes`, every POST, PUT, PATCH, or DELETE the page sends is
-blocked before it leaves the browser, whatever its origin, except while a page
-loads: what a page sends as it loads, it sends to every visitor. So a write a
-change handler, a debounced autosave, or a timer sends after an action is
-blocked too, and so is what the old page sends as the run leaves it for the
-next one (it is left for a blank page first, with writes still blocked). One
-exception: Chromium sends a `keepalive` request or a beacon from an unloading
-page past the block (see Limitations). BreakMyApp fills forms, does not submit a `method="post"` form,
+blocked before it leaves the browser, whatever its origin, except what a page
+the run just loaded sends until it settles (its load and network idle, each
+capped). So a write a change handler, a debounced autosave, or a timer sends
+after an action is blocked too, and so is what the old page sends as the run
+leaves it for the next one (it is left for a blank page first, with writes
+still blocked). A write to a known vendor, such as an analytics, monitoring,
+support, or form service, is answered by the run itself with an empty success:
+nothing reaches the vendor, and the page goes on as if it had. One exception:
+Chromium sends a `keepalive` request or a beacon from an unloading page past
+the block (see Limitations). BreakMyApp fills forms, does not submit a `method="post"` form,
 and submits other forms, such as one a script sends, with their writes
 blocked. A form whose submit was blocked is tried once in the run, so a
 sign-in form on every page does not use up `--max-actions`. Nothing from an
@@ -569,7 +572,7 @@ the page sends between page loads is then blocked, to the site and to any API
 it calls, and
 nothing that looks destructive or financial is ever clicked, so the run reads
 and navigates but does not create accounts, orders, or messages. What a page
-sends as it loads is not blocked: it sends that to every visitor. Requests are sequential with short waits, and
+sends as it loads is not blocked (see Limitations). Requests are sequential with short waits, and
 `--max-pages`, `--max-actions`, and `--timeout` bound the run. A cookie banner
 or a login wall is just a page to BreakMyApp; pass `--auth` with a Playwright
 storage state to test behind a login.
@@ -738,13 +741,18 @@ application under test. Treat the results directory as private.
   other POST, so an action that sends one is not tested. A WebSocket message
   is not a request and is not blocked.
 - A fetch or XHR to another origin counts as your application's unless its
-  host or path is on BreakMyApp's list of analytics, consent, monitoring, and
-  support vendors. A call to an unlisted service is reported when it fails
-  with a 5xx or no answer (`--ignore` leaves it out), and without
-  `--allow-writes` a write to it is blocked like your own. Its successful
+  host is on BreakMyApp's list of analytics, consent, monitoring, and support
+  vendors. A call to an unlisted service is reported when it answers with a
+  5xx (`--ignore` leaves it out), and without `--allow-writes` a write to it
+  is blocked like your own instead of answered by the run. Its successful
   writes count too: with them, a submit reads as accepted only when every
   write of the application's was accepted, and after a dismissed confirm such
-  a write is held back as one of yours.
+  a write is held back as one of yours. A request to another origin that gets
+  no answer the page can read is not reported: the browser reports a 4xx
+  without CORS headers the same way.
+- What a page sends as it loads is not blocked, until the page settles. That
+  includes what earlier actions left for it in cookies or local storage, such
+  as a draft it restores and saves, or a queued retry.
 - Chromium sends a request made with `keepalive` while a page unloads, such
   as a `sendBeacon` call or a save on `pagehide`, past the run's route, so a
   run without `--allow-writes` cannot block it there. Firefox and WebKit block

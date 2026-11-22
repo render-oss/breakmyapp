@@ -13,8 +13,11 @@ host or a hosted backend.
   and a form with no `method` attribute (taken as a GET form), went through,
   to the target and to any API it called. The run now blocks every POST, PUT,
   PATCH, and DELETE the page sends between page loads, so a write a change
-  handler or a debounced autosave sends after an action is blocked too. What
-  a page sends as it loads is not blocked. A form whose submit was blocked is
+  handler or a debounced autosave sends after an action is blocked too, and
+  so is what the old page sends as the run leaves it. What a page sends as it
+  loads, until it settles, is not blocked. A write to a known vendor is
+  answered by the run itself with an empty success, so nothing reaches the
+  vendor and the page does not handle a failure the run caused. A form whose submit was blocked is
   tried once in the run, nothing from an action whose write was blocked is
   confirmed (the crawler reports nothing from it; an AI hypothesis whose
   replay blocked a write stays suspected, with the reason), and the summary,
@@ -26,10 +29,12 @@ host or a hosted backend.
   is blocked too, so actions that send one are tested only with
   `--allow-writes`.
 - A fetch or XHR call the page makes to another origin, such as its API host,
-  is the application's own traffic unless it goes to a known vendor. When it
-  answers with a 5xx or not at all, that is a finding, titled with its host,
-  as in `GET api.example.com/stats → 500`; such failures were dropped before.
-  Its 4xx answers stay out: another service's 404 or 429 is its own answer.
+  is the application's own traffic unless its host is a known vendor's. When
+  it answers with a 5xx, that is a finding, titled with its host, as in
+  `GET api.example.com/stats → 500`; such failures were dropped before. Its
+  4xx answers stay out: another service's 404 or 429 is its own answer, and a
+  request that gets no answer the page can read may be a 4xx without CORS
+  headers.
   The check that confirms such a finding, in a replay, `verify`, and the
   exported test, matches the host as well as the path. Requests sent by an
   embedded frame of another origin, such as a video or a widget, stay out.

@@ -65,13 +65,21 @@ describe("detect", () => {
     expect(new Set(signatures).size).toBe(2);
   });
 
-  it("leaves out another origin's 4xx answers, a 429 among them, and keeps its 5xx and network failures", () => {
+  it("leaves out another origin's 4xx answers and unreadable failures, and keeps its 5xx", () => {
     const capture = empty();
     capture.network.push({ method: "GET", url: "https://api.example.com/repos/x", status: 404, resourceType: "fetch" });
     capture.network.push({ method: "GET", url: "https://api.example.com/geo", status: 429, resourceType: "xhr" });
-    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } }))).toEqual([]);
+    // No answer the page could read: a 4xx without CORS headers looks the same.
     capture.network.push({ method: "GET", url: "https://api.example.com/feed", failure: "net::ERR_FAILED", resourceType: "fetch" });
-    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } })).map((item) => item.title)).toEqual(['Clicking "Go" on /dashboard fails: GET api.example.com/feed → net::ERR_FAILED']);
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } }))).toEqual([]);
+    capture.network.push({ method: "GET", url: "https://api.example.com/feed", status: 503, resourceType: "fetch" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } })).map((item) => item.title)).toEqual(['Clicking "Go" on /dashboard fails: GET api.example.com/feed → 503']);
+  });
+
+  it("takes a vendor's path on another origin for the application's own API", () => {
+    const capture = empty();
+    capture.network.push({ method: "POST", url: "https://api.myapp.example/ingest/batch", status: 500, resourceType: "fetch" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } })).map((item) => item.title)).toEqual(['Clicking "Go" on /dashboard fails: POST api.myapp.example/ingest/batch → 500']);
   });
 
   it("does not take an error tracker's 200 after a refused submit as an accepted invalid email", () => {
@@ -87,17 +95,6 @@ describe("detect", () => {
     const analyticsOnly = empty();
     analyticsOnly.network.push({ method: "POST", url: "https://stats.example.org/api/send", status: 200, resourceType: "fetch" });
     expect(detect(base({ capture: analyticsOnly, context }))).toEqual([]);
-  });
-
-  it("drops the page's errors after an action whose write to a known vendor the run blocked", () => {
-    const capture = empty();
-    capture.blockedVendorWrites = ["POST api.hsforms.com/submissions"];
-    capture.consoleErrors.push({ type: "console", text: "Subscribe failed: Failed to fetch" });
-    capture.pageErrors.push({ type: "pageerror", text: "TypeError: Failed to fetch" });
-    expect(detect(base({ capture, context: { kind: "click", elementName: "Subscribe" } }))).toEqual([]);
-    // The application's own failed request in the same action is still a finding.
-    capture.network.push({ method: "GET", url: `${origin}/api/feed`, status: 500, resourceType: "fetch" });
-    expect(detect(base({ capture, context: { kind: "click", elementName: "Subscribe" } })).map((item) => item.title)).toEqual(['Clicking "Subscribe" on /dashboard fails: GET /api/feed → 500']);
   });
 
   it("leaves out a known vendor's request to another origin", () => {

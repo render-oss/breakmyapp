@@ -124,11 +124,6 @@ export interface Capture {
    * not write (no --allow-writes). What the page did after one is the run's doing, so it is no evidence.
    */
   blockedWrites?: string[];
-  /**
-   * Writes to known vendors (analytics, forms, monitoring) that the run blocked without --allow-writes.
-   * The page's errors and console messages after one may be its reaction to the failure the run caused.
-   */
-  blockedVendorWrites?: string[];
 }
 
 export interface FormField {

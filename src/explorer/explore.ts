@@ -101,9 +101,7 @@ export function recorderHooks(recorder: Recorder, log: (message: string) => void
     onVerifiedCandidate: (candidate, verify, replay) => recorder.recordWith(candidate, verify, replay),
     signups: recorder.signups,
     blockedForms: recorder.blockedForms,
-    countBlocked: () => {
-      recorder.blockedActions += 1;
-    },
+    countBlocked: () => recorder.countBlocked(),
     onAccessibility: (violations) => recorder.addAccessibility(violations),
     shouldStop: () => recorder.shouldStop(),
     log,

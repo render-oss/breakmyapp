@@ -62,11 +62,23 @@ export function failedVendor(item: { signature: string }): string | undefined {
   return item.signature.startsWith(VENDOR_FAILURE) ? item.signature.slice(VENDOR_FAILURE.length).split(":")[0] : undefined;
 }
 
-/** Name of the known vendor a request belongs to, or undefined for the application's own traffic. */
-export function thirdPartyVendor(url: string): string | undefined {
+/**
+ * Name of the known vendor a request belongs to, or undefined for the application's own traffic.
+ * On the target's origin (`origin`) the patterns are matched against the URL and its path, so a vendor
+ * proxied there still counts. On another origin only its host is matched, as `APP_TRAFFIC_SOURCE`
+ * does: a path such as /ingest/ there is the application's own API, not a vendor's.
+ */
+export function thirdPartyVendor(url: string, origin?: string): string | undefined {
+  let host: string | undefined;
+  try {
+    const target = new URL(url);
+    if (origin !== undefined && target.origin !== origin) host = target.host;
+  } catch {
+    // Not a URL: match it as it is.
+  }
   const path = routePath(url);
   for (const [name, pattern] of VENDORS) {
-    if (pattern.test(url) || pattern.test(path)) return name;
+    if (host !== undefined ? pattern.test(host) : pattern.test(url) || pattern.test(path)) return name;
   }
   return undefined;
 }
@@ -90,8 +102,9 @@ export const APP_TRAFFIC_SOURCE = `function isAppTraffic(url, resourceType, orig
   }
   if (target.origin === origin) return true;
   if (resourceType !== "fetch" && resourceType !== "xhr") return false;
-  const path = target.pathname + target.search;
-  return !vendors.some((pattern) => pattern.test(url) || pattern.test(path));
+  // By host alone: a path pattern such as /ingest/ names a vendor proxied on the application's own
+  // origin, and on another origin it would take the application's own API for a vendor's.
+  return !vendors.some((pattern) => pattern.test(target.host));
 }`;
 
 /**

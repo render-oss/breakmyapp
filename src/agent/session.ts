@@ -103,7 +103,6 @@ function mergeCapture(into: Capture, from: Capture): void {
   into.network.push(...from.network);
   into.navigations.push(...from.navigations);
   if (from.blockedWrites?.length) into.blockedWrites = [...(into.blockedWrites ?? []), ...from.blockedWrites];
-  if (from.blockedVendorWrites?.length) into.blockedVendorWrites = [...(into.blockedVendorWrites ?? []), ...from.blockedVendorWrites];
 }
 
 const emptyCapture = (): Capture => ({ pageErrors: [], consoleErrors: [], network: [], navigations: [] });
@@ -587,7 +586,7 @@ export class AgentSession {
     }
     const echoes = await this.echoes();
     // What the action did was not tested: the summary counts it.
-    if (capture.blockedWrites?.length) this.recorder.blockedActions += 1;
+    if (capture.blockedWrites?.length) this.recorder.countBlocked();
     return {
       url: redactString(now),
       navigated,

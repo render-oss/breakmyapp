@@ -54,6 +54,12 @@ function originOf(url: string): string | undefined {
   }
 }
 
+/** CORS headers that let the page read the run's stub answer to a vendor's write, with or without credentials. */
+function vendorStubHeaders(request: Request, origin: string): Record<string, string> {
+  if (!origin || originOf(request.url()) === origin) return {};
+  return { "access-control-allow-origin": origin, "access-control-allow-credentials": "true" };
+}
+
 /** See FOREIGN_FRAME_SOURCE. */
 export const fromForeignFrame = new Function(`return ${FOREIGN_FRAME_SOURCE}`)() as (request: Request) => boolean;
 
@@ -160,8 +166,6 @@ export class SessionContext {
   private readonly blockedRequests = new WeakSet<Request>();
   /** The application's writes blocked since the capture was last reset. */
   private blockedWrites: string[] = [];
-  /** Writes to known vendors blocked since the capture was last reset. */
-  private blockedVendorWrites: string[] = [];
   /**
    * Where a page load is (`whileLoading`): "leaving" while the old document is left for about:blank,
    * "pending" until the new document commits, "open" from then until the load returns. Writes pass
@@ -221,7 +225,7 @@ export class SessionContext {
       // The blank page between two documents of a load (see whileLoading) is not a navigation of the app's.
       if (this.loading === "leaving") return;
       this.navigations.push(frame.url());
-      // The new document of a load has committed: what it sends as it loads, it sends to every visitor.
+      // The new document of a load has committed: what it sends as it loads goes through until it settles.
       if (this.loading === "pending") this.loading = "open";
     });
     page.on("dialog", (dialog) => {
@@ -270,13 +274,13 @@ export class SessionContext {
   }
 
   /**
-   * Without --allow-writes, block every state-changing request the context sends, to any origin,
-   * except what a newly loaded page sends while it loads (`whileLoading`): that, it sends to every
-   * visitor. So no action can write, not by a late change handler, a debounced autosave, a save as
-   * a page is left, or a key or click outside the step player. One that is the application's own
-   * traffic is listed in the capture's `blockedWrites`. A context route: the page routes of
-   * `guarding` run first. A request Chromium sends with keepalive while a page unloads, such as a
-   * beacon, does not reach the route: the README lists it.
+   * Without --allow-writes, stop every state-changing request the context sends, to any origin,
+   * except what a newly loaded page sends until it settles (`whileLoading`). So no action can
+   * write, not by a late change handler, a debounced autosave, a save as a page is left, or a key or
+   * click outside the step player. The application's own write is blocked and listed in the
+   * capture's `blockedWrites`; a known vendor's is answered with a stub success instead. A context
+   * route: the page routes of `guarding` run first. A request Chromium sends with keepalive while a
+   * page unloads, such as a beacon, does not reach the route: the README lists it.
    */
   async blockWritesBetweenLoads(): Promise<void> {
     if (!this.blockWrites) return;
@@ -289,11 +293,15 @@ export class SessionContext {
       // An embed of another origin is not the page's either.
       if (this.loading !== "no" || fromForeignFrame(request)) return route.abort("blockedbyclient");
       const origin = originOf(this.page.url()) ?? "";
-      const label = `${request.method()} ${requestTarget(request.url(), origin)}`;
+      if (!isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin)) {
+        // A known vendor's write (analytics, monitoring, support, forms, payments): the run answers it
+        // itself with an empty success, so nothing reaches the vendor and the page goes on as if it
+        // had. Failing it instead would make the page handle a failure the run caused.
+        this.blockedRequests.delete(request);
+        return route.fulfill({ status: 200, contentType: "application/json", body: "{}", headers: vendorStubHeaders(request, origin) });
+      }
       this.lastCaptureAt = Date.now();
-      // The application's own write, or a known vendor's: the page may react to either failing.
-      if (isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin)) this.blockedWrites.push(label);
-      else this.blockedVendorWrites.push(label);
+      this.blockedWrites.push(`${request.method()} ${requestTarget(request.url(), origin)}`);
       return route.abort("blockedbyclient");
     });
   }
@@ -459,7 +467,6 @@ export class SessionContext {
     this.network = [];
     this.navigations = [];
     this.blockedWrites = [];
-    this.blockedVendorWrites = [];
   }
 
   /** What the context has seen since the last flush, without clearing it. */
@@ -470,7 +477,6 @@ export class SessionContext {
       network: [...this.network],
       navigations: [...this.navigations],
       ...(this.blockedWrites.length > 0 ? { blockedWrites: [...this.blockedWrites] } : {}),
-      ...(this.blockedVendorWrites.length > 0 ? { blockedVendorWrites: [...this.blockedVendorWrites] } : {}),
     };
   }
 

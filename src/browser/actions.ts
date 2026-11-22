@@ -155,7 +155,7 @@ async function addressToOpen(page: Page, action: BrowserAction): Promise<string>
 }
 
 export async function navigate(ctx: SessionContext, url: string): Promise<NavigationResult> {
-  // Without --allow-writes, what the page sends as it loads still goes through: every visitor sends it.
+  // Without --allow-writes, what the page sends as it loads, until it settles, still goes through.
   return ctx.whileLoading(() => load(ctx, url));
 }
 

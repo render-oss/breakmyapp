@@ -193,15 +193,17 @@ function navigationCandidates(input: DetectInput): Candidate[] {
 }
 
 /**
- * Whether a request is a failure of the application's: one of its own (`isAppTraffic`) that got no
- * answer, a 5xx, or, on the target's origin, a 4xx. Another origin's 4xx is that service's answer: a
- * 404 it means, a 429 to the run's own reloads, a key the page lacks. The detectors and the agent's
- * list of failures both start from it.
+ * Whether a request is a failure of the application's: on the target's origin, one of its requests
+ * that got no answer, a 4xx, or a 5xx; on another origin, one of its fetch or XHR calls that got a
+ * 5xx. Another origin's 4xx is that service's answer: a 404 it means, a 429 to the run's own reloads,
+ * a key the page lacks. The detectors and the agent's list of failures both start from it.
  */
 export function isAppFailure(event: NetworkEvent, origin: string): boolean {
   if (!isAppTraffic(event, origin)) return false;
-  if (event.status === undefined) return true;
-  return event.status >= 500 || (event.status >= 400 && inScope(event.url, origin));
+  if (inScope(event.url, origin)) return event.status === undefined || event.status >= 400;
+  // On another origin only a 5xx counts. A request there that got no answer the page could read may
+  // be a 4xx without CORS headers, which the browser reports as a network error.
+  return event.status !== undefined && event.status >= 500;
 }
 
 function failedRequests(capture: Capture, origin: string, context: DetectContext, ignore: readonly string[]): NetworkEvent[] {
@@ -279,19 +281,16 @@ export function detect(input: DetectInput): Candidate[] {
   const candidates: Candidate[] = navigationCandidates(input);
   if (input.navigation?.error) return candidates;
 
-  // The run blocked a write to a known vendor, such as a form service: what the page then logs or
-  // throws may be its handling of the failure the run caused, so its errors are no evidence here.
-  const vendorBlocked = Boolean(capture.blockedVendorWrites?.length);
-  const consoleErrors = vendorBlocked ? [] : capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
-  const pageErrors = vendorBlocked ? [] : capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
+  const consoleErrors = capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
+  const pageErrors = capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
   const allFailures = failedRequests(capture, origin, context, ignore);
-  const failures = allFailures.filter((event) => !thirdPartyVendor(event.url));
+  const failures = allFailures.filter((event) => !thirdPartyVendor(event.url, origin));
   const serverFailures = failures.filter((event) => isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure));
   const serverFailure = serverFailures.length === 1 ? serverFailures[0] : undefined;
 
   const seenVendors = new Set<string>();
   for (const event of allFailures) {
-    const vendor = thirdPartyVendor(event.url);
+    const vendor = thirdPartyVendor(event.url, origin);
     if (!vendor || seenVendors.has(vendor)) continue;
     seenVendors.add(vendor);
     const label = networkLabel(event, origin);

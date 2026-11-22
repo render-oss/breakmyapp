@@ -120,6 +120,11 @@ export class Recorder {
   interactions = 0;
   /** Actions whose write the run blocked (no --allow-writes). They count as interactions, but what they did was not tested. */
   blockedActions = 0;
+
+  /** Counts an action whose write the run blocked: the crawl, the mobile pass, and the agent all count here. */
+  countBlocked(): void {
+    this.blockedActions += 1;
+  }
   stoppedEarly?: string;
   agentSummary?: string;
   agentTokens?: RunSummary["agentTokens"];
