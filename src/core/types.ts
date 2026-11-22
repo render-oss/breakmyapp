@@ -1,3 +1,4 @@
+import type { CheckCoverage } from "./coverage.js";
 export type Viewport = "desktop" | "mobile";
 export type BrowserName = "chromium" | "firefox" | "webkit";
 export type ViewportChoice = Viewport | "both";
@@ -444,6 +445,12 @@ export interface RunSummary {
   score: { value: number | null; reason?: string; pages: number; interactions: number };
   timeToFirstFindingMs: number | null;
   stoppedEarly?: string;
+  /**
+   * The crawler's checks that need something on a page to test: where each ran, and where it did
+   * not and why. A check with no `ran` did not run anywhere. Absent when no crawl ran, and in files
+   * from before 0.6.
+   */
+  checks?: CheckCoverage[];
   agent?: string;
   agentTokens?: { input: number; cachedInput: number; cacheWrite: number; output: number; total: number };
   /** Estimated spend in US dollars, when the model's price is known. */

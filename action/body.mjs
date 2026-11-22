@@ -62,6 +62,14 @@ function plural(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/** How many of the crawler's page checks ran, as the terminal summary says, and which ran nowhere. The report says why for each. */
+function checksLine(summary) {
+  const checks = summary.checks;
+  if (!checks) return "";
+  const notRun = checks.filter((check) => check.ran.length === 0);
+  return `${checks.length - notRun.length} of the crawler's ${checks.length} page checks ran.${notRun.length ? ` Not run: ${notRun.map((check) => check.name).join(", ")}. The report says why for each.` : ""}`;
+}
+
 export function commentBody(file, env = {}) {
   const { summary, findings } = file;
   // An ignored finding is in .breakmyapp/ignore.json: the team accepted it, so the comment leaves it out.
@@ -104,6 +112,7 @@ export function commentBody(file, env = {}) {
       `Compared with run \`${changes.baseline}\`: ${changes.new} new · ${changes.fixed} fixed · ${changes.open} still open · ${changes.flaky} flaky${changes.unchecked ? ` · ${changes.unchecked} not checked` : ""}`,
       `Score ${score}`,
       counts,
+      checksLine(summary),
       "",
       shown.length ? `**New in this run**\n\n${table(findingRows(shown))}` : "",
       fresh.length > MAX_ROWS ? `\n…and ${fresh.length - MAX_ROWS} more in the report.` : "",
@@ -127,6 +136,7 @@ export function commentBody(file, env = {}) {
     "",
     `Score ${score}`,
     counts,
+    checksLine(summary),
     "",
     table(findingRows(shown)),
     confirmed.length > MAX_ROWS ? `\n…and ${confirmed.length - MAX_ROWS} more in the report.` : "",
