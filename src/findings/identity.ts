@@ -7,6 +7,8 @@ import { mapStrings, RecordAddresses } from "./records.js";
  * steps that registered an address cannot type the same one. The step that typed it is marked
  * `unique`, and every replay (the confirmation, `breakmyapp verify`, the exported test) types an
  * address of its own in its place, and the same one wherever the steps use the address again.
+ * Steps the application refused because of a bug, and that would register their values once it is
+ * fixed, mark their run-tagged values the same way, so a second verify does not meet the first.
  */
 
 /** The addresses the steps registered, in the order they were typed. */

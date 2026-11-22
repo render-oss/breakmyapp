@@ -650,7 +650,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const capture = ctx.flushCapture();
       // A write still unanswered is not in the capture yet. Requests the next page sends as it loads do not count.
       const unansweredWrites = sent.filter((request) => isWriteMethod(request.method()) && !done.has(request)).length;
-      const writes = submitWrites(capture, (url) => inScope(url, config.origin));
+      // The writes the application answered, then the ones still waiting for an answer, which the
+      // capture does not hold yet: each with no status, so the log says "no answer".
+      const pending = sent.filter((request) => isWriteMethod(request.method()) && !done.has(request));
+      const writes: NetworkEvent[] = [
+        ...submitWrites(capture, (url) => inScope(url, config.origin)),
+        ...pending.map((request) => ({ method: request.method(), url: request.url(), resourceType: request.resourceType() })),
+      ];
       const accepted = unansweredWrites === 0 && submitAccepted(capture, (url) => inScope(url, config.origin));
       await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
       const stayed = canonicalUrl(ctx.page.url()) === pageUrl;
@@ -862,7 +868,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             else {
               cover("apostrophe-email");
               input.log(`${where} refused ${alone} and accepted the same values with ${emailOf(plainFills)}`);
-              await reportChecked(refusedEmailCandidate({ formLabel: label, pageUrl, steps: [...navigateSteps(pageUrl), ...refused.steps], address: alone, plain: emailOf(plainFills), message }));
+              // The plain-address control registered values with the same tag, and a replay after a fix
+              // registers these: each replay types values of its own for the fills that carry the run tag.
+              const replayed = refused.steps.map((step) => (step.kind === "fill" && config.runTag && step.value?.includes(config.runTag) ? { ...step, unique: true } : step));
+              await reportChecked(refusedEmailCandidate({ formLabel: label, pageUrl, steps: [...navigateSteps(pageUrl), ...replayed], address: alone, plain: emailOf(plainFills), message }));
             }
           }
         }

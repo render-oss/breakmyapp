@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { verifyFinding } from "../../src/findings/verify.js";
 import type { RunResult } from "../../src/core/run.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst } from "../helpers/run.js";
@@ -70,5 +71,34 @@ describe("signup checks", () => {
       route: "/members",
       reason: expect.stringMatching(/^it refused o'brien\S+, and the same values with qa\.tester\S+ as well \(POST \/api\/members → 409\): the refusal is not about the apostrophe$/),
     });
+  });
+});
+
+// /adhesion takes each name once and answers every refusal with one message. The run's own
+// control registers the plain address with fresh values; the finding's replays must not type a
+// name the run registered, or they would see that message for the name, not for the address.
+describe("an apostrophe finding on a form that takes each name once", () => {
+  let fixture: Fixture;
+  let run: RunResult & { log: string };
+
+  beforeAll(async () => {
+    fixture = await startFixture("broken", 4433);
+    run = await runAgainst(new URL("/adhesion", fixture.url).href, { verbose: true });
+  });
+
+  afterAll(async () => {
+    await fixture?.stop();
+  });
+
+  it("is confirmed, and verify reads it as fixed once the address is accepted, as often as it is asked", async () => {
+    const finding = run.findings.find((item) => item.route === "/adhesion");
+    expect(finding, run.log).toMatchObject({ status: "confirmed", assertion: { kind: "visible_text", value: "Inscription impossible." } });
+    // The values a replay types afresh: the name and the address.
+    expect(finding!.steps.filter((step) => step.unique).map((step) => step.description)).toEqual([expect.stringMatching(/^fill Nom /), expect.stringMatching(/^fill Courriel "o'brien\+/)]);
+    await fetch(new URL("/__fix/adhesion", fixture.url), { method: "POST" });
+    for (const round of [1, 2]) {
+      const result = await verifyFinding(finding!, run.dir);
+      expect(result, `round ${round}: ${result.message}`).toMatchObject({ status: "fixed", exitCode: 0 });
+    }
   });
 });

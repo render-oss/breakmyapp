@@ -19,7 +19,10 @@
 //  16. / has a "Search" button that only phones show, and tapping it throws a TypeError (the mobile pass must tap it)
 //  17. /settings answers "Saved." and keeps nothing: the old name and timezone are back after a reload
 //  18. /inscription (French) refuses an email address with an apostrophe as "Adresse courriel invalide."
-//      It is not linked, so the other tests' crawls never reach it; the signup tests start there.
+//  19. /adhesion (French) refuses an email address with an apostrophe, and answers that and a taken
+//      name alike, with "Inscription impossible." POST /__fix/adhesion fixes it in place, so a
+//      replay after the fix meets the names the run registered, as verify does on a fixed app.
+//      18 and 19 are not linked, so the other tests' crawls never reach them; the signup tests start there.
 // FIXED=1 serves the same application with every defect fixed, for the fix and verify tests.
 import { createServer } from "node:http";
 
@@ -55,6 +58,8 @@ ${fixed ? ".wide{width:auto}.banner{position:static}" : ""}
 const bare = (lang, title, body) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main></body></html>`;
 // The addresses /inscription has registered.
 const registered = new Set();
+// The names and addresses /adhesion has registered, and whether its apostrophe bug is fixed.
+const adhesion = { names: new Set(), emails: new Set(), fixed };
 
 const pages = {
   "/": () =>
@@ -128,6 +133,29 @@ render('active');
 </script>`,
     ),
   // A signup form in French, without the layout: the check on it must not depend on English wording.
+  "/adhesion": () =>
+    bare(
+      "fr",
+      "Adhésion",
+      `<h1>Adhérer</h1>
+<form id="adhesion" method="post" action="/api/adhesion">
+<label for="adh-nom">Nom</label><input id="adh-nom" name="name" type="text" required>
+<label for="adh-courriel">Courriel</label><input id="adh-courriel" name="email" type="email" required>
+<label for="adh-mdp">Mot de passe</label><input id="adh-mdp" name="password" type="password" required>
+<button type="submit">Adhérer</button>
+</form>
+<p id="adhesion-error" role="alert"></p><p id="adhesion-done"></p>
+<script>
+document.getElementById('adhesion').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = document.getElementById('adhesion-error');
+  error.textContent = '';
+  const response = await fetch('/api/adhesion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
+  if (response.ok) { document.getElementById('adhesion-done').textContent = 'Bienvenue !'; return; }
+  error.textContent = 'Inscription impossible.';
+});
+</script>`,
+    ),
   "/inscription": () =>
     bare(
       "fr",
@@ -260,6 +288,21 @@ const server = createServer(async (request, response) => {
         return send(500, JSON.stringify({ error: "unterminated string in SQL statement" }), "application/json");
       }
       return send(201, JSON.stringify({ ok: true, email: body.email }), "application/json");
+    }
+    if (url.pathname === "/__fix/adhesion") {
+      adhesion.fixed = true;
+      return send(204, "");
+    }
+    if (url.pathname === "/api/adhesion") {
+      const name = String(body.name ?? "").trim();
+      const email = String(body.email ?? "").trim().toLowerCase();
+      const pattern = adhesion.fixed ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/ : /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+      if (!name || !pattern.test(email) || !body.password) return send(400, JSON.stringify({ error: "invalid" }), "application/json");
+      // Names are unique, as addresses are.
+      if (adhesion.names.has(name) || adhesion.emails.has(email)) return send(409, JSON.stringify({ error: "taken" }), "application/json");
+      adhesion.names.add(name);
+      adhesion.emails.add(email);
+      return send(201, JSON.stringify({ ok: true }), "application/json");
     }
     if (url.pathname === "/api/inscription") {
       const email = String(body.email ?? "").trim().toLowerCase();
