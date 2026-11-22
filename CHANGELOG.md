@@ -9,6 +9,10 @@
   Chromium, the default browser, failed with "Executable doesn't exist".
   Firefox and WebKit builds are the same in both releases. CI now runs the
   Action against `fixtures/broken`.
+- The Action's comment names a baseline finding that this run did not reach by
+  its ID in the baseline, as the Fixed list does. Each run numbers its own
+  findings, so the bare ID could be another finding of this run in the same
+  table.
 
 ## 0.5.0
 
