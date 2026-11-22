@@ -172,6 +172,27 @@ describe("headless fixes in a git repository", () => {
     expect(results.map((entry) => entry.outcome.kind)).toEqual(["skipped", "skipped"]);
   });
 
+  it("runs no agent on a third party's failed request, and says why", async () => {
+    const { dir, remote, ctx } = project();
+    const segment = finding({
+      title: "Segment request fails: GET /seg/cdn/v1/projects/abc/settings → 502",
+      category: "resource-failure",
+      severity: "low",
+      assertion: { kind: "http_status", value: "502", method: "GET", url: "http://localhost:3000/seg/cdn/v1/projects/abc/settings" },
+      signature: "net:thirdparty:Segment:502",
+    });
+    // An agent that would make verify pass.
+    const [result] = await runHeadlessFixes([segment], ctx, options("require('node:fs').writeFileSync('price.txt', '$12\\n')"));
+    expect(result?.outcome).toEqual({
+      kind: "skipped",
+      reason:
+        "a request to Segment, a third-party service, failed. That usually comes from outside this code, and verify can't tell a fix here from a change in how the request is answered where verify runs. If the team accepts it, leave it out with breakmyapp ignore BMA-0001 --reason \"…\"",
+    });
+    expect(git(dir, "branch", "--list", "breakmyapp/*")).toBe("");
+    expect(git(remote, "branch", "--list")).toBe("");
+    expect(readFileSync(path.join(dir, "price.txt"), "utf8")).toBe("NaN\n");
+  });
+
   it("refuses a working tree with uncommitted changes", async () => {
     const { dir, ctx } = project();
     writeFileSync(path.join(dir, "price.txt"), "changed\n");
