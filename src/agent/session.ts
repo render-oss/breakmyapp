@@ -103,6 +103,7 @@ function mergeCapture(into: Capture, from: Capture): void {
   into.network.push(...from.network);
   into.navigations.push(...from.navigations);
   if (from.blockedWrites?.length) into.blockedWrites = [...(into.blockedWrites ?? []), ...from.blockedWrites];
+  if (from.blockedVendorWrites?.length) into.blockedVendorWrites = [...(into.blockedVendorWrites ?? []), ...from.blockedVendorWrites];
 }
 
 const emptyCapture = (): Capture => ({ pageErrors: [], consoleErrors: [], network: [], navigations: [] });

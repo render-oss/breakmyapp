@@ -9,6 +9,7 @@ import { detectResponsive } from "../detectors/responsive.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
 import { Signups, submitAccepted, writeRateLimited } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
+import type { Recorder } from "../core/recorder.js";
 import { discover } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
@@ -87,6 +88,26 @@ export interface ExploreHooks {
   onAccessibility?(violations: A11yViolation[]): void;
   shouldStop(): string | undefined;
   log(message: string): void;
+}
+
+/**
+ * The hooks that connect a crawl to a run's recorder. The CLI's run and the MCP server's `run_test`
+ * both take them from here, so neither leaves one out, such as the count of untested actions.
+ */
+export function recorderHooks(recorder: Recorder, log: (message: string) => void): ExploreHooks {
+  return {
+    onPage: (page) => recorder.addPage(page),
+    onCandidate: (candidate, context, replay) => recorder.record(candidate, context, replay),
+    onVerifiedCandidate: (candidate, verify, replay) => recorder.recordWith(candidate, verify, replay),
+    signups: recorder.signups,
+    blockedForms: recorder.blockedForms,
+    countBlocked: () => {
+      recorder.blockedActions += 1;
+    },
+    onAccessibility: (violations) => recorder.addAccessibility(violations),
+    shouldStop: () => recorder.shouldStop(),
+    log,
+  };
 }
 
 export interface ExploreResult {

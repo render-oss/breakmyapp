@@ -291,7 +291,8 @@ file from disk (`upload_file` sends only files BreakMyApp makes), accept a
 dialog without `--allow-writes`, or take more than 200 browser actions in
 one server session. Without `--allow-writes`, no action can save: every
 state-changing request the page sends between page loads, to any origin, is
-blocked.
+blocked, except a `keepalive` request or beacon that Chromium sends from a
+page as it unloads (see Limitations).
 
 ```bash
 npx breakmyapp mcp --url http://localhost:3000 --allow-writes   # or omit --url and pass a full URL to run_test
@@ -513,7 +514,9 @@ blocked before it leaves the browser, whatever its origin, except while a page
 loads: what a page sends as it loads, it sends to every visitor. So a write a
 change handler, a debounced autosave, or a timer sends after an action is
 blocked too, and so is what the old page sends as the run leaves it for the
-next one (it is left for a blank page first, with writes still blocked). BreakMyApp fills forms, does not submit a `method="post"` form,
+next one (it is left for a blank page first, with writes still blocked). One
+exception: Chromium sends a `keepalive` request or a beacon from an unloading
+page past the block (see Limitations). BreakMyApp fills forms, does not submit a `method="post"` form,
 and submits other forms, such as one a script sends, with their writes
 blocked. A form whose submit was blocked is tried once in the run, so a
 sign-in form on every page does not use up `--max-actions`. Nothing from an

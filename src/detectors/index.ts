@@ -2,6 +2,7 @@ import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate,
 import { inScope, requestTarget, routePath, routePattern } from "../core/scope.js";
 import type { NavigationResult } from "../browser/actions.js";
 import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
+import { submitAccepted } from "../findings/identity.js";
 
 export type DetectContext =
   | { kind: "load"; linkText?: string; sourceUrl?: string }
@@ -236,9 +237,11 @@ function formCandidates(input: DetectInput): Candidate[] {
   if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
   // Every write of the application's must have been accepted: a refused save that an error tracker
   // on another origin then records with a 200 is a rejection, not an acceptance.
-  const writes = capture.network.filter((event) => isAppTraffic(event, origin) && event.method.toUpperCase() !== "GET" && isAppRequest(event));
-  if (writes.length === 0 || writes.some((event) => event.status === undefined || event.status >= 400)) return [];
-  const accepted = writes.find((event) => inScope(event.url, origin)) ?? writes[0]!;
+  if (!submitAccepted(capture, origin)) return [];
+  // The proof is a write accepted on the application's own origin. One to another host alone, such
+  // as an analytics event, says nothing about the address.
+  const accepted = capture.network.find((event) => inScope(event.url, origin) && event.method.toUpperCase() !== "GET" && event.status !== undefined && event.status < 400 && isAppRequest(event));
+  if (!accepted) return [];
   return [
     {
       title: `The ${context.formLabel} on ${routePath(pageUrl)} accepts an invalid email address`,
@@ -276,8 +279,11 @@ export function detect(input: DetectInput): Candidate[] {
   const candidates: Candidate[] = navigationCandidates(input);
   if (input.navigation?.error) return candidates;
 
-  const consoleErrors = capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
-  const pageErrors = capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
+  // The run blocked a write to a known vendor, such as a form service: what the page then logs or
+  // throws may be its handling of the failure the run caused, so its errors are no evidence here.
+  const vendorBlocked = Boolean(capture.blockedVendorWrites?.length);
+  const consoleErrors = vendorBlocked ? [] : capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
+  const pageErrors = vendorBlocked ? [] : capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
   const allFailures = failedRequests(capture, origin, context, ignore);
   const failures = allFailures.filter((event) => !thirdPartyVendor(event.url));
   const serverFailures = failures.filter((event) => isAppRequest(event) && ((event.status ?? 0) >= 500 || event.failure));

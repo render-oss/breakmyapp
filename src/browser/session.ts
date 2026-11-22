@@ -160,6 +160,8 @@ export class SessionContext {
   private readonly blockedRequests = new WeakSet<Request>();
   /** The application's writes blocked since the capture was last reset. */
   private blockedWrites: string[] = [];
+  /** Writes to known vendors blocked since the capture was last reset. */
+  private blockedVendorWrites: string[] = [];
   /**
    * Where a page load is (`whileLoading`): "leaving" while the old document is left for about:blank,
    * "pending" until the new document commits, "open" from then until the load returns. Writes pass
@@ -282,15 +284,16 @@ export class SessionContext {
       const request = route.request();
       if (this.loading === "open" || !WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
       this.blockedRequests.add(request);
-      // What the old document sends as a load leaves it is blocked, but it is not the new page's: the
-      // load's capture would drop the new page's findings for it. The route can run after the leave
-      // has returned, so the page is the signal: about:blank sends nothing of its own.
-      if (this.loading === "leaving" || this.page.url() === "about:blank") return route.abort("blockedbyclient");
+      // During a load, what is blocked is the old document's, sent as it is left, or comes before the
+      // new one commits: it is not the new page's, whose load capture would drop its findings for it.
+      // An embed of another origin is not the page's either.
+      if (this.loading !== "no" || fromForeignFrame(request)) return route.abort("blockedbyclient");
       const origin = originOf(this.page.url()) ?? "";
-      if (!fromForeignFrame(request) && isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin)) {
-        this.lastCaptureAt = Date.now();
-        this.blockedWrites.push(`${request.method()} ${requestTarget(request.url(), origin)}`);
-      }
+      const label = `${request.method()} ${requestTarget(request.url(), origin)}`;
+      this.lastCaptureAt = Date.now();
+      // The application's own write, or a known vendor's: the page may react to either failing.
+      if (isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin)) this.blockedWrites.push(label);
+      else this.blockedVendorWrites.push(label);
       return route.abort("blockedbyclient");
     });
   }
@@ -456,6 +459,7 @@ export class SessionContext {
     this.network = [];
     this.navigations = [];
     this.blockedWrites = [];
+    this.blockedVendorWrites = [];
   }
 
   /** What the context has seen since the last flush, without clearing it. */
@@ -466,6 +470,7 @@ export class SessionContext {
       network: [...this.network],
       navigations: [...this.navigations],
       ...(this.blockedWrites.length > 0 ? { blockedWrites: [...this.blockedWrites] } : {}),
+      ...(this.blockedVendorWrites.length > 0 ? { blockedVendorWrites: [...this.blockedVendorWrites] } : {}),
     };
   }
 

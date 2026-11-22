@@ -11,7 +11,7 @@ import { runDeletePass } from "../explorer/deletes.js";
 import path from "node:path";
 import { checkTarget, MAX_DEPTH, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
 import type { BrowserName, TestConfig } from "../core/types.js";
-import { explore } from "../explorer/explore.js";
+import { explore, recorderHooks } from "../explorer/explore.js";
 import { runMobilePass } from "../explorer/mobile.js";
 import { AgentSession } from "../agent/session.js";
 import { TOOLS } from "../agent/tools.js";
@@ -146,15 +146,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
         const config = input.unlimited
           ? { ...current.config, maxPages: NO_LIMIT, maxActions: NO_LIMIT, maxDepth: NO_LIMIT, unlimited: true }
           : { ...current.config, maxPages: input.max_pages ?? current.config.maxPages, maxActions: input.max_actions ?? current.config.maxActions };
-        const result = await explore(current.recorder.session, config, current.recorder.dir, {
-          onPage: (page) => current.recorder.addPage(page),
-          onCandidate: (candidate, context, replay) => current.recorder.record(candidate, context, replay),
-          onVerifiedCandidate: (candidate, verify, replay) => current.recorder.recordWith(candidate, verify, replay),
-          signups: current.recorder.signups,
-          onAccessibility: (violations) => current.recorder.addAccessibility(violations),
-          shouldStop: () => current.recorder.shouldStop(),
-          log: () => undefined,
-        });
+        const result = await explore(current.recorder.session, config, current.recorder.dir, recorderHooks(current.recorder, () => undefined));
         current.recorder.interactions += result.interactions;
         await runMobilePass(current.recorder, current.recorder.pages, () => undefined);
         current.recorder.interactions += await runDeletePass(current.recorder.session, config, current.recorder.pages, {

@@ -1,5 +1,5 @@
 import { BrowserSession } from "../browser/session.js";
-import { explore } from "../explorer/explore.js";
+import { explore, recorderHooks } from "../explorer/explore.js";
 import { runMobilePass } from "../explorer/mobile.js";
 import { describeModels, runAgentLoop, type AgentLoopOptions } from "../agent/loop.js";
 import { runDeletePass } from "../explorer/deletes.js";
@@ -53,21 +53,14 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
   ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });
 
   try {
-    const result = await explore(session, config, recorder.dir, {
-      onPage: (page) => recorder.addPage(page),
-      onCandidate: (candidate, context, replay) => recorder.record(candidate, context, replay),
-      onVerifiedCandidate: (candidate, verify, replay) => recorder.recordWith(candidate, verify, replay),
-      signups: recorder.signups,
-      blockedForms: recorder.blockedForms,
-      countBlocked: () => {
-        recorder.blockedActions += 1;
-      },
-      onAccessibility: (violations) => recorder.addAccessibility(violations),
-      shouldStop: () => recorder.shouldStop(),
-      log: (message) => {
+    const result = await explore(
+      session,
+      config,
+      recorder.dir,
+      recorderHooks(recorder, (message) => {
         if (config.verbose) output.info(message);
-      },
-    });
+      }),
+    );
     recorder.interactions = result.interactions;
     recorder.stoppedEarly = result.stopped;
 

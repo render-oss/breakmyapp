@@ -244,7 +244,7 @@ Both modes use the same toolbox, the same policy layer, and the same reproductio
 - `request_reproduction`
 - `get_findings`
 
-Each input is one action kind in four more places, or a finding that uses it cannot be confirmed or exported: the findings schema, the policy gate, the step player that reproduction and `verify` share, and the Playwright test export. Without `--allow-writes`, no action can send a state-changing request, to the target or to any other origin: it is blocked, in the run and in the replays that confirm a finding. Accepting a dialog needs `--allow-writes` and never confirms a delete or a payment; dismissing is the default.
+Each input is one action kind in four more places, or a finding that uses it cannot be confirmed or exported: the findings schema, the policy gate, the step player that reproduction and `verify` share, and the Playwright test export. Without `--allow-writes`, no action can send a state-changing request, to the target or to any other origin: it is blocked, in the run and in the replays that confirm a finding. The one exception is a `keepalive` request or beacon that Chromium sends from a page as it unloads, which Playwright's routing does not see; the README lists it. Accepting a dialog needs `--allow-writes` and never confirms a delete or a payment; dismissing is the default.
 
 All actions pass through the authorization, scope, and safety layer. The model cannot run arbitrary JavaScript or shell commands, cannot exceed budgets, and cannot make unrestricted network requests. `request_reproduction` is the only path to a confirmed finding.
 

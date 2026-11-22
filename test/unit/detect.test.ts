@@ -83,6 +83,21 @@ describe("detect", () => {
     // When every write of the application's was accepted, the form accepted the address.
     capture.network[0]!.status = 201;
     expect(detect(base({ capture, context })).map((item) => item.title)).toEqual(['The "Sign up" form on /dashboard accepts an invalid email address']);
+    // An accepted write to another host alone, such as an analytics event, proves nothing about the address.
+    const analyticsOnly = empty();
+    analyticsOnly.network.push({ method: "POST", url: "https://stats.example.org/api/send", status: 200, resourceType: "fetch" });
+    expect(detect(base({ capture: analyticsOnly, context }))).toEqual([]);
+  });
+
+  it("drops the page's errors after an action whose write to a known vendor the run blocked", () => {
+    const capture = empty();
+    capture.blockedVendorWrites = ["POST api.hsforms.com/submissions"];
+    capture.consoleErrors.push({ type: "console", text: "Subscribe failed: Failed to fetch" });
+    capture.pageErrors.push({ type: "pageerror", text: "TypeError: Failed to fetch" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Subscribe" } }))).toEqual([]);
+    // The application's own failed request in the same action is still a finding.
+    capture.network.push({ method: "GET", url: `${origin}/api/feed`, status: 500, resourceType: "fetch" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Subscribe" } })).map((item) => item.title)).toEqual(['Clicking "Subscribe" on /dashboard fails: GET /api/feed → 500']);
   });
 
   it("leaves out a known vendor's request to another origin", () => {
