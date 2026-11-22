@@ -8,6 +8,9 @@ name: Benchmark (AI pass)
 # fresh one before the access token expires. The IDs below are repo variables, not secrets: they
 # name the trust rules but grant nothing by themselves. The providers trust only this workflow file
 # on main, so a run from another branch is refused. Setup: "CI" in benchmark/README.md.
+#
+# After the passes, the record job puts their history lines on main through a pull request from the
+# bench-history branch, since GitHub deletes an artifact after 90 days.
 on:
   schedule:
     - cron: "0 6 * * *"
@@ -90,3 +93,108 @@ jobs:
             benchmark/bugbench/history.jsonl
             benchmark/bugbench/review.json
           if-no-files-found: ignore
+
+  # Scores each pass's saved results into benchmark/bugbench/history.jsonl with the bench tooling, and
+  # puts the lines on main through one pull request from the bench-history branch. The branch is
+  # rebuilt from main every run and holds every run since the last merge (see bench-history.mjs).
+  # main takes only signed commits, through pull requests, so the commit is made with the GraphQL
+  # createCommitOnBranch mutation, which GitHub signs.
+  record:
+    needs: [plan, bench]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: bench-history
+      cancel-in-progress: false
+    permissions:
+      contents: write # the bench-history branch
+      pull-requests: write # its pull request
+      actions: read # the artifacts of earlier runs still waiting on the branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bugbench-ai-results-*
+          path: ${{ runner.temp }}/runs/${{ github.run_id }}
+      - id: record
+        run: node .github/scripts/bench-history.mjs "$RUNNER_TEMP/runs"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Commit to bench-history and open its pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ steps.record.outputs.runs }}
+        run: |
+          set -euo pipefail
+          files=(benchmark/bugbench/history.jsonl benchmark/bugbench/history.svg benchmark/bugbench/review.json)
+          if git diff --quiet -- "${files[@]}"; then
+            echo "No new history lines."
+            exit 0
+          fi
+          repo="$GITHUB_REPOSITORY"
+          base=$(git rev-parse HEAD)
+          runs=$(for id in $RUNS; do echo "- $GITHUB_SERVER_URL/$repo/actions/runs/$id"; done)
+
+          # The commit goes on a new branch at main first, and bench-history then moves to it, so the
+          # pull request's head never points at main itself, which GitHub would take as a merge.
+          next="bench-history-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          gh api "repos/$repo/git/refs" -f ref="refs/heads/$next" -f sha="$base" > /dev/null
+          for file in "${files[@]}"; do base64 -w0 "$file" > "$RUNNER_TEMP/$(basename "$file").b64"; done
+          jq -n \
+            --arg repo "$repo" --arg branch "$next" --arg oid "$base" --arg runs "$runs" \
+            --rawfile history "$RUNNER_TEMP/history.jsonl.b64" \
+            --rawfile chart "$RUNNER_TEMP/history.svg.b64" \
+            --rawfile review "$RUNNER_TEMP/review.json.b64" \
+            '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: { input: {
+                branch: { repositoryNameWithOwner: $repo, branchName: $branch },
+                expectedHeadOid: $oid,
+                message: {
+                  headline: "Record the bench history of the nightly runs",
+                  body: ("Scored from each run'\''s saved results with bench.mjs --rescore by the record job in bench-ai.yml.\n\nRuns:\n" + $runs)
+                },
+                fileChanges: { additions: [
+                  { path: "benchmark/bugbench/history.jsonl", contents: $history },
+                  { path: "benchmark/bugbench/history.svg", contents: $chart },
+                  { path: "benchmark/bugbench/review.json", contents: $review }
+                ] }
+              } }
+            }' > "$RUNNER_TEMP/commit.json"
+          commit=$(gh api graphql --input "$RUNNER_TEMP/commit.json" --jq .data.createCommitOnBranch.commit.oid)
+          if git ls-remote --exit-code --heads origin bench-history > /dev/null; then
+            gh api -X PATCH "repos/$repo/git/refs/heads/bench-history" -f sha="$commit" -F force=true > /dev/null
+          else
+            gh api "repos/$repo/git/refs" -f ref=refs/heads/bench-history -f sha="$commit" > /dev/null
+          fi
+          gh api -X DELETE "repos/$repo/git/refs/heads/$next"
+          echo "bench-history is now $commit, one commit on main at $base."
+
+          if [ -n "$(gh pr list --head bench-history --base main --state open --json number --jq '.[].number')" ]; then
+            echo "Its pull request is already open."
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/body.md" <<'BODY'
+          ## What changed
+
+          Adds the history lines of the nightly benchmark runs to `benchmark/bugbench/history.jsonl` and redraws `history.svg`. The `record` job in `.github/workflows/bench-ai.yml` scores each run's saved results with `bench.mjs --rescore`, and rebuilds this branch from main after every run, so it holds every run since the last merge. Its commit message lists the runs. Findings that `review.json` had no label for are added to it as pending.
+
+          ## Before merging
+
+          - GitHub starts no workflow for a pull request that the workflow token opens or updates. Close and reopen this pull request to run the required checks on its latest commit. A change to the history alone runs only the crawler `bench` job.
+          - Label the pending findings in `review.json` (see "Labels" in `benchmark/README.md`).
+          - The `Empirical hygiene review` check needs the review table for the head commit (see `AGENTS.md`). The job never writes it.
+          - The job rebuilds this branch from main after every nightly run, which replaces any commit pushed to it, such as new labels. Merge before the next run, or run the checks and the review again on the new head.
+
+          ## Interface changes
+
+          None.
+          BODY
+          if ! gh pr create --base main --head bench-history --title "Record the nightly bench history" --body-file "$RUNNER_TEMP/body.md"; then
+            echo "::error::Could not open the pull request. The workflow token can open one only when \"Allow GitHub Actions to create and approve pull requests\" is on (Settings, Actions, General). Or open it by hand: $GITHUB_SERVER_URL/$repo/compare/main...bench-history"
+            exit 1
+          fi
