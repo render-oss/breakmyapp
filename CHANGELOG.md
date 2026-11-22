@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+A run without `--allow-writes` could still write, and a failing API on
+another origin went unreported. Both hit the apps most people build now: a
+React or Vite front end whose forms have no `method`, calling a separate API
+host or a hosted backend.
+
+- Without `--allow-writes`, no action sends a state-changing request, to any
+  origin. Until now only a hover, key, scroll, drag, or upload was held to
+  that, and only for the target's own origin: a click on a button that saved,
+  and a form with no `method` attribute (taken as a GET form), went through,
+  to the target and to any API it called. The run now blocks every POST, PUT,
+  PATCH, and DELETE an action sends, says so with `--verbose`, tries such a
+  form once in the run, and reports nothing the blocked request caused, in the run or in
+  a replay. A `method="post"` form is still not submitted. A page load is
+  not an action and is not blocked. A GraphQL query sent as a POST is
+  blocked too, so actions that send one are tested only with
+  `--allow-writes`.
+- A fetch or XHR call the page makes to another origin, such as its API host,
+  is the application's own traffic unless it goes to a known vendor. Its
+  failures are findings, titled with its host, as in
+  `GET api.example.com/stats → 500`; they were dropped before. Requests sent
+  by an embedded frame of another origin, such as a video or a widget, stay
+  out. The same rule decides whether a submit was accepted, what a dismissed
+  confirm must not send, and what goes in `writes.json`, which now lists the
+  application's writes to its API on another origin as well.
+
 ## 0.5.0
 
 `fix --headless` turns confirmed findings into pull requests with no one at

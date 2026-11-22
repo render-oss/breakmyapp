@@ -1,12 +1,17 @@
 // The shapes of real applications that the crawler must get through: hash routes, a form in a
 // closed <details>, a form with a disabled field, forms that are one button, a form in a dialog
 // that a button opens, rows that appear after a save, and many pages of one template.
-// It has one planted bug, on a hash route. GET /__log returns every request the server got.
+// The notes app keeps its notes on an API of another origin, as an app on a hosted backend does, and
+// embeds a widget from that origin whose own request fails, which is the widget's and not the app's.
+// It has one planted bug, on a hash route: the Reports view asks the API for a summary, gets a 500,
+// and throws. GET /__log returns every request the server and the API got, except preflights.
 // /tasks, which no page links to, is a list whose rows move: a new task goes above the done ones,
 // so the button that was second belongs to another row after a task is added.
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 4312);
+/** The origin of the notes API, known once it listens on a free port. */
+let api = "";
 
 const log = [];
 const board = { name: "Roadmap", archived: false, display: "Sam", cards: [] };
@@ -78,28 +83,32 @@ const tasksPage = () => {
   );
 };
 
-// A single-page app with hash routes. New note opens a dialog with a form. The Reports view throws.
+// A single-page app with hash routes on an API of another origin. New note opens a dialog with a form
+// that has no method: a script sends it. The Reports view throws when the API fails.
 const spa = () =>
   layout(
     "Notes",
     `<nav><a href="/spa">All notes</a> <a href="#/archive">Archive</a> <a href="#/reports">Reports</a> <a href="#top">Back to top</a></nav>
 <div id="view"></div>
+<iframe src="${api}/widget" title="Help" width="200" height="60"></iframe>
 <dialog id="dialog"><form id="note-form"><label>Note title <input name="title" required></label><button>Save note</button></form></dialog>
 <script>
+const API = ${JSON.stringify(api)};
 const view = document.getElementById('view');
 const dialog = document.getElementById('dialog');
 async function render() {
   const route = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
   if (route === '/') {
-    const notes = await (await fetch('/spa/notes')).json();
+    const notes = await (await fetch(API + '/spa/notes')).json();
     view.innerHTML = '<h1>All notes</h1><button type="button" id="new">New note</button><ul>' + notes.map((note) => '<li>' + note.title.replace(/[&<]/g, '') + '</li>').join('') + '</ul>';
     document.getElementById('new').addEventListener('click', () => dialog.showModal());
   } else if (route === '/archive') {
     view.innerHTML = '<h1>Archive</h1><p>No archived notes.</p>';
   } else if (route === '/reports') {
     view.innerHTML = '<h1>Reports</h1>';
-    // The planted bug: the summary is never loaded.
-    const summary = undefined;
+    // The planted bug: the API answers 500, and the view reads the summary it did not get.
+    const response = await fetch(API + '/spa/summary');
+    const summary = response.ok ? await response.json() : undefined;
     view.innerHTML += '<p>' + summary.total + ' notes</p>';
   } else {
     view.innerHTML = '<h1>Not found</h1>';
@@ -107,7 +116,7 @@ async function render() {
 }
 document.getElementById('note-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  await fetch('/spa/notes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: event.target.title.value }) });
+  await fetch(API + '/spa/notes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: event.target.title.value }) });
   dialog.close();
   event.target.reset();
   render();
@@ -144,7 +153,6 @@ const server = createServer(async (request, response) => {
     if (url.pathname === "/board") return send(200, boardPage());
     if (url.pathname === "/tasks") return send(200, tasksPage());
     if (url.pathname === "/spa") return send(200, spa());
-    if (url.pathname === "/spa/notes") return send(200, JSON.stringify(notes), "application/json");
     const itemId = /^\/items\/([1-5])$/.exec(url.pathname)?.[1];
     if (itemId) return send(200, item(itemId));
     return send(404, layout("Not found", "<h1>Page not found</h1>"));
@@ -190,17 +198,6 @@ const server = createServer(async (request, response) => {
       case "/board/cards":
         if (fields.title?.trim()) board.cards.push({ id: board.cards.length + 1, title: fields.title.trim(), done: false, pinned: false });
         return back();
-      case "/spa/notes": {
-        let title = "";
-        try {
-          title = String(JSON.parse(raw).title ?? "");
-        } catch {
-          title = "";
-        }
-        if (!title.trim()) return send(400, JSON.stringify({ error: "A title is required." }), "application/json");
-        notes.push({ title: title.trim() });
-        return send(201, JSON.stringify({ ok: true }), "application/json");
-      }
       default:
         return send(404, "Not found");
     }
@@ -208,6 +205,38 @@ const server = createServer(async (request, response) => {
   send(405, "Method not allowed");
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`shapes fixture listening on http://127.0.0.1:${port}`);
+// The notes API, on another origin. It answers the app's page from any origin, as a hosted backend does.
+const apiServer = createServer(async (request, response) => {
+  const url = new URL(request.url, `http://${request.headers.host}`);
+  const send = (status, body, type = "application/json") => {
+    response.writeHead(status, { "content-type": type, "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" });
+    response.end(body);
+  };
+  if (request.method === "OPTIONS") return send(204, "");
+  log.push(`${request.method} ${url.pathname}`);
+  if (request.method === "GET" && url.pathname === "/spa/notes") return send(200, JSON.stringify(notes));
+  if (request.method === "GET" && url.pathname === "/spa/summary") return send(500, JSON.stringify({ error: "The summary is not available." }));
+  // The embedded widget: its own request fails, which is no bug of the app that embeds it.
+  if (request.method === "GET" && url.pathname === "/widget") return send(200, "<!doctype html><p>Help</p><script>fetch('/widget/ping');</script>", "text/html; charset=utf-8");
+  if (request.method === "GET" && url.pathname === "/widget/ping") return send(503, JSON.stringify({ error: "down" }));
+  if (request.method === "POST" && url.pathname === "/spa/notes") {
+    let title = "";
+    try {
+      title = String(JSON.parse(await readBody(request)).title ?? "");
+    } catch {
+      title = "";
+    }
+    if (!title.trim()) return send(400, JSON.stringify({ error: "A title is required." }));
+    notes.push({ title: title.trim() });
+    return send(201, JSON.stringify({ ok: true }));
+  }
+  send(404, JSON.stringify({ error: "Not found" }));
+});
+
+// A free port for the API, then the app: "listening" means both are up.
+apiServer.listen(0, "127.0.0.1", () => {
+  api = `http://127.0.0.1:${apiServer.address().port}`;
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`shapes fixture listening on http://127.0.0.1:${port}`);
+  });
 });

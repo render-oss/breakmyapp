@@ -119,6 +119,11 @@ export interface Capture {
   consoleErrors: ConsoleEvent[];
   network: NetworkEvent[];
   navigations: string[];
+  /**
+   * The application's state-changing requests that the run blocked, as "POST /path", because it may
+   * not write (no --allow-writes). What the page did after one is the run's doing, so it is no evidence.
+   */
+  blockedWrites?: string[];
 }
 
 export interface FormField {

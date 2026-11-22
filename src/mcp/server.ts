@@ -90,7 +90,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       viewport: "desktop",
       browser: options.browser,
       ledger,
-      blockInputWrites: options.allowWrites ? undefined : config.origin,
+      blockWrites: !options.allowWrites,
     });
     const recorder = new Recorder({ session: browser, config, output });
     ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });

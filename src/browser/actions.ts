@@ -240,14 +240,16 @@ export function settlesItself(kind: BrowserAction["kind"]): boolean {
 }
 
 export async function performAction(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {
-  // A click or a submit can open a confirm. Under guard, what the page sends after it is dismissed is held back.
-  if (action.kind === "click" || action.kind === "submit") return ctx.guarding(() => perform(ctx, action));
-  return perform(ctx, action);
+  if (action.kind === "navigate") return perform(ctx, action);
+  // Every other action goes through the gate: without --allow-writes, what it sends that would change
+  // state is blocked. A click or a submit can open a confirm; under guard, what the page sends after
+  // it is dismissed is held back.
+  return ctx.gating(() => perform(ctx, action), action.kind === "click" || action.kind === "submit");
 }
 
 async function perform(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {
   const page = ctx.page;
-  if (INPUT_KINDS.has(action.kind)) return ctx.blockingWrites(() => performInput(ctx, action));
+  if (INPUT_KINDS.has(action.kind)) return performInput(ctx, action);
   switch (action.kind) {
     case "navigate":
       return navigate(ctx, await addressToOpen(page, action));

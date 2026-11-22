@@ -172,3 +172,13 @@ export function routePath(candidate: string): string {
     return candidate;
   }
 }
+
+/** How a request's address reads in a finding: its path on the target origin, its host and path on another. */
+export function requestTarget(candidate: string, origin: string): string {
+  try {
+    const url = new URL(candidate);
+    return url.origin === origin ? routePath(candidate) : `${url.host}${routePath(candidate)}`;
+  } catch {
+    return candidate;
+  }
+}

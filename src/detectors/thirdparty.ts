@@ -1,4 +1,4 @@
-import { routePath } from "../core/scope.js";
+import { inScope, routePath } from "../core/scope.js";
 
 /**
  * Known analytics, consent, tag-manager, monitoring, and support vendors.
@@ -57,6 +57,17 @@ export function thirdPartyVendor(url: string): string | undefined {
     if (pattern.test(url) || pattern.test(path)) return name;
   }
   return undefined;
+}
+
+/**
+ * Whether a request is the application's own traffic: any request to the target origin, or a fetch or
+ * XHR that the page sends to another origin, such as its API host or a hosted backend, unless it goes
+ * to a known vendor. What a frame of another origin sends, such as an embedded video, is left out
+ * where it is captured (`fromForeignFrame`).
+ */
+export function isAppTraffic(request: { url: string; resourceType: string }, origin: string): boolean {
+  if (inScope(request.url, origin)) return true;
+  return (request.resourceType === "fetch" || request.resourceType === "xhr") && !thirdPartyVendor(request.url);
 }
 
 function globToRegExp(pattern: string): RegExp {

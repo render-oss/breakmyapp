@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import type { DialogInfo, SessionContext } from "../browser/session.js";
 import { browserToday, linkTo, navigate, performAction, resolveLocator, settlesItself, uploadTarget, type NavigationResult } from "../browser/actions.js";
 import type { Recorder } from "../core/recorder.js";
-import { canonicalUrl, namesRecord, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, namesRecord, requestTarget, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
 import { SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
@@ -18,7 +18,7 @@ import { redactString } from "../findings/redact.js";
 import { inScope } from "../core/scope.js";
 import { checkBudget, checkClick, checkDialog, checkFill, checkKey, checkNavigation } from "./policy.js";
 import { toolByName } from "./tools.js";
-import { isIgnored } from "../detectors/thirdparty.js";
+import { isAppTraffic, isIgnored } from "../detectors/thirdparty.js";
 import type { ReviewRequest, ReviewVerdict, SurveyRequest } from "./review.js";
 import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
 import { ownedDeleteLocator } from "../explorer/deletes.js";
@@ -91,8 +91,8 @@ function summarizeCapture(capture: Capture, origin: string, ignore: readonly str
   return {
     console_errors: [...capture.pageErrors, ...capture.consoleErrors].map((event) => redactString(event.text.split("\n")[0] ?? "")).slice(0, 10),
     network_failures: capture.network
-      .filter((event) => inScope(event.url, origin) && !isIgnored(event.url, ignore) && ((event.status ?? 0) >= 400 || event.failure))
-      .map((event) => redactString(`${event.method} ${routePath(event.url)} → ${event.status ?? event.failure}`))
+      .filter((event) => isAppTraffic(event, origin) && !isIgnored(event.url, ignore) && ((event.status ?? 0) >= 400 || event.failure))
+      .map((event) => redactString(`${event.method} ${requestTarget(event.url, origin)} → ${event.status ?? event.failure}`))
       .slice(0, 10),
   };
 }
@@ -102,6 +102,7 @@ function mergeCapture(into: Capture, from: Capture): void {
   into.consoleErrors.push(...from.consoleErrors);
   into.network.push(...from.network);
   into.navigations.push(...from.navigations);
+  if (from.blockedWrites?.length) into.blockedWrites = [...(into.blockedWrites ?? []), ...from.blockedWrites];
 }
 
 const emptyCapture = (): Capture => ({ pageErrors: [], consoleErrors: [], network: [], navigations: [] });
@@ -592,6 +593,12 @@ export class AgentSession {
       ...(leads ? { reviewer_leads: leads } : {}),
       ...(dismissed.length ? { dialogs_dismissed: dismissed } : {}),
       ...this.newFailures(capture),
+      ...(capture.blockedWrites?.length
+        ? {
+            blocked_writes: capture.blockedWrites.map(redactString),
+            note: "The run may not write (no --allow-writes), so these requests were blocked before they reached the server. They are not failures of the application, and what the page did after them is not evidence of a bug.",
+          }
+        : {}),
       findings_recorded: recorded,
       actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
     };
@@ -603,7 +610,7 @@ export class AgentSession {
    * address of its own, and with a password in the form the context is signed in to that account.
    */
   private async noteSignup(capture: Capture): Promise<void> {
-    if (!submitAccepted(capture, (url) => inScope(url, this.origin))) return;
+    if (!submitAccepted(capture, this.origin)) return;
     const sinceLoad = reproductionSequences(this.steps)[0] ?? this.steps;
     const signedIn = this.beforePassword !== undefined && (await this.ctx.storedState()) !== this.beforePassword;
     const signedUp = this.recorder.signups.submitted(sinceLoad, { accepted: true, signedIn });
@@ -759,7 +766,7 @@ export class AgentSession {
 
   /**
    * Perform a hover, key, scroll, drag, or upload, and report what changed: the detected failures,
-   * the text that appeared, a dialog it opened, and the writes that were blocked without --allow-writes.
+   * the text that appeared, and a dialog it opened. afterAction adds the writes blocked without --allow-writes.
    */
   private async input(action: BrowserAction, label: string): Promise<ToolResult> {
     const budget = checkBudget(this.actionsUsed, this.maxActions);
@@ -768,13 +775,8 @@ export class AgentSession {
     const before = await this.visibleLines();
     this.ctx.resetCapture();
     const { result: navigation, dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action));
-    const blocked = this.ctx.takeBlockedWrites();
     const data = await this.afterAction(action, { kind: "input", action: label }, pageUrl, { navigation, before });
     if (dialog) Object.assign(data, this.dialogNote(dialog));
-    if (blocked.length > 0) {
-      data.blocked_writes = blocked;
-      data.note = "The run may not write (no --allow-writes), so these requests were blocked before they reached the server. They are not failures of the application.";
-    }
     return { ok: true, data };
   }
 

@@ -136,6 +136,8 @@ export class Recorder {
   private outage?: { id: string; reason: string };
   /** The addresses the application accepted in this run, from the crawler and the agent alike. */
   readonly signups: Signups;
+  /** The forms whose submit the run blocked (no --allow-writes), in both passes, so each is tried once. */
+  readonly blockedForms = new Set<string>();
 
   constructor(private readonly options: RecorderOptions) {
     this.signups = new Signups(options.config.runTag);

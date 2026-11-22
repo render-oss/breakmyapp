@@ -26,7 +26,8 @@ describe("a fill step that typed today's date", () => {
   });
 
   it("types the date of the day of the replay, not the recorded one", async () => {
-    const ctx = { page } as unknown as SessionContext;
+    // Every action but a load goes through the gate on what it sends; this page sends nothing.
+    const ctx = { page, gating: <T>(run: () => Promise<T>) => run() } as unknown as SessionContext;
     await performAction(ctx, { kind: "fill", locator: { label: "Due date" }, value: "2020-01-15", today: true, description: 'fill Due date "2020-01-15" (today edge case)' });
     expect(await page.locator("#due").inputValue()).toBe(await browserToday(page));
     // Without the mark the recorded value is typed.

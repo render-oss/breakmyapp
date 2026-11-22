@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { resolveLocator, type NavigationResult } from "../browser/actions.js";
-import { inScope, routePath, routePattern } from "../core/scope.js";
+import { routePath, routePattern } from "../core/scope.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type FormField, type FormRecord, type InputTarget, type NetworkEvent } from "../core/types.js";
 import { allOf, baselineOf, bugShows, collapseSpace, elementLocator, pageText, type Baseline } from "../findings/assertion.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
@@ -62,7 +62,7 @@ export function checkVerifier(candidate: Candidate): Verifier {
 export function savedVerifier(candidate: Candidate, origin: string): Verifier {
   return async (capture, navigation, page, values) => {
     const assertion = candidate.assertion;
-    if (!assertion || !submitAccepted(capture, (url) => inScope(url, origin))) return false;
+    if (!assertion || !submitAccepted(capture, origin)) return false;
     return (await bugShows(values.fresh(assertion), { capture, navigation, page, steps: values.steps(candidate.steps) })) ? assertion : false;
   };
 }

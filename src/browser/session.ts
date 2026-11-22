@@ -1,6 +1,7 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
-import { canonicalUrl, inScope, routePath } from "../core/scope.js";
+import { canonicalUrl, requestTarget } from "../core/scope.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
 import { browserType, clipboardPermissions, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import type { WriteLedger } from "../core/ledger.js";
 
@@ -44,6 +45,32 @@ const LISTENER_SCRIPT = `(() => {
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+function originOf(url: string): string | undefined {
+  try {
+    const origin = new URL(url).origin;
+    return origin === "null" ? undefined : origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * True when a frame of another origin than its page sent the request, such as an embedded video,
+ * map, or payment form. Its traffic is the embed's, not the application's.
+ */
+export function fromForeignFrame(request: Request): boolean {
+  try {
+    const frame = request.frame();
+    const top = frame.page().mainFrame();
+    if (frame === top) return false;
+    const own = originOf(frame.url());
+    return own !== undefined && own !== originOf(top.url());
+  } catch {
+    // A request with no frame, such as one from a service worker: the run blocks those.
+    return false;
+  }
+}
+
 /** A native dialog: alert, confirm, prompt, or beforeunload. */
 export interface DialogInfo {
   type: string;
@@ -61,10 +88,10 @@ export interface SessionOptions {
   /** Lists the state-changing requests of every context this session opens. */
   ledger?: WriteLedger;
   /**
-   * The target origin, when the run may not write. A hover, key, scroll, drag, or upload then cannot
-   * send a state-changing request to it: the request is blocked, in the run and in every replay.
+   * True when the run may not write. No action then sends a state-changing request to any origin:
+   * the request is blocked, in the run and in every replay. Page loads are not actions.
    */
-  blockInputWrites?: string;
+  blockWrites?: boolean;
 }
 
 export class BrowserSession {
@@ -105,7 +132,7 @@ export class BrowserSession {
       await context.tracing.start({ screenshots: true, snapshots: true });
     }
     const page = await context.newPage();
-    return new SessionContext(context, page, opts.trace === true, viewport, this.options.blockInputWrites);
+    return new SessionContext(context, page, opts.trace === true, viewport, this.options.blockWrites === true);
   }
 
   async close(): Promise<void> {
@@ -130,9 +157,9 @@ export class SessionContext {
    */
   holdDialogs = false;
   /**
-   * When a confirm dialog is dismissed, hold back the state-changing requests the page then sends to
-   * its own origin: Cancel must send nothing, and a page that sends it anyway must not get it
-   * through. The crawl sets it. Held requests show in the capture with HELD_AFTER_DISMISS as failure.
+   * When a confirm dialog is dismissed, hold back the state-changing requests the application then
+   * sends: Cancel must send nothing, and a page that sends it anyway must not get it through. The
+   * crawl sets it. Held requests show in the capture with HELD_AFTER_DISMISS as failure.
    */
   guardDismiss = false;
   /** A confirm was dismissed during the action that `guarding` runs now. */
@@ -143,6 +170,7 @@ export class SessionContext {
   private dialogWaiter?: (dialog: Dialog) => void;
   private dialogs: DialogInfo[] = [];
   private readonly blockedRequests = new WeakSet<Request>();
+  /** The application's writes blocked since the capture was last reset. */
   private blockedWrites: string[] = [];
 
   constructor(
@@ -150,8 +178,8 @@ export class SessionContext {
     readonly page: Page,
     private readonly tracing: boolean,
     readonly viewport: Viewport,
-    /** The origin whose writes a hover, key, scroll, drag, or upload may not make. */
-    private readonly blockInputWritesTo?: string,
+    /** True when no action may send a state-changing request (no --allow-writes). */
+    private readonly blockWrites = false,
   ) {
     page.setDefaultTimeout(5_000);
     page.setDefaultNavigationTimeout(15_000);
@@ -167,7 +195,7 @@ export class SessionContext {
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
     page.on("requestfailed", (request) => {
-      if (this.blockedRequests.has(request)) return;
+      if (this.blockedRequests.has(request) || fromForeignFrame(request)) return;
       const errorText = request.failure()?.errorText ?? "failed";
       const failure = netErrorCode(errorText) ?? errorText;
       if (failure === "net::ERR_ABORTED") return;
@@ -182,6 +210,7 @@ export class SessionContext {
     page.on("response", (response) => {
       const request = response.request();
       if (response.status() < 400 && !["fetch", "xhr", "document"].includes(request.resourceType())) return;
+      if (fromForeignFrame(request)) return;
       this.lastCaptureAt = Date.now();
       this.network.push({
         method: request.method(),
@@ -239,34 +268,45 @@ export class SessionContext {
   }
 
   /**
-   * Run a click or a submit that may open a confirm dialog. When the confirm is dismissed under
-   * guard, the state-changing requests the page then sends to its own origin are held back and
-   * recorded with HELD_AFTER_DISMISS. The route is set before the action: a browser answers no
-   * routing command while a dialog is open. Requests before the dismissal pass as always.
+   * Run an action through the one gate on what it sends. A page load is not an action and passes
+   * as it is.
+   *
+   * - Without --allow-writes, every state-changing request the action sends is blocked, to any
+   *   origin. One that is the application's own traffic is listed in the capture's `blockedWrites`.
+   * - With `guard` (a click or a submit that may open a confirm), once a confirm is dismissed under
+   *   guard, the application's state-changing requests are held back instead and recorded with
+   *   HELD_AFTER_DISMISS. Requests before the dismissal pass as always.
+   *
+   * The route is set before the action: a browser answers no routing command while a dialog is open.
    */
-  async guarding<T>(run: () => Promise<T>): Promise<T> {
-    if (!this.guardDismiss && !this.armed?.guard) return run();
-    let origin = "";
-    try {
-      origin = new URL(this.page.url()).origin;
-    } catch {
-      return run();
-    }
+  async gating<T>(run: () => Promise<T>, guard = false): Promise<T> {
+    const guarded = guard && (this.guardDismiss || this.armed?.guard === true);
+    if (!guarded && !this.blockWrites) return run();
+    const origin = originOf(this.page.url()) ?? "";
     this.confirmDismissed = false;
-    const guard = (route: Route) => {
+    const handler = (route: Route) => {
       const request = route.request();
-      if (!this.confirmDismissed || !WRITE_METHODS.has(request.method().toUpperCase()) || !inScope(request.url(), origin)) return route.fallback();
-      this.blockedRequests.add(request);
-      this.lastCaptureAt = Date.now();
-      this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
-      return route.abort("blockedbyclient");
+      if (!WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
+      const own = !fromForeignFrame(request) && isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin);
+      if (guarded && this.confirmDismissed && own) {
+        this.blockedRequests.add(request);
+        this.lastCaptureAt = Date.now();
+        this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
+        return route.abort("blockedbyclient");
+      }
+      if (this.blockWrites) {
+        this.blockedRequests.add(request);
+        if (own) this.blockedWrites.push(`${request.method()} ${requestTarget(request.url(), origin)}`);
+        return route.abort("blockedbyclient");
+      }
+      return route.fallback();
     };
-    await this.page.route("**/*", guard);
+    await this.page.route("**/*", handler);
     try {
       return await run();
     } finally {
       this.confirmDismissed = false;
-      await this.page.unroute("**/*", guard).catch(() => undefined);
+      await this.page.unroute("**/*", handler).catch(() => undefined);
     }
   }
 
@@ -315,37 +355,6 @@ export class SessionContext {
     this.pendingAction = undefined;
     await action;
     return true;
-  }
-
-  /**
-   * Run an input action. When the run may not write, a state-changing request to the target that it
-   * sends is blocked: it never reaches the server, and it is not a failure of the application.
-   */
-  async blockingWrites<T>(run: () => Promise<T>): Promise<T> {
-    const origin = this.blockInputWritesTo;
-    if (!origin) return run();
-    const handler = (route: Route) => {
-      const request = route.request();
-      if (WRITE_METHODS.has(request.method().toUpperCase()) && inScope(request.url(), origin)) {
-        this.blockedRequests.add(request);
-        this.blockedWrites.push(`${request.method()} ${routePath(request.url())}`);
-        return route.abort("blockedbyclient");
-      }
-      return route.fallback();
-    };
-    await this.page.route("**/*", handler);
-    try {
-      return await run();
-    } finally {
-      await this.page.unroute("**/*", handler).catch(() => undefined);
-    }
-  }
-
-  /** The writes blocked since the last call, as "POST /path". */
-  takeBlockedWrites(): string[] {
-    const blocked = this.blockedWrites;
-    this.blockedWrites = [];
-    return blocked;
   }
 
   /** How many new tabs opened since the last call. They are closed as they open. */
@@ -409,6 +418,7 @@ export class SessionContext {
     this.consoleErrors = [];
     this.network = [];
     this.navigations = [];
+    this.blockedWrites = [];
   }
 
   /** What the context has seen since the last flush, without clearing it. */
@@ -418,16 +428,12 @@ export class SessionContext {
       consoleErrors: [...this.consoleErrors],
       network: [...this.network],
       navigations: [...this.navigations],
+      ...(this.blockedWrites.length > 0 ? { blockedWrites: [...this.blockedWrites] } : {}),
     };
   }
 
   flushCapture(): Capture {
-    const capture: Capture = {
-      pageErrors: [...this.pageErrors],
-      consoleErrors: [...this.consoleErrors],
-      network: [...this.network],
-      navigations: [...this.navigations],
-    };
+    const capture = this.peekCapture();
     this.resetCapture();
     return capture;
   }

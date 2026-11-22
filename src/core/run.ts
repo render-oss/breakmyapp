@@ -20,7 +20,7 @@ export interface RunResult {
   pages: PageRecord[];
   dir: string;
   paths: { report: string; findings: string; tests: string };
-  /** The state-changing requests the run sent to the target origin, also in writes.json. */
+  /** The state-changing requests of the application that the run sent, to the target origin or its API on another, also in writes.json. */
   ledger: WriteLedger;
   /** With a baseline: the comparison, also in findings.json. */
   baseline?: BaselineComparison;
@@ -46,8 +46,8 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
     viewport: config.viewport === "mobile" ? "mobile" : "desktop",
     browser: config.browser,
     ledger,
-    // Without --allow-writes, a hover, key, scroll, drag, or upload may not save anything.
-    blockInputWrites: config.allowWrites ? undefined : config.origin,
+    // Without --allow-writes, no action may save anything, on any origin.
+    blockWrites: !config.allowWrites,
   });
   const recorder = new Recorder({ session, config, output, signal });
   ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });
@@ -58,6 +58,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       onCandidate: (candidate, context, replay) => recorder.record(candidate, context, replay),
       onVerifiedCandidate: (candidate, verify, replay) => recorder.recordWith(candidate, verify, replay),
       signups: recorder.signups,
+      blockedForms: recorder.blockedForms,
       onAccessibility: (violations) => recorder.addAccessibility(violations),
       shouldStop: () => recorder.shouldStop(),
       log: (message) => {

@@ -16,7 +16,7 @@ const signup = (email = EMAIL): BrowserAction[] => [
 ];
 
 const capture = (network: Capture["network"]): Capture => ({ pageErrors: [], consoleErrors: [], network, navigations: [] });
-const inScope = (url: string) => url.startsWith("http://app.test/");
+const ORIGIN = "http://app.test";
 
 describe("addresses a run registers", () => {
   it("knows an address the run made up from any other value", () => {
@@ -29,12 +29,17 @@ describe("addresses a run registers", () => {
   });
 
   it("takes a submit as accepted only when it wrote to the application and nothing was refused", () => {
-    expect(submitAccepted(capture([{ method: "POST", url: "http://app.test/signup", status: 303, resourceType: "document" }]), inScope)).toBe(true);
-    expect(submitAccepted(capture([{ method: "POST", url: "http://app.test/api/signup", status: 409, resourceType: "fetch" }]), inScope)).toBe(false);
-    expect(submitAccepted(capture([{ method: "POST", url: "http://app.test/api/signup", failure: "net::ERR_FAILED", resourceType: "fetch" }]), inScope)).toBe(false);
+    expect(submitAccepted(capture([{ method: "POST", url: "http://app.test/signup", status: 303, resourceType: "document" }]), ORIGIN)).toBe(true);
+    expect(submitAccepted(capture([{ method: "POST", url: "http://app.test/api/signup", status: 409, resourceType: "fetch" }]), ORIGIN)).toBe(false);
+    expect(submitAccepted(capture([{ method: "POST", url: "http://app.test/api/signup", failure: "net::ERR_FAILED", resourceType: "fetch" }]), ORIGIN)).toBe(false);
     // A search form, or a script that only reads, registers nothing.
-    expect(submitAccepted(capture([{ method: "GET", url: "http://app.test/search?q=a", status: 200, resourceType: "document" }]), inScope)).toBe(false);
-    expect(submitAccepted(capture([{ method: "POST", url: "http://stats.test/collect", status: 204, resourceType: "fetch" }]), inScope)).toBe(false);
+    expect(submitAccepted(capture([{ method: "GET", url: "http://app.test/search?q=a", status: 200, resourceType: "document" }]), ORIGIN)).toBe(false);
+    // A beacon to another origin, or a request to a known vendor, registers nothing either.
+    expect(submitAccepted(capture([{ method: "POST", url: "http://stats.test/collect", status: 204, resourceType: "ping" }]), ORIGIN)).toBe(false);
+    expect(submitAccepted(capture([{ method: "POST", url: "https://api.segment.io/v1/t", status: 200, resourceType: "fetch" }]), ORIGIN)).toBe(false);
+    // The application's API on another origin, such as a hosted backend, is the application all the same.
+    expect(submitAccepted(capture([{ method: "POST", url: "https://db.example.co/auth/v1/signup", status: 200, resourceType: "fetch" }]), ORIGIN)).toBe(true);
+    expect(submitAccepted(capture([{ method: "POST", url: "https://db.example.co/auth/v1/signup", status: 422, resourceType: "fetch" }]), ORIGIN)).toBe(false);
   });
 
   it("marks the address of an accepted signup, and gives the signup as the steps that made the account", () => {

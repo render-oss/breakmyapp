@@ -1,5 +1,6 @@
 import type { Assertion, BrowserAction, Capture } from "../core/types.js";
 import { mapStrings, RecordAddresses } from "./records.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
 
 /**
  * An application takes an email address once: a second signup with it is rejected. So a replay of
@@ -157,10 +158,10 @@ export class Signups {
 
 /**
  * Whether the application accepted what a submit sent: it sent at least one state-changing request
- * to the application, and none was refused or failed.
+ * of its own (`isAppTraffic`), to the target origin or to its API on another, and none was refused or failed.
  */
-export function submitAccepted(capture: Capture, inScope: (url: string) => boolean): boolean {
-  return writesAccepted(capture, inScope);
+export function submitAccepted(capture: Capture, origin: string): boolean {
+  return writesAccepted(capture, origin);
 }
 
 /** The methods of a request that changes state: a form sends the first three, a delete control may send the last. */
@@ -170,9 +171,9 @@ const SUBMIT_METHODS = ["POST", "PUT", "PATCH"];
  * Whether the application accepted every state-changing request it was sent, and there were at
  * least `atLeast`. `withDelete` counts DELETE requests too, as a delete control sends.
  */
-export function writesAccepted(capture: Capture, inScope: (url: string) => boolean, options: { withDelete?: boolean; atLeast?: number } = {}): boolean {
+export function writesAccepted(capture: Capture, origin: string, options: { withDelete?: boolean; atLeast?: number } = {}): boolean {
   const methods = options.withDelete ? [...SUBMIT_METHODS, "DELETE"] : SUBMIT_METHODS;
-  const writes = capture.network.filter((event) => methods.includes(event.method.toUpperCase()) && inScope(event.url));
+  const writes = capture.network.filter((event) => methods.includes(event.method.toUpperCase()) && isAppTraffic(event, origin));
   return writes.length >= (options.atLeast ?? 1) && writes.every((event) => event.failure === undefined && (event.status ?? 0) < 400);
 }
 

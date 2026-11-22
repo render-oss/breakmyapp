@@ -246,6 +246,12 @@ async function attempt(
       };
     }
     const capture = ctx.flushCapture();
+    // A run that may not write blocked a request the application sent: the page after it shows what
+    // the run did to the application, so no check on it can confirm a bug.
+    if (capture.blockedWrites?.length) {
+      const error = `The run may not write (no --allow-writes), so the replay blocked ${capture.blockedWrites.slice(0, 3).join(", ")}. What the page did after that is not evidence.`;
+      return { succeeded: false, note: error, endedOn: ctx.page.url(), attempts: [{ how, shown: false, error }] };
+    }
     const verdict = await verify(capture, navigation, ctx.page, values);
     const succeeded = verdict !== false;
     // What each check found, in the recorded values, as the finding stores its check. A failed replay says what was there instead.

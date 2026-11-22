@@ -55,7 +55,9 @@ The deterministic engine explores pages breadth-first, starting with the
 landing page, signup and login, primary navigation, and forms, and it reports:
 
 - Unhandled JavaScript exceptions on load and after interactions
-- Failed requests to your own origin, including API calls the page does not handle
+- Failed requests to your own origin, including API calls the page does not handle,
+  and failed fetch and XHR calls the page makes to its API on another origin,
+  such as a separate API host or a hosted backend
 - Broken internal links, server errors, and redirect loops
 - Forms that fail on realistic input such as an apostrophe in a password
 - Forms that accept an invalid email address
@@ -281,8 +283,8 @@ prompt starts a fix. The model cannot run JavaScript or
 shell commands, leave the target origin, click destructive controls, upload a
 file from disk (`upload_file` sends only files BreakMyApp makes), accept a
 dialog without `--allow-writes`, or exceed the action budget. Without
-`--allow-writes`, a hover, key, scroll, drag, or upload cannot save: its
-state-changing requests are blocked.
+`--allow-writes`, no action can save: the state-changing requests it sends,
+to any origin, are blocked.
 
 ```bash
 npx breakmyapp mcp --url http://localhost:3000 --allow-writes   # or omit --url and pass a full URL to run_test
@@ -502,8 +504,14 @@ Flags for `test`:
 | `--no-footer` | | Omit the BreakMyApp footer from the HTML report |
 | `--verbose` | off | Print skipped actions |
 
-Without `--allow-writes`, BreakMyApp fills forms but only submits ones that
-cannot change state (GET and search forms). Use `--allow-writes` against a
+Without `--allow-writes`, every POST, PUT, PATCH, or DELETE that a click, a
+submit, or any other action sends is blocked before it leaves the browser,
+whatever its origin. BreakMyApp fills forms, does not submit a `method="post"`
+form, and submits other forms, such as one a script sends, with their writes
+blocked. A form whose submit was blocked is tried once in the run, so a
+sign-in form on every page does not use up `--max-actions`. Blocked actions
+are listed with `--verbose`, and nothing that follows the blocked request is
+reported, because the run caused it. Use `--allow-writes` against a
 local or disposable environment to test signup, create, and settings forms
 with bounded synthetic data. To test create, edit, and delete flows on a
 staging app, see [Safe writes on staging](#safe-writes-on-staging).
@@ -543,10 +551,11 @@ A remote origin asks one question first: confirm you own it or have
 permission. `--yes` answers it in CI. Private-network addresses other than
 localhost are refused.
 
-Against a live site, leave `--allow-writes` off. State-changing forms are then
-filled but never submitted, and nothing that looks destructive or financial is
-ever clicked, so the run reads and navigates but does not create accounts,
-orders, or messages. Requests are sequential with short waits, and
+Against a live site, leave `--allow-writes` off. Every state-changing request
+an action sends is then blocked, to the site and to any API it calls, and
+nothing that looks destructive or financial is ever clicked, so the run reads
+and navigates but does not create accounts, orders, or messages. What a page
+sends as it loads is not blocked: it sends that to every visitor. Requests are sequential with short waits, and
 `--max-pages`, `--max-actions`, and `--timeout` bound the run. A cookie banner
 or a login wall is just a page to BreakMyApp; pass `--auth` with a Playwright
 storage state to test behind a login.
@@ -599,8 +608,10 @@ npx breakmyapp test https://staging.example.com --yes \
    storage state to `$BREAKMYAPP_STORAGE_STATE`. The run then tests as that
    account. The file is in a private temporary folder, not in the run folder,
    and is deleted after teardown. `--setup` replaces `--auth`.
-3. **The write ledger.** Every POST, PUT, PATCH, and DELETE that the run sends
-   to the target origin goes to `writes.json` in the run folder, with the
+3. **The write ledger.** Every POST, PUT, PATCH, and DELETE that the
+   application sends during the run goes to `writes.json` in the run folder:
+   to the target origin, and the fetch and XHR calls to its API on another
+   origin, but not to known analytics or monitoring vendors. Each entry has the
    status and the record ID from the response body, the `Location` header, or
    the request path. A successful POST to a collection that answers with a
    new ID is marked `"created": true`, with the record as `"items/17"`.
@@ -709,6 +720,13 @@ application under test. Treat the results directory as private.
 - `--browser webkit` runs Playwright's WebKit build. It comes from the same
   source as Safari but is not Safari, so a bug that shows only in Safari can
   still pass.
+- Without `--allow-writes`, a GraphQL query sent as a POST is blocked like any
+  other POST, so an action that sends one is not tested. A WebSocket message
+  is not a request and is not blocked.
+- `breakmyapp verify`, `breakmyapp replay`, and the exported tests replay a
+  finding's steps as recorded and do not block writes. A crawler finding's
+  steps sent none in the run; an AI agent's finding may have steps whose
+  writes the run blocked, which these replays send.
 - The benchmark harness is in `benchmark/`, but only two generated apps are
   committed and no results are reviewed yet, so the benchmark table on the
   site is empty.

@@ -51,6 +51,34 @@ describe("detect", () => {
     expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } }))).toEqual([]);
   });
 
+  it("reports a failed request the page sends to its API on another origin, under that host", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: "https://api.example.com/stats", status: 500, resourceType: "fetch" });
+    const [finding, ...rest] = detect(base({ capture, context: { kind: "click", elementName: "Load stats" } }));
+    expect(rest).toEqual([]);
+    expect(finding).toMatchObject({ category: "http-failure", severity: "high" });
+    expect(finding?.title).toBe('Clicking "Load stats" on /dashboard fails: GET api.example.com/stats → 500');
+    expect(finding?.description).toContain("api.example.com");
+    // The same path on the target is another request, and another finding.
+    capture.network.push({ method: "GET", url: `${origin}/stats`, status: 500, resourceType: "fetch" });
+    const signatures = detect(base({ capture, context: { kind: "click", elementName: "Load stats" } })).map((item) => item.signature);
+    expect(new Set(signatures).size).toBe(2);
+  });
+
+  it("leaves out a known vendor's request to another origin", () => {
+    const capture = empty();
+    capture.network.push({ method: "POST", url: "https://api.segment.io/v1/t", status: 500, resourceType: "fetch" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } }))).toEqual([]);
+  });
+
+  it("reports nothing after an action whose write the run blocked", () => {
+    const capture = empty();
+    capture.blockedWrites = ["POST api.example.com/favorites"];
+    capture.pageErrors.push({ type: "pageerror", text: "TypeError: Failed to fetch" });
+    capture.network.push({ method: "GET", url: `${origin}/api/favorites`, status: 500, resourceType: "fetch" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Add to favorites" } }))).toEqual([]);
+  });
+
   it("skips 4xx responses to a form submission but keeps 5xx", () => {
     const capture = empty();
     capture.network.push({ method: "POST", url: `${origin}/api/signup`, status: 400, resourceType: "fetch" });

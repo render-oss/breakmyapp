@@ -1,7 +1,7 @@
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
-import { inScope, routePath, routePattern } from "../core/scope.js";
+import { inScope, requestTarget, routePath, routePattern } from "../core/scope.js";
 import type { NavigationResult } from "../browser/actions.js";
-import { isIgnored, thirdPartyVendor } from "./thirdparty.js";
+import { isAppTraffic, isIgnored, thirdPartyVendor } from "./thirdparty.js";
 
 export type DetectContext =
   | { kind: "load"; linkText?: string; sourceUrl?: string }
@@ -105,9 +105,19 @@ function aboutThirdParty(text: string, origin: string): boolean {
   return urls.length > 0 && urls.every((url) => !inScope(url, origin) || thirdPartyVendor(url));
 }
 
-function networkLabel(event: NetworkEvent): string {
-  const target = routePath(event.url);
+function networkLabel(event: NetworkEvent, origin: string): string {
+  const target = requestTarget(event.url, origin);
   return event.status ? `${event.method} ${target} → ${event.status}` : `${event.method} ${target} → ${event.failure}`;
+}
+
+/**
+ * What makes two failed requests the same: the method, the address pattern, and the outcome. A request
+ * to another origin, such as the application's API host, keeps its host, so it is not taken for a
+ * request to the same path on the target.
+ */
+function requestKey(event: NetworkEvent, origin: string): string {
+  const where = inScope(event.url, origin) ? routePattern(event.url) : `${new URL(event.url).host}${routePattern(event.url)}`;
+  return `${event.method}:${where}:${event.status ?? event.failure}`;
 }
 
 function requestAssertion(event: NetworkEvent): Assertion {
@@ -186,7 +196,7 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
   const seen = new Set<string>();
   const result: NetworkEvent[] = [];
   for (const event of capture.network) {
-    if (!inScope(event.url, origin)) continue;
+    if (!isAppTraffic(event, origin)) continue;
     if (isIgnored(event.url, ignore)) continue;
     // BreakMyApp held this request back itself. The check on dismissed dialogs reports it.
     if (event.failure === HELD_AFTER_DISMISS) continue;
@@ -203,7 +213,7 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
         if (!isAppRequest(event)) continue;
       }
     }
-    const key = `${event.method}:${routePattern(event.url)}:${event.status ?? event.failure}`;
+    const key = requestKey(event, origin);
     if (seen.has(key)) continue;
     seen.add(key);
     result.push(event);
@@ -215,7 +225,7 @@ function formCandidates(input: DetectInput): Candidate[] {
   const { context, capture, origin, pageUrl, steps } = input;
   if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
   const accepted = capture.network.find(
-    (event) => inScope(event.url, origin) && event.method.toUpperCase() !== "GET" && event.status !== undefined && event.status < 400 && isAppRequest(event),
+    (event) => isAppTraffic(event, origin) && event.method.toUpperCase() !== "GET" && event.status !== undefined && event.status < 400 && isAppRequest(event),
   );
   if (!accepted) return [];
   return [
@@ -241,6 +251,8 @@ function formCandidates(input: DetectInput): Candidate[] {
 
 export function detect(input: DetectInput): Candidate[] {
   const { capture, pageUrl, origin, steps, context, isLanding } = input;
+  // The run blocked a write of the application's (no --allow-writes): what failed after it is the run's doing.
+  if (capture.blockedWrites?.length) return [];
   const ignore = input.ignore ?? [];
   const route = routePattern(pageUrl);
   const who = subject(context, pageUrl);
@@ -265,7 +277,7 @@ export function detect(input: DetectInput): Candidate[] {
     const vendor = thirdPartyVendor(event.url);
     if (!vendor || seenVendors.has(vendor)) continue;
     seenVendors.add(vendor);
-    const label = networkLabel(event);
+    const label = networkLabel(event, origin);
     candidates.push({
       title: `${vendor} request fails: ${label}`,
       category: "resource-failure",
@@ -284,7 +296,7 @@ export function detect(input: DetectInput): Candidate[] {
   const exceptionMessage = exception ? firstLine(exception.text) : undefined;
 
   for (const event of failures) {
-    const label = networkLabel(event);
+    const label = networkLabel(event, origin);
     const status = event.status ?? 0;
     const prefetch = isPrefetch(event.url);
     let severity: Severity = status >= 500 ? "high" : "medium";
@@ -299,17 +311,18 @@ export function detect(input: DetectInput): Candidate[] {
       severity = "low";
     }
     const withException = event === serverFailure && exceptionMessage;
-    const key = `${event.method}:${routePattern(event.url)}:${event.status ?? event.failure}`;
+    const key = requestKey(event, origin);
+    const own = inScope(event.url, origin);
     candidates.push({
       title: withException ? `${who} fails: ${label}, then throws ${exceptionMessage}` : `${who} fails: ${label}`,
       category,
       severity,
       url: pageUrl,
       description: withException
-        ? `A request the application made to its own origin failed, and the page threw an unhandled exception instead of handling the failure.`
+        ? `A request the application made to ${own ? "its own origin" : new URL(event.url).host} failed, and the page threw an unhandled exception instead of handling the failure.`
         : prefetch
           ? `A Next.js prefetch (a request with the _rsc parameter) failed. Users do not see this directly, but the page it prefetches may not open on client-side navigation.`
-          : `A request the application made to its own origin failed.`,
+          : `A request the application made to ${own ? "its own origin" : new URL(event.url).host} failed.`,
       expected: "The request succeeds, or the application handles the failure and tells the user.",
       actual: withException ? `${label}; ${exceptionMessage}` : label,
       steps,

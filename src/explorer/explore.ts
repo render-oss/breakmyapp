@@ -6,6 +6,7 @@ import { canonicalUrl, inScope, namesRecord, NO_LIMIT, routePath, routePattern }
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
 import { Signups, submitAccepted, writeRateLimited } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
@@ -77,6 +78,8 @@ export interface ExploreHooks {
   onCandidate(candidate: Candidate, context: DetectContext, replay?: ReproduceOptions): Promise<string[]>;
   /** The addresses the run has registered. The crawl adds the ones its own forms register. */
   signups?: Signups;
+  /** The forms whose submit the run blocked (no --allow-writes), so each is tried once in the run. */
+  blockedForms?: Set<string>;
   /** For a candidate with a check of its own. `replay` is as for onCandidate. */
   onVerifiedCandidate?(candidate: Candidate, verify: Verifier, replay?: ReproduceOptions): Promise<string[]>;
   onAccessibility?(violations: A11yViolation[]): void;
@@ -304,6 +307,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         popupsOpened,
         signups,
         checkedOnce,
+        blockedForms: hooks.blockedForms,
         account,
       });
       if (stopped) break;
@@ -350,6 +354,8 @@ export interface PageInteraction {
   signups?: Signups;
   /** Checks that run once per route pattern in the whole run, by key: the delete check, the second signup. */
   checkedOnce?: Set<string>;
+  /** The forms whose submit the run blocked (no --allow-writes), by `blockedFormKey`, in either pass. */
+  blockedForms?: Set<string>;
   /** The account the context is signed in to. A signup form that the page submits sets it. */
   account?: Account;
 }
@@ -436,6 +442,17 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     needsReload = true;
     return true;
   };
+  /**
+   * True when the action sent a write of the application's that the run blocked (no --allow-writes).
+   * The detectors find nothing in such a capture. This says why in --verbose, and the caller skips
+   * the checks that would read the page the block left behind.
+   */
+  const blockedWrite = (capture: Capture, action: string): boolean => {
+    if (!capture.blockedWrites?.length) return false;
+    input.log(`${action} on ${routePath(pageUrl)} sends ${capture.blockedWrites.join(", ")}, blocked without --allow-writes; nothing after it is reported`);
+    needsReload = true;
+    return true;
+  };
   let stateReloads = 0;
   /** What the browser stores now, when a reload check may still follow the next action. */
   const storedBefore = async (): Promise<StorageSnapshot | undefined> => (checks && stateReloads < MAX_STATE_RELOADS_PER_PAGE ? ctx.storageSnapshot() : undefined);
@@ -504,7 +521,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     await report(detect({ capture, pageUrl, origin: config.origin, steps, context: pressContext, isLanding: false, ignore: config.ignore }), pressContext);
     if (canonicalUrl(ctx.page.url()) !== pageUrl) return undefined;
     const enterAdded = (await countText(ctx.page, probe.text)) - before;
-    const writes = capture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
+    const writes = capture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && isAppTraffic(event, config.origin));
     // Both must say so: more requests than the button sent, and more rows than it added. Rows alone
     // can differ because the page shows another view now, such as a filter the run chose meanwhile.
     if (writes.length <= button.writes || enterAdded <= button.added) return undefined;
@@ -519,6 +536,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    * page loads: a click on the summary of its <details>, or on the button that opens its dialog.
    */
   const tryForm = async (form: FormRecord, reveal: BrowserAction[]): Promise<string | undefined> => {
+    // A form whose submit the run blocked on an earlier page, such as a sign-in dialog in the header of every page.
+    if (input.blockedForms?.has(blockedFormKey(form))) return undefined;
     const canSubmit = Boolean(form.submitLocator) && (!form.stateChanging || config.allowWrites);
     const variants = canSubmit ? applicableVariants(form) : applicableVariants(form).slice(0, 1);
     // The steps of a submit of the valid values that the application accepted. A finding of another
@@ -609,11 +628,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         continue;
       }
       count();
-      submitted = true;
       const submitCapture = ctx.flushCapture();
+      // A form that writes, in a run that may not: its other variants would be blocked the same way.
+      if (blockedWrite(submitCapture, `submitting the ${formLabel(form, pageUrl)}`)) {
+        input.blockedForms?.add(blockedFormKey(form));
+        break;
+      }
+      submitted = true;
       // A signup the application accepted: a replay cannot register the same address again, so the
       // step is marked, and what the crawl finds from here on is found signed in to that account.
-      const accepted = submitAccepted(submitCapture, (url) => inScope(url, config.origin));
+      const accepted = submitAccepted(submitCapture, config.origin);
       submits.push({ steps, accepted });
       const signedUp = input.signups?.submitted(steps, {
         accepted,
@@ -704,7 +728,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         input.onDestination?.(now, submit.description, true, arrival);
       }
       needsReload = true;
-      const writes = submitCapture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
+      const writes = submitCapture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && isAppTraffic(event, config.origin));
       // A form that edits a record: what it saved must be there on the next visit.
       const saved = edit && accepted ? savedFields(form, fills, edit) : [];
       if (saved.length > 0 && !(await rejectionShown(ctx.page))) {
@@ -754,6 +778,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     count();
     await ctx.waitForQuietCapture(200, 1_000);
     const keyCapture = ctx.flushCapture();
+    if (blockedWrite(keyCapture, `pressing ${key}`)) continue;
     const keyContext: DetectContext = { kind: "input", action: `Pressing ${key}` };
     await report(detect({ capture: keyCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), press], context: keyContext, isLanding: false, ignore: config.ignore }), keyContext);
     await ctx.page.keyboard.press("Escape").catch(() => undefined);
@@ -785,6 +810,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
     count();
     const openCapture = ctx.flushCapture();
+    if (blockedWrite(openCapture, `opening "${control.name}"`)) continue;
     const openContext: DetectContext = control.via === "click" ? { kind: "click", elementName: control.name } : { kind: "input", action: `Hovering "${control.name}"` };
     await report(
       detect({ capture: openCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), open], context: openContext, isLanding: false, ignore: config.ignore }),
@@ -818,7 +844,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       count();
       const itemCapture = ctx.flushCapture();
-      if (await reportHeld(itemCapture, [...navigateSteps(pageUrl), open, click], item.name)) {
+      if (await reportHeld(itemCapture, [...navigateSteps(pageUrl), open, click], item.name) || blockedWrite(itemCapture, `clicking "${item.name}"`)) {
         await reload();
         continue;
       }
@@ -868,6 +894,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     count();
     const clickCapture = ctx.flushCapture();
     if (await reportHeld(clickCapture, [...navigateSteps(pageUrl), action], button.name)) continue;
+    if (blockedWrite(clickCapture, `clicking "${button.name}"`)) continue;
     const now = ctx.page.url();
     const navigatedAway = canonicalUrl(now) !== pageUrl && inScope(now, config.origin);
     // A click that navigates: what failed belongs to the destination's load, not to the click.
@@ -924,6 +951,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       count();
       const selectCapture = ctx.flushCapture();
+      if (blockedWrite(selectCapture, `selecting "${option}" for ${select.label || "a select"}`)) continue;
       const selectContext: DetectContext = { kind: "select", label: select.label, option };
       await report(
         detect({
@@ -954,8 +982,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       count();
       await ctx.waitForQuietCapture(300, 1_500);
       const dragCapture = ctx.flushCapture();
-      const dragContext: DetectContext = { kind: "input", action: `Dragging ${drag.description.replace(/^drag /, "")}` };
-      await report(detect({ capture: dragCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), drag], context: dragContext, isLanding: false, ignore: config.ignore }), dragContext);
+      if (!blockedWrite(dragCapture, drag.description)) {
+        const dragContext: DetectContext = { kind: "input", action: `Dragging ${drag.description.replace(/^drag /, "")}` };
+        await report(detect({ capture: dragCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), drag], context: dragContext, isLanding: false, ignore: config.ignore }), dragContext);
+      }
     } catch {
       ctx.flushCapture();
     }
@@ -1028,6 +1058,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       count();
       const clickCapture = ctx.flushCapture();
       if (await reportHeld(clickCapture, [...navigateSteps(pageUrl), action], control.name)) continue;
+      if (blockedWrite(clickCapture, `clicking "${control.name}"`)) continue;
       const after = ctx.page.url();
       const navigatedAway = canonicalUrl(after) !== pageUrl && inScope(after, config.origin);
       const clickContext: DetectContext = navigatedAway ? { kind: "load", linkText: control.name, sourceUrl: pageUrl } : { kind: "click", elementName: control.name };
@@ -1051,6 +1082,14 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
 }
 
 /** What tells one form of a page from another: where it goes, its fields, and its button. */
+/**
+ * A form whose submit the run blocked, without the page it is on: a form a script sends has the page's
+ * address as its action, and the same sign-in form on every page is one form.
+ */
+function blockedFormKey(form: FormRecord): string {
+  return `blocked-form:${form.method} ${form.fields.map((field) => field.name).join(",")} ${form.submitLocator?.name ?? ""}`;
+}
+
 function formKey(form: FormRecord): string {
   return `${form.method} ${actionPattern(form.action)} ${form.fields.map((field) => field.name).join(",")} ${form.submitLocator?.name ?? ""}`;
 }

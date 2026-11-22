@@ -1,8 +1,10 @@
 import { writeFileSync } from "node:fs";
 import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
+import { fromForeignFrame } from "../browser/session.js";
 
-/** One state-changing request to the target origin. */
+/** One state-changing request of the application: to the target origin, or to its API on another (`isAppTraffic`). */
 export interface WriteEntry {
   at: string;
   method: string;
@@ -86,8 +88,9 @@ export function describeWrite(input: { method: string; url: string; status: numb
 }
 
 /**
- * Lists every state-changing request (POST, PUT, PATCH, DELETE) that any browser context of the
- * run sends to the target origin, and writes the list to writes.json in the run folder.
+ * Lists every state-changing request (POST, PUT, PATCH, DELETE) of the application's that any browser
+ * context of the run sends, to the target origin or to its API on another, and writes the list to
+ * writes.json in the run folder.
  * Teardown commands and people use it to find and remove what the run created.
  */
 export class WriteLedger {
@@ -109,15 +112,10 @@ export class WriteLedger {
 
   watch(context: BrowserContext): void {
     context.on("response", (response) => {
-      const method = response.request().method();
+      const request = response.request();
+      const method = request.method();
       if (!WRITE_METHODS.has(method)) return;
-      let origin: string;
-      try {
-        origin = new URL(response.url()).origin;
-      } catch {
-        return;
-      }
-      if (origin !== this.meta.origin) return;
+      if (fromForeignFrame(request) || !isAppTraffic({ url: response.url(), resourceType: request.resourceType() }, this.meta.origin)) return;
       const task = this.add(method, response).finally(() => this.pending.delete(task));
       this.pending.add(task);
     });
