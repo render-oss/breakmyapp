@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -89,10 +89,36 @@ describe("removed options", () => {
   });
 });
 
+/** A finished run with no findings, as findings.json stores it. */
+const EMPTY_RUN = {
+  schemaVersion: 1,
+  summary: {
+    schemaVersion: 1,
+    version: "0.5.0",
+    runId: "2026-11-22_00-00-00",
+    target: "http://127.0.0.1:4100/",
+    startedAt: "2026-11-22T00:00:00.000Z",
+    finishedAt: "2026-11-22T00:01:00.000Z",
+    durationMs: 60_000,
+    pages: 1,
+    interactions: 1,
+    viewports: ["desktop"],
+    limits: { maxPages: 25, maxActions: 100, maxDepth: 4, timeoutMs: 300_000 },
+    accessibilityChecked: false,
+    counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0, confirmed: 0, suspected: 0, accessibility: 0 },
+    score: { value: 100, pages: 1, interactions: 1 },
+    timeToFirstFindingMs: null,
+  },
+  findings: [],
+  pages: [],
+  accessibility: [],
+};
+
 describe("report", () => {
   it("prints the report's path, and opens it only when the output is a terminal", async () => {
     const out = mkdtempSync(path.join(os.tmpdir(), "bma-report-"));
-    cpSync("site/examples/broken/findings.json", path.join(out, "latest", "findings.json"));
+    mkdirSync(path.join(out, "latest"));
+    writeFileSync(path.join(out, "latest", "findings.json"), JSON.stringify(EMPTY_RUN));
     const result = await run(["report", "--out", out]);
     expect(result.stdout).toBe(`${path.join(out, "latest", "index.html")}\n`);
     expect(process.stdout.isTTY).toBeFalsy();
