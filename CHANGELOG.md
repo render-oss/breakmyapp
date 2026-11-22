@@ -19,10 +19,13 @@
   the failed fetch, are no longer findings either: before, a 404 sent without
   CORS headers was reported as a console error in Chromium and as a high
   exception in WebKit.
-- `verify --url` against a build that sends the checked request to another
-  host, such as a dev server that calls its own API, says the check cannot be
-  run there and exits 2, instead of calling the finding fixed because nothing
-  went to the host the check names.
+- A preview or dev build often calls its own API host. When a build sends
+  nothing to the origin a check names but sends the same method and path to
+  another one, `verify` runs the check on that request and says so. Before
+  this, it would have called the finding fixed because nothing went to the
+  named host. A baseline takes that other origin out of a finding's identity,
+  as it already did the application's own, so the same API failure on a
+  preview is "still open", not new.
 
 - `fix --headless` skips a finding about a failed request to a known
   third-party service, such as Segment, and says why, instead of running an
