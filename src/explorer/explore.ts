@@ -349,7 +349,7 @@ export interface PageInteraction {
   popupsOpened?: Set<string>;
   /** The addresses the run has registered. A form that registers one is noted here. */
   signups?: Signups;
-  /** Checks that run once per route pattern in the whole run, by key: the delete check, the second signup. */
+  /** Checks that run once per route pattern in the whole run, by key: the delete check. */
   checkedOnce?: Set<string>;
   /** The account the context is signed in to. A signup form that the page submits sets it. */
   account?: Account;
