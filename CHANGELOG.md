@@ -33,6 +33,13 @@ host or a hosted backend.
   confirm must not send, in the run and in the exported test, and what goes
   in `writes.json`, which now lists the application's writes to its API on
   another origin as well.
+- The Action installs BreakMyApp once and installs the browser with the
+  Playwright that BreakMyApp resolved. It installed the browser of a pinned
+  `playwright@1.65.0` and then ran `breakmyapp@latest`, whose `^1.65.0`
+  resolves to 1.65.1 and wants another Chromium build, so every run with
+  Chromium, the default browser, failed with "Executable doesn't exist".
+  Firefox and WebKit builds are the same in both releases. CI now runs the
+  Action against `fixtures/broken`.
 - The Action's comment names a baseline finding that this run did not reach by
   its ID in the baseline, as the Fixed list does. Each run numbers its own
   findings, so the bare ID could be another finding of this run in the same
