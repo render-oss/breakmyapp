@@ -8,7 +8,7 @@ import { navigate } from "../browser/actions.js";
 import type { Verifier } from "../findings/reproduce.js";
 import { bugShows } from "../findings/assertion.js";
 import { discover } from "./discover.js";
-import { interactWithPage } from "./explore.js";
+import { interactWithPage, untriedControls } from "./explore.js";
 
 export const MOBILE_SUBSET = 6;
 
@@ -51,7 +51,8 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
       if (recorder.shouldStop()) break;
       ctx.resetCapture();
       const nav = await navigate(ctx, page.url);
-      ctx.flushCapture();
+      // A page that writes as it loads: the write was blocked, so neither the load nor the page's controls test anything.
+      let loadBlocked = recorder.coverage.blocked(page.url, "loading the page on a phone", ctx.flushCapture().blockedWrites, { page: true });
       if (nav.error || (nav.status !== undefined && nav.status >= 400)) continue;
       // A phone shows other controls than a desktop: a menu button, a filter drawer, a different form.
       const discovery = await discover(ctx.page, recorder.config.origin);
@@ -68,15 +69,21 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
         screenshot: await ctx.screenshot(path.join(recorder.dir, "screenshots", `mobile-${index + 1}.png`)),
       };
       recorder.pages.push(record);
-      if (recorder.config.a11y) recorder.addAccessibility(await detectA11y(ctx.page, page.url, "mobile"));
-      const candidates = await detectResponsive(ctx.page, page.url);
+      if (recorder.config.a11y && !loadBlocked) recorder.addAccessibility(await detectA11y(ctx.page, page.url, "mobile"));
+      const candidates = loadBlocked ? [] : await detectResponsive(ctx.page, page.url);
       for (const candidate of candidates) {
         record.findingIds.push(...(await recorder.recordWith(candidate, responsiveVerifier(candidate))));
       }
       // The responsive checks can open the menu. Start the interactions from a fresh load.
       ctx.resetCapture();
       await navigate(ctx, page.url);
-      ctx.flushCapture();
+      loadBlocked = recorder.coverage.blocked(page.url, "reloading the page on a phone", ctx.flushCapture().blockedWrites, { page: true }) || loadBlocked;
+      if (loadBlocked) {
+        untriedControls(recorder.coverage, page.url, (message) => {
+          if (recorder.config.verbose) log(message);
+        }, false);
+        continue;
+      }
       const stopped = await interactWithPage({
         ctx,
         record,
@@ -93,6 +100,7 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
         },
         targets: discovery.targets,
         popupsOpened,
+        coverage: recorder.coverage,
       });
       // A spent action budget ends the interactions, not the responsive checks on the other pages.
       if (stopped) recorder.stoppedEarly ??= stopped;

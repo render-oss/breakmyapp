@@ -6,7 +6,7 @@ import { listedAs } from "../explorer/discover.js";
 import { netErrorCode } from "./engines.js";
 import { isUploadKind, syntheticFile } from "./files.js";
 
-/** The inputs a run without --allow-writes may use, as long as they send no state-changing request. */
+/** The actions that move the pointer, press a key, or set a file, rather than click or fill. */
 const INPUT_KINDS = new Set<BrowserAction["kind"]>(["hover", "press", "scroll", "drag", "upload"]);
 
 export const SCROLL_DIRECTIONS = ["down", "up", "bottom", "top"] as const;
@@ -247,7 +247,7 @@ export async function performAction(ctx: SessionContext, action: BrowserAction):
 
 async function perform(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {
   const page = ctx.page;
-  if (INPUT_KINDS.has(action.kind)) return ctx.blockingWrites(() => performInput(ctx, action));
+  if (INPUT_KINDS.has(action.kind)) return performInput(ctx, action);
   switch (action.kind) {
     case "navigate":
       return navigate(ctx, await addressToOpen(page, action));

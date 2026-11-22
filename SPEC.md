@@ -150,6 +150,7 @@ Rules for this output:
 - The top findings in the summary are functional bugs. Accessibility findings are a count, never a headline, even when they are the only findings.
 - A clean run prints "No confirmed bugs in 18 pages and 74 interactions" as the headline, then the coverage detail, then the badge prompt. A clean run is a result worth sharing.
 - The coverage detail names each crawler check that did not run, and why: a flag keeps it off, the action policy or a cap left its controls alone, the run tried nothing it could test, or the run stopped first. A check that never ran is not counted as one that passed.
+- Without `--allow-writes`, the coverage detail counts the actions and page loads that tested nothing because a write they sent was blocked, names their routes, and says `--allow-writes` would test them.
 - No spinner-only phases longer than ten seconds. If discovery is slow, print what is being discovered.
 - Color and symbols degrade cleanly when the output is not a TTY.
 
@@ -247,7 +248,7 @@ Both modes use the same toolbox, the same policy layer, and the same reproductio
 - `request_reproduction`
 - `get_findings`
 
-Each input is one action kind in four more places, or a finding that uses it cannot be confirmed or exported: the findings schema, the policy gate, the step player that reproduction and `verify` share, and the Playwright test export. Without `--allow-writes`, a hover, key, scroll, drag, or upload cannot send a state-changing request to the target: it is blocked, in the run and in every replay. Accepting a dialog needs `--allow-writes` and never confirms a delete or a payment; dismissing is the default.
+Each input is one action kind in four more places, or a finding that uses it cannot be confirmed or exported: the findings schema, the policy gate, the step player that reproduction and `verify` share, and the Playwright test export. Without `--allow-writes`, no action can send a POST, PUT, PATCH, or DELETE request: the browser blocks every one, to any origin, in the run and in every replay the run makes (not in `breakmyapp verify`, `breakmyapp replay`, or exported tests, which a user runs), and the action's result lists what was blocked. Accepting a dialog needs `--allow-writes` and never confirms a delete or a payment; dismissing is the default.
 
 All actions pass through the authorization, scope, and safety layer. The model cannot run arbitrary JavaScript or shell commands, cannot exceed budgets, and cannot make unrestricted network requests. `request_reproduction` is the only path to a confirmed finding.
 
@@ -279,7 +280,7 @@ Combine deterministic signals and agent hypotheses. Categories: unhandled JavaSc
 
 Validate the resulting browser state, not only HTTP status. A 200 can be a broken page. An intentional 404 or a failed analytics beacon is not a high-severity bug.
 
-Form testing uses safe synthetic inputs: required fields, invalid email, empty and whitespace input, very long text, Unicode, apostrophes and quotation marks, length limits, numeric boundaries, dates. Never submit a state-changing form without `--allow-writes`. With it, use bounded test data and record created entities.
+Form testing uses safe synthetic inputs: required fields, invalid email, empty and whitespace input, very long text, Unicode, apostrophes and quotation marks, length limits, numeric boundaries, dates. Never let a form's write reach the application without `--allow-writes`: a form with `method="post"` is not submitted, and the write any other submit sends is blocked in the browser. A form whose submit was blocked is tried once per run. With `--allow-writes`, use bounded test data and record created entities.
 
 Responsive testing runs a smaller subset at 390×844 and detects horizontal overflow, elements outside the viewport, obstructed primary controls, and unreachable navigation. Prefer concrete evidence such as blocked hit targets.
 
@@ -324,6 +325,8 @@ Design direction: the summary and the top three findings must fit in one screens
 `findings.json` is the contract for coding agents. Each finding explains what is broken, how to reproduce it, what evidence supports it, what correct behavior looks like, and how to verify a fix. Include the path to the Playwright test for the finding. Validate with Zod. Version the schema.
 
 `summary.checks` lists the crawler checks that need something on a page to test, each with `id`, `name`, `ran` (the route patterns it ran on), and `skipped` (each with a `reason`, and the `route` when the reason is about one page). A check whose `ran` is empty did not run. The field is absent when no crawl ran.
+
+`summary.notTested`, in a run without `--allow-writes`, counts the actions and page loads during which the browser sent a write that was blocked, and the candidates whose replay did: `count`, and the route patterns they were on as `routes`. Each tested nothing. The field is absent when there were none. `summary.pages` and `summary.interactions`, and the score's coverage, count only pages and interactions that tested something: a page whose load sent a blocked write and an interaction that sent one are left out.
 
 ### 9.3 Finding cards
 
@@ -385,7 +388,7 @@ Any other origin: one question, "You are authorizing BreakMyApp to test https://
 
 ### 11.3 Action policy
 
-Allow navigation, inspection, scrolling, safe UI interactions, validation without submission, and non-mutating searches. Require `--allow-writes` for creating or modifying records, uploads, sending messages, form submissions with side effects, deletions, and account settings changes. Never execute purchases, financial transactions, destructive administrative actions, or changes to real user accounts. Classify uncertain actions as requiring approval.
+Allow navigation, inspection, scrolling, safe UI interactions, validation without submission, and non-mutating searches. Require `--allow-writes` for creating or modifying records, uploads, sending messages, form submissions with side effects, deletions, and account settings changes. Without it, the browser sends no POST, PUT, PATCH, or DELETE to any origin, at any time: each is blocked before it leaves the browser, in the run and in the replays it makes (`breakmyapp verify`, `breakmyapp replay`, and exported tests block nothing). An action or page load during which a write was blocked tested nothing: it reports no finding, the checks on what it did do not run, a replay that sends one confirms nothing, and the run counts them. A page whose load sent one is not tested: neither its load nor its controls report anything. Only those four methods are blocked: GET and HEAD requests and WebSocket messages go through, so the run promises no POST, PUT, PATCH, or DELETE, not that nothing changes. The other gap is Chromium's beacon and `keepalive` requests from a page being left, which skip routing. A SharedWorker's requests skip routing in every engine, so a SharedWorker cannot start: the page's attempt throws and counts as a blocked write, so that page load or action is not tested. README's Limitations says both. Never execute purchases, financial transactions, destructive administrative actions, or changes to real user accounts. Classify uncertain actions as requiring approval.
 
 ### 11.4 Load
 

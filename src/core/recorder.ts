@@ -139,6 +139,13 @@ export class Recorder {
   readonly signups: Signups;
   /** Where the crawler's checks ran, and where they did not and why. Every check reports here. */
   readonly coverage: Coverage;
+  /** The signatures of candidates dropped because their replay sent a blocked write. */
+  private readonly droppedSignatures = new Set<string>();
+
+  /** Whether a candidate with this signature was dropped because its replay sent a blocked write. */
+  droppedForBlockedWrite(signature: string): boolean {
+    return this.droppedSignatures.has(signature);
+  }
 
   constructor(private readonly options: RecorderOptions) {
     this.signups = new Signups(options.config.runTag);
@@ -290,6 +297,15 @@ export class Recorder {
     const replayedAs = options.belongsTo ? `${nextId(this.findings.length)}-pending` : nextId(this.findings.length);
     const replayed = await this.replay(candidate, verify, replayedAs, options);
     const { steps } = replayed;
+    // Its replay sent a write the run blocked, so what it shows can be the block's doing: it is not a
+    // finding, suspected or not. The action it came from is counted as not tested.
+    if (replayed.reproduction.blocked) {
+      removeArtifacts(replayed.reproduction);
+      this.droppedSignatures.add(candidate.signature);
+      const fromLoad = candidate.steps.at(-1)?.kind === "navigate";
+      this.coverage.blocked(candidate.url, `"${candidate.title}" (its replay)`, replayed.reproduction.blocked, fromLoad ? { page: true } : { actions: 1 });
+      return [];
+    }
     const owner = await options.belongsTo?.();
     const existing = owner && this.findings.find((finding) => finding.id === owner.id);
     if (owner && existing) {
@@ -414,13 +430,14 @@ export class Recorder {
     const without: ReproductionResult[] = [];
     for (const sequence of sequences) {
       const attempt = await run(sequence, { setup: options.setup });
-      if (attempt.succeeded) return { reproduction, steps };
+      // A replay that sent a blocked write tested nothing; a longer one would send it too.
+      if (attempt.succeeded || attempt.blocked) return { reproduction, steps };
       without.push(attempt);
     }
     if (!options.storageState) return { reproduction, steps };
     for (const [index, sequence] of sequences.entries()) {
       const attempt = await run(sequence, { storageState: options.storageState, tried: without[index] });
-      if (attempt.succeeded) break;
+      if (attempt.succeeded || attempt.blocked) break;
     }
     return { reproduction, steps };
   }
@@ -469,6 +486,10 @@ export class Recorder {
   summary(): RunSummary {
     const finishedAt = new Date();
     const config = this.options.config;
+    // Only what tested something counts: a page whose load sent a blocked write, and an action that
+    // sent one, are in `notTested` instead, not in the headline, the score, or its coverage floor.
+    const pages = new Set(this.pages.map((page) => page.url).filter((url) => !this.coverage.untestedPage(url))).size;
+    const interactions = Math.max(0, this.interactions - this.coverage.untestedActions());
     return {
       schemaVersion: 1,
       version: VERSION,
@@ -477,17 +498,18 @@ export class Recorder {
       startedAt: this.startedAt.toISOString(),
       finishedAt: finishedAt.toISOString(),
       durationMs: finishedAt.getTime() - this.startedAt.getTime(),
-      pages: new Set(this.pages.map((page) => page.url)).size,
-      interactions: this.interactions,
+      pages,
+      interactions,
       viewports: config.viewport === "both" ? ["desktop", "mobile"] : [config.viewport],
       limits: { maxPages: config.maxPages, maxActions: config.maxActions, maxDepth: config.maxDepth, timeoutMs: config.timeoutMs },
       unlimited: config.unlimited || undefined,
       accessibilityChecked: config.a11y === true,
       counts: countFindings(this.findings, this.accessibility.length),
-      score: computeScore(this.findings, new Set(this.pages.map((page) => page.url)).size, this.interactions),
+      score: computeScore(this.findings, pages, interactions),
       timeToFirstFindingMs: this.firstFindingAt === null ? null : this.firstFindingAt - this.startedAt.getTime(),
       stoppedEarly: this.outage?.reason ?? this.stoppedEarly,
       checks: this.coverage.summarize(config, this.outage?.reason ?? this.stoppedEarly),
+      notTested: this.coverage.notTested(),
       agent: this.agentSummary,
       agentTokens: this.agentTokens,
       agentCostUsd: this.agentCostUsd,

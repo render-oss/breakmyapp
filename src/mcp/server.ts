@@ -92,7 +92,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       viewport: "desktop",
       browser: options.browser,
       ledger,
-      blockInputWrites: options.allowWrites ? undefined : config.origin,
+      blockWrites: options.allowWrites ? undefined : config.origin,
     });
     const recorder = new Recorder({ session: browser, config, output });
     ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });
@@ -264,7 +264,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
             throw new Error(`${check.origin} is not a local origin. Start the server with --yes to confirm you own it or have permission.`);
           }
         }
-        const result = await verifyFinding(finding, run.dir, { url: input.url, headed: options.headed });
+        const result = await verifyFinding(finding, run.dir, { url: input.url, headed: options.headed, blockWrites: !options.allowWrites });
         return { content: [text({ finding_id: finding.id, status: result.status, exit_code: result.exitCode, message: result.message, screenshot: result.screenshot })] };
       } catch (error) {
         return { content: [text({ error: error instanceof Error ? error.message : String(error) })], isError: true };
