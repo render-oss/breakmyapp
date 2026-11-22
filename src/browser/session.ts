@@ -75,6 +75,8 @@ export interface SessionOptions {
    * of this session sends, to any origin and at any time, is then blocked before it leaves the
    * browser, in the run and in every replay. The capture lists each one (`blockedWrites`): what
    * the page did after a blocked write is not what the application does, so it tests nothing.
+   * Chromium does not route a beacon or a keepalive fetch from a page being left, so those still
+   * go out there; GET requests and WebSocket messages are never blocked.
    */
   blockWrites?: string;
 }
@@ -332,7 +334,8 @@ export class SessionContext {
   /**
    * Block every write the context sends from now on: a POST, PUT, PATCH, or DELETE, to any origin,
    * from the page or a page load, while an action runs or after it returned. A context route sees
-   * them all, since service workers are blocked. Each one goes into the capture as "POST /path" on
+   * them all, since service workers are blocked, except in Chromium a beacon or a keepalive fetch
+   * from a page being left, which skips routing (test/browser/nowrites.test.ts pins it). Each one goes into the capture as "POST /path" on
    * the target's origin and "POST host/path" on another. Page routes, such as the guard after a
    * dismissed confirm, run first.
    */

@@ -595,7 +595,7 @@ export class AgentSession {
     const loadWrites = navigated ? undefined : this.loadWrites;
     const capture: Capture = settled.blockedWrites?.length || !loadWrites ? settled : { ...settled, blockedWrites: loadWrites };
     if (navigated) this.loadWrites = settled.blockedWrites;
-    const blocked = this.blockedWrites(pageUrl, action.description, capture);
+    const blocked = this.blockedWrites(pageUrl, action.description, capture, { actions: 1 });
     if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
     const landed = navigated && inScope(now, this.origin);
     if (landed) this.visited.add(canonicalUrl(now));
@@ -645,8 +645,8 @@ export class AgentSession {
    * run blocked. The action tested nothing: no finding comes from it, and the agent is told not to
    * read what the page did next as the application's doing.
    */
-  private blockedWrites(pageUrl: string, what: string, capture: Capture): { blocked_writes?: string[]; note?: string } {
-    if (!this.recorder.coverage.blocked(pageUrl, what, capture.blockedWrites)) return {};
+  private blockedWrites(pageUrl: string, what: string, capture: Capture, untested: { actions?: number; page?: boolean } = {}): { blocked_writes?: string[]; note?: string } {
+    if (!this.recorder.coverage.blocked(pageUrl, what, capture.blockedWrites, untested)) return {};
     return {
       blocked_writes: capture.blockedWrites,
       note: "The run may not write (no --allow-writes), so these requests, sent by this action or by the load of the page it acted on, were blocked before they left the browser. This action tested nothing: what the page shows or logs after a blocked write is caused by the block, not by the application, and no replay that sends a write can confirm a bug.",
@@ -906,7 +906,7 @@ export class AgentSession {
     this.sinceNavigate = emptyCapture();
     this.beforePassword = undefined;
     const capture = await this.settleAndCapture();
-    const blocked = this.blockedWrites(url, "loading the page", capture);
+    const blocked = this.blockedWrites(url, "loading the page", capture, { page: true });
     this.loadWrites = capture.blockedWrites;
     this.visited.add(url);
     // A navigation after interactions extends the sequence so a reload can show state that did not persist.
@@ -1369,6 +1369,15 @@ export class AgentSession {
       finding.evidence.network = observed.network;
       finding.evidence.summary = observed.summary;
       this.recorder.persist();
+    }
+    if (!finding && this.recorder.droppedForBlockedWrite(candidate.signature)) {
+      return {
+        ok: true,
+        data: {
+          status: "not_tested",
+          note: `The replay sent a write that was blocked (no --allow-writes), so what the page showed after it can be the block's doing. Nothing is recorded, and the steps tested nothing.${also}`,
+        },
+      };
     }
     if (!finding) return { ok: true, data: { status: "duplicate", note: `A finding with the same signature already exists.${also}` } };
     return {

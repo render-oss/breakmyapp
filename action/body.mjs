@@ -73,7 +73,7 @@ function checksLine(summary) {
   const ran = checks ? `${checks.length - notRun.length} of the crawler's ${checks.length} page checks ran.${notRun.length ? ` Not run: ${notRun.map((check) => check.name).join(", ")}. The report says why for each.` : ""}` : "";
   const count = summary.notTested?.count ?? 0;
   const blocked = count
-    ? `Not tested: ${count === 1 ? "1 action or page load" : `${count} actions or page loads`} sent a write that was blocked. \`allow-writes\` would test ${count === 1 ? "it" : "them"}.`
+    ? `Not tested: ${count === 1 ? "1 action or page load" : `${count} actions or page loads`} sent a write that was blocked (${summary.notTested.routes.slice(0, 5).join(", ")}${summary.notTested.routes.length > 5 ? `, and ${summary.notTested.routes.length - 5} more` : ""}). \`allow-writes\` would test ${count === 1 ? "it" : "them"}.`
     : "";
   return [ran, blocked].filter(Boolean).join(" ");
 }

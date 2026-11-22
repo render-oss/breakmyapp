@@ -48,6 +48,15 @@ const other = `<!doctype html><title>Other</title><nav><a href="/">Home</a></nav
 const tracked = `<!doctype html><title>Tracked</title><nav><a href="/">Home</a></nav><p id="count">Counted</p>
 <button type="button" onclick="document.getElementById('count').textContent = 'Shown'">Show count</button>
 <script>fetch("/api/visit", { method: "POST" }).catch(() => console.error("Counting the visit failed"));</script>`;
+// Loads its data with a POST when a button asks, as a GraphQL client does; the other button needs that data.
+const team = `<!doctype html><title>Team</title><p id="lead">Nothing loaded</p>
+<button type="button" id="load">Load team</button> <button type="button" id="show">Show the lead</button>
+<script>
+let data;
+document.getElementById("load").addEventListener("click", () =>
+  fetch("/api/graphql", { method: "POST", body: "{ team { lead } }" }).then((response) => response.json()).then((answer) => { data = answer; }).catch(() => undefined));
+document.getElementById("show").addEventListener("click", () => { document.getElementById("lead").textContent = data.team.lead; });
+</script>`;
 // Sends a beacon and a keepalive fetch as the page is left.
 const leave = `<!doctype html><title>Leave</title><a href="/">Home</a>
 <script>addEventListener("pagehide", () => {
@@ -65,13 +74,13 @@ describe("without --allow-writes, the browser sends no write", () => {
   beforeAll(async () => {
     app = createServer((req, res) => {
       if (req.method && WRITES.has(req.method)) received.push(`${req.method} ${req.url}`);
-      const page = ({ "/": home, "/other": other, "/tracked": tracked, "/leave": leave } as Record<string, string>)[req.url ?? ""];
+      const page = ({ "/": home, "/other": other, "/tracked": tracked, "/leave": leave, "/team": team } as Record<string, string>)[req.url ?? ""];
       if (page) {
         res.writeHead(200, { "content-type": "text/html" });
         return res.end(page);
       }
       res.writeHead(req.url?.startsWith("/api/") ? 200 : 404, { "content-type": "application/json" });
-      res.end("{}");
+      res.end(req.url === "/api/graphql" ? JSON.stringify({ team: { lead: "Ada" } }) : "{}");
     });
     api = createServer((req, res) => {
       if (req.method && WRITES.has(req.method)) received.push(`${req.method} ${API}${req.url}`);
@@ -199,6 +208,27 @@ describe("without --allow-writes, the browser sends no write", () => {
     const click = provider.resultData(1, 0);
     expect(click.blocked_writes).toEqual(["POST /api/visit"]);
     expect(click.note).toMatch(/load of the page it acted on/);
+  });
+
+  it("reports nothing that an action shows only because an earlier action's write was blocked", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/team" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => {
+          const buttons = (JSON.parse(previous[1]!.content) as { buttons: Array<{ ref: string; text: string }> }).buttons;
+          const ref = (text: string) => buttons.find((button) => button.text === text)!.ref;
+          return [
+            { name: "click_element", input: { ref: ref("Load team") } },
+            { name: "click_element", input: { ref: ref("Show the lead") } },
+          ];
+        },
+      },
+    ]);
+    const result = await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: false, maxPages: 1, maxActions: 1, agent: { provider, maxSteps: 3, maxTokens: 1_000_000, maxActions: 5 } });
+    expect(provider.resultData(1, 0).blocked_writes).toEqual(["POST /api/graphql"]);
+    // "Show the lead" throws because the run blocked the load: its replay hits the same block, so it is not a finding, suspected or not.
+    expect(result.findings.map((finding) => `${finding.status} ${finding.title}`)).toEqual([]);
+    expect(result.log).toMatch(/Not tested: \d+ actions? or page loads? sent a write that was blocked \(.*\/team/);
   });
 
   // Chromium sends a beacon and a keepalive fetch from a page being left without routing them, so

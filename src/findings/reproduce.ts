@@ -33,6 +33,11 @@ export interface ReproductionResult {
   marked?: string;
   /** The replays this call ran, in order, as the proof of the finding reports them. */
   attempts: ReplayAttempt[];
+  /**
+   * Without --allow-writes: the writes the replay sent, which were blocked. The replay then tested
+   * nothing, and neither did the action it replays: the caller drops the candidate.
+   */
+  blocked?: string[];
 }
 
 /** One replay of the steps, as the proof of a finding reports it. */
@@ -146,7 +151,7 @@ export async function reproduce(
   const fresh = options.tried ?? (await withoutState(session, candidate, verify, artifactDir, id, options.setup));
   // The replays this call ran: a result passed in as `tried` was counted by the caller.
   const ran = options.tried ? [] : fresh.attempts;
-  if (fresh.succeeded || !options.storageState) return { ...fresh, attempts: ran };
+  if (fresh.succeeded || fresh.blocked || !options.storageState) return { ...fresh, attempts: ran };
   // A bug that needs state the run built up, such as a collapsed sidebar kept in local storage, shows only with that state.
   const withState = await attempt(session, candidate, verify, artifactDir, id, { storageState: options.storageState });
   const attempts = [...ran, ...withState.attempts];
@@ -175,7 +180,7 @@ async function withoutState(
   setup: BrowserAction[] | undefined,
 ): Promise<ReproductionResult> {
   const fresh = await attempt(session, candidate, verify, artifactDir, id);
-  if (fresh.succeeded) return fresh;
+  if (fresh.succeeded || fresh.blocked) return fresh;
   // A failure behind a login the run made for itself: sign up again, for a new account, then run the steps.
   // Steps that sign up themselves need no help.
   if (setup?.length && uniqueValues(candidate.steps).length === 0) {
@@ -238,6 +243,9 @@ async function attempt(
       );
       await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
     } catch (error) {
+      // A step that failed after a blocked write failed because of the block.
+      const writes = ctx.peekCapture().blockedWrites;
+      if (writes?.length) return blockedReplay(how, writes, ctx.page.url());
       const message = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
       return {
         succeeded: false,
@@ -247,11 +255,7 @@ async function attempt(
       };
     }
     const capture = ctx.flushCapture();
-    if (capture.blockedWrites?.length) {
-      // What the page showed after a blocked write is what the run did to it: it confirms nothing.
-      const error = `it ${BLOCKED_WRITE}: ${capture.blockedWrites.join(", ")}`;
-      return { succeeded: false, note: `The replay ran the steps in a fresh browser context, but ${error}, so it confirms nothing.`, endedOn: ctx.page.url(), attempts: [{ how, shown: false, error }] };
-    }
+    if (capture.blockedWrites?.length) return blockedReplay(how, capture.blockedWrites, ctx.page.url());
     const verdict = await verify(capture, navigation, ctx.page, values);
     const succeeded = verdict !== false;
     // What each check found, in the recorded values, as the finding stores its check. A failed replay says what was there instead.
@@ -284,6 +288,12 @@ async function attempt(
   } finally {
     await ctx.close();
   }
+}
+
+/** A replay that sent a write the run blocked: what the page showed after it is what the block did, so it confirms nothing. */
+function blockedReplay(how: string, writes: string[], endedOn: string): ReproductionResult {
+  const error = `it ${BLOCKED_WRITE}: ${writes.join(", ")}`;
+  return { succeeded: false, blocked: writes, note: `The replay ran the steps in a fresh browser context, but ${error}, so it confirms nothing.`, endedOn, attempts: [{ how, shown: false, error }] };
 }
 
 /** How a replay ran, for the proof: "4 steps in a fresh browser context, after a new signup". */

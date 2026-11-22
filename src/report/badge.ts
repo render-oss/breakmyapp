@@ -17,20 +17,23 @@ export interface BadgeData {
 export function buildBadge(summary: RunSummary): BadgeData {
   const bugs = summary.counts.confirmed;
   const pages = summary.score.pages;
+  // Actions and page loads that tested nothing because a write was blocked: a run with some is not a clean run.
+  const untested = summary.notTested?.count ?? 0;
+  const notTested = untested ? ` · ${untested} not tested` : "";
   let message: string;
   let color: string;
   if (summary.score.value === null) {
-    message = `not enough coverage · ${pages} pages`;
+    message = `not enough coverage${notTested} · ${pages} pages`;
     color = "lightgrey";
-  } else if (bugs === 0 && summary.counts.suspected > 0) {
-    // Nothing was confirmed, but the run is not clean: it saw something the replay could not confirm.
-    message = `0 bugs · ${summary.counts.suspected} suspected · ${pages} pages`;
+  } else if (bugs === 0 && (summary.counts.suspected > 0 || untested > 0)) {
+    // Nothing was confirmed, but the run is not clean: it saw something the replay could not confirm, or left something untested.
+    message = `0 bugs${summary.counts.suspected ? ` · ${summary.counts.suspected} suspected` : ""}${notTested} · ${pages} pages`;
     color = "yellowgreen";
   } else if (bugs === 0) {
     message = `0 bugs · ${pages} pages`;
     color = "brightgreen";
   } else {
-    message = `${summary.score.value} / 100 · ${pages} pages`;
+    message = `${summary.score.value} / 100${notTested} · ${pages} pages`;
     color = summary.score.value >= 90 ? "green" : summary.score.value >= 70 ? "yellow" : summary.score.value >= 40 ? "orange" : "red";
   }
   return { schemaVersion: 1, label: "BreakMyApp", message, color, score: summary.score.value, pages, interactions: summary.score.interactions, bugs, runId: summary.runId };

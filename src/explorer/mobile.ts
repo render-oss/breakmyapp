@@ -52,7 +52,7 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
       ctx.resetCapture();
       const nav = await navigate(ctx, page.url);
       // A page that writes as it loads: the write was blocked, so neither the load nor the page's controls test anything.
-      const loadBlocked = recorder.coverage.blocked(page.url, "loading the page on a phone", ctx.flushCapture().blockedWrites);
+      let loadBlocked = recorder.coverage.blocked(page.url, "loading the page on a phone", ctx.flushCapture().blockedWrites, { page: true });
       if (nav.error || (nav.status !== undefined && nav.status >= 400)) continue;
       // A phone shows other controls than a desktop: a menu button, a filter drawer, a different form.
       const discovery = await discover(ctx.page, recorder.config.origin);
@@ -74,16 +74,16 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
       for (const candidate of candidates) {
         record.findingIds.push(...(await recorder.recordWith(candidate, responsiveVerifier(candidate))));
       }
+      // The responsive checks can open the menu. Start the interactions from a fresh load.
+      ctx.resetCapture();
+      await navigate(ctx, page.url);
+      loadBlocked = recorder.coverage.blocked(page.url, "reloading the page on a phone", ctx.flushCapture().blockedWrites, { page: true }) || loadBlocked;
       if (loadBlocked) {
         untriedControls(recorder.coverage, page.url, (message) => {
           if (recorder.config.verbose) log(message);
         }, false);
         continue;
       }
-      // The responsive checks can open the menu. Start the interactions from a fresh load.
-      ctx.resetCapture();
-      await navigate(ctx, page.url);
-      ctx.flushCapture();
       const stopped = await interactWithPage({
         ctx,
         record,

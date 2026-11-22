@@ -211,7 +211,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       const capture = ctx.flushCapture();
       // A page that writes as it loads, as an analytics call or a read sent as a POST does: the write
       // was blocked, so the page is not what the application shows, and neither its load nor its controls test anything.
-      const loadBlocked = hooks.coverage.blocked(item.url, "loading the page", capture.blockedWrites);
+      let loadBlocked = hooks.coverage.blocked(item.url, "loading the page", capture.blockedWrites, { page: true });
       const finalUrl = nav.finalUrl || item.url;
       const redirected = !nav.error && canonicalUrl(finalUrl) !== item.url;
       // /login and /signup both send a logged-in visitor to the dashboard: explore it once.
@@ -262,7 +262,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         }
         ctx.resetCapture();
         await navigate(ctx, item.url);
-        ctx.flushCapture();
+        loadBlocked = hooks.coverage.blocked(item.url, "reloading the page", ctx.flushCapture().blockedWrites, { page: true });
       }
 
       const loadContext: DetectContext = { kind: "load", linkText: item.linkText, sourceUrl: item.source };
@@ -397,9 +397,12 @@ function locatorKey(locator: Locator): string {
 export async function interactWithPage(input: PageInteraction): Promise<string | undefined> {
   const { ctx, record, pageUrl, config, viewport, budget } = input;
   const navigateSteps = (url: string): BrowserAction[] => openingSteps(url, input.arrival);
+  /** The interactions counted since the last capture was read: what a capture that tested nothing takes back. */
+  let sinceCapture = 0;
   const count = () => {
     input.countInteraction();
     record.interactions += 1;
+    sinceCapture += 1;
   };
   const report = async (candidates: Candidate[], context: DetectContext) => {
     for (const candidate of candidates) {
@@ -445,7 +448,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    * starts from a fresh load. True when that is so.
    */
   const untested = (capture: Capture, what: string): boolean => {
-    if (!input.coverage.blocked(pageUrl, what, capture.blockedWrites?.length ? capture.blockedWrites : loadWrites)) return false;
+    const actions = sinceCapture;
+    sinceCapture = 0;
+    if (!input.coverage.blocked(pageUrl, what, capture.blockedWrites?.length ? capture.blockedWrites : loadWrites, { actions })) return false;
     // A dialog it opened is not one the next action opened.
     ctx.takeDialogs();
     needsReload = true;
@@ -563,7 +568,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     try {
       await performAction(ctx, press);
     } catch {
-      ctx.flushCapture();
+      untested(ctx.flushCapture(), "an action that did not complete");
       needsReload = true;
       cover("enter", `Enter could not be pressed in ${probe.field.label || probe.field.name || "the field"}`);
       return undefined;
@@ -691,7 +696,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       stop = budget();
       if (stop) {
-        ctx.flushCapture();
+        untested(ctx.flushCapture(), "an action that did not complete");
         return stop;
       }
       const enter = stateful && !edit && enterChecks < MAX_ENTER_CHECKS_PER_PAGE ? await enterProbe(ctx.page, form, fills) : undefined;
@@ -712,7 +717,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       try {
         await performAction(ctx, submit);
       } catch {
-        ctx.flushCapture();
+        untested(ctx.flushCapture(), "an action that did not complete");
         needsReload = true;
         skipVariant(variant, "the form could not be submitted");
         if (edit) cover("lost-save", "the form could not be submitted");
@@ -897,7 +902,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     try {
       await performAction(ctx, press);
     } catch {
-      ctx.flushCapture();
+      untested(ctx.flushCapture(), "an action that did not complete");
       cover("shortcut-keys", `${press.description} could not be done`);
       continue;
     }
@@ -947,7 +952,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     try {
       await performAction(ctx, open);
     } catch {
-      ctx.flushCapture();
+      untested(ctx.flushCapture(), "an action that did not complete");
       unclicked(`"${control.name}" could not be opened`);
       continue;
     }
@@ -985,7 +990,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         if (!(await resolveLocator(ctx.page, item.locator).isVisible().catch(() => false))) await performAction(ctx, open);
         await performAction(ctx, click);
       } catch {
-        ctx.flushCapture();
+        untested(ctx.flushCapture(), "an action that did not complete");
         unclicked(`"${item.name}" could not be clicked`);
         continue;
       }
@@ -1022,7 +1027,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     await ctx.page.keyboard.press("Escape").catch(() => undefined);
     await ctx.page.mouse.move(0, 0).catch(() => undefined);
     await ctx.settle(500);
-    ctx.flushCapture();
+    untested(ctx.flushCapture(), "closing a menu");
   }
 
   if (record.buttons.length > MAX_BUTTONS_PER_PAGE) unclicked(`the page's buttons past the first ${MAX_BUTTONS_PER_PAGE} were not clicked`);
@@ -1043,7 +1048,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     try {
       await performAction(ctx, action);
     } catch {
-      ctx.flushCapture();
+      untested(ctx.flushCapture(), "an action that did not complete");
       unclicked(`"${button.name}" could not be clicked`);
       continue;
     }
@@ -1110,7 +1115,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         await performAction(ctx, action);
         await ctx.settle(1_000);
       } catch {
-        ctx.flushCapture();
+        untested(ctx.flushCapture(), "an action that did not complete");
         cover("reload", `${action.description} could not be done`);
         continue;
       }
@@ -1157,7 +1162,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         await report(detect({ capture: dragCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), drag], context: dragContext, isLanding: false, ignore: config.ignore }), dragContext);
       }
     } catch {
-      ctx.flushCapture();
+      untested(ctx.flushCapture(), "an action that did not complete");
       cover("drag", `${drag.description} could not be done`);
     }
     needsReload = true;
@@ -1235,7 +1240,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       try {
         await performAction(ctx, action);
       } catch {
-        ctx.flushCapture();
+        untested(ctx.flushCapture(), "an action that did not complete");
         needsReload = true;
         unclicked(`"${control.name}" could not be clicked`);
         continue;

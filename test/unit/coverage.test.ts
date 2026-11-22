@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Coverage, describeNotTested } from "../../src/core/coverage.js";
 import { renderHtml } from "../../src/report/html.js";
 import { commentBody } from "../../action/body.mjs";
+import { buildBadge } from "../../src/report/badge.js";
 
 const writes = { allowWrites: true, allowDeletes: false };
 
@@ -113,7 +114,10 @@ describe("check coverage", () => {
     const html = renderHtml(file, { footer: false });
     expect(html).toContain("Not tested: 2 actions or page loads sent a write that was blocked (/projects/:id). --allow-writes would test them.");
     expect(html).toContain("2 of the interactions and page loads tested nothing, because a write they sent was blocked.");
-    expect(commentBody(file, {})).toContain("Not tested: 2 actions or page loads sent a write that was blocked. `allow-writes` would test them.");
+    expect(commentBody(file, {})).toContain("Not tested: 2 actions or page loads sent a write that was blocked (/projects/:id). `allow-writes` would test them.");
+    // A run with nothing confirmed but something untested is not a clean run on the badge either.
+    expect(buildBadge(summary)).toMatchObject({ message: "0 bugs · 2 not tested · 3 pages", color: "yellowgreen" });
+    expect(buildBadge({ ...summary, notTested: undefined })).toMatchObject({ message: "0 bugs · 3 pages", color: "brightgreen" });
     expect(commentBody({ ...file, summary: { ...summary, notTested: undefined } }, {})).not.toContain("Not tested");
   });
 });

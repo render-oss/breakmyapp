@@ -1,4 +1,4 @@
-import { routePattern } from "./scope.js";
+import { canonicalUrl, routePattern } from "./scope.js";
 import type { TestConfig } from "./types.js";
 
 /**
@@ -85,6 +85,8 @@ export class Coverage {
   private readonly skips = new Map<CheckId, Map<string, CheckSkip>>();
   private untested = 0;
   private readonly untestedRoutes = new Set<string>();
+  private actionsUntested = 0;
+  private readonly pagesUntested = new Set<string>();
   /**
    * The forms whose submit sent a write that was blocked, by a key the caller gives. Such a form,
    * as a sign-in form in every page's header, is tried once per run, in both passes.
@@ -120,13 +122,27 @@ export class Coverage {
   /**
    * The action or the page load `what` on the page at `url` sent these writes, and the run blocked
    * them: it tested nothing. Returns true when there were any, so the caller reads nothing after it.
+   * `actions` is how many of the run's counted interactions it was, and `page` says that the page
+   * itself was not tested: neither counts toward the pages and interactions a run reports as tested.
    */
-  blocked(url: string, what: string, writes: readonly string[] | undefined): boolean {
+  blocked(url: string, what: string, writes: readonly string[] | undefined, untested: { actions?: number; page?: boolean } = {}): boolean {
     if (!writes?.length) return false;
     this.untested += 1;
+    this.actionsUntested += untested.actions ?? 0;
+    if (untested.page) this.pagesUntested.add(canonicalUrl(url));
     this.untestedRoutes.add(routePattern(url));
     this.log(`not tested: ${what} on ${routePattern(url)} ${BLOCKED_WRITE}: ${writes.join(", ")}`);
     return true;
+  }
+
+  /** How many counted interactions tested nothing because a write was blocked. */
+  untestedActions(): number {
+    return this.actionsUntested;
+  }
+
+  /** Whether the page at this address was not tested because its load sent a blocked write. */
+  untestedPage(url: string): boolean {
+    return this.pagesUntested.has(canonicalUrl(url));
   }
 
   /** The actions and page loads that tested nothing because a write was blocked, or undefined when there were none. */
