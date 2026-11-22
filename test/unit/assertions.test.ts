@@ -7,6 +7,7 @@ import {
   checksOf,
   describeAssertion,
   lastActionIndex,
+  namesRequest,
   retargetAssertion,
 } from "../../src/findings/assertion.js";
 import { assertionSchema } from "../../src/findings/schema.js";
@@ -86,6 +87,22 @@ describe("assertion test code", () => {
     expect(setup.match(/const errors: string\[\] = \[\];/g)).toHaveLength(1);
     expect(setup).toContain("const outcomes2: string[] = [];");
     expect(setup).toContain("const outcomes3: string[] = [];");
+  });
+
+  it("names a request by method, host, and path, in the run and in the exported test alike", () => {
+    const addresses = ["http://api.test:8080/stats", "http://app.test/stats", "http://api.test:8080/other", "http://api.test:8080/stats?week=2"];
+    for (const url of ["http://api.test:8080/stats", "/stats"]) {
+      const check: Assertion = { kind: "http_status", method: "GET", url, value: "500" };
+      const expression = assertionSetupCode(check).join("\n").match(/=>\n\s*(.*);\n/)?.[1];
+      const exported = new Function("request", `return ${expression};`) as (request: { method(): string; url(): string }) => boolean;
+      for (const address of addresses) {
+        const live = namesRequest(check, { method: "GET", url: address });
+        expect(exported({ method: () => "GET", url: () => address }), `${url} and ${address}`).toBe(live);
+      }
+      expect(namesRequest(check, { method: "POST", url: "http://api.test:8080/stats" })).toBe(false);
+    }
+    expect(namesRequest({ kind: "http_status", method: "GET", url: "http://api.test:8080/stats", value: "500" }, { method: "GET", url: "http://app.test/stats" })).toBe(false);
+    expect(namesRequest({ kind: "http_status", method: "GET", url: "/stats", value: "500" }, { method: "GET", url: "http://app.test/stats" })).toBe(true);
   });
 
   it("counts right before the last step and fails only while every check holds", () => {

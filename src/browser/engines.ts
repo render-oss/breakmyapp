@@ -61,6 +61,8 @@ const WEBKIT_PATTERNS: Array<[RegExp, string]> = [
   [/timed out/i, "ERR_TIMED_OUT"],
   [/internet connection appears to be offline/i, "ERR_INTERNET_DISCONNECTED"],
   [/^(load request )?cancell?ed\.?$|operation was cancell?ed|frame load interrupted/i, "ERR_ABORTED"],
+  // A response CORS keeps from the page. WebKit names its status; Chromium does not, so neither does the code.
+  [/is not allowed by Access-Control-Allow-Origin/i, "ERR_FAILED"],
 ];
 
 /**

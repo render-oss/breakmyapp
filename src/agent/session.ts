@@ -9,7 +9,7 @@ import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, Elemen
 import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesError, namesFailure, requestShows, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
-import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
+import { detect, failedApiCall, normalizeMessage, requestPath, type DetectContext } from "../detectors/index.js";
 import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import { replayOptions, type Account } from "../explorer/explore.js";
@@ -91,8 +91,8 @@ function summarizeCapture(capture: Capture, origin: string, ignore: readonly str
   return {
     console_errors: [...capture.pageErrors, ...capture.consoleErrors].map((event) => redactString(event.text.split("\n")[0] ?? "")).slice(0, 10),
     network_failures: capture.network
-      .filter((event) => inScope(event.url, origin) && !isIgnored(event.url, ignore) && ((event.status ?? 0) >= 400 || event.failure))
-      .map((event) => redactString(`${event.method} ${routePath(event.url)} → ${event.status ?? event.failure}`))
+      .filter((event) => !isIgnored(event.url, ignore) && (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || event.failure : failedApiCall(event, origin)))
+      .map((event) => redactString(`${event.method} ${requestPath(event.url, origin)} → ${event.status ?? event.failure}`))
       .slice(0, 10),
   };
 }

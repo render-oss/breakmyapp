@@ -230,7 +230,7 @@ describe("the exported test of steps that open a record", () => {
     // The later visit by address, the link's selector, and the request the check waits for.
     expect(spec).toContain(`  await visit(here("${APP}/app/projects/4"));`);
     expect(spec).toContain(`page.locator(here("a[href=\\"${APP}/app/projects/4/tasks\\"], a[href=\\"/app/projects/4/tasks\\"]"))`);
-    expect(spec).toContain(`new URL(request.url()).pathname === here("/api/projects/4/done");`);
+    expect(spec).toContain(`new URL(request.url()).pathname === here("/api/projects/4/done") && new URL(request.url()).host === "${new URL(APP).host}";`);
     // Nothing else goes through it: not the first page, not what the steps type.
     expect(spec).toContain(`  await page.goto("${APP}/app");`);
     expect(spec).toContain(`.fill("See /projects/4");`);

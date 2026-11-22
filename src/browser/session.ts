@@ -9,7 +9,60 @@ export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
   mobile: { width: 390, height: 844 },
 };
 
-const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i];
+// The browser's own lines about a request. The network capture reports the request itself. A
+// response kept from the page under CORS is worded by each engine in its own way: Chromium, Firefox, WebKit.
+const NOISE_CONSOLE = [
+  /Failed to load resource/i,
+  /the server responded with a status/i,
+  /has been blocked by CORS policy/,
+  /Cross-Origin Request Blocked/,
+  /is not allowed by Access-Control-Allow-Origin/,
+];
+
+// WebKit also reports a CORS block as a page error, "Fetch API cannot load <address> due to access
+// control checks.", even when the page catches the failed fetch. A fetch the page does not catch
+// still throws its own error ("TypeError: Load failed"), which is kept.
+const CORS_PAGE_ERROR = /cannot load .* due to access control checks\.?$/;
+
+/** What every engine records for a response CORS keeps from the page: Chromium's error for it. */
+const CORS_BLOCKED = "net::ERR_FAILED";
+
+function originOf(url: string): string | undefined {
+  try {
+    const origin = new URL(url).origin;
+    return origin === "null" ? undefined : origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The origin of the document that sent a request, and whether that document is a frame of another
+ * origin than its page, such as an embedded widget or video: its traffic is the embed's, not the
+ * application's. A request with no frame, such as a service worker's, has no sender here.
+ */
+function sender(request: Request): { origin?: string; foreign: boolean } {
+  try {
+    const frame = request.frame();
+    const origin = originOf(frame.url());
+    const top = frame.page().mainFrame();
+    return { origin, foreign: frame !== top && origin !== undefined && origin !== originOf(top.url()) };
+  } catch {
+    return { foreign: false };
+  }
+}
+
+/**
+ * True when CORS keeps a response from the page that asked for it: a fetch or XHR to another origin
+ * answered without an Access-Control-Allow-Origin for the page's origin. Chromium and WebKit report
+ * such a request as failed, with no status. Firefox hands Playwright the response, so it is recorded
+ * here as the other two record it.
+ */
+function blockedByCors(request: Request, headers: Record<string, string>, from: string | undefined): boolean {
+  if (!from || originOf(request.url()) === from || !["fetch", "xhr"].includes(request.resourceType())) return false;
+  const allowed = headers["access-control-allow-origin"];
+  return allowed !== "*" && allowed !== from;
+}
 
 export type StorageState = NonNullable<BrowserContextOptions["storageState"]>;
 
@@ -156,8 +209,10 @@ export class SessionContext {
     page.setDefaultTimeout(5_000);
     page.setDefaultNavigationTimeout(15_000);
     page.on("pageerror", (error) => {
+      const text = stripRejectionPrefix(`${error.name}: ${error.message}`);
+      if (CORS_PAGE_ERROR.test(text)) return;
       this.lastCaptureAt = Date.now();
-      this.pageErrors.push({ type: "pageerror", text: stripRejectionPrefix(`${error.name}: ${error.message}`), stack: error.stack });
+      this.pageErrors.push({ type: "pageerror", text, stack: error.stack });
     });
     page.on("console", (message) => {
       if (message.type() !== "error") return;
@@ -167,7 +222,7 @@ export class SessionContext {
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
     page.on("requestfailed", (request) => {
-      if (this.blockedRequests.has(request)) return;
+      if (this.blockedRequests.has(request) || sender(request).foreign) return;
       const errorText = request.failure()?.errorText ?? "failed";
       const failure = netErrorCode(errorText) ?? errorText;
       if (failure === "net::ERR_ABORTED") return;
@@ -182,11 +237,13 @@ export class SessionContext {
     page.on("response", (response) => {
       const request = response.request();
       if (response.status() < 400 && !["fetch", "xhr", "document"].includes(request.resourceType())) return;
+      const from = sender(request);
+      if (from.foreign) return;
       this.lastCaptureAt = Date.now();
       this.network.push({
         method: request.method(),
         url: response.url(),
-        status: response.status(),
+        ...(blockedByCors(request, response.headers(), from.origin) ? { failure: CORS_BLOCKED } : { status: response.status() }),
         resourceType: request.resourceType(),
       });
     });

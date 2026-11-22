@@ -66,6 +66,8 @@ describe("netErrorCode", () => {
     ["NS_ERROR_CONNECTION_REFUSED", "net::ERR_CONNECTION_REFUSED"],
     ["Could not connect to the server.", "net::ERR_CONNECTION_REFUSED"],
     ["Could not connect: Connection refused", "net::ERR_CONNECTION_REFUSED"],
+    // A response CORS keeps from the page: WebKit's sentence, Chromium's code. Firefox reports no failure (see the session).
+    ["Origin http://127.0.0.1:4731 is not allowed by Access-Control-Allow-Origin. Status code: 404", "net::ERR_FAILED"],
     ["NS_BINDING_ABORTED", "net::ERR_ABORTED"],
     ["cancelled", "net::ERR_ABORTED"],
     ["Load request cancelled", "net::ERR_ABORTED"],

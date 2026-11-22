@@ -51,6 +51,48 @@ describe("detect", () => {
     expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } }))).toEqual([]);
   });
 
+  describe("the application's API on another origin", () => {
+    const api = "https://api.example.com";
+
+    it("reports a fetch the page sends there that answers 5xx, named and keyed by its host", () => {
+      const capture = empty();
+      capture.network.push({ method: "GET", url: `${api}/stats/42`, status: 500, resourceType: "fetch" });
+      const [finding, ...rest] = detect(base({ capture }));
+      expect(rest).toEqual([]);
+      expect(finding).toMatchObject({ category: "http-failure", severity: "high", title: "Loading /dashboard fails: GET api.example.com/stats/42 → 500" });
+      expect(finding?.signature).toBe("net:GET:api.example.com/stats/:id:500");
+      expect(finding?.description).toBe("A request the application made to api.example.com failed.");
+      expect(finding?.assertion).toEqual({ kind: "http_status", method: "GET", url: `${api}/stats/42`, value: "500" });
+    });
+
+    it("reports a request that never reached the server", () => {
+      for (const failure of ["net::ERR_CONNECTION_REFUSED", "net::ERR_NAME_NOT_RESOLVED", "net::ERR_CONNECTION_CLOSED"]) {
+        const capture = empty();
+        capture.network.push({ method: "GET", url: `${api}/stats`, failure, resourceType: "xhr" });
+        expect(detect(base({ capture })).map((finding) => finding.title)).toEqual([`Loading /dashboard fails: GET api.example.com/stats → ${failure}`]);
+      }
+    });
+
+    it("leaves out its 4xx answers, a response CORS kept from the page, and what is not a fetch or XHR", () => {
+      const capture = empty();
+      capture.network.push({ method: "GET", url: `${api}/shared/7`, status: 404, resourceType: "fetch" });
+      capture.network.push({ method: "GET", url: `${api}/feed`, status: 429, resourceType: "fetch" });
+      capture.network.push({ method: "GET", url: `${api}/me`, failure: "net::ERR_FAILED", resourceType: "fetch" });
+      capture.network.push({ method: "GET", url: `${api}/logo.png`, status: 500, resourceType: "image" });
+      capture.network.push({ method: "GET", url: `${api}/app.js`, failure: "net::ERR_CONNECTION_REFUSED", resourceType: "script" });
+      expect(detect(base({ capture }))).toEqual([]);
+    });
+
+    it("tells a vendor by its host alone, so the application's /ingest/ path is its own", () => {
+      const capture = empty();
+      capture.network.push({ method: "POST", url: "https://api.segment.io/v1/batch", status: 500, resourceType: "fetch" });
+      capture.network.push({ method: "POST", url: `${api}/ingest/batch`, status: 503, resourceType: "fetch" });
+      expect(detect(base({ capture, context: { kind: "click", elementName: "Save" } })).map((finding) => finding.title)).toEqual([
+        'Clicking "Save" on /dashboard fails: POST api.example.com/ingest/batch → 503',
+      ]);
+    });
+  });
+
   it("skips 4xx responses to a form submission but keeps 5xx", () => {
     const capture = empty();
     capture.network.push({ method: "POST", url: `${origin}/api/signup`, status: 400, resourceType: "fetch" });

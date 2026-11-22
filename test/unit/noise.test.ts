@@ -24,6 +24,15 @@ describe("thirdPartyVendor", () => {
     expect(thirdPartyVendor("http://localhost:3000/api/projects")).toBeUndefined();
     expect(thirdPartyVendor("http://localhost:3000/settings")).toBeUndefined();
   });
+
+  it("matches only the host of an address on another origin than the target's", () => {
+    const origin = "http://localhost:3000";
+    expect(thirdPartyVendor("https://us.i.posthog.com/e/?ip=1", origin)).toBe("PostHog");
+    expect(thirdPartyVendor("https://api.myapp.com/ingest/batch", origin)).toBeUndefined();
+    expect(thirdPartyVendor("https://api.myapp.com/v1/browser-logs", origin)).toBeUndefined();
+    // On the target's own origin a proxied vendor still counts.
+    expect(thirdPartyVendor(`${origin}/ingest/batch`, origin)).toBe("PostHog");
+  });
 });
 
 describe("thirdPartyVendor for proxied telemetry", () => {

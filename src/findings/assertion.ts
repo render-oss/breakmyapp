@@ -99,9 +99,27 @@ export function namesError(check: Assertion, event: { text: string }): boolean {
   return check.kind === "console_error" && wanted.length > 0 && collapseSpace(event.text).includes(wanted);
 }
 
-/** Whether an http_status check names this request: the same method and path. Used as namesError is. */
+/**
+ * The host and path an http_status check names. The host counts too, so a check on an API of another
+ * origin is not shown by the page's own request to the same path. `verify --url` moves a check's
+ * address on the run's origin to the new one (retargetAssertion), so the host still matches there.
+ * A check saved with a bare path names no host.
+ */
+function requestTarget(url: string): { host?: string; path: string } {
+  try {
+    const parsed = new URL(url);
+    return { host: parsed.host, path: parsed.pathname };
+  } catch {
+    return { path: url };
+  }
+}
+
+/** Whether an http_status check names this request: the same method, host, and path. Used as namesError is. */
 export function namesRequest(check: Assertion, event: { method: string; url: string }): boolean {
-  return check.kind === "http_status" && event.method.toUpperCase() === (check.method ?? "GET").toUpperCase() && pathOf(event.url) === pathOf(check.url ?? "");
+  if (check.kind !== "http_status" || event.method.toUpperCase() !== (check.method ?? "GET").toUpperCase()) return false;
+  const wanted = requestTarget(check.url ?? "");
+  const seen = requestTarget(event.url);
+  return seen.path === wanted.path && (wanted.host === undefined || seen.host === wanted.host);
 }
 
 /** True when an observed status or network error is a failure: 4xx, 5xx, or no response. */
@@ -389,12 +407,15 @@ function setupBlock(assertion: Assertion, index: number): { key: string; lines: 
       };
     case "http_status": {
       const n = suffix(index);
+      // The same request namesRequest() names: the method, the path, and the host when the check has one.
+      const target = requestTarget(assertion.url ?? "");
+      const where = `new URL(request.url()).pathname === ${js(target.path)}${target.host === undefined ? "" : ` && new URL(request.url()).host === ${js(target.host)}`}`;
       return {
         key: `http_status${index}`,
         lines: [
           `  const outcomes${n}: string[] = [];`,
           `  const matches${n} = (request: { method(): string; url(): string }) =>`,
-          `    request.method() === ${js((assertion.method ?? "GET").toUpperCase())} && new URL(request.url()).pathname === ${js(pathOf(assertion.url ?? ""))};`,
+          `    request.method() === ${js((assertion.method ?? "GET").toUpperCase())} && ${where};`,
           `  page.on("response", (response) => {`,
           `    if (matches${n}(response.request())) outcomes${n}.push(String(response.status()));`,
           `  });`,

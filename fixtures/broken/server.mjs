@@ -18,10 +18,17 @@
 //  15. the "See plans" link on / opens /settings?tab=billing instead of /pricing (a wrong link; the AI tests use it)
 //  16. / has a "Search" button that only phones show, and tapping it throws a TypeError (the mobile pass must tap it)
 //  17. /settings answers "Saved." and keeps nothing: the old name and timezone are back after a reload
+//  18. /pricing loads its prices from the application's API on another origin (PORT + 1000), whose GET /prices answers 500
+//  19. /pricing asks a status service on another origin (PORT + 2000) that is not running: the connection is refused
 // FIXED=1 serves the same application with every defect fixed, for the fix and verify tests.
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 4310);
+// The application's API, on another origin, as a Vite or React front end calls api.example.com.
+const apiPort = port + 1000;
+const api = `http://127.0.0.1:${apiPort}`;
+// Nothing listens here.
+const statusService = `http://127.0.0.1:${port + 2000}`;
 const fixed = process.env.FIXED === "1";
 const attr = (value) => String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 // The settings the application shows. Only the fixed build keeps what the form sends (defect 17).
@@ -138,7 +145,14 @@ fetch('/api/reports').then((response) => response.json()).then((reports) => {
     layout(
       "Pricing",
       `<h1>Pricing</h1><div class="wide">Compare plans</div><div class="plans"><p>Free for small teams.</p><p>Pro: $9 per user per month.</p><p>Enterprise: contact us.</p></div><p><a href="/signup"><button type="button" id="cta">Start free trial</button></a></p>
-<div class="banner">We use cookies. <button type="button">Accept</button></div>`,
+<div class="banner">We use cookies. <button type="button">Accept</button></div>
+<p id="prices"></p>
+<script>
+fetch('${api}/prices').then((response) => { if (!response.ok) throw new Error(); return response.json(); })
+  .then((prices) => { document.getElementById('prices').textContent = 'Pro is $' + prices.pro + ' today.'; })
+  .catch(() => { document.getElementById('prices').textContent = 'Live prices are unavailable.'; });
+${fixed ? "" : `fetch('${statusService}/status').catch(() => {});`}
+</script>`,
     ),
   "/settings": () =>
     layout(
@@ -243,6 +257,19 @@ const server = createServer(async (request, response) => {
   send(405, "Method not allowed");
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`broken fixture listening on http://127.0.0.1:${port}`);
+// The API answers the application's origin with CORS headers, so the page can read its answers (defect 18).
+const apiServer = createServer((request, response) => {
+  const headers = { "content-type": "application/json", "access-control-allow-origin": `http://127.0.0.1:${port}` };
+  if (request.method === "GET" && request.url === "/prices") {
+    response.writeHead(fixed ? 200 : 500, headers);
+    return response.end(JSON.stringify(fixed ? { pro: 9 } : { error: "pricing database unavailable" }));
+  }
+  response.writeHead(404, headers);
+  response.end(JSON.stringify({ error: "not found" }));
+});
+
+apiServer.listen(apiPort, "127.0.0.1", () => {
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`broken fixture listening on http://127.0.0.1:${port}, its API on ${api}`);
+  });
 });

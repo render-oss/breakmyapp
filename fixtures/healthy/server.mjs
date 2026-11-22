@@ -3,6 +3,9 @@
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 4311);
+// The application's API, on another origin. /notes reads from it, and embeds a widget it serves.
+const apiPort = port + 1000;
+const api = `http://127.0.0.1:${apiPort}`;
 const attr = (value) => String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
 // The settings the application keeps, so a saved value is there on the next visit.
 const settings = { display: "Ada", tz: "UTC" };
@@ -74,6 +77,15 @@ function render(kind) { const items = notes[kind] || []; document.getElementById
 document.getElementById('filter').addEventListener('change', (e) => render(e.target.value));
 document.getElementById('refresh').addEventListener('click', () => render(document.getElementById('filter').value));
 render('all');
+</script>
+<p id="team"></p><p id="shared"></p><p id="tip"></p>
+<iframe title="Release notes widget" src="${api}/widget" style="width:300px;height:40px;border:0"></iframe>
+<script>
+// The API answers this GET with CORS headers. Its 404 and 429 come without them, as many APIs send
+// errors from a layer before the CORS middleware: the page cannot read them and says so.
+fetch('${api}/team').then((response) => response.json()).then((team) => { document.getElementById('team').textContent = team.length + ' people on your team'; });
+fetch('${api}/shared/latest').then((response) => response.json()).catch(() => null).then((note) => { document.getElementById('shared').textContent = note ? note.title : 'Nothing shared with you yet.'; });
+fetch('${api}/tips').then((response) => response.json()).catch(() => null).then((tip) => { document.getElementById('tip').textContent = tip ? tip.text : 'No tip today.'; });
 </script>`,
     ),
   "/contact": () =>
@@ -174,6 +186,36 @@ const server = createServer(async (request, response) => {
   send(405, "Method not allowed");
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`healthy fixture listening on http://127.0.0.1:${port}`);
+const apiServer = createServer((request, response) => {
+  const url = new URL(request.url, api);
+  const cors = { "access-control-allow-origin": `http://127.0.0.1:${port}` };
+  const json = (status, data, headers = {}) => {
+    response.writeHead(status, { "content-type": "application/json", ...headers });
+    response.end(JSON.stringify(data));
+  };
+  if (request.method !== "GET") return json(405, { error: "method not allowed" }, cors);
+  switch (url.pathname) {
+    case "/team":
+      return json(200, [{ name: "Ada" }, { name: "Grace" }], cors);
+    // Nothing is shared yet, and tips are rate limited: the service's own answers, without CORS headers.
+    case "/shared/latest":
+      return json(404, { error: "no shared notes" });
+    case "/tips":
+      return json(429, { error: "too many requests" }, { "retry-after": "60" });
+    // A widget the API serves in a frame of its own origin. Its feed fails: that is the widget's
+    // trouble, not the application's.
+    case "/widget":
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      return response.end(`<!doctype html><html lang="en"><title>Release notes</title><p id="feed">Release notes</p><script>fetch('/widget/feed').then((r) => r.json()).catch(() => {});</script></html>`);
+    case "/widget/feed":
+      return json(500, { error: "feed unavailable" });
+    default:
+      return json(404, { error: "not found" }, cors);
+  }
+});
+
+apiServer.listen(apiPort, "127.0.0.1", () => {
+  server.listen(port, "127.0.0.1", () => {
+    console.log(`healthy fixture listening on http://127.0.0.1:${port}, its API on ${api}`);
+  });
 });
