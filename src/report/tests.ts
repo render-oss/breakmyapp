@@ -89,36 +89,66 @@ function stepCode(step: BrowserAction, go = "page.goto"): string {
  * after the click, and Playwright's click can return before WebKit has said it is navigating. A sign-up
  * stopped that way creates no session, and every later step fails on the login page.
  *
- * BreakMyApp's replay waits after every step; a test has no such wait. So `visit` first waits until
- * the page has no navigation of its own under way and has started none for half a second. When its
- * own is dropped all the same, it waits again and goes again. Going again at once is not enough: a
- * navigation reported as interrupted can still load a moment later, and would interrupt the next one.
+ * BreakMyApp's replay waits after every step; a test has no such wait. So `visit` waits for events,
+ * not for time:
+ * - The page runs what it has already queued (one task of its own, `setTimeout(0)` in the page). A
+ *   form WebKit sends a moment after the click is sent by then, so its request has been seen.
+ * - Every navigation the page has started is done: it failed, or the main frame committed the
+ *   document it answered with. Then that document's `load`. Firefox reports a request finished
+ *   before it commits the document, so `requestfinished` is too early. This repeats until a round
+ *   starts no new navigation, so a page that sends the visitor on once it loads is followed too.
+ * - When the page started a navigation of its own after the test's began (a timer, or an answer to
+ *   the test's own request) and the test's failed for it, no wait before could have known. The test
+ *   waits for that navigation as above, says so in an annotation of the test, and goes once more.
+ *   Any other failure, or a second one, fails the test with the browser's error.
+ * Nothing here has a time limit of its own: the test's timeout in the Playwright config bounds it.
  * The page's navigations are counted from the test's first step, so the helper comes before it.
  */
 const VISIT = [
   `  // A step before a navigation may still be taking the page somewhere, as a form does that redirects once it is saved.`,
-  `  // A navigation of the test's own would stop that one, or be dropped for it. So it waits until the page has stopped loading.`,
-  `  const loading = new Set<unknown>();`,
+  `  // A navigation of the test's own would stop that one, or be dropped for it. So \`visit\` waits until the page's own have loaded.`,
+  `  // Each navigation the page started, and whether it was answered. It is done once it fails, or once the page commits a document after its answer.`,
+  `  const loading = new Map<unknown, boolean>();`,
+  `  let started = 0;`,
+  `  let loaded = Promise.resolve();`,
+  `  let done = () => {};`,
   `  page.on("request", (request) => {`,
-  `    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loading.add(request);`,
+  `    if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return;`,
+  `    if (!request.redirectedFrom()) started += 1;`,
+  `    if (loading.size === 0) loaded = new Promise((resolve) => (done = resolve));`,
+  `    loading.set(request, false);`,
   `  });`,
-  `  page.on("requestfinished", (request) => loading.delete(request));`,
-  `  page.on("requestfailed", (request) => loading.delete(request));`,
+  `  page.on("response", (response) => {`,
+  `    if (loading.has(response.request())) loading.set(response.request(), true);`,
+  `  });`,
+  `  const end = (finished: (request: unknown, answered: boolean) => boolean) => {`,
+  `    for (const [request, answered] of loading) if (finished(request, answered)) loading.delete(request);`,
+  `    if (loading.size === 0) done();`,
+  `  };`,
+  `  page.on("requestfailed", (failed) => end((request) => request === failed));`,
+  `  page.on("framenavigated", (frame) => frame === page.mainFrame() && end((_request, answered) => answered));`,
   `  const settled = async () => {`,
-  `    for (let quiet = 0, waited = 0; quiet < 5 && waited < 100; waited += 1) {`,
-  `      await page.waitForTimeout(100);`,
-  `      quiet = loading.size > 0 ? 0 : quiet + 1;`,
+  `    for (let seen = -1; seen !== started; ) {`,
+  `      seen = started;`,
+  `      // One task of the page's own: what the last step queued runs first. A navigation that ends the page's scripts here is counted above.`,
+  `      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve))).catch(() => undefined);`,
+  `      await loaded;`,
+  `      await page.waitForLoadState("load");`,
   `    }`,
-  `    await page.waitForLoadState("load", { timeout: 5000 }).catch(() => undefined);`,
   `  };`,
   `  const visit = async (to: string | (() => Promise<string>)) => {`,
-  `    for (let attempt = 0; ; attempt += 1) {`,
+  `    await settled();`,
+  `    const address = typeof to === "string" ? to : await to();`,
+  `    const before = started;`,
+  `    try {`,
+  `      return await page.goto(address);`,
+  `    } catch (error) {`,
   `      await settled();`,
-  `      try {`,
-  `        return await page.goto(typeof to === "string" ? to : await to());`,
-  `      } catch (error) {`,
-  `        if (attempt === 2 || !/interrupted by another navigation|ERR_ABORTED|NS_BINDING_ABORTED/.test(String(error))) throw error;`,
-  `      }`,
+  `      // Only the test's own navigation started since: nothing of the page's took its place.`,
+  `      if (started <= before + 1) throw error;`,
+  `      const went = \`The page went to \${page.url()} itself while the test was going to \${address}. The test went again once that page had loaded. \${String(error).split("\\n")[0]}\`;`,
+  `      test.info().annotations.push({ type: "navigation", description: went });`,
+  `      return page.goto(address);`,
   `    }`,
   `  };`,
 ];
