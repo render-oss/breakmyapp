@@ -1,6 +1,7 @@
 import pc from "picocolors";
 import type { BaselineComparison, BrowserName, Finding, PageRecord, RunSummary, Severity } from "./types.js";
 import { routePath } from "./scope.js";
+import { describeNotRun } from "./coverage.js";
 
 export interface Output {
   header(version: string, target: string, viewport: string, browser?: BrowserName): void;
@@ -115,6 +116,12 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
       write(
         `  ${counts.critical ? `${counts.critical} critical  ·  ` : ""}${counts.high} high  ·  ${counts.medium} medium  ·  ${counts.low} low  ·  ${counts.suspected} suspected${counts.accessibility ? `  ·  ${counts.accessibility} accessibility` : ""}${counts.ignored ? `  ·  ${counts.ignored} ignored` : ""}`,
       );
+      // A check that never ran found nothing because it tested nothing: say which, so a clean run is read for what it covered.
+      if (summary.checks) {
+        const notRun = summary.checks.filter((check) => check.ran.length === 0);
+        write(`Checks    ${summary.checks.length - notRun.length} of the crawler's ${summary.checks.length} page checks ran`);
+        if (notRun.length) write(paint.yellow(`Not run   ${notRun.map(describeNotRun).join(", ")}`));
+      }
       if (summary.changes) {
         const changes = summary.changes;
         write();

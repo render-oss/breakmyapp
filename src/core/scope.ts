@@ -173,6 +173,9 @@ export function sameDocument(a: string, b: string): boolean {
 /** The limits that --unlimited replaces. Large enough that no run reaches them; JSON-safe. */
 export const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 
+/** How many links deep a crawl follows from the start URL, in the CLI and the MCP server alike. --unlimited lifts it. */
+export const MAX_DEPTH = 4;
+
 export function routePath(candidate: string): string {
   try {
     const url = new URL(candidate);

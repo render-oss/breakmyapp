@@ -9,7 +9,7 @@ import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
 import { WriteLedger } from "../core/ledger.js";
 import { runDeletePass } from "../explorer/deletes.js";
 import path from "node:path";
-import { checkTarget, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
+import { checkTarget, MAX_DEPTH, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
 import type { BrowserName, TestConfig } from "../core/types.js";
 import { explore } from "../explorer/explore.js";
 import { runMobilePass } from "../explorer/mobile.js";
@@ -28,13 +28,15 @@ export interface McpOptions {
   allowWrites: boolean;
   allowDeletes?: boolean;
   outDir: string;
-  maxActions: number;
   headed: boolean;
   ignore: string[];
   a11y: boolean;
   /** The browser engine for run_test and the agent tools. Chromium when not given. */
   browser?: BrowserName;
 }
+
+/** Browser actions the coding agent's tool calls may take in one server session. Starting the server again starts a new session. */
+export const MCP_AGENT_ACTIONS = 200;
 
 interface Live {
   recorder: Recorder;
@@ -69,7 +71,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       origin: check.origin,
       maxPages: 25,
       maxActions: 100,
-      maxDepth: 4,
+      maxDepth: MAX_DEPTH,
       timeoutMs: 24 * 60 * 60 * 1000,
       viewport: "both",
       outDir: options.outDir,
@@ -94,7 +96,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
     });
     const recorder = new Recorder({ session: browser, config, output });
     ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });
-    const agent = await AgentSession.start(recorder, options.maxActions);
+    const agent = await AgentSession.start(recorder, MCP_AGENT_ACTIONS);
     output.header(VERSION, config.targetUrl, "desktop 1440×900 (MCP)", options.browser);
     live = { recorder, agent, config };
     return live;
@@ -149,16 +151,20 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           onCandidate: (candidate, context, replay) => current.recorder.record(candidate, context, replay),
           onVerifiedCandidate: (candidate, verify, replay) => current.recorder.recordWith(candidate, verify, replay),
           signups: current.recorder.signups,
+          coverage: current.recorder.coverage,
           onAccessibility: (violations) => current.recorder.addAccessibility(violations),
           shouldStop: () => current.recorder.shouldStop(),
           log: () => undefined,
         });
         current.recorder.interactions += result.interactions;
+        // The coverage summary says which checks the stop cut short, as the CLI run does.
+        current.recorder.stoppedEarly ??= result.stopped;
         await runMobilePass(current.recorder, current.recorder.pages, () => undefined);
         current.recorder.interactions += await runDeletePass(current.recorder.session, config, current.recorder.pages, {
           onCandidate: (candidate, context) => current.recorder.record(candidate, context),
           shouldStop: () => current.recorder.shouldStop(),
           log: () => undefined,
+          cover: (url, skipped) => current.recorder.coverage.record("delete-records", url, skipped),
         });
         await current.recorder.session.ledger?.flush();
         applyIgnores(current.recorder.findings, ignored);

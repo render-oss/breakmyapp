@@ -4,15 +4,13 @@ import { wrongDeleteCandidate } from "../../src/explorer/deletes.js";
 import {
   brokenTextCandidate,
   escapedForms,
-  IMPOSSIBLE_DATE,
-  isDateTextField,
   newMatches,
   refusesAllowedType,
   rolledDateCandidate,
   uploadActions,
   type Shown,
 } from "../../src/explorer/contentchecks.js";
-import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, fillActions, VARIANTS } from "../../src/explorer/forms.js";
+import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, fillActions, IMPOSSIBLE_DATE, isDateTextField, VARIANTS } from "../../src/explorer/forms.js";
 
 const field = (name: string, type = "text", label = name): FormField => ({ name, type, label, required: false, locator: { css: `#${name}` } });
 const form = (fields: FormField[]): FormRecord => ({ index: 1, method: "post", action: "http://a.test/tasks", fields, submitLocator: { role: "button", name: "Add" }, stateChanging: true });

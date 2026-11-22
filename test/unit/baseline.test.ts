@@ -286,6 +286,14 @@ describe("the Action with a baseline", () => {
     expect(body).not.toContain("Accepted bug");
   });
 
+  it("names a baseline finding this run did not reach by its baseline ID, apart from this run's IDs", () => {
+    // Each run numbers its own findings, so the baseline's BMA-0002 is not this run's BMA-0002.
+    const carried = { id: "BMA-0002", title: "Search throws", severity: "high", route: "/", viewport: "mobile", signature: "t", note: "n" };
+    const body = commentBody({ ...changed, baseline: { ...changed.baseline, open: [carried] } }, {});
+    expect(body).toContain("| high | BMA-0002 in the baseline | Search throws (not reached in this run) | |");
+    expect(body).toContain("| high | BMA-0002 | Fresh bug |");
+  });
+
   it("downloads the newest unexpired report of the base branch", () => {
     const artifact = (id: number, branch: string, created: string, expired = false) => ({ id, name: "breakmyapp-report", expired, created_at: created, workflow_run: { id: id * 10, head_branch: branch } });
     const picked = pickArtifact(

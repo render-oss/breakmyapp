@@ -1,5 +1,55 @@
 # Changelog
 
+## Unreleased
+
+- `fix --headless` skips a finding about a failed request to a known
+  third-party service, such as Segment, and says why, instead of running an
+  agent on it. On a Segment settings proxy whose upstream was unreachable,
+  `claude -p` made verify pass by answering 204 whenever the upstream address
+  was not set, which is only where verify ran, and the run opened that as a
+  pull request.
+- The Action installs BreakMyApp once and installs the browser with the
+  Playwright that BreakMyApp resolved. It installed the browser of a pinned
+  `playwright@1.65.0` and then ran `breakmyapp@latest`, whose `^1.65.0`
+  resolves to 1.65.1 and wants another Chromium build, so every run with
+  Chromium, the default browser, failed with "Executable doesn't exist".
+  Firefox and WebKit builds are the same in both releases. CI now runs the
+  Action against `fixtures/broken`.
+- The Action's comment names a baseline finding that this run did not reach by
+  its ID in the baseline, as the Fixed list does. Each run numbers its own
+  findings, so the bare ID could be another finding of this run in the same
+  table.
+
+Twelve options are gone from six commands, so there is less to read in
+`--help` and less to test. Each one was a second name for another option, a
+limit with one value that suits every run, or something the run can work out
+for itself. A command given one of them stops with exit code 2 and one line
+that says what to do instead. The values the removed options defaulted to are
+the values runs now use, so a run that did not pass them does what it did
+before, except that `report` opens the report only when its output is a
+terminal and `badge` names the `origin` remote's default branch instead of
+always `main`. The GitHub Action and the plugins passed none of them, and no
+MCP tool takes one.
+
+- `test --model`: use `--ai-model`, which it was another name for.
+- `test --ai-max-steps`, `--ai-max-tokens`, and `--ai-max-actions`: AI
+  exploration is capped by `--ai-max-cost`. The other limits stay at 60 model
+  steps, 400,000 tokens, and 60 browser actions.
+- `test --max-depth`: links are followed 4 deep, as in the MCP server's
+  `run_test`. `--unlimited` still lifts it with the other caps.
+- `mcp --max-actions`: the agent tools allow 200 browser actions per server
+  session, as before. `run_test`'s `max_actions` still sets the crawl's limit.
+- `report --no-open`: `report` prints the path and opens the report only when
+  its output is a terminal, so `breakmyapp report | cat` prints the path alone.
+- `replay --headless`: `replay` always shows the browser. `verify` replays
+  without a window and runs the finding's check.
+- `fix --agent-timeout` and `fix --remote`: each headless agent run gets 15
+  minutes, and fix branches go to `origin`.
+- `badge --repo` and `badge --branch`: the badge markdown names the repository
+  of the `origin` remote and its default branch, else `main`. Without a GitHub
+  remote it still says `OWNER/REPO` to replace, and when git has no default
+  branch for `origin` it says the markdown names `main`.
+
 ## 0.5.0
 
 `fix --headless` turns confirmed findings into pull requests with no one at

@@ -52,7 +52,7 @@ describe("signup checks", () => {
   it("reports nothing on correct German forms, and says why the check decided nothing", () => {
     expect(correct.konto.findings.map((item) => item.title)).toEqual([]);
     // A German sign-in that refuses an address it does not know.
-    expect(correct.konto.log).toMatch(/on \/anmelden refused o'brien\S+, but its valid values registered no new address, as a sign-in form's do; not checked/);
+    expect(correct.konto.log).toMatch(/skipped the apostrophe-email check on \/anmelden: it refused o'brien\S+, but its valid values registered no new address, as a sign-in form's do/);
     // A signup that refused the apostrophe values for the user name, and accepted the address alone.
     expect(correct.konto.log).toMatch(/on \/konto accepted o'brien\S+ with the valid values: its refusal of the apostrophe values was about another field/);
   });

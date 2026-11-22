@@ -2,6 +2,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Finding } from "../core/types.js";
+import { failedVendor } from "../detectors/thirdparty.js";
 import type { VerifyOptions, VerifyResult } from "../findings/verify.js";
 import { writeBrief } from "./brief.js";
 import { onPath } from "./launch.js";
@@ -164,6 +165,13 @@ export async function runHeadlessFixes(findings: Finding[], ctx: FixContext, opt
     }
     if (!finding.assertion) {
       outcomes.push({ finding: summary, outcome: { kind: "skipped", reason: "no saved check to verify a fix with" } });
+      continue;
+    }
+    // The finding itself says a vendor's failed request is rarely the application's bug. An agent
+    // can still make verify pass, by answering the request some other way where verify runs.
+    const vendor = failedVendor(finding);
+    if (vendor) {
+      outcomes.push({ finding: summary, outcome: { kind: "skipped", reason: `a request to ${vendor}, a third-party service, failed. That usually comes from outside this code, and verify can't tell a fix here from a change in how the request is answered where verify runs. If the team accepts it, leave it out with breakmyapp ignore ${finding.id} --reason "…"` } });
       continue;
     }
     const branch = branchName(finding.id);

@@ -1,6 +1,28 @@
 import type { BrowserAction, FormField, FormRecord } from "../core/types.js";
 import { routePath } from "../core/scope.js";
-import { IMPOSSIBLE_DATE, isDateTextField } from "./contentchecks.js";
+
+/** A date that does not exist. The crawler's impossible-date variant and the agent's feb_30 edge case both type it. */
+export const IMPOSSIBLE_DATE = "2026-02-30";
+
+/** Input types whose control holds a calendar day. A month or week field holds no day, so no date probe fits it. */
+const DAY_TYPES = new Set(["date", "datetime-local"]);
+/** Words that name a date in a field typed as plain text, as "Due date (YYYY-MM-DD)" asks for. An English list. */
+const DATE_WORDS = /\b(date|due|birthday|deadline|dob)\b/i;
+
+/**
+ * Whether a field takes a calendar day, and how: "picker" for a date input, whose browser control
+ * refuses a day that does not exist, and "text" for a plain text field whose name or label names a
+ * date. The one rule for the crawler and the agent.
+ */
+export function dateField(field: { name?: string; label?: string; type?: string }): "picker" | "text" | undefined {
+  const type = (field.type || "text").toLowerCase();
+  if (DAY_TYPES.has(type)) return "picker";
+  if (type === "text" && DATE_WORDS.test(`${field.name ?? ""} ${field.label ?? ""}`)) return "text";
+  return undefined;
+}
+
+/** A date field that takes typed text, so it can hold a day that does not exist. */
+export const isDateTextField = (field: FormField): boolean => dateField(field) === "text";
 
 export function isEmailField(field: FormField): boolean {
   return field.type === "email" || /mail/i.test(`${field.name} ${field.label}`);
@@ -64,8 +86,7 @@ export function syntheticValue(field: Pick<FormField, "name" | "label" | "type" 
       if (/mail/.test(name)) return taggedEmail("qa.tester", tag);
       if (/pass/.test(name)) return "Passw0rd!Test";
       if (/phone|tel/.test(name)) return "+1 555 010 0100";
-      // A date typed into a plain text field, as "Due date (YYYY-MM-DD)" asks for.
-      if (/\b(date|due|birthday|deadline|dob)\b/.test(name)) return "2026-01-15";
+      if (dateField(field) === "text") return "2026-01-15";
       if (/title|subject|heading/.test(name)) return tagged("Test title", tag);
       if (/name/.test(name)) return tagged("Test User", tag);
       if (/zip|postal/.test(name)) return "94105";

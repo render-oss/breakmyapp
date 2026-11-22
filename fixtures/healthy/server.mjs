@@ -175,7 +175,15 @@ document.getElementById('join').addEventListener('submit', async (event) => {
 <label for="members-password">Password</label><input id="members-password" name="password" type="password" required minlength="8">
 <button type="submit">Become a member</button></form><p id="members-error" role="alert"></p><p id="members-done"></p>${localScript("members", "/api/members", "", "Something went wrong.", "Welcome!")}`,
     ),
-  "/about": () => layout("About", `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a></p>`),
+  // A form with no script: the browser posts it, and the answer to that POST is the page it shows.
+  // /subscribe answers only POST, as such a form's address often does.
+  "/about": () =>
+    layout(
+      "About",
+      `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a></p>
+<form method="post" action="/subscribe"><label for="newsletter">Email for the newsletter</label><input id="newsletter" name="email" type="email" required>
+<button type="submit">Subscribe</button></form>`,
+    ),
 };
 
 // A well-formed address, with an apostrophe allowed before the @.
@@ -207,9 +215,16 @@ const server = createServer(async (request, response) => {
     return send(404, layout("Not found", "<h1>Page not found</h1><p><a href='/'>Home</a></p>"));
   }
   if (request.method === "POST") {
+    const raw = await readBody(request);
+    if (url.pathname === "/subscribe") {
+      const email = new URLSearchParams(raw).get("email");
+      return emailOk(email)
+        ? send(200, layout("Subscribed", `<h1>Subscribed</h1><p>The newsletter goes to ${attr(email)}.</p><p><a href="/">Back home</a></p>`))
+        : send(400, layout("Subscribe", `<h1>Subscribe</h1><p>Please enter a valid email address.</p><p><a href="/about">Try again</a></p>`));
+    }
     let body = {};
     try {
-      body = JSON.parse(await readBody(request));
+      body = JSON.parse(raw);
     } catch {
       body = {};
     }

@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { findingsFileSchema } from "../../src/findings/schema.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst } from "../helpers/run.js";
 import type { RunResult } from "../../src/core/run.js";
@@ -27,5 +29,21 @@ describe("healthy fixture", () => {
     expect(result.summary.score.value).toBe(100);
     expect(result.summary.accessibilityChecked).toBe(false);
     expect(result.summary.counts.accessibility).toBe(0);
+  });
+
+  // A clean run says what it covered: a check that never ran found nothing because it tested nothing.
+  it("says which crawler checks ran, and that the delete checks need --allow-deletes", () => {
+    const file = findingsFileSchema.parse(JSON.parse(readFileSync(result.paths.findings, "utf8")));
+    const checks = new Map((file.summary.checks ?? []).map((check) => [check.id, check]));
+    expect(checks.get("delete-row")).toMatchObject({ name: "delete check", ran: [], skipped: [{ reason: "needs --allow-deletes" }] });
+    expect(checks.get("delete-records")).toMatchObject({ ran: [], skipped: [{ reason: "needs --allow-deletes" }] });
+    expect(checks.get("upload-type")).toMatchObject({ ran: [], skipped: [{ reason: "tried no form with a file field" }] });
+
+    const ran = [...checks.values()].filter((check) => check.ran.length > 0).length;
+    expect(result.log).toContain(`Checks    ${ran} of the crawler's ${checks.size} page checks ran`);
+    expect(result.log).toMatch(/Not run   .*delete check \(needs --allow-deletes\)/);
+    const html = readFileSync(result.paths.report, "utf8");
+    expect(html).toContain(`${ran} of the crawler's ${checks.size} page checks ran.`);
+    expect(html).toContain('<h2 id="checks">Checks</h2>');
   });
 });
