@@ -1,19 +1,19 @@
 import path from "node:path";
-import type { Request, Route } from "playwright";
+import type { Request } from "playwright";
 import { SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
 import { detect, type DetectContext } from "../detectors/index.js";
-import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, inScope, namesRecord, NO_LIMIT, routePath, routePattern } from "../core/scope.js";
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
-import { Signups, submitAccepted, submitWrites, writeRateLimited } from "../findings/identity.js";
+import { Signups, submitAccepted, submitWrites } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
-import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, fillActions, formLabel, isEmailField, submitAction } from "./forms.js";
-import { duplicateSignupCandidate, genericDuplicateMessage, brokenText, brokenTextCandidate, IMPOSSIBLE_DATE, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
+import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, fillActions, formLabel, isEmailField, submitAction, VARIANTS } from "./forms.js";
+import { brokenText, brokenTextCandidate, IMPOSSIBLE_DATE, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
@@ -525,7 +525,6 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     // The steps of a submit of the valid values that the application accepted. A finding of another
     // variant starts with them, so each replay begins from the same saved values.
     let validSteps: BrowserAction[] | undefined;
-    let duplicateTried = false;
     /** What the browser stores before a submit, when the form has a password: a signup may sign the visitor in, and its cookies or local storage then change. */
     const storedBeforeSubmit = async () => (input.signups && form.fields.some((field) => field.type === "password") ? ctx.storedState() : undefined);
     /**
@@ -540,14 +539,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     /**
      * Load the page again, fill the form with `fills`, submit it, and wait for the application's
      * answer: a response to every request the submit sent to the application, including one the page
-     * sends only after an earlier one is answered, up to `ms` in all. What the page shows while a
-     * request is in flight, such as "Checking…", is the form at work, not its answer. With
-     * `failWrites`, the state-changing requests get a 500 from the browser and never reach the
-     * application: the control for what the page shows when a request fails. Returns what the page
-     * then shows as a refusal that it did not show before the submit, and the steps after the load.
-     * Undefined, after a log line, when the form is not there again or could not be submitted.
+     * sends only after an earlier one is answered, for as long as a submit waits for its page to
+     * settle. What the page shows while a request is in flight, such as "Checking…", is the form at
+     * work, not its answer. Returns what the page then shows as a refusal that it did not show before
+     * the submit, and the steps after the load. Undefined, after a log line that says why, when the
+     * form is not there again or could not be submitted.
      */
-    const submitOnce = async (fills: BrowserAction[], options: { failWrites?: boolean; ms?: number } = {}) => {
+    const submitOnce = async (fills: BrowserAction[]) => {
       const label = formLabel(form, pageUrl);
       const stop = budget();
       if (stop) {
@@ -570,17 +568,21 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const onRequest = (request: Request) => {
         if (["fetch", "xhr", "document"].includes(request.resourceType()) && inScope(request.url(), config.origin)) sent.push(request);
       };
-      const isWrite = (request: Request) => isWriteMethod(request.method()) && inScope(request.url(), config.origin);
-      const fail = (route: Route) => (isWrite(route.request()) ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" }) : route.fallback());
       ctx.page.on("request", onRequest);
-      if (options.failWrites) await ctx.page.route("**/*", fail);
       try {
         ctx.resetCapture();
-        // One interaction, as a second submit of values the crawl already typed always was.
-        for (const step of steps) await performAction(ctx, step);
+        // One interaction, as a submit of values the crawl already typed once always was.
+        for (const step of steps) {
+          try {
+            await performAction(ctx, step);
+          } catch (error) {
+            ctx.flushCapture();
+            input.log(`the ${label} on ${routePath(pageUrl)} could not be submitted again: "${step.description}" failed (${String(error instanceof Error ? error.message : error).split("\n")[0]})`);
+            return undefined;
+          }
+        }
         count();
-        // Without `ms`, the answer is waited for as long as a submit waits for its page to settle.
-        const deadline = Date.now() + (options.ms ?? SETTLE_MS);
+        const deadline = Date.now() + SETTLE_MS;
         const answered = (request: Request) =>
           request
             .response()
@@ -604,18 +606,14 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         }
         // The page shows its answer once it has the response.
         if (sent.length > 0) await ctx.settle(1_500);
-      } catch {
-        input.log(`the ${label} on ${routePath(pageUrl)} could not be filled and submitted again`);
-        return undefined;
       } finally {
         ctx.page.off("request", onRequest);
-        if (options.failWrites) await ctx.page.unroute("**/*", fail).catch(() => undefined);
       }
       const capture = ctx.flushCapture();
       const unanswered = sent.filter((request) => !done.has(request)).length;
       const writes = submitWrites(capture, (url) => inScope(url, config.origin));
       const accepted = submitAccepted(capture, (url) => inScope(url, config.origin));
-      if (!options.failWrites) await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
+      await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
       const stayed = canonicalUrl(ctx.page.url()) === pageUrl;
       const answers = writes.map((event) => event.status ?? 0);
       return {
@@ -628,8 +626,6 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         refusedByPage: sent.length === 0,
         /** The application answered every write with a 4xx: it refused the input rather than failed on it. A 429 is a rate limit. */
         refusedInput: unanswered === 0 && answers.length > 0 && answers.every((status) => status >= 400 && status < 500 && status !== 429),
-        /** The application answered every write, with a 4xx or a 5xx. */
-        refused: unanswered === 0 && answers.length > 0 && answers.every((status) => status >= 400),
         writes,
       };
     };
@@ -755,77 +751,51 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         }
       }
       // A valid address with an apostrophe, refused by a form that accepted the plain one. The
-      // apostrophe values also change the name and the password, so the form is submitted once more
-      // with the valid values and only the address changed: refused then, the address is the cause.
+      // apostrophe values also change the name and the password, and values without the run tag,
+      // such as a phone number, are the ones the valid signup already registered. So the form is
+      // submitted twice more with the same fresh values: with the apostrophe address, and with a plain
+      // one. Only the first refused and the second accepted makes the address the cause.
       const address = fills.find((fill) => fill.kind === "fill" && form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value;
       if (content && variant.name === "apostrophe" && validSteps && !accepted && address?.includes("'")) {
         const label = formLabel(form, pageUrl);
+        const where = `the ${label} on ${routePath(pageUrl)}`;
+        const tag = config.runTag ? `${config.runTag}2` : undefined;
+        const emailOf = (fills: BrowserAction[]) => fills.find((fill) => form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value ?? "";
         // A form whose valid values registered a new address makes accounts. One that accepted an
         // address the run had registered already signs in to it, and rightly refuses one it does not know.
         if (!validSteps.some((step) => step.kind === "fill" && step.unique)) {
-          input.log(`the ${label} on ${routePath(pageUrl)} refused ${address}, but its valid values registered no new address, as a sign-in form's do; not checked`);
+          input.log(`${where} refused ${address}, but its valid values registered no new address, as a sign-in form's do; not checked`);
         } else if (submitWrites(submitCapture, () => true).some((event) => (event.status ?? 0) >= 500 || event.failure !== undefined)) {
-          input.log(`the ${label} on ${routePath(pageUrl)} failed on ${address} rather than refused it; the failure is reported on its own`);
+          input.log(`${where} failed on ${address} rather than refused it; the failure is reported on its own`);
         } else {
-          const isolated = fillActions(form, APOSTROPHE_ADDRESS_ONLY, config.runTag ? `${config.runTag}2` : undefined);
-          const alone = isolated.find((fill) => form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value ?? address;
-          const control = await submitOnce(isolated);
-          const message = control?.messages[0];
-          if (!control) {
+          const apostropheFills = fillActions(form, APOSTROPHE_ADDRESS_ONLY, tag);
+          const alone = emailOf(apostropheFills);
+          const refused = await submitOnce(apostropheFills);
+          const message = refused?.messages[0];
+          if (!refused) {
             // Logged by submitOnce.
-          } else if (control.accepted) {
-            input.log(`the ${label} on ${routePath(pageUrl)} accepted ${alone} with the valid values: its refusal of the apostrophe values was about another field`);
-          } else if (!control.refusedByPage && !control.refusedInput) {
-            const answers = control.writes.map((event) => event.status ?? event.failure ?? "no answer").join(", ") || "no answer";
-            const failed = control.writes.some((event) => (event.status ?? 0) >= 500 || event.failure !== undefined);
-            input.log(`the ${label} on ${routePath(pageUrl)} did not refuse ${alone} as input (${answers}); not checked${failed ? ". The failure of this control submit is not reported" : ""}`);
+          } else if (refused.accepted) {
+            input.log(`${where} accepted ${alone} with the valid values: its refusal of the apostrophe values was about another field`);
+          } else if (!refused.refusedByPage && !refused.refusedInput) {
+            const answers = refused.writes.map((event) => event.status ?? event.failure ?? "no answer").join(", ") || "no answer";
+            const failed = refused.writes.some((event) => (event.status ?? 0) >= 500 || event.failure !== undefined);
+            input.log(`${where} did not refuse ${alone} as input (${answers}); not checked${failed ? ". The failure of this submit is not reported" : ""}`);
           } else if (!message) {
-            input.log(`the ${label} on ${routePath(pageUrl)} refused ${alone} without a message on the page; not reported`);
+            input.log(`${where} refused ${alone} without a message on the page; not reported`);
           } else {
-            input.log(`the ${label} on ${routePath(pageUrl)} refused ${alone}`);
-            await reportChecked(refusedEmailCandidate({ formLabel: label, pageUrl, steps: [...navigateSteps(pageUrl), ...control.steps], address: alone, message }));
+            // The control: the same values with a plain address.
+            const plainFills = fillActions(form, VARIANTS[0]!, tag);
+            const plain = await submitOnce(plainFills);
+            if (!plain) {
+              // Logged by submitOnce.
+            } else if (!plain.accepted) {
+              input.log(`${where} refused ${alone}, and the same values with ${emailOf(plainFills)} as well: the refusal is not about the apostrophe; not reported`);
+            } else {
+              input.log(`${where} refused ${alone} and accepted the same values with ${emailOf(plainFills)}`);
+              await reportChecked(refusedEmailCandidate({ formLabel: label, pageUrl, steps: [...navigateSteps(pageUrl), ...refused.steps], address: alone, plain: emailOf(plainFills), message }));
+            }
           }
         }
-      }
-      // A signup that registered a new address: the same values again must say the address is taken.
-      const registered = fills.find((fill) => fill.kind === "fill" && fill.unique)?.value;
-      if (checks && variant.name === "valid" && accepted && registered && form.fields.some((field) => field.type === "password") && !duplicateTried && firstOnRoute("duplicate-signup")) {
-        duplicateTried = true;
-        const where = `a second signup with ${registered} on ${routePath(pageUrl)}`;
-        const again = fills.map((fill) => ({ ...fill }));
-        // A check for a taken address can be slow, so the answer is waited for up to 6 seconds.
-        const second = await submitOnce(again, { ms: 6_000 });
-        const message = second?.messages[0];
-        if (!second) {
-          // Logged by submitOnce.
-        } else if (writeRateLimited(second.capture)) {
-          // A second signup the application turned away for coming too fast (429) is right to fail.
-          input.log(`${where} was rate limited; not a finding`);
-        } else if (!second.refused) {
-          const answers = second.writes.map((event) => event.status ?? event.failure ?? "no answer").join(", ");
-          input.log(`${where} ${second.refusedByPage ? "sent the application nothing" : `was not refused by the application (${answers || "no answer"})`}; not checked`);
-        } else if (!message) {
-          input.log(`${where} was refused without a message on the page; not checked`);
-        } else {
-          // The control: the same submit answered with a 500. A page that shows the same message for
-          // both answers the taken address as it answers any failure.
-          const failed = await submitOnce(again, { failWrites: true });
-          const generic = failed ? genericDuplicateMessage(second.messages, failed.messages) : undefined;
-          if (failed && failed.messages.length === 0) input.log(`${where} shows "${message}", and the page shows nothing when the request fails, to compare it with; not checked`);
-          else if (failed && !generic) input.log(`${where} shows "${message}", which the page does not show when the request fails; not a finding`);
-          if (generic) {
-            input.log(`${where} shows "${generic}", as for a request that fails`);
-            const candidate = duplicateSignupCandidate({ formLabel: formLabel(form, pageUrl), pageUrl, steps: [...steps, reloadStep(pageUrl), ...second.steps], address: registered, message: generic });
-            // A replay whose second signup was rate limited proves nothing either.
-            const base = checkVerifier(candidate);
-            const verify: Verifier = Object.assign(
-              async (...args: Parameters<Verifier>) => (writeRateLimited(args[0]) ? false : base(...args)),
-              { beforeLast: base.beforeLast },
-            );
-            await reportChecked(candidate, verify);
-          }
-        }
-        needsReload = true;
       }
       if (variant.name === "valid" && accepted) validSteps = [...steps];
       // Where a submit leads is often the page of the record it created. A replay that submits the

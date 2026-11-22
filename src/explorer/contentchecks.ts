@@ -229,8 +229,8 @@ export async function rejectionTexts(page: Page): Promise<string[]> {
     .catch(() => []);
 }
 
-export function refusedEmailCandidate(input: { formLabel: string; pageUrl: string; steps: BrowserAction[]; address: string; message: string }): Candidate {
-  const { pageUrl, address, message } = input;
+export function refusedEmailCandidate(input: { formLabel: string; pageUrl: string; steps: BrowserAction[]; address: string; plain: string; message: string }): Candidate {
+  const { pageUrl, address, plain, message } = input;
   return {
     title: `The ${input.formLabel} refuses the valid email address ${address}`,
     category: "form",
@@ -238,10 +238,10 @@ export function refusedEmailCandidate(input: { formLabel: string; pageUrl: strin
     severity: "high",
     rationale: {
       basis: "convention",
-      text: "An apostrophe is allowed before the @ of an email address (RFC 5322), and people named O'Brien or D'Angelo use one. The same form accepted an address without it.",
+      text: "An apostrophe is allowed before the @ of an email address (RFC 5322), and people named O'Brien or D'Angelo use one. The same form accepted the same values with an address without it.",
     },
     url: pageUrl,
-    description: `The form accepted its valid values. Submitted with the same values and only the address changed to ${address}, it shows "${clip(message, 120)}".`,
+    description: `Submitted with ${address}, the form shows "${clip(message, 120)}". Submitted right after with the same values and only the address changed to ${plain}, it accepted them.`,
     expected: `The form accepts ${address}.`,
     actual: `The form shows "${clip(message, 120)}".`,
     steps: input.steps,
@@ -303,36 +303,4 @@ export function uploadActions(form: FormRecord): BrowserAction[] {
   return form.fields
     .filter((field) => field.type === "file")
     .map((field) => ({ kind: "upload" as const, locator: field.locator, value: "image", description: `upload breakmyapp-test.png to ${field.label || field.name || "the file field"}` }));
-}
-
-/**
- * The message a second signup with the same address got, when it is one the page also shows for a
- * request that failed with a 500: the page answers the duplicate as it answers any failure, so it
- * does not say the address is taken. `shown` is what the page showed for the second signup and
- * `failed` what it showed when the same submit was answered with a 500 in the browser; both leave
- * out what the page showed before its submit. Undefined when the page showed something for the
- * second signup that it does not show for a failure, or nothing for either.
- */
-export function genericDuplicateMessage(shown: string[], failed: string[]): string | undefined {
-  if (shown.length === 0 || failed.length === 0) return undefined;
-  return shown.every((message) => failed.includes(message)) ? shown[0] : undefined;
-}
-
-export function duplicateSignupCandidate(input: { formLabel: string; pageUrl: string; steps: BrowserAction[]; address: string; message: string }): Candidate {
-  const { pageUrl, address, message } = input;
-  return {
-    title: `The ${input.formLabel} answers a second signup with ${address} with "${clip(message, 80)}", not that the address is taken`,
-    category: "form",
-    // A blocked task by the severity rubric: a person who already has an account is not told to sign in.
-    severity: "high",
-    rationale: { basis: "convention", text: "A signup with an address that already has an account says so, so the person knows to sign in or reset the password instead." },
-    url: pageUrl,
-    description: `The form registered ${address}. Submitted again with the same values, it shows "${clip(message, 120)}": the same message it shows when the request fails with a server error, so it does not say the address is already registered.`,
-    expected: "The form says the email address is already registered.",
-    actual: `The form shows "${clip(message, 120)}".`,
-    steps: input.steps,
-    evidence: { console: [], network: [], summary: `The form shows "${clip(message, 120)}".` },
-    signature: `content:${routePattern(pageUrl)}:duplicate-signup`,
-    assertion: { kind: "visible_text", value: message.length <= MAX_ELEMENT_TEXT ? message : message.slice(0, MAX_ELEMENT_TEXT) },
-  };
 }

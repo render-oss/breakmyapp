@@ -177,8 +177,3 @@ export function writesAccepted(capture: Capture, inScope: (url: string) => boole
 export function submitWrites(capture: Capture, inScope: (url: string) => boolean, options: { withDelete?: boolean } = {}): NetworkEvent[] {
   return capture.network.filter((event) => isWriteMethod(event.method, options) && inScope(event.url));
 }
-
-/** Whether the application turned a state-changing request away for coming too fast (429), on any origin, as a hosted sign-up service may. */
-export function writeRateLimited(capture: Capture): boolean {
-  return submitWrites(capture, () => true).some((event) => event.status === 429);
-}

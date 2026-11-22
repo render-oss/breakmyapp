@@ -34,12 +34,12 @@ document.getElementById('${formId}').addEventListener('submit', async (event) =>
 </script>`;
 
 // A page without the shared layout. No page of the layout links to these, so the healthy crawl
-// never reaches them; the signup tests start on /konto and /registro.
+// never reaches them; the signup tests start on each signup page.
 const bare = (lang, title, body) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main></body></html>`;
 // The accounts of the signup forms in other languages: address to password.
-const accounts = { konto: new Map(), registro: new Map() };
-// How long /api/registro takes to find a registered address.
-const SLOW_CHECK_MS = 2_500;
+const accounts = { konto: new Map(), join: new Map() };
+// The phone numbers and addresses /api/members has registered.
+const members = { phones: new Set(), emails: new Set() };
 // The submit handler of a signup or sign-in form in another language: `busy` while the request is in
 // flight, the server's own message for a 4xx, and `failed` for anything else.
 const localScript = (formId, api, busy, failed, welcome) => `<script>
@@ -50,7 +50,7 @@ document.getElementById('${formId}').addEventListener('submit', async (event) =>
   const response = await fetch('${api}', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
   if (response.ok) { error.textContent = ''; document.getElementById('${formId}-done').textContent = ${JSON.stringify(welcome)}; return; }
   const body = await response.json().catch(() => ({}));
-  error.textContent = (response.status >= 400 && response.status < 500 && response.status !== 429 && body.error) || ${JSON.stringify(failed)};
+  error.textContent = (response.status >= 400 && response.status < 500 && body.error) || ${JSON.stringify(failed)};
 });
 </script>`;
 
@@ -122,9 +122,8 @@ document.getElementById('copy-link').addEventListener('click', function () {
 });
 </script>${formScript("settings", "settings-result", "Saved.", "Could not save.")}`,
     ),
-  // A German signup that turns a second signup with the same address away with a 429 and its
-  // generic message; a Spanish one whose check for a registered address is slow and says so in
-  // Spanish; and a German sign-in that refuses an address it does not know.
+  // A German signup whose user name is letters, digits, and spaces, and a German sign-in that
+  // refuses an address it does not know.
   "/konto": () =>
     bare(
       "de",
@@ -135,16 +134,6 @@ document.getElementById('copy-link').addEventListener('click', function () {
 <label for="passwort">Passwort</label><input id="passwort" name="password" type="password" required minlength="8">
 <button type="submit">Registrieren</button></form><p id="konto-error" role="alert"></p><p id="konto-done"></p><p>Schon ein Konto? <a href="/anmelden">Anmelden</a></p>${localScript("konto", "/api/konto", "", "Etwas ist schiefgelaufen.", "Willkommen!")}`,
     ),
-  "/registro": () =>
-    bare(
-      "es",
-      "Registro",
-      `<h1>Crear una cuenta</h1><form id="registro" method="post" action="/api/registro">
-<label for="nombre">Nombre</label><input id="nombre" name="name" type="text" required>
-<label for="correo">Correo</label><input id="correo" name="email" type="email" required>
-<label for="clave">Contraseña</label><input id="clave" name="password" type="password" required minlength="8">
-<button type="submit">Registrarse</button></form><p id="registro-error" role="alert"></p><p id="registro-done"></p>${localScript("registro", "/api/registro", "Comprobando", "Algo salió mal.", "¡Bienvenido!")}`,
-    ),
   "/anmelden": () =>
     bare(
       "de",
@@ -153,6 +142,38 @@ document.getElementById('copy-link').addEventListener('click', function () {
 <label for="email">E-Mail</label><input id="email" name="email" type="email" required>
 <label for="passwort">Passwort</label><input id="passwort" name="password" type="password" required>
 <button type="submit">Anmelden</button></form><p id="anmelden-error" role="alert"></p><p id="anmelden-done"></p>${localScript("anmelden", "/api/anmelden", "", "Etwas ist schiefgelaufen.", "Angemeldet.")}`,
+    ),
+  // An English signup that answers every failed signup with "already registered": right for a
+  // taken address, which is all a second signup can show.
+  "/join": () =>
+    bare(
+      "en",
+      "Join",
+      `<h1>Join</h1><form id="join" method="post" action="/api/join">
+<label for="join-name">Name</label><input id="join-name" name="name" type="text" required>
+<label for="join-email">Email</label><input id="join-email" name="email" type="email" required>
+<label for="join-password">Password</label><input id="join-password" name="password" type="password" required minlength="8">
+<button type="submit">Join</button></form><p id="join-error" role="alert"></p><p id="join-done"></p>
+<script>
+document.getElementById('join').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const response = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
+  if (response.ok) { document.getElementById('join-done').textContent = 'Welcome!'; return; }
+  document.getElementById('join-error').textContent = 'This email is already registered.';
+});
+</script>`,
+    ),
+  // A signup whose phone number must be unique, as the email address must.
+  "/members": () =>
+    bare(
+      "en",
+      "Members",
+      `<h1>Become a member</h1><form id="members" method="post" action="/api/members">
+<label for="members-name">Name</label><input id="members-name" name="name" type="text" required>
+<label for="members-email">Email</label><input id="members-email" name="email" type="email" required>
+<label for="members-phone">Phone</label><input id="members-phone" name="phone" type="tel" required>
+<label for="members-password">Password</label><input id="members-password" name="password" type="password" required minlength="8">
+<button type="submit">Become a member</button></form><p id="members-error" role="alert"></p><p id="members-done"></p>${localScript("members", "/api/members", "", "Something went wrong.", "Welcome!")}`,
     ),
   "/about": () => layout("About", `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a></p>`),
 };
@@ -201,22 +222,24 @@ const server = createServer(async (request, response) => {
         // A user name is letters, digits, spaces, dots, and hyphens.
         if (!/^[\p{L}\d .-]+$/u.test(String(body.username ?? ""))) return json(400, { error: "Der Benutzername darf nur Buchstaben, Ziffern und Leerzeichen enthalten." });
         if (!emailAddress(body.email) || String(body.password ?? "").length < 8) return json(400, { error: "Bitte prüfe das Formular." });
-        // Another try for an address that has an account comes too soon.
-        if (accounts.konto.has(body.email)) return json(429, { error: "Zu viele Versuche." });
+        if (accounts.konto.has(body.email)) return json(409, { error: "Diese E-Mail-Adresse ist bereits registriert." });
         accounts.konto.set(body.email, body.password);
-        return json(201, { ok: true });
-      }
-      case "/api/registro": {
-        if (!body.name || !emailAddress(body.email) || String(body.password ?? "").length < 8) return json(400, { error: "Revisa el formulario." });
-        if (accounts.registro.has(body.email)) {
-          await new Promise((resolve) => setTimeout(resolve, SLOW_CHECK_MS));
-          return json(409, { error: "Este correo ya está registrado." });
-        }
-        accounts.registro.set(body.email, body.password);
         return json(201, { ok: true });
       }
       case "/api/anmelden":
         return accounts.konto.get(body.email) === body.password && body.password ? json(200, { ok: true }) : json(401, { error: "E-Mail oder Passwort falsch." });
+      case "/api/join":
+        if (!body.name || !emailAddress(body.email) || String(body.password ?? "").length < 8) return json(400, { error: "Please check the form." });
+        if (accounts.join.has(body.email)) return json(409, { error: "taken" });
+        accounts.join.set(body.email, body.password);
+        return json(201, { ok: true });
+      case "/api/members":
+        if (!body.name || !emailAddress(body.email) || !body.phone || String(body.password ?? "").length < 8) return json(400, { error: "Please check the form." });
+        if (members.phones.has(body.phone)) return json(409, { error: "Phone number already registered." });
+        if (members.emails.has(body.email)) return json(409, { error: "Email already registered." });
+        members.phones.add(body.phone);
+        members.emails.add(body.email);
+        return json(201, { ok: true });
       case "/api/login":
         return emailOk(body.email) && body.password ? json(200, { ok: true }) : json(401, { error: "Invalid credentials." });
       case "/api/contact":

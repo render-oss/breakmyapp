@@ -3,8 +3,6 @@ import type { BrowserAction, FormField, FormRecord } from "../../src/core/types.
 import { wrongDeleteCandidate } from "../../src/explorer/deletes.js";
 import {
   brokenTextCandidate,
-  duplicateSignupCandidate,
-  genericDuplicateMessage,
   escapedForms,
   IMPOSSIBLE_DATE,
   isDateTextField,
@@ -110,29 +108,6 @@ describe("uploads", () => {
     expect(uploadActions(form([field("name"), field("avatar", "file", "Avatar")]))).toEqual([
       { kind: "upload", locator: { css: "#avatar" }, value: "image", description: "upload breakmyapp-test.png to Avatar" },
     ]);
-  });
-});
-
-describe("second signup", () => {
-  it("takes a message the page also shows for a request that failed", () => {
-    expect(genericDuplicateMessage(["Something went wrong. Try again later."], ["Something went wrong. Try again later."])).toBe("Something went wrong. Try again later.");
-    expect(genericDuplicateMessage(["Algo salió mal."], ["Algo salió mal."])).toBe("Algo salió mal.");
-  });
-
-  it("leaves a message the page does not show for a failure, in any wording", () => {
-    expect(genericDuplicateMessage(["Diese E-Mail-Adresse ist bereits registriert."], ["Etwas ist schiefgelaufen."])).toBeUndefined();
-    expect(genericDuplicateMessage(["Something went wrong", "An account with this email exists"], ["Something went wrong"])).toBeUndefined();
-  });
-
-  it("decides nothing when either submit shows no message", () => {
-    expect(genericDuplicateMessage([], ["Something went wrong"])).toBeUndefined();
-    expect(genericDuplicateMessage(["Something went wrong"], [])).toBeUndefined();
-  });
-
-  it("names the address and the message", () => {
-    const candidate = duplicateSignupCandidate({ formLabel: '"Sign up" form', pageUrl: "http://a.test/signup?plan=free", steps, address: "qa+bma-1@example.com", message: "Something went wrong." });
-    expect(candidate.title).toBe('The "Sign up" form answers a second signup with qa+bma-1@example.com with "Something went wrong.", not that the address is taken');
-    expect(candidate.assertion).toEqual({ kind: "visible_text", value: "Something went wrong." });
   });
 });
 
