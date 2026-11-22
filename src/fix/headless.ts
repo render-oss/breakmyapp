@@ -171,7 +171,7 @@ export async function runHeadlessFixes(findings: Finding[], ctx: FixContext, opt
     // can still make verify pass, by answering the request some other way where verify runs.
     const vendor = failedVendor(finding);
     if (vendor) {
-      outcomes.push({ finding: summary, outcome: { kind: "skipped", reason: `a request to ${vendor}, a third-party service, failed: that is fixed where the request goes, not in this code. Leave it out with breakmyapp ignore ${finding.id}` } });
+      outcomes.push({ finding: summary, outcome: { kind: "skipped", reason: `a request to ${vendor}, a third-party service, failed. That usually comes from outside this code, and verify can't tell a fix here from a change in how the request is answered where verify runs. If the team accepts it, leave it out with breakmyapp ignore ${finding.id} --reason "…"` } });
       continue;
     }
     const branch = branchName(finding.id);

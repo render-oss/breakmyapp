@@ -185,7 +185,8 @@ describe("headless fixes in a git repository", () => {
     const [result] = await runHeadlessFixes([segment], ctx, options("require('node:fs').writeFileSync('price.txt', '$12\\n')"));
     expect(result?.outcome).toEqual({
       kind: "skipped",
-      reason: "a request to Segment, a third-party service, failed: that is fixed where the request goes, not in this code. Leave it out with breakmyapp ignore BMA-0001",
+      reason:
+        "a request to Segment, a third-party service, failed. That usually comes from outside this code, and verify can't tell a fix here from a change in how the request is answered where verify runs. If the team accepts it, leave it out with breakmyapp ignore BMA-0001 --reason \"…\"",
     });
     expect(git(dir, "branch", "--list", "breakmyapp/*")).toBe("");
     expect(git(remote, "branch", "--list")).toBe("");
