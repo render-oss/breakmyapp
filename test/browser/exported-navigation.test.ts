@@ -25,7 +25,16 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
  *   /signup    a form whose page is busy for a moment once it is sent, as a page is that renders or
  *              runs its scripts on a loaded machine. The account exists, and /account shows it, only
  *              once the browser has stored the cookie of the answer to the form.
+ *   /gone      the server closes the connection without an answer: the test's own navigation fails,
+ *              and nothing of the page's took its place.
+ *   /no-content  answers 204: the browser drops the test's own navigation, and nothing of the page's
+ *              took its place. Counted, so a test that goes again shows.
+ *   /export    a link and a form whose answer is a file to save (/export.csv): a navigation the page
+ *              starts that commits no document. /done is where the test goes next.
  */
+/** How many requests for /no-content the server has had. */
+let noContent = 0;
+
 function startApp(): Promise<Server> {
   let asked = 0;
   let waiting: ServerResponse | undefined;
@@ -51,6 +60,19 @@ function startApp(): Promise<Server> {
       const busy = "setTimeout(() => { const until = Date.now() + 300; while (Date.now() < until); })";
       return html(response, `<form method="post" action="/signup" onsubmit="${busy}"><input name="name" aria-label="Name"><button type="submit">Create account</button></form>`);
     }
+    if (url.pathname === "/gone") return void request.socket.destroy();
+    if (url.pathname === "/no-content") {
+      noContent += 1;
+      response.writeHead(204);
+      return void response.end();
+    }
+    if (url.pathname === "/export") return html(response, `<a href="/export.csv">Export CSV</a><form method="post" action="/export.csv"><button type="submit">Download</button></form>`);
+    if (url.pathname === "/export.csv") {
+      request.resume();
+      response.writeHead(200, { "content-type": "text/csv", "content-disposition": 'attachment; filename="projects.csv"' });
+      return void response.end("name\nRoadmap\n");
+    }
+    if (url.pathname === "/done") return html(response, "<h1>Done</h1>");
     if (url.pathname === "/account") return html(response, /session=new/.test(request.headers.cookie ?? "") ? "<h1>Account</h1>" : "<h1>Log in</h1>");
     if (url.pathname === "/timed") return start(response, "setTimeout(() => { location.href = '/app?from=page'; }, 1000)");
     if (url.pathname === "/released") return start(response, "fetch('/when-asked').then(() => { location.href = '/app?from=page'; })");
@@ -76,6 +98,11 @@ function startApp(): Promise<Server> {
  * The application is served by this process, so the run must not block it.
  */
 async function runSpec(name: string, body: string[]): Promise<string> {
+  return (await runReport(name, body)).outcome;
+}
+
+/** As runSpec, with the annotations the test added to its report. */
+async function runReport(name: string, body: string[]): Promise<{ outcome: string; notes: string[] }> {
   const dir = mkdtempSync(path.join(os.tmpdir(), "bma-overlap-"));
   writeFileSync(path.join(dir, "playwright.config.mjs"), `export default { testDir: ".", timeout: 30000, workers: 1 };\n`);
   writeFileSync(
@@ -88,10 +115,16 @@ async function runSpec(name: string, body: string[]): Promise<string> {
     // A failed test ends the command with an error; the report on stdout says which.
     execFile(process.execPath, args, options, (_error, out, err) => resolve(out.trim() ? out : JSON.stringify({ suites: [], stderr: err.slice(0, 4000) })));
   });
-  const report = JSON.parse(stdout) as { stderr?: string; suites: Array<{ specs: Array<{ tests: Array<{ results: Array<{ status: string; error?: { message?: string } }> }> }> }> };
+  type Note = { type: string; description?: string };
+  const report = JSON.parse(stdout) as {
+    stderr?: string;
+    suites: Array<{ specs: Array<{ tests: Array<{ annotations?: Note[]; results: Array<{ status: string; error?: { message?: string }; annotations?: Note[] }> }> }> }>;
+  };
   if (report.stderr !== undefined) throw new Error(`Playwright gave no report:\n${report.stderr}`);
-  const last = report.suites[0]?.specs[0]?.tests[0]?.results.at(-1);
-  return last?.status === "passed" ? "passed" : `failed: ${last?.error?.message ?? last?.status ?? "no result"}`;
+  const test = report.suites[0]?.specs[0]?.tests[0];
+  const last = test?.results.at(-1);
+  const notes = [...(test?.annotations ?? []), ...(last?.annotations ?? [])].map((note) => `${note.type}: ${note.description ?? ""}`);
+  return { outcome: last?.status === "passed" ? "passed" : `failed: ${last?.error?.message ?? last?.status ?? "no result"}`, notes: [...new Set(notes)] };
 }
 
 describe("an exported test whose navigation overlaps one the page started", () => {
@@ -121,10 +154,32 @@ describe("an exported test whose navigation overlaps one the page started", () =
     expect(await runSpec("plain", [...plain, ...arrived])).toMatch(DROPPED);
   });
 
-  it("goes again once the page the application went to has loaded", async () => {
+  it("goes again once the page the application went to has loaded, and says so in the test's report", async () => {
     const code = stepsCode(steps("/timed"));
     expect(code.at(-1)).toBe(`  await visit(${JSON.stringify(`${base}/app`)});`);
-    expect(await runSpec("timed", [...code, ...arrived])).toBe("passed");
+    const { outcome, notes } = await runReport("timed", [...code, ...arrived]);
+    expect(outcome).toBe("passed");
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatch(new RegExp(`^navigation: The page went to ${base}/app\\?from=page itself while the test was going to ${base}/app\\.`));
+  });
+
+  it("fails with the browser's error, at once, when the test's own navigation fails and nothing of the page's took its place", async () => {
+    const code = stepsCode([...steps("/timed").slice(0, 1), { kind: "navigate", url: `${base}/gone`, description: "/gone" }]);
+    const { outcome, notes } = await runReport("gone", code);
+    expect(outcome).toMatch(/^failed: Error: page\.goto: /);
+    expect(notes).toEqual([]);
+  });
+
+  // An answer with no content drops the test's own navigation with the error a page's navigation would
+  // cause (ERR_ABORTED in Chromium, NS_BINDING_ABORTED in Firefox), though the page started none. The
+  // test fails with it the first time, and asks the server once.
+  it("fails with the browser's error the first time when an answer with no content drops the test's own navigation", async () => {
+    noContent = 0;
+    const code = stepsCode([...steps("/timed").slice(0, 1), { kind: "navigate", url: `${base}/no-content`, description: "/no-content" }]);
+    const { outcome, notes } = await runReport("no-content", code);
+    expect(outcome).toMatch(/^failed: Error: page\.goto: /);
+    expect(notes).toEqual([]);
+    expect(noContent).toBe(1);
   });
 
   it("waits until nothing loads before it goes again, so its own dropped navigation cannot interrupt the next", async () => {
@@ -142,5 +197,17 @@ describe("an exported test whose navigation overlaps one the page started", () =
     ];
     const signedIn = [`  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible({ timeout: 2000 });`];
     for (const round of [1, 2, 3]) expect(await runSpec(`signup-${round}`, [...stepsCode(signUp), ...signedIn]), `round ${round}`).toBe("passed");
+  });
+
+  // A file to save is a navigation the page started that never commits a document. Firefox reports
+  // neither a failure nor a new document for it, only the download, so that has to end the wait too.
+  it.each([
+    ["a link", { kind: "click", locator: { role: "link", name: "Export CSV" }, description: 'click "Export CSV"' }],
+    ["a form", { kind: "click", locator: { role: "button", name: "Download" }, description: 'click "Download"' }],
+  ] satisfies Array<[string, BrowserAction]>)("goes on after %s whose answer is a file to save", async (name, click) => {
+    const exported: BrowserAction[] = [{ kind: "navigate", url: `${base}/export`, description: "/export" }, click, { kind: "navigate", url: `${base}/done`, description: "/done" }];
+    const { outcome, notes } = await runReport(`download-${name.replace(" ", "-")}`, [...stepsCode(exported), `  await expect(page.getByRole("heading", { name: "Done" })).toBeVisible();`]);
+    expect(outcome).toBe("passed");
+    expect(notes).toEqual([]);
   });
 });
