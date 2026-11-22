@@ -48,6 +48,70 @@ describe("AI exploration with a scripted provider", () => {
     expect(result.findings.filter((item) => item.signature.startsWith("agent:"))).toEqual([]);
   });
 
+  it("adds a proposal whose check names a failed request the run already holds to that finding, whatever its words", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "The list on this page stays empty",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
+              category: "http-failure",
+              expected: "Entries appear.",
+              actual: "Nothing appears.",
+              request: { method: "GET", path: "/api/reports", status: 500 },
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 },
+    });
+    const reports = result.findings.find((item) => item.signature === "net:GET:/api/reports:500");
+    const reproduction = provider.resultData(2, 0);
+    expect(reproduction.finding_id).toBe(reports?.id);
+    expect(String(reproduction.note)).toMatch(/already records this failure/);
+    expect(result.findings.filter((item) => item.signature.startsWith("agent:"))).toEqual([]);
+  });
+
+  it("keeps a proposal whose check names another request off a failure its words name", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "The reports list never loads because GET /api/reports returns 500",
+              impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention",
+              category: "http-failure",
+              expected: "The reports load.",
+              actual: "GET /api/reports answers 500 and the list stays on Loading.",
+              // The page sends no POST /api/reports, so this check cannot hold.
+              request: { method: "POST", path: "/api/reports", status: 500 },
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const result = await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 },
+    });
+    const reports = result.findings.find((item) => item.signature === "net:GET:/api/reports:500");
+    expect(reports?.status).toBe("confirmed");
+    const reproduction = provider.resultData(2, 0);
+    expect(reproduction.finding_id).not.toBe(reports?.id);
+    expect(reproduction.status).not.toBe("confirmed");
+    expect(String(reproduction.note)).not.toMatch(/already records this failure/);
+  });
+
   it("adds a proposal about an exception a click already logged to that finding, though the replay sees it at load", async () => {
     const provider = new ScriptedProvider([
       { calls: [{ name: "navigate_internal", input: { path: "/dashboard" } }] },

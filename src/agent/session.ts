@@ -6,7 +6,7 @@ import { browserToday, linkTo, navigate, performAction, resolveLocator, settlesI
 import type { Recorder } from "../core/recorder.js";
 import { canonicalUrl, namesRecord, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
-import { SEVERITY_OF } from "../findings/proof.js";
+import { namedBy, SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
@@ -130,11 +130,25 @@ function failureWords(text: string): Set<string> {
 }
 
 /**
- * How much of a detected failure a hypothesis names, from 0 to 1: the share of the failure's words
- * (the request's path and status, or the error message) that the hypothesis uses. 0 when it names
- * fewer than two of them, so a hypothesis about something else on a page with a known failure stays its own.
+ * How much of a detected failure a hypothesis is about, from 0 to 1. A hypothesis whose checks name
+ * a request or an error is about the failure with that request (method and path) or that error, and
+ * no other: 1 or 0, whatever its words say.
  */
-export function describes(hypothesis: string, failure: Candidate): number {
+export function describes(hypothesis: { text: string; assertion?: Assertion }, failure: Candidate): number {
+  const named = namedBy(hypothesis.assertion);
+  if (named.any) return failure.evidence.network.some(named.network) || failure.evidence.console.some(named.console) ? 1 : 0;
+  return sharedWords(hypothesis.text, failure);
+}
+
+/**
+ * For a hypothesis whose checks name no request or error, its words are all that can tie it to a
+ * failure: the share of the failure's words (the request's path and status, or the error message)
+ * that the hypothesis uses. 0 when it uses fewer than two of them, so a hypothesis about something
+ * else on a page with a known failure stays its own. It depends on the agent naming the path or the
+ * error in its title, its actual behavior, or its description; the tool description asks it to state
+ * the request or the error as a check instead.
+ */
+function sharedWords(hypothesis: string, failure: Candidate): number {
   const event = failure.evidence.network[0];
   const keys = failureWords([failure.evidence.summary, event ? `${routePath(event.url)} ${event.status ?? ""}` : ""].join(" "));
   if (keys.size === 0) return 0;
@@ -174,12 +188,12 @@ function statedEvidence(stated: Assertion, capture: Capture, url: string): { con
       return describeAssertion(check).replace(/\.$/, "");
     })
     .join("; ");
-  const errors = checks.filter((check) => check.kind === "console_error").map((check) => check.value.replace(/\s+/g, " ").trim());
-  const requests = checks.filter((check) => check.kind === "http_status").map((check) => `${(check.method ?? "GET").toUpperCase()} ${routePath(check.url ?? "")}`);
+  // The lines the checks name, by the rule the report and the fix brief use to pick them out.
+  const named = namedBy(stated);
   return {
     summary,
-    console: [...capture.pageErrors, ...capture.consoleErrors].filter((event) => errors.some((text) => event.text.replace(/\s+/g, " ").includes(text))).slice(0, 5),
-    network: capture.network.filter((event) => requests.includes(`${event.method.toUpperCase()} ${routePath(event.url)}`)).slice(0, 5),
+    console: [...capture.pageErrors, ...capture.consoleErrors].filter(named.console).slice(0, 5),
+    network: capture.network.filter(named.network).slice(0, 5),
   };
 }
 
@@ -1154,12 +1168,12 @@ export class AgentSession {
    * describes, with that finding. A third-party failure, or a 4xx answer to a submit, is never it.
    */
   private knownFailure(hypothesis: Hypothesis, failures: Candidate[]): { failure: Candidate; finding: Finding } | undefined {
-    const text = [hypothesis.title, hypothesis.actual, hypothesis.description].join(" ");
+    const about = { text: [hypothesis.title, hypothesis.actual, hypothesis.description].join(" "), assertion: hypothesis.assertion };
     let best: { failure: Candidate; finding: Finding; score: number } | undefined;
     for (const failure of failures) {
       if (failure.signature.startsWith("net:thirdparty:") || rejectsInput(failure)) continue;
       const finding = this.recorder.holder(failure);
-      const score = finding ? describes(text, failure) : 0;
+      const score = finding ? describes(about, failure) : 0;
       if (finding && score > (best?.score ?? 0)) best = { failure, finding, score };
     }
     return best && { failure: best.failure, finding: best.finding };

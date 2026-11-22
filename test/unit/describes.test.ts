@@ -24,15 +24,31 @@ function failure(summary: string, url?: string, status?: number): Candidate {
 describe("describes", () => {
   const reports = failure("GET /api/reports → 500", "http://app.test/api/reports", 500);
   const typeError = failure("TypeError: Cannot read properties of undefined (reading 'length')");
+  const words = (text: string) => ({ text });
 
-  it("matches a hypothesis that names the failed request", () => {
-    expect(describes("The reports list never loads: GET /api/reports returns 500", reports)).toBe(1);
-    expect(describes("Uncaught TypeError: cannot read properties of undefined when choosing Archived", typeError)).toBeGreaterThan(0.5);
+  it("matches a hypothesis that states the failed request or the error as its check, whatever its words", () => {
+    const request = { kind: "http_status" as const, method: "GET", url: "http://app.test/api/reports", value: "500" };
+    expect(describes({ text: "The list never loads", assertion: request }, reports)).toBe(1);
+    typeError.evidence.console = [{ type: "pageerror", text: "TypeError: Cannot read properties of undefined (reading 'length')" }];
+    expect(describes({ text: "Nothing happens", assertion: { kind: "console_error", value: "reading 'length'" } }, typeError)).toBe(1);
+  });
+
+  it("does not match a hypothesis whose check names another request, though its words name this one", () => {
+    const settings = { kind: "http_status" as const, method: "POST", url: "http://app.test/api/settings", value: "500" };
+    expect(describes({ text: "The reports list never loads: GET /api/reports returns 500", assertion: settings }, reports)).toBe(0);
+    // The same path with another method is another request.
+    expect(describes({ text: "x", assertion: { ...settings, url: "http://app.test/api/reports" } }, reports)).toBe(0);
+  });
+
+  it("goes by shared words only when the hypothesis names no request or error", () => {
+    expect(describes(words("The reports list never loads: GET /api/reports returns 500"), reports)).toBe(1);
+    expect(describes(words("Uncaught TypeError: cannot read properties of undefined when choosing Archived"), typeError)).toBeGreaterThan(0.5);
+    expect(describes({ text: "The reports list never loads: GET /api/reports returns 500", assertion: { kind: "visible_text", value: "Loading" } }, reports)).toBe(1);
   });
 
   it("does not match a hypothesis about something else on the same page", () => {
-    expect(describes("The reports page title is misspelled", reports)).toBe(0);
-    expect(describes("Saving the settings returns 500", reports)).toBe(0);
-    expect(describes("Choosing Archived does nothing", typeError)).toBe(0);
+    expect(describes(words("The reports page title is misspelled"), reports)).toBe(0);
+    expect(describes(words("Saving the settings returns 500"), reports)).toBe(0);
+    expect(describes(words("Choosing Archived does nothing"), typeError)).toBe(0);
   });
 });
