@@ -20,6 +20,7 @@ export const SECONDS: Record<string, number> = {
   "test/browser/broken.test.ts": 57,
   "test/browser/writes.test.ts": 53,
   "test/browser/healthy.test.ts": 21,
+  "test/browser/signups.test.ts": 35,
   "test/browser/exported-navigation.test.ts": 12,
   "test/browser/visibletext.test.ts": 1,
 };
