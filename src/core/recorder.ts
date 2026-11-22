@@ -118,6 +118,8 @@ export class Recorder {
   readonly projectDir: string;
   private deadline: number;
   interactions = 0;
+  /** Actions whose write the run blocked (no --allow-writes). They count as interactions, but what they did was not tested. */
+  blockedActions = 0;
   stoppedEarly?: string;
   agentSummary?: string;
   agentTokens?: RunSummary["agentTokens"];
@@ -483,6 +485,7 @@ export class Recorder {
       score: computeScore(this.findings, new Set(this.pages.map((page) => page.url)).size, this.interactions),
       timeToFirstFindingMs: this.firstFindingAt === null ? null : this.firstFindingAt - this.startedAt.getTime(),
       stoppedEarly: this.outage?.reason ?? this.stoppedEarly,
+      ...(this.blockedActions > 0 ? { blockedActions: this.blockedActions } : {}),
       agent: this.agentSummary,
       agentTokens: this.agentTokens,
       agentCostUsd: this.agentCostUsd,

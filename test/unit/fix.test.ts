@@ -69,7 +69,8 @@ describe("the saved assertion", () => {
   it("becomes test code that asserts the fixed behavior", () => {
     expect(assertionCheckCode({ kind: "url_contains", value: "/settings" }).join("\n")).toContain('not.toContain("/settings")');
     const failing = [...assertionSetupCode({ kind: "http_status", value: "500", method: "GET", url: "http://a.test/api/r" }), ...assertionCheckCode({ kind: "http_status", value: "500", method: "GET", url: "http://a.test/api/r" })].join("\n");
-    expect(failing).toContain('new URL(request.url()).pathname === "/api/r"');
+    // The request by its address, with the host when it leaves the page's origin.
+    expect(failing).toContain('sameRequest(request.url(), "http://a.test/api/r", page.url())');
     expect(failing).toContain('"the request should not fail"');
     expect(failing).toContain("outcomes.length === 0; poll += 1) await page.waitForTimeout(500);");
     const accepted = assertionCheckCode({ kind: "http_status", value: "201", method: "POST", url: "http://a.test/api/r" }).join("\n");

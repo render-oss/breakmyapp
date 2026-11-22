@@ -56,8 +56,8 @@ landing page, signup and login, primary navigation, and forms, and it reports:
 
 - Unhandled JavaScript exceptions on load and after interactions
 - Failed requests to your own origin, including API calls the page does not handle,
-  and failed fetch and XHR calls the page makes to its API on another origin,
-  such as a separate API host or a hosted backend
+  and fetch and XHR calls to its API on another origin, such as a separate API
+  host or a hosted backend, that answer with a 5xx or not at all
 - Broken internal links, server errors, and redirect loops
 - Forms that fail on realistic input such as an apostrophe in a password
 - Forms that accept an invalid email address
@@ -283,8 +283,8 @@ prompt starts a fix. The model cannot run JavaScript or
 shell commands, leave the target origin, click destructive controls, upload a
 file from disk (`upload_file` sends only files BreakMyApp makes), accept a
 dialog without `--allow-writes`, or exceed the action budget. Without
-`--allow-writes`, no action can save: the state-changing requests it sends,
-to any origin, are blocked.
+`--allow-writes`, no action can save: every state-changing request the page
+sends between page loads, to any origin, is blocked.
 
 ```bash
 npx breakmyapp mcp --url http://localhost:3000 --allow-writes   # or omit --url and pass a full URL to run_test
@@ -504,14 +504,17 @@ Flags for `test`:
 | `--no-footer` | | Omit the BreakMyApp footer from the HTML report |
 | `--verbose` | off | Print skipped actions |
 
-Without `--allow-writes`, every POST, PUT, PATCH, or DELETE that a click, a
-submit, or any other action sends is blocked before it leaves the browser,
-whatever its origin. BreakMyApp fills forms, does not submit a `method="post"`
-form, and submits other forms, such as one a script sends, with their writes
+Without `--allow-writes`, every POST, PUT, PATCH, or DELETE the page sends is
+blocked before it leaves the browser, whatever its origin, except while a page
+loads: what a page sends as it loads, it sends to every visitor. So a write a
+change handler, a debounced autosave, or a timer sends after an action is
+blocked too. BreakMyApp fills forms, does not submit a `method="post"` form,
+and submits other forms, such as one a script sends, with their writes
 blocked. A form whose submit was blocked is tried once in the run, so a
-sign-in form on every page does not use up `--max-actions`. Blocked actions
-are listed with `--verbose`, and nothing that follows the blocked request is
-reported, because the run caused it. Use `--allow-writes` against a
+sign-in form on every page does not use up `--max-actions`. Nothing from an
+action whose write was blocked is reported, because the run caused what
+followed. The summary says how many such actions there were (`Not tested:`),
+and `--verbose` lists them. Use `--allow-writes` against a
 local or disposable environment to test signup, create, and settings forms
 with bounded synthetic data. To test create, edit, and delete flows on a
 staging app, see [Safe writes on staging](#safe-writes-on-staging).
@@ -552,7 +555,8 @@ permission. `--yes` answers it in CI. Private-network addresses other than
 localhost are refused.
 
 Against a live site, leave `--allow-writes` off. Every state-changing request
-an action sends is then blocked, to the site and to any API it calls, and
+the page sends between page loads is then blocked, to the site and to any API
+it calls, and
 nothing that looks destructive or financial is ever clicked, so the run reads
 and navigates but does not create accounts, orders, or messages. What a page
 sends as it loads is not blocked: it sends that to every visitor. Requests are sequential with short waits, and
@@ -723,6 +727,11 @@ application under test. Treat the results directory as private.
 - Without `--allow-writes`, a GraphQL query sent as a POST is blocked like any
   other POST, so an action that sends one is not tested. A WebSocket message
   is not a request and is not blocked.
+- A fetch or XHR to another origin counts as your application's unless its
+  host or path is on BreakMyApp's list of analytics, consent, monitoring, and
+  support vendors. A call to an unlisted service is reported when it fails
+  with a 5xx or no answer (`--ignore` leaves it out), and without
+  `--allow-writes` a write to it is blocked like your own.
 - `breakmyapp verify`, `breakmyapp replay`, and the exported tests replay a
   finding's steps as recorded and do not block writes. A crawler finding's
   steps sent none in the run; an AI agent's finding may have steps whose

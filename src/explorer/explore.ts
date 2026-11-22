@@ -80,6 +80,8 @@ export interface ExploreHooks {
   signups?: Signups;
   /** The forms whose submit the run blocked (no --allow-writes), so each is tried once in the run. */
   blockedForms?: Set<string>;
+  /** Counts an action whose write the run blocked. */
+  countBlocked?: () => void;
   /** For a candidate with a check of its own. `replay` is as for onCandidate. */
   onVerifiedCandidate?(candidate: Candidate, verify: Verifier, replay?: ReproduceOptions): Promise<string[]>;
   onAccessibility?(violations: A11yViolation[]): void;
@@ -308,6 +310,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         signups,
         checkedOnce,
         blockedForms: hooks.blockedForms,
+        countBlocked: hooks.countBlocked,
         account,
       });
       if (stopped) break;
@@ -356,6 +359,8 @@ export interface PageInteraction {
   checkedOnce?: Set<string>;
   /** The forms whose submit the run blocked (no --allow-writes), by `blockedFormKey`, in either pass. */
   blockedForms?: Set<string>;
+  /** Counts an action whose write the run blocked: what it did was not tested, and the summary says so. */
+  countBlocked?: () => void;
   /** The account the context is signed in to. A signup form that the page submits sets it. */
   account?: Account;
 }
@@ -449,7 +454,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    */
   const blockedWrite = (capture: Capture, action: string): boolean => {
     if (!capture.blockedWrites?.length) return false;
-    input.log(`${action} on ${routePath(pageUrl)} sends ${capture.blockedWrites.join(", ")}, blocked without --allow-writes; nothing after it is reported`);
+    input.log(`${action} on ${routePath(pageUrl)} sends ${capture.blockedWrites.join(", ")}, blocked without --allow-writes; nothing from this action is reported`);
+    input.countBlocked?.();
     needsReload = true;
     return true;
   };
@@ -1081,17 +1087,22 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   return undefined;
 }
 
+/** A form's method, fields, and button: what it is, wherever it shows. */
+function formShape(form: FormRecord): string {
+  return `${form.method} ${form.fields.map((field) => field.name).join(",")} ${form.submitLocator?.name ?? ""}`;
+}
+
 /** What tells one form of a page from another: where it goes, its fields, and its button. */
+function formKey(form: FormRecord): string {
+  return `${actionPattern(form.action)} ${formShape(form)}`;
+}
+
 /**
- * A form whose submit the run blocked, without the page it is on: a form a script sends has the page's
+ * A form whose submit the run blocked, without where it goes: a form a script sends has the page's
  * address as its action, and the same sign-in form on every page is one form.
  */
 function blockedFormKey(form: FormRecord): string {
-  return `blocked-form:${form.method} ${form.fields.map((field) => field.name).join(",")} ${form.submitLocator?.name ?? ""}`;
-}
-
-function formKey(form: FormRecord): string {
-  return `${form.method} ${actionPattern(form.action)} ${form.fields.map((field) => field.name).join(",")} ${form.submitLocator?.name ?? ""}`;
+  return `blocked-form:${formShape(form)}`;
 }
 
 /** Whether a modal dialog is open. It covers the rest of the page. */

@@ -6,6 +6,7 @@ import { ownAddressCode } from "../findings/identity.js";
 import { recordAddressCode } from "../findings/records.js";
 import { isUploadKind, syntheticFileCode } from "../browser/files.js";
 import { FIREFOX_PREFS } from "../browser/engines.js";
+import { APP_TRAFFIC_SOURCE, FOREIGN_FRAME_SOURCE } from "../detectors/thirdparty.js";
 
 function js(value: string): string {
   return JSON.stringify(value);
@@ -137,12 +138,19 @@ export function stepsCode(steps: BrowserAction[], before?: { index: number; line
     if (next?.kind === "dialog" && next.value !== "accept" && next.guard) {
       // The route is set before the step: a browser answers no routing command while a dialog is open.
       lines.push(
-        `  // The dialog is dismissed. What the page still sends to its own origin after that is held back: it is the bug, and it must not go through.`,
+        `  // The dialog is dismissed. What the application still sends after that is held back: it is the bug, and it must not go through.`,
+        `  // The application's traffic is what BreakMyApp's run counts as its own: its origin, and its API on another one.`,
         `  let dismissed${index} = false;`,
         `  const origin${index} = new URL(page.url()).origin;`,
+        `  const isAppTraffic${index} = ${APP_TRAFFIC_SOURCE.replace(/\n/g, "\n  ")};`,
+        `  const fromForeignFrame${index} = ${FOREIGN_FRAME_SOURCE.replace(/\n/g, "\n  ")};`,
         `  await page.route("**/*", (route) => {`,
         `    const request = route.request();`,
-        `    const held = dismissed${index} && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && new URL(request.url()).origin === origin${index};`,
+        `    const held =`,
+        `      dismissed${index} &&`,
+        `      ["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) &&`,
+        `      !fromForeignFrame${index}(request) &&`,
+        `      isAppTraffic${index}(request.url(), request.resourceType(), origin${index});`,
         `    return held ? route.abort("blockedbyclient") : route.fallback();`,
         `  });`,
         `  page.once("dialog", (dialog) => {`,

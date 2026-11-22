@@ -65,6 +65,15 @@ describe("detect", () => {
     expect(new Set(signatures).size).toBe(2);
   });
 
+  it("leaves out another origin's 4xx answers, a 429 among them, and keeps its 5xx and network failures", () => {
+    const capture = empty();
+    capture.network.push({ method: "GET", url: "https://api.example.com/repos/x", status: 404, resourceType: "fetch" });
+    capture.network.push({ method: "GET", url: "https://api.example.com/geo", status: 429, resourceType: "xhr" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } }))).toEqual([]);
+    capture.network.push({ method: "GET", url: "https://api.example.com/feed", failure: "net::ERR_FAILED", resourceType: "fetch" });
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } })).map((item) => item.title)).toEqual(['Clicking "Go" on /dashboard fails: GET api.example.com/feed → net::ERR_FAILED']);
+  });
+
   it("leaves out a known vendor's request to another origin", () => {
     const capture = empty();
     capture.network.push({ method: "POST", url: "https://api.segment.io/v1/t", status: 500, resourceType: "fetch" });

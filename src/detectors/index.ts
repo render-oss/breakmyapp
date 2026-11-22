@@ -116,8 +116,7 @@ function networkLabel(event: NetworkEvent, origin: string): string {
  * request to the same path on the target.
  */
 function requestKey(event: NetworkEvent, origin: string): string {
-  const where = inScope(event.url, origin) ? routePattern(event.url) : `${new URL(event.url).host}${routePattern(event.url)}`;
-  return `${event.method}:${where}:${event.status ?? event.failure}`;
+  return `${event.method}:${requestTarget(event.url, origin, routePattern)}:${event.status ?? event.failure}`;
 }
 
 function requestAssertion(event: NetworkEvent): Assertion {
@@ -204,6 +203,9 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
     const status = event.status;
     if (status !== undefined) {
       if (status < 400) continue;
+      // Another origin's 4xx is that service's answer: a 404 it means, a 429 to the run's own reloads,
+      // a key the page lacks. Only its failures to answer (5xx, no response) are the application's problem.
+      if (status < 500 && !inScope(event.url, origin)) continue;
       if (status < 500) {
         // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
         // drop), is the application rejecting the input, not a failure.

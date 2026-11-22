@@ -94,6 +94,9 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
         targets: discovery.targets,
         popupsOpened,
         blockedForms: recorder.blockedForms,
+        countBlocked: () => {
+          recorder.blockedActions += 1;
+        },
       });
       // A spent action budget ends the interactions, not the responsive checks on the other pages.
       if (stopped) recorder.stoppedEarly ??= stopped;

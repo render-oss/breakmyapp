@@ -585,6 +585,8 @@ export class AgentSession {
       if (appeared.length > 0) page = { appeared: redactString(appeared.join(" | ").slice(0, APPEARED_CHARS)) };
     }
     const echoes = await this.echoes();
+    // What the action did was not tested: the summary counts it.
+    if (capture.blockedWrites?.length) this.recorder.blockedActions += 1;
     return {
       url: redactString(now),
       navigated,

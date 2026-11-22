@@ -155,6 +155,11 @@ async function addressToOpen(page: Page, action: BrowserAction): Promise<string>
 }
 
 export async function navigate(ctx: SessionContext, url: string): Promise<NavigationResult> {
+  // Without --allow-writes, what the page sends as it loads still goes through: every visitor sends it.
+  return ctx.whileLoading(() => load(ctx, url));
+}
+
+async function load(ctx: SessionContext, url: string): Promise<NavigationResult> {
   const started = Date.now();
   try {
     // Going to a hash route of the document already open changes the view and loads nothing, so
@@ -240,11 +245,9 @@ export function settlesItself(kind: BrowserAction["kind"]): boolean {
 }
 
 export async function performAction(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {
-  if (action.kind === "navigate") return perform(ctx, action);
-  // Every other action goes through the gate: without --allow-writes, what it sends that would change
-  // state is blocked. A click or a submit can open a confirm; under guard, what the page sends after
-  // it is dismissed is held back.
-  return ctx.gating(() => perform(ctx, action), action.kind === "click" || action.kind === "submit");
+  // A click or a submit can open a confirm. Under guard, what the page sends after it is dismissed is held back.
+  if (action.kind === "click" || action.kind === "submit") return ctx.guarding(() => perform(ctx, action));
+  return perform(ctx, action);
 }
 
 async function perform(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {

@@ -59,6 +59,9 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       onVerifiedCandidate: (candidate, verify, replay) => recorder.recordWith(candidate, verify, replay),
       signups: recorder.signups,
       blockedForms: recorder.blockedForms,
+      countBlocked: () => {
+        recorder.blockedActions += 1;
+      },
       onAccessibility: (violations) => recorder.addAccessibility(violations),
       shouldStop: () => recorder.shouldStop(),
       log: (message) => {

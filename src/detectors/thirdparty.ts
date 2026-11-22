@@ -1,4 +1,4 @@
-import { inScope, routePath } from "../core/scope.js";
+import { routePath } from "../core/scope.js";
 
 /**
  * Known analytics, consent, tag-manager, monitoring, and support vendors.
@@ -62,12 +62,57 @@ export function thirdPartyVendor(url: string): string | undefined {
 /**
  * Whether a request is the application's own traffic: any request to the target origin, or a fetch or
  * XHR that the page sends to another origin, such as its API host or a hosted backend, unless it goes
- * to a known vendor. What a frame of another origin sends, such as an embedded video, is left out
- * where it is captured (`fromForeignFrame`).
+ * to a known vendor. The vendor list is what decides it for another origin: an analytics host not on
+ * the list counts as the application's. What a frame of another origin sends, such as an embedded
+ * video, is left out where it is captured (`FOREIGN_FRAME_SOURCE`).
+ *
+ * JavaScript source, so the run and the exported test hold the same rule.
  */
+export const APP_TRAFFIC_SOURCE = `function isAppTraffic(url, resourceType, origin) {
+  const vendors = [${VENDORS.map(([, pattern]) => pattern.toString()).join(", ")}];
+  let target;
+  try {
+    target = new URL(url);
+  } catch {
+    return false;
+  }
+  if (target.origin === origin) return true;
+  if (resourceType !== "fetch" && resourceType !== "xhr") return false;
+  const path = target.pathname + target.search;
+  return !vendors.some((pattern) => pattern.test(url) || pattern.test(path));
+}`;
+
+/**
+ * True when a frame of another origin than its page sent a Playwright request, such as an embedded
+ * video, map, or payment form: its traffic is the embed's, not the application's. JavaScript source,
+ * so the run and the exported test hold the same rule.
+ */
+export const FOREIGN_FRAME_SOURCE = String.raw`function fromForeignFrame(request) {
+  const originOf = (url) => {
+    try {
+      const origin = new URL(url).origin;
+      return origin === "null" ? undefined : origin;
+    } catch {
+      return undefined;
+    }
+  };
+  try {
+    const frame = request.frame();
+    const top = frame.page().mainFrame();
+    if (frame === top) return false;
+    const own = originOf(frame.url());
+    return own !== undefined && own !== originOf(top.url());
+  } catch {
+    // A request with no frame, such as one from a service worker: the run blocks those.
+    return false;
+  }
+}`;
+
+const appTraffic = new Function(`return ${APP_TRAFFIC_SOURCE}`)() as (url: string, resourceType: string, origin: string) => boolean;
+
+/** See APP_TRAFFIC_SOURCE. */
 export function isAppTraffic(request: { url: string; resourceType: string }, origin: string): boolean {
-  if (inScope(request.url, origin)) return true;
-  return (request.resourceType === "fetch" || request.resourceType === "xhr") && !thirdPartyVendor(request.url);
+  return appTraffic(request.url, request.resourceType, origin);
 }
 
 function globToRegExp(pattern: string): RegExp {

@@ -6,7 +6,9 @@ import {
   assertionSetupCode,
   checksOf,
   describeAssertion,
+  inspect,
   lastActionIndex,
+  SAME_REQUEST_SOURCE,
   retargetAssertion,
 } from "../../src/findings/assertion.js";
 import { assertionSchema } from "../../src/findings/schema.js";
@@ -142,3 +144,28 @@ describe("element check guards", () => {
     expect(elementCheckError(steps, { kind: "field_value", value: "2026-03-02", element: { label: "Due date" } })).toBeUndefined();
   });
 });
+
+describe("a request check on another origin", () => {
+  const page = { url: () => "http://app.test/notes" } as unknown as import("playwright").Page;
+  const capture = (url: string) => ({ pageErrors: [], consoleErrors: [], navigations: [], network: [{ method: "GET", url, status: 500, resourceType: "fetch" }] });
+  const check: Assertion = { kind: "http_status", method: "GET", url: "https://api.example.com/stats", value: "500" };
+
+  it("is shown only by that host's request, not by the same path elsewhere", async () => {
+    expect((await inspect(check, { capture: capture("https://api.example.com/stats"), page, steps: [], once: true })).shows).toBe(true);
+    expect((await inspect(check, { capture: capture("http://app.test/stats"), page, steps: [], once: true })).shows).toBe(false);
+    expect((await inspect(check, { capture: capture("https://other.example.com/stats"), page, steps: [], once: true })).shows).toBe(false);
+    // The proof names the host.
+    expect((await inspect(check, { capture: capture("https://api.example.com/stats"), page, steps: [], once: true })).observed[0]).toContain("api.example.com/stats");
+  });
+
+  it("on the page's own origin, is shown by the path there, and not by the same path on another host", async () => {
+    const own: Assertion = { kind: "http_status", method: "GET", url: "http://app.test/api/stats", value: "500" };
+    expect((await inspect(own, { capture: capture("http://app.test/api/stats"), page, steps: [], once: true })).shows).toBe(true);
+    expect((await inspect(own, { capture: capture("https://api.example.com/api/stats"), page, steps: [], once: true })).shows).toBe(false);
+  });
+
+  it("runs the same rule in the exported test", () => {
+    expect(assertionSetupCode(check).join("\n")).toContain(SAME_REQUEST_SOURCE.split("\n")[0]);
+  });
+});
+

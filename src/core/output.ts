@@ -137,6 +137,10 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
       write(`Findings  ${paths.findings}`);
       if (confirmed.length) write(`Tests     ${paths.tests}`);
       if (summary.agent) write(`AI        ${summary.agent}`);
+      if (summary.blockedActions) {
+        write();
+        write(paint.yellow(`Not tested: ${summary.blockedActions} action${summary.blockedActions === 1 ? "" : "s"} sent a write that was blocked (no --allow-writes), so what ${summary.blockedActions === 1 ? "it" : "they"} did was not checked. --verbose lists them.`));
+      }
       if (summary.stoppedEarly) {
         write();
         write(paint.yellow(`Stopped early: ${summary.stoppedEarly}`));

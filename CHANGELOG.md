@@ -12,20 +12,27 @@ host or a hosted backend.
   that, and only for the target's own origin: a click on a button that saved,
   and a form with no `method` attribute (taken as a GET form), went through,
   to the target and to any API it called. The run now blocks every POST, PUT,
-  PATCH, and DELETE an action sends, says so with `--verbose`, tries such a
-  form once in the run, and reports nothing the blocked request caused, in the run or in
-  a replay. A `method="post"` form is still not submitted. A page load is
-  not an action and is not blocked. A GraphQL query sent as a POST is
-  blocked too, so actions that send one are tested only with
+  PATCH, and DELETE the page sends between page loads, so a write a change
+  handler or a debounced autosave sends after an action is blocked too. What
+  a page sends as it loads is not blocked. A form whose submit was blocked is
+  tried once in the run, nothing from an action whose write was blocked is
+  reported, in the run or in a replay, and the summary counts those actions
+  (`Not tested:`, and `summary.blockedActions` in `findings.json`). A
+  `method="post"` form is still not submitted. A GraphQL query sent as a POST
+  is blocked too, so actions that send one are tested only with
   `--allow-writes`.
 - A fetch or XHR call the page makes to another origin, such as its API host,
-  is the application's own traffic unless it goes to a known vendor. Its
-  failures are findings, titled with its host, as in
-  `GET api.example.com/stats → 500`; they were dropped before. Requests sent
-  by an embedded frame of another origin, such as a video or a widget, stay
-  out. The same rule decides whether a submit was accepted, what a dismissed
-  confirm must not send, and what goes in `writes.json`, which now lists the
-  application's writes to its API on another origin as well.
+  is the application's own traffic unless it goes to a known vendor. When it
+  answers with a 5xx or not at all, that is a finding, titled with its host,
+  as in `GET api.example.com/stats → 500`; such failures were dropped before.
+  Its 4xx answers stay out: another service's 404 or 429 is its own answer.
+  The check that confirms such a finding, in a replay, `verify`, and the
+  exported test, matches the host as well as the path. Requests sent by an
+  embedded frame of another origin, such as a video or a widget, stay out.
+  The same rule decides whether a submit was accepted, what a dismissed
+  confirm must not send, in the run and in the exported test, and what goes
+  in `writes.json`, which now lists the application's writes to its API on
+  another origin as well.
 
 ## 0.5.0
 

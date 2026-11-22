@@ -173,11 +173,14 @@ export function routePath(candidate: string): string {
   }
 }
 
-/** How a request's address reads in a finding: its path on the target origin, its host and path on another. */
-export function requestTarget(candidate: string, origin: string): string {
+/**
+ * How a request's address reads in a finding: its path on the target origin, its host and path on
+ * another. `path` reads the path part, `routePath` by default, `routePattern` for a signature.
+ */
+export function requestTarget(candidate: string, origin: string, path: (url: string) => string = routePath): string {
   try {
     const url = new URL(candidate);
-    return url.origin === origin ? routePath(candidate) : `${url.host}${routePath(candidate)}`;
+    return url.origin === origin ? path(candidate) : `${url.host}${path(candidate)}`;
   } catch {
     return candidate;
   }

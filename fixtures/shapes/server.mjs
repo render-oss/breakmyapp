@@ -100,8 +100,14 @@ async function render() {
   const route = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
   if (route === '/') {
     const notes = await (await fetch(API + '/spa/notes')).json();
-    view.innerHTML = '<h1>All notes</h1><button type="button" id="new">New note</button><ul>' + notes.map((note) => '<li>' + note.title.replace(/[&<]/g, '') + '</li>').join('') + '</ul>';
+    view.innerHTML = '<h1>All notes</h1><button type="button" id="new">New note</button>' +
+      '<label for="sort">Sort</label> <select id="sort"><option>Newest</option><option>Oldest</option></select><ul>' +
+      notes.map((note) => '<li>' + note.title.replace(/[&<]/g, '') + '</li>').join('') + '</ul>';
     document.getElementById('new').addEventListener('click', () => dialog.showModal());
+    // The sort is saved the moment it changes, by the change handler itself: a write after the select returns.
+    document.getElementById('sort').addEventListener('change', (event) => {
+      fetch(API + '/spa/prefs', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sort: event.target.value }) });
+    });
   } else if (route === '/archive') {
     view.innerHTML = '<h1>Archive</h1><p>No archived notes.</p>';
   } else if (route === '/reports') {
@@ -114,6 +120,13 @@ async function render() {
     view.innerHTML = '<h1>Not found</h1>';
   }
 }
+// A draft of the title is saved a moment after typing stops: a write after the fill returns.
+let draftTimer;
+document.querySelector('#note-form input[name=title]').addEventListener('input', (event) => {
+  clearTimeout(draftTimer);
+  // A plain-text body needs no preflight, so the draft leaves at once when the timer fires.
+  draftTimer = setTimeout(() => fetch(API + '/spa/drafts', { method: 'POST', body: event.target.value }), 150);
+});
 document.getElementById('note-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   await fetch(API + '/spa/notes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: event.target.title.value }) });
@@ -209,7 +222,7 @@ const server = createServer(async (request, response) => {
 const apiServer = createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`);
   const send = (status, body, type = "application/json") => {
-    response.writeHead(status, { "content-type": type, "access-control-allow-origin": "*", "access-control-allow-headers": "content-type" });
+    response.writeHead(status, { "content-type": type, "access-control-allow-origin": "*", "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET, POST, PUT" });
     response.end(body);
   };
   if (request.method === "OPTIONS") return send(204, "");
@@ -219,6 +232,8 @@ const apiServer = createServer(async (request, response) => {
   // The embedded widget: its own request fails, which is no bug of the app that embeds it.
   if (request.method === "GET" && url.pathname === "/widget") return send(200, "<!doctype html><p>Help</p><script>fetch('/widget/ping');</script>", "text/html; charset=utf-8");
   if (request.method === "GET" && url.pathname === "/widget/ping") return send(503, JSON.stringify({ error: "down" }));
+  if (request.method === "PUT" && url.pathname === "/spa/prefs") return send(204, "");
+  if (request.method === "POST" && url.pathname === "/spa/drafts") return send(204, "");
   if (request.method === "POST" && url.pathname === "/spa/notes") {
     let title = "";
     try {

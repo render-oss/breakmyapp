@@ -83,6 +83,40 @@ function pathOf(url: string): string {
   }
 }
 
+/**
+ * Whether a request is the one a check names, as JavaScript source, so the live check and the
+ * exported test run the same rule. On the page's own origin the path says which request it is. On
+ * another origin, such as the application's API host, the host must match too: the same path on
+ * another host is another request.
+ */
+export const SAME_REQUEST_SOURCE = String.raw`function sameRequest(url, wanted, pageUrl) {
+  let seen, target;
+  try {
+    seen = new URL(url);
+    target = new URL(wanted);
+  } catch {
+    return url === wanted;
+  }
+  if (seen.pathname !== target.pathname) return false;
+  let own = "";
+  try {
+    own = new URL(pageUrl).origin;
+  } catch {}
+  return target.origin === own ? seen.origin === own : seen.host === target.host;
+}`;
+
+const sameRequest = new Function(`return ${SAME_REQUEST_SOURCE}`)() as (url: string, wanted: string, pageUrl: string) => boolean;
+
+/** How a check names a request in its proof: the path on the page's own origin, the host and path on another. */
+function requestName(url: string, pageUrl: string): string {
+  try {
+    const target = new URL(url);
+    return target.origin === new URL(pageUrl).origin ? target.pathname : `${target.host}${target.pathname}`;
+  } catch {
+    return pathOf(url);
+  }
+}
+
 /** True when an observed status or network error is a failure: 4xx, 5xx, or no response. */
 function isFailure(value: string): boolean {
   const status = Number(value);
@@ -178,11 +212,12 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
     }
     case "http_status": {
       const method = (assertion.method ?? "GET").toUpperCase();
-      const target = pathOf(assertion.url ?? "");
+      const wanted = assertion.url ?? "";
+      const target = requestName(wanted, page.url());
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const failed = isFailure(assertion.value);
       const outcomes = capture.network
-        .filter((event) => event.method.toUpperCase() === method && pathOf(event.url) === target)
+        .filter((event) => event.method.toUpperCase() === method && sameRequest(event.url, wanted, page.url()))
         .map((event) => (event.status !== undefined ? String(event.status) : (event.failure ?? "failed")));
       const shows = outcomes.some((outcome) => isFailure(outcome) === failed);
       if (outcomes.length === 0) return { shows, observed: `the page sent no ${method} ${target}` };
@@ -366,8 +401,10 @@ function setupBlock(assertion: Assertion, index: number): { key: string; lines: 
         key: `http_status${index}`,
         lines: [
           `  const outcomes${n}: string[] = [];`,
+          `  // The same path on another host is another request: the host counts when the request leaves the page's origin.`,
+          `  const sameRequest${n} = ${SAME_REQUEST_SOURCE.replace(/\n/g, "\n  ")};`,
           `  const matches${n} = (request: { method(): string; url(): string }) =>`,
-          `    request.method() === ${js((assertion.method ?? "GET").toUpperCase())} && new URL(request.url()).pathname === ${js(pathOf(assertion.url ?? ""))};`,
+          `    request.method() === ${js((assertion.method ?? "GET").toUpperCase())} && sameRequest${n}(request.url(), ${js(assertion.url ?? "")}, page.url());`,
           `  page.on("response", (response) => {`,
           `    if (matches${n}(response.request())) outcomes${n}.push(String(response.status()));`,
           `  });`,

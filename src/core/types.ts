@@ -449,6 +449,11 @@ export interface RunSummary {
   score: { value: number | null; reason?: string; pages: number; interactions: number };
   timeToFirstFindingMs: number | null;
   stoppedEarly?: string;
+  /**
+   * Without --allow-writes: the actions whose write the run blocked. They count among the
+   * interactions, but nothing they did was tested. Left out when there were none.
+   */
+  blockedActions?: number;
   agent?: string;
   agentTokens?: { input: number; cachedInput: number; cacheWrite: number; output: number; total: number };
   /** Estimated spend in US dollars, when the model's price is known. */

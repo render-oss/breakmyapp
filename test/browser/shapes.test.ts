@@ -43,6 +43,11 @@ describe("shapes fixture", () => {
     expect(requests).toContain("POST /spa/notes");
   });
 
+  it("lets the writes through that come after an action, when the run may write", () => {
+    expect(requests).toContain("PUT /spa/prefs");
+    expect(requests).toContain("POST /spa/drafts");
+  });
+
   it("lists the writes to the API on another origin in the write ledger", () => {
     expect(result.ledger.writes.some((write) => write.method === "POST" && new URL(write.url).pathname === "/spa/notes" && new URL(write.url).origin !== new URL(fixture.url).origin)).toBe(true);
   });
@@ -93,13 +98,20 @@ describe("shapes fixture without --allow-writes", () => {
   });
 
   it("sends no write to the app or to its API", () => {
+    // Not even the ones that leave after the action returns: the sort a change handler saves, and the draft saved after typing stops.
     expect(requests.filter((request) => /^(POST|PUT|PATCH|DELETE) /.test(request))).toEqual([]);
     expect(result.ledger.writes).toEqual([]);
   });
 
+  it("says in the summary how many actions sent a blocked write", () => {
+    expect(result.summary.blockedActions).toBeGreaterThan(0);
+    expect(result.log).toMatch(/Not tested: \d+ actions? sent a write that was blocked/);
+  });
+
   it("still reads what the pages load, and says what it blocked", () => {
     expect(requests).toContain("GET /spa/notes");
-    expect(result.log).toMatch(/submitting the .* sends POST 127\.0\.0\.1:\d+\/spa\/notes, blocked without --allow-writes/);
+    // The draft the title's autosave sends is blocked too, and may be listed with the submit.
+    expect(result.log).toMatch(/submitting the [^\n]* sends [^\n]*POST 127\.0\.0\.1:\d+\/spa\/notes[^\n]*, blocked without --allow-writes/);
   });
 
   it("reports the API failure, and nothing the blocked writes caused", () => {

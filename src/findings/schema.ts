@@ -155,6 +155,7 @@ export const summarySchema = z.object({
   score: z.object({ value: z.number().nullable(), reason: z.string().optional(), pages: z.number(), interactions: z.number() }),
   timeToFirstFindingMs: z.number().nullable(),
   stoppedEarly: z.string().optional(),
+  blockedActions: z.number().optional(),
   agent: z.string().optional(),
   agentTokens: z.object({ input: z.number(), cachedInput: z.number(), cacheWrite: z.number(), output: z.number(), total: z.number() }).optional(),
   agentCostUsd: z.number().optional(),

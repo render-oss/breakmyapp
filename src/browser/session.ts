@@ -1,7 +1,7 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
 import { canonicalUrl, requestTarget } from "../core/scope.js";
-import { isAppTraffic } from "../detectors/thirdparty.js";
+import { FOREIGN_FRAME_SOURCE, isAppTraffic } from "../detectors/thirdparty.js";
 import { browserType, clipboardPermissions, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import type { WriteLedger } from "../core/ledger.js";
 
@@ -54,22 +54,8 @@ function originOf(url: string): string | undefined {
   }
 }
 
-/**
- * True when a frame of another origin than its page sent the request, such as an embedded video,
- * map, or payment form. Its traffic is the embed's, not the application's.
- */
-export function fromForeignFrame(request: Request): boolean {
-  try {
-    const frame = request.frame();
-    const top = frame.page().mainFrame();
-    if (frame === top) return false;
-    const own = originOf(frame.url());
-    return own !== undefined && own !== originOf(top.url());
-  } catch {
-    // A request with no frame, such as one from a service worker: the run blocks those.
-    return false;
-  }
-}
+/** See FOREIGN_FRAME_SOURCE. */
+export const fromForeignFrame = new Function(`return ${FOREIGN_FRAME_SOURCE}`)() as (request: Request) => boolean;
 
 /** A native dialog: alert, confirm, prompt, or beforeunload. */
 export interface DialogInfo {
@@ -132,7 +118,9 @@ export class BrowserSession {
       await context.tracing.start({ screenshots: true, snapshots: true });
     }
     const page = await context.newPage();
-    return new SessionContext(context, page, opts.trace === true, viewport, this.options.blockWrites === true);
+    const ctx = new SessionContext(context, page, opts.trace === true, viewport, this.options.blockWrites === true);
+    await ctx.blockWritesBetweenLoads();
+    return ctx;
   }
 
   async close(): Promise<void> {
@@ -172,6 +160,8 @@ export class SessionContext {
   private readonly blockedRequests = new WeakSet<Request>();
   /** The application's writes blocked since the capture was last reset. */
   private blockedWrites: string[] = [];
+  /** Page loads under way, during which writes are not blocked. */
+  private loads = 0;
 
   constructor(
     readonly context: BrowserContext,
@@ -268,45 +258,63 @@ export class SessionContext {
   }
 
   /**
-   * Run an action through the one gate on what it sends. A page load is not an action and passes
-   * as it is.
-   *
-   * - Without --allow-writes, every state-changing request the action sends is blocked, to any
-   *   origin. One that is the application's own traffic is listed in the capture's `blockedWrites`.
-   * - With `guard` (a click or a submit that may open a confirm), once a confirm is dismissed under
-   *   guard, the application's state-changing requests are held back instead and recorded with
-   *   HELD_AFTER_DISMISS. Requests before the dismissal pass as always.
-   *
-   * The route is set before the action: a browser answers no routing command while a dialog is open.
+   * Without --allow-writes, block every state-changing request the context sends, to any origin,
+   * except while a page loads (`whileLoading`): what a page sends as it loads, it sends to every
+   * visitor. So no action can write, not by a late change handler, a debounced autosave, or a key
+   * or click outside the step player. One that is the application's own traffic is listed in the
+   * capture's `blockedWrites`. A context route: the page routes of `guarding` run first.
    */
-  async gating<T>(run: () => Promise<T>, guard = false): Promise<T> {
-    const guarded = guard && (this.guardDismiss || this.armed?.guard === true);
-    if (!guarded && !this.blockWrites) return run();
+  async blockWritesBetweenLoads(): Promise<void> {
+    if (!this.blockWrites) return;
+    await this.context.route("**/*", (route) => {
+      const request = route.request();
+      if (this.loads > 0 || !WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
+      this.blockedRequests.add(request);
+      const origin = originOf(this.page.url()) ?? "";
+      if (!fromForeignFrame(request) && isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin)) {
+        this.lastCaptureAt = Date.now();
+        this.blockedWrites.push(`${request.method()} ${requestTarget(request.url(), origin)}`);
+      }
+      return route.abort("blockedbyclient");
+    });
+  }
+
+  /** Load a page. What the page sends meanwhile is not blocked (see `blockWritesBetweenLoads`). */
+  async whileLoading<T>(run: () => Promise<T>): Promise<T> {
+    this.loads += 1;
+    try {
+      return await run();
+    } finally {
+      this.loads -= 1;
+    }
+  }
+
+  /**
+   * Run a click or a submit that may open a confirm dialog. When the confirm is dismissed under
+   * guard, the application's state-changing requests that the page then sends are held back and
+   * recorded with HELD_AFTER_DISMISS. The route is set before the action: a browser answers no
+   * routing command while a dialog is open. Requests before the dismissal pass on to the context's
+   * routes as always.
+   */
+  async guarding<T>(run: () => Promise<T>): Promise<T> {
+    if (!this.guardDismiss && !this.armed?.guard) return run();
     const origin = originOf(this.page.url()) ?? "";
     this.confirmDismissed = false;
-    const handler = (route: Route) => {
+    const guard = (route: Route) => {
       const request = route.request();
-      if (!WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
       const own = !fromForeignFrame(request) && isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin);
-      if (guarded && this.confirmDismissed && own) {
-        this.blockedRequests.add(request);
-        this.lastCaptureAt = Date.now();
-        this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
-        return route.abort("blockedbyclient");
-      }
-      if (this.blockWrites) {
-        this.blockedRequests.add(request);
-        if (own) this.blockedWrites.push(`${request.method()} ${requestTarget(request.url(), origin)}`);
-        return route.abort("blockedbyclient");
-      }
-      return route.fallback();
+      if (!this.confirmDismissed || !WRITE_METHODS.has(request.method().toUpperCase()) || !own) return route.fallback();
+      this.blockedRequests.add(request);
+      this.lastCaptureAt = Date.now();
+      this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
+      return route.abort("blockedbyclient");
     };
-    await this.page.route("**/*", handler);
+    await this.page.route("**/*", guard);
     try {
       return await run();
     } finally {
       this.confirmDismissed = false;
-      await this.page.unroute("**/*", handler).catch(() => undefined);
+      await this.page.unroute("**/*", guard).catch(() => undefined);
     }
   }
 
