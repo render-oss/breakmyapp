@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- The Action installs BreakMyApp once and installs the browser with the
+  Playwright that BreakMyApp resolved. It installed the browser of a pinned
+  `playwright@1.65.0` and then ran `breakmyapp@latest`, whose `^1.65.0`
+  resolves to 1.65.1 and wants another browser build, so every run failed
+  with "Executable doesn't exist". CI now runs the Action against
+  `fixtures/broken`.
+
 ## 0.5.0
 
 `fix --headless` turns confirmed findings into pull requests with no one at
