@@ -123,17 +123,17 @@ export function namesRequest(check: Assertion, event: { method: string; url: str
 }
 
 /**
- * A request an http_status check names that the page sent to another host instead, such as a dev
- * build that calls its own API: the method and path match, the host does not, and nothing went to
- * the named host.
+ * The origin an http_status check names and the origin the page sent that request to instead, such
+ * as a preview or dev build that calls its own API: the method and path match, the origin does not,
+ * and nothing went to the named one. `verify` then runs the check on the request the build sent.
  */
-export function movedRequest(assertion: Assertion, network: Array<{ method: string; url: string }>): { request: string; named: string; sent: string } | undefined {
+export function movedRequest(assertion: Assertion, network: Array<{ method: string; url: string }>): { from: string; to: string } | undefined {
   for (const check of checksOf(assertion)) {
     if (check.kind !== "http_status") continue;
     const { host, path } = requestTarget(check.url ?? "");
     if (host === undefined || network.some((event) => namesRequest(check, event))) continue;
     const other = network.find((event) => namesRequest({ ...check, url: path }, event));
-    if (other) return { request: `${(check.method ?? "GET").toUpperCase()} ${path}`, named: host, sent: requestTarget(other.url).host ?? other.url };
+    if (other) return { from: new URL(check.url!).origin, to: new URL(other.url).origin };
   }
   return undefined;
 }

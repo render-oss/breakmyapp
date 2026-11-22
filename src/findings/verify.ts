@@ -114,19 +114,14 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     if (lost) return lost;
     await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
     const capture = ctx.flushCapture();
-    const { shows, observed } = await inspect(check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
-    // A build that sends the request to another host, such as a dev server that calls its own API,
-    // sends nothing the check names. That is not a fix: the check cannot be run against this build.
-    const elsewhere = shows ? undefined : movedRequest(saved, capture.network);
-    if (elsewhere) {
-      return {
-        status: "steps_failed",
-        exitCode: 2,
-        message: `${finding.id} cannot be checked against this build: it sent ${elsewhere.request} to ${elsewhere.sent}, and the check names ${elsewhere.named}. Run "breakmyapp test" against this build to check it there.`,
-      };
-    }
+    // A build that sends the request to another origin, such as a preview or dev build that calls its
+    // own API, sends nothing to the one the check names. The check runs on the request it did send:
+    // nothing sent there would otherwise read as fixed.
+    const moved = movedRequest(check(), capture.network);
+    const { shows, observed } = await inspect(moved ? retargetAssertion(check(), moved.from, moved.to) : check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
     // What the page held, in the recorded values: the reader compares it with the check.
-    const seen = observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : "";
+    const where = moved ? ` This build sent the request to ${new URL(moved.to).host} instead of ${new URL(moved.from).host}, and the check ran on it.` : "";
+    const seen = `${observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : ""}${where}`;
     const dir = path.join(runDir, "verify");
     mkdirSync(dir, { recursive: true });
     const screenshot = await ctx.screenshot(path.join(dir, `${finding.id}.png`));

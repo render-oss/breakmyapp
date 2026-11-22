@@ -106,10 +106,10 @@ describe("assertion test code", () => {
     expect(namesRequest({ kind: "http_status", method: "GET", url: "/stats", value: "500" }, { method: "GET", url: "http://app.test/stats" })).toBe(true);
   });
 
-  it("tells when a build sent the request a check names to another host, so verify does not call it fixed", () => {
+  it("tells when a build sent the request a check names to another origin, so verify runs the check there", () => {
     const check: Assertion = { kind: "http_status", method: "GET", url: "http://127.0.0.1:5610/prices", value: "500" };
-    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }])).toEqual({ request: "GET /prices", named: "127.0.0.1:5610", sent: "127.0.0.1:5620" });
-    // Sent to the named host as well, or not sent at all: the check itself decides.
+    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }])).toEqual({ from: "http://127.0.0.1:5610", to: "http://127.0.0.1:5620" });
+    // Sent to the named origin as well, or not sent at all: the check decides as it is.
     expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }, { method: "GET", url: "http://127.0.0.1:5610/prices" }])).toBeUndefined();
     expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/other" }])).toBeUndefined();
     expect(movedRequest({ ...check, url: "/prices" }, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }])).toBeUndefined();

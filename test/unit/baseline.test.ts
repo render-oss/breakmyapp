@@ -82,6 +82,19 @@ describe("matching findings between runs", () => {
     expect(matchFindings([after], [before]).get(after)).toBe(before);
   });
 
+  it("matches a failed call to the API on another origin when a preview moves that API too", () => {
+    const api = (origin: string, apiOrigin: string) =>
+      finding({ signature: `net:GET:${new URL(apiOrigin).host}/stats:500`, assertion: { kind: "http_status", method: "GET", url: `${apiOrigin}/stats`, value: "500" } }, origin);
+    const before = api("http://127.0.0.1:4100", "http://127.0.0.1:5100");
+    const after = api("https://pr-12.example.com", "https://api-pr-12.example.com");
+    expect(stableSignature(before)).toBe(stableSignature(after));
+    expect(checkKey(before)).toBe(checkKey(after));
+    expect(matchFindings([after], [before]).get(after)).toBe(before);
+    // The same path on the application's own origin is another request.
+    const own = finding({ signature: "net:GET:/stats:500", assertion: { kind: "http_status", method: "GET", url: "https://pr-12.example.com/stats", value: "500" } }, "https://pr-12.example.com");
+    expect(matchFindings([own], [before]).size).toBe(0);
+  });
+
   it("matches an agent's finding by page and check when its title changed", () => {
     const before = finding({ id: "BMA-0007", signature: "agent:/projects/3:filter shows active", url: "http://127.0.0.1:4100/projects/3", assertion: { kind: "visible_text", value: "Website redesign" } });
     const after = finding(

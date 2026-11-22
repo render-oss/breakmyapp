@@ -4,6 +4,7 @@ import { loadRun, loadRunDir, type LoadedRun } from "../core/runs.js";
 import { routePattern } from "../core/scope.js";
 import type { Assertion, BaselineComparison, BaselineEntry, Finding, RunSummary } from "../core/types.js";
 import { verifyFinding, type VerifyOptions, type VerifyResult } from "./verify.js";
+import { checksOf } from "./assertion.js";
 
 /**
  * Two runs of the same application find the same bug under the same signature, but not in the same
@@ -27,9 +28,34 @@ function originOf(finding: Pick<Finding, "url">): string {
   }
 }
 
+/**
+ * The origin of another host that a finding's saved request check names, such as its API's. A
+ * preview deployment moves it along with the application's own origin, so it is taken out too.
+ */
+function otherOrigin(finding: Pick<Finding, "url" | "assertion">): string | undefined {
+  const own = originOf(finding);
+  for (const check of finding.assertion ? checksOf(finding.assertion) : []) {
+    if (check.kind !== "http_status" || !check.url) continue;
+    try {
+      const origin = new URL(check.url).origin;
+      if (origin !== own) return origin;
+    } catch {
+      // A bare path: on the application's own origin.
+    }
+  }
+  return undefined;
+}
+
+/** A text of this finding without what changes from run to run, its other origin included. */
+function stableText(text: string, finding: Pick<Finding, "url" | "assertion">): string {
+  const normalized = normalizeText(text, originOf(finding));
+  const other = otherOrigin(finding);
+  return other ? normalized.split(other).join("<other>").split(new URL(other).host).join("<other>") : normalized;
+}
+
 /** The signature as two runs of the same application can share it. */
-export function stableSignature(finding: Pick<Finding, "url" | "signature">): string {
-  return normalizeText(finding.signature, originOf(finding));
+export function stableSignature(finding: Pick<Finding, "url" | "signature" | "assertion">): string {
+  return stableText(finding.signature, finding);
 }
 
 /**
@@ -45,7 +71,7 @@ export function checkKey(finding: Pick<Finding, "url" | "viewport" | "assertion"
   } catch {
     route = finding.url;
   }
-  const check = normalizeText(JSON.stringify(canonical(finding.assertion)), originOf(finding)).replace(RECORD_NUMBER, "/:id");
+  const check = stableText(JSON.stringify(canonical(finding.assertion)), finding).replace(RECORD_NUMBER, "/:id");
   return `${finding.viewport} ${route} ${check}`;
 }
 
