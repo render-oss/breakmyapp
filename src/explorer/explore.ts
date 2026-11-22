@@ -957,6 +957,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       await performAction(ctx, action);
     } catch {
       ctx.flushCapture();
+      unclicked(`"${button.name}" could not be clicked`);
       continue;
     }
     count();
@@ -996,6 +997,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     } else if (revealed || (await modalOpen(ctx))) {
       // An open dialog covers the other buttons: start the next one from the page as it loads.
       needsReload = true;
+      if (revealed) {
+        // A form past the cap is one the run found and did not try: its checks say so.
+        const reason = `the forms past the first ${MAX_REVEALED_FORMS_PER_PAGE} that a click opens were not tried`;
+        for (const [check] of formChecks(revealed)) cover(check, reason);
+        skipRows(reason);
+        cover("lost-save", reason);
+      } else cover("reload", `"${button.name}" opened a dialog, so the reload check did not compare what the browser stores`);
     } else {
       await reloadCheck(action, stored);
     }
@@ -1064,8 +1072,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   // A form that is one button, such as Log out, does not use up the cap: it is handled below.
   const filled = record.forms.filter((candidate) => candidate.fields.length > 0);
   // A form past the cap is one the run found and did not try: its checks say so, not that the page had no such form.
+  const pastCap = `the page's forms past the first ${MAX_FORMS_PER_PAGE} were not tried`;
   for (const form of filled.slice(MAX_FORMS_PER_PAGE)) {
-    for (const [check] of formChecks(form)) cover(check, `the page's forms past the first ${MAX_FORMS_PER_PAGE} were not tried`);
+    for (const [check] of formChecks(form)) cover(check, pastCap);
+  }
+  if (filled.length > MAX_FORMS_PER_PAGE) {
+    skipRows(pastCap);
+    cover("lost-save", pastCap);
   }
   for (const form of filled.slice(0, MAX_FORMS_PER_PAGE)) {
     // A form in a closed <details> shows after a click on its summary. A click above may have opened it,
