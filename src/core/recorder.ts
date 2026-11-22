@@ -16,6 +16,7 @@ import { writeTests } from "../report/tests.js";
 import type { FindingsFile } from "../findings/schema.js";
 import { writeBriefs } from "../fix/brief.js";
 import { findProjectDir, fixContext } from "../fix/prompt.js";
+import { Coverage } from "./coverage.js";
 import { connectionError, isConnectionError, originAnswers } from "./outage.js";
 import type { Output } from "./output.js";
 import { routePath, routePattern } from "./scope.js";
@@ -136,9 +137,14 @@ export class Recorder {
   private outage?: { id: string; reason: string };
   /** The addresses the application accepted in this run, from the crawler and the agent alike. */
   readonly signups: Signups;
+  /** Where the crawler's checks ran, and where they did not and why. Every check reports here. */
+  readonly coverage: Coverage;
 
   constructor(private readonly options: RecorderOptions) {
     this.signups = new Signups(options.config.runTag);
+    this.coverage = new Coverage((message) => {
+      if (options.config.verbose) options.output.info(message);
+    });
     this.startedAt = options.startedAt ?? new Date();
     this.runId = options.config.runId ?? makeRunId(this.startedAt);
     this.dir = path.resolve(options.config.outDir, this.runId);
@@ -481,6 +487,7 @@ export class Recorder {
       score: computeScore(this.findings, new Set(this.pages.map((page) => page.url)).size, this.interactions),
       timeToFirstFindingMs: this.firstFindingAt === null ? null : this.firstFindingAt - this.startedAt.getTime(),
       stoppedEarly: this.outage?.reason ?? this.stoppedEarly,
+      checks: this.coverage.summarize(config, this.outage?.reason ?? this.stoppedEarly),
       agent: this.agentSummary,
       agentTokens: this.agentTokens,
       agentCostUsd: this.agentCostUsd,

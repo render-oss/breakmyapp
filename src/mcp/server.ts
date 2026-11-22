@@ -149,6 +149,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           onCandidate: (candidate, context, replay) => current.recorder.record(candidate, context, replay),
           onVerifiedCandidate: (candidate, verify, replay) => current.recorder.recordWith(candidate, verify, replay),
           signups: current.recorder.signups,
+          coverage: current.recorder.coverage,
           onAccessibility: (violations) => current.recorder.addAccessibility(violations),
           shouldStop: () => current.recorder.shouldStop(),
           log: () => undefined,
@@ -159,6 +160,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           onCandidate: (candidate, context) => current.recorder.record(candidate, context),
           shouldStop: () => current.recorder.shouldStop(),
           log: () => undefined,
+          cover: (url, skipped) => current.recorder.coverage.record("delete-records", url, skipped),
         });
         await current.recorder.session.ledger?.flush();
         applyIgnores(current.recorder.findings, ignored);

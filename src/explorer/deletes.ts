@@ -12,6 +12,7 @@ import type { Verifier } from "../findings/reproduce.js";
 import { countText } from "./statechecks.js";
 import { discover } from "./discover.js";
 import { DELETE_WORDS, isDeleteControl, isSafeToClick } from "./priority.js";
+import { checkOff } from "../core/coverage.js";
 
 /** At most this many deletes in one run's delete pass, and per page. */
 const MAX_DELETES = 10;
@@ -208,6 +209,8 @@ export function wrongDeleteCandidate(input: { pageUrl: string; steps: BrowserAct
 export interface DeleteCheckHooks {
   onVerifiedCandidate(candidate: Candidate, verify: Verifier): Promise<unknown>;
   log(message: string): void;
+  /** The check ran on the page, or, with `skipped`, could not, for that reason. */
+  cover(skipped?: string): void;
   /** Called once per action the check takes, against the run's action limit. */
   count(): void;
 }
@@ -215,7 +218,7 @@ export interface DeleteCheckHooks {
 export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig, pageUrl: string, adder: RowAdder, hooks: DeleteCheckHooks): Promise<boolean> {
   /** A check that cannot run says so, so a quiet run is not read as a page whose deletes work. */
   const skip = (reason: string): false => {
-    hooks.log(`skipped the delete check on ${routePath(pageUrl)}: ${reason}`);
+    hooks.cover(reason);
     return false;
   };
   const tag = config.runTag ?? "bma";
@@ -279,6 +282,7 @@ export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig,
   }
   const kept = await countText(ctx.page, first);
   const left = await countText(ctx.page, second);
+  hooks.cover();
   hooks.log(`deleted the row "${first}" on ${routePath(pageUrl)}: ${kept} left of it, ${left} of "${second}"`);
   if (kept === 1 && left === 0) {
     const candidate = wrongDeleteCandidate({ pageUrl, steps, control: name, deleted: first, removed: second });
@@ -291,6 +295,8 @@ export interface DeletePassHooks {
   onCandidate(candidate: Candidate, context: DetectContext): Promise<string[]>;
   shouldStop(): string | undefined;
   log(message: string): void;
+  /** Where the pass deleted a record (no `skipped`), or why it could not. A reason for the whole pass has no `url`. */
+  cover(url: string | undefined, skipped?: string): void;
 }
 
 /**
@@ -300,8 +306,11 @@ export interface DeletePassHooks {
  */
 export async function runDeletePass(session: BrowserSession, config: TestConfig, pages: PageRecord[], hooks: DeletePassHooks): Promise<number> {
   const ledger = session.ledger;
-  if (!config.allowDeletes || !config.allowWrites || !ledger) return 0;
+  // The report says why when the flag is off (checkOff).
+  if (checkOff("delete-records", config) || !ledger) return 0;
   const urls = [...new Set(pages.filter((page) => page.buttons.some((button) => isDeleteControl(button.name))).map((page) => page.url))];
+  if (urls.length === 0) hooks.cover(undefined, "no page the crawl reached showed a delete button");
+  else if (ledger.createdRecords().length === 0) hooks.cover(undefined, "the run created no records it could delete");
   if (urls.length === 0 || ledger.createdRecords().length === 0) return 0;
   let deletes = 0;
   const ctx = await session.newContext({ viewport: config.viewport === "mobile" ? "mobile" : "desktop" });
@@ -313,7 +322,10 @@ export async function runDeletePass(session: BrowserSession, config: TestConfig,
         ctx.resetCapture();
         const nav = await navigate(ctx, pageUrl);
         ctx.flushCapture();
-        if (nav.error || (nav.status !== undefined && nav.status >= 400)) break;
+        if (nav.error || (nav.status !== undefined && nav.status >= 400)) {
+          hooks.cover(pageUrl, "the page did not load again");
+          break;
+        }
         const discovery = await discover(ctx.page, config.origin);
         let target: { name: string; locator: Locator } | undefined;
         for (const button of discovery.buttons) {
@@ -324,7 +336,10 @@ export async function runDeletePass(session: BrowserSession, config: TestConfig,
             break;
           }
         }
-        if (!target) break;
+        if (!target) {
+          if (onPage === 0) hooks.cover(pageUrl, "no delete button there belongs to a record the run created");
+          break;
+        }
         const action: BrowserAction = { kind: "click", locator: target.locator, description: `click "${target.name}"` };
         ctx.resetCapture();
         ctx.takeDialogs();
@@ -333,11 +348,13 @@ export async function runDeletePass(session: BrowserSession, config: TestConfig,
           await performAction(ctx, action);
         } catch {
           ctx.flushCapture();
+          hooks.cover(pageUrl, `"${target.name}" could not be clicked`);
           break;
         } finally {
           ctx.acceptDialogs = false;
         }
         deletes += 1;
+        hooks.cover(pageUrl);
         // The confirm the delete asked for was accepted. A replay must accept it too.
         const confirmed = ctx.takeDialogs().find((dialog) => dialog.answer === "accept" && dialog.type === "confirm");
         hooks.log(`deleted a record this run created on ${routePath(pageUrl)} with "${target.name}"`);

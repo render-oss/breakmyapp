@@ -29,6 +29,8 @@ Target  http://localhost:4310/   Browser  Chromium   Viewport  desktop 1440×900
 
 Results   10 pages  ·  30 interactions  ·  40s
   5 high  ·  5 medium  ·  0 low  ·  0 suspected  ·  2 accessibility
+Checks    3 of the crawler's 10 page checks ran
+Not run   Enter check (found no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), …
 
 Score     15 / 100   (coverage: 10 pages, 30 interactions)
 
@@ -76,6 +78,14 @@ Every finding is reproduced in a fresh browser context before it is reported.
 A finding that does not reproduce is listed as suspected and never counts
 against the score. The summary, the report, and the badge say how many there
 are, so a run with a suspected finding does not read as a clean run.
+
+Some crawler checks need something on the page to test: a form that adds a
+row, a signup the application accepts, a date field that takes typed text, a
+file field. A check with nothing to test, or one a flag keeps off, finds
+nothing because it tested nothing. The summary, the report, and the pull
+request comment say which checks ran and which did not, and `findings.json`
+lists each one under `summary.checks`: the route patterns it ran on, and
+where it did not run and why.
 
 With `--allow-writes` a run may sign up for an account and find bugs behind
 the login. An application accepts an email address once, so a replay of steps
