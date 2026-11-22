@@ -701,7 +701,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         // A valid address with an apostrophe, refused by a form that accepted the plain one.
         const address = fills.find((fill) => fill.kind === "fill" && form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value;
         if (variant.name === "apostrophe" && address?.includes("'")) {
-          cover("apostrophe-email", validSteps ? undefined : "the application did not accept the plain address it compares with");
+          cover("apostrophe-email", validSteps ? undefined : "the plain address it compares with was not accepted here");
         }
         if (variant.name === "apostrophe" && validSteps && !accepted && address?.includes("'")) {
           const message = (await rejectionTexts(ctx.page)).find(refusesEmailFormat);
@@ -935,7 +935,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   for (const button of record.buttons.slice(0, MAX_BUTTONS_PER_PAGE)) {
     stopped = budget();
     if (stopped) return stopped;
-    if (!isSafeToClick(button.name, config.allowWrites)) continue;
+    if (!isSafeToClick(button.name, config.allowWrites)) {
+      // A button that may ask to confirm, such as Archive, is one this run left alone: say why, not that the page had none.
+      if (!config.allowWrites && isSafeToClick(button.name, true)) cover("dismissed-confirm", `does not click "${button.name}" without --allow-writes`);
+      continue;
+    }
     // A menu button was opened above, with what is in its menu.
     if (opened.has(locatorKey(button.locator))) continue;
     if (needsReload) await reload();
@@ -1052,7 +1056,12 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   }
 
   // A form that is one button, such as Log out, does not use up the cap: it is handled below.
-  for (const form of record.forms.filter((candidate) => candidate.fields.length > 0).slice(0, MAX_FORMS_PER_PAGE)) {
+  const filled = record.forms.filter((candidate) => candidate.fields.length > 0);
+  // A form past the cap is one the run found and did not try: its checks say so, not that the page had no such form.
+  for (const form of filled.slice(MAX_FORMS_PER_PAGE)) {
+    for (const [check] of formChecks(form)) cover(check, `the page's forms past the first ${MAX_FORMS_PER_PAGE} were not tried`);
+  }
+  for (const form of filled.slice(0, MAX_FORMS_PER_PAGE)) {
     // A form in a closed <details> shows after a click on its summary. A click above may have opened it,
     // so start from the page as it loads: the saved steps then open it too.
     const reveal: BrowserAction[] = form.opener ? [{ kind: "click", locator: form.opener, description: `click "${form.opener.name ?? "Details"}"` }] : [];

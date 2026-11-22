@@ -95,4 +95,12 @@ describe("state fixture", () => {
       "confirmed /broken/settings",
     ]);
   });
+
+  it("says it left a button that may ask to confirm alone without --allow-writes, not that no page had one", async () => {
+    const readOnly = await runAgainst(fixture.url, { allowWrites: false });
+    const dismissed = readOnly.summary.checks?.find((check) => check.id === "dismissed-confirm");
+    expect(dismissed?.ran).toEqual([]);
+    expect(dismissed?.skipped).toContainEqual({ route: "/broken/board", reason: 'does not click "Archive board" without --allow-writes' });
+    expect(dismissed?.skipped.map((skip) => skip.reason)).not.toContain("found no click that asks to confirm");
+  });
 });

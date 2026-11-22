@@ -317,7 +317,12 @@ export async function runDeletePass(session: BrowserSession, config: TestConfig,
   try {
     for (const pageUrl of urls) {
       for (let onPage = 0; onPage < MAX_DELETES_PER_PAGE && deletes < MAX_DELETES; onPage += 1) {
-        if (hooks.shouldStop()) return deletes;
+        const stop = hooks.shouldStop();
+        if (stop) {
+          // The pass did not finish its pages: say so, so its coverage does not read as complete.
+          hooks.cover(undefined, `the run stopped first: ${stop}`);
+          return deletes;
+        }
         const records = ledger.createdRecords();
         ctx.resetCapture();
         const nav = await navigate(ctx, pageUrl);
