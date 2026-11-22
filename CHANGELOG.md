@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+- Without `--allow-writes`, the browser sends no write. The README said a run
+  without it changes nothing and told you to run that way against a live
+  site, but only a hover, key, scroll, drag, or upload had its writes to the
+  target blocked. A click on a button that saves went through, and so did a
+  form with no `method` that a script submits, as in most React and Vite
+  apps, a debounced save sent after the action returned, and any write to
+  another origin. On the Codex-built app in `benchmark/apps/codex`, a run
+  without `--allow-writes` sent 12 writes: signups, logins, profile changes,
+  and new projects. Now every POST, PUT, PATCH, and DELETE, to any origin and
+  at any time, including while a page loads, is blocked before it leaves the
+  browser, in the run, in every replay, and in the replays of `--baseline`.
+  The same run sends none. Forms with `method="post"` are still not
+  submitted, and `--allow-writes` and `--allow-deletes` work as before.
+  - An action or page load during which a write was blocked tested nothing.
+    It reports no finding, the checks on what it did do not run, and a replay
+    that sends a write confirms nothing. The summary, the HTML report, the pull
+    request comment, and the MCP `run_test` result count them, as
+    `Not tested: 2 actions or page loads sent a write that was blocked (/).
+    --allow-writes would test them.`, and `findings.json` has the count and
+    the routes under `summary.notTested`. A page that writes as it loads,
+    such as an analytics call, is counted too: its load reports nothing, its
+    controls are still tried, each judged by what it sends itself, and a
+    finding whose replay loads it stays suspected.
+  - A form whose submit was blocked, such as a sign-in form in every page's
+    header, is tried once per run, in the desktop and mobile passes.
+  - The agent sees the blocked writes in the result of the action that sent
+    them, under `blocked_writes`, with a note that the action tested nothing.
+  - A `--baseline` replay that sends a write is listed as not checked. Before,
+    a baseline finding whose steps submitted a form was not replayed at all
+    without `--allow-writes`; now it is replayed, and only one whose replay
+    sends a write is not checked. The MCP server's `verify_finding` blocks
+    writes too unless the server was started with `--allow-writes`.
+  - Chromium sends a beacon or `keepalive` fetch from a page being left
+    without routing it, so BreakMyApp cannot block it. Firefox and WebKit
+    block it. README's Limitations says so, and a test pins it per engine.
 - `fix --headless` skips a finding about a failed request to a known
   third-party service, such as Segment, and says why, instead of running an
   agent on it. On a Segment settings proxy whose upstream was unreachable,
