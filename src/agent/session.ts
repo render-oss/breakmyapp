@@ -6,7 +6,7 @@ import { browserToday, linkTo, navigate, performAction, resolveLocator, settlesI
 import type { Recorder } from "../core/recorder.js";
 import { canonicalUrl, namesRecord, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
-import { namedBy, SEVERITY_OF } from "../findings/proof.js";
+import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
@@ -131,13 +131,16 @@ function failureWords(text: string): Set<string> {
 
 /**
  * How much of a detected failure a hypothesis is about, from 0 to 1. A hypothesis whose checks name
- * a request or an error is about the failure with that request (method and path) or that error, and
- * no other: 1 or 0, whatever its words say.
+ * a request or an error is about the failure whose own request (method and path) or error that is,
+ * and no other: 1 or 0, whatever its words say. A failure's own lines are the key lines of its
+ * evidence, the ones its check names; the rest is context from the same step, such as the console
+ * errors beside a failed request, and does not tie a hypothesis to it.
  */
 export function describes(hypothesis: { text: string; assertion?: Assertion }, failure: Candidate): number {
   const named = namedBy(hypothesis.assertion);
-  if (named.any) return failure.evidence.network.some(named.network) || failure.evidence.console.some(named.console) ? 1 : 0;
-  return sharedWords(hypothesis.text, failure);
+  if (!named.any) return sharedWords(hypothesis.text, failure);
+  const own = keyEvidence(failure);
+  return own.network.key.some(named.network) || own.console.key.some(named.console) ? 1 : 0;
 }
 
 /**

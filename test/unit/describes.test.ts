@@ -40,6 +40,22 @@ describe("describes", () => {
     expect(describes({ text: "x", assertion: { ...settings, url: "http://app.test/api/reports" } }, reports)).toBe(0);
   });
 
+  it("does not match a hypothesis whose request or error is only context in the failure's evidence", () => {
+    // A failed request carries the console errors of its step, and an exception carries the failed
+    // requests of its step. Neither is the failure itself.
+    const avatar = failure("GET /api/avatar → 404", "http://app.test/api/avatar", 404);
+    avatar.assertion = { kind: "http_status", method: "GET", url: "http://app.test/api/avatar", value: "404" };
+    avatar.evidence.console = [{ type: "error", text: "chart failed to render" }];
+    expect(describes({ text: "x", assertion: { kind: "console_error", value: "chart failed" } }, avatar)).toBe(0);
+    expect(describes({ text: "x", assertion: { kind: "http_status", method: "GET", url: "http://app.test/api/avatar", value: "404" } }, avatar)).toBe(1);
+
+    const thrown = failure("TypeError: x is undefined", "http://app.test/api/reports", 500);
+    thrown.assertion = { kind: "no_page_error", value: "TypeError: x is undefined" };
+    thrown.evidence.console = [{ type: "pageerror", text: "TypeError: x is undefined" }];
+    expect(describes({ text: "x", assertion: { kind: "http_status", method: "GET", url: "http://app.test/api/reports", value: "500" } }, thrown)).toBe(0);
+    expect(describes({ text: "x", assertion: { kind: "console_error", value: "x is undefined" } }, thrown)).toBe(1);
+  });
+
   it("goes by shared words only when the hypothesis names no request or error", () => {
     expect(describes(words("The reports list never loads: GET /api/reports returns 500"), reports)).toBe(1);
     expect(describes(words("Uncaught TypeError: cannot read properties of undefined when choosing Archived"), typeError)).toBeGreaterThan(0.5);
