@@ -9,12 +9,12 @@ import type { TestConfig } from "./types.js";
  */
 export const CHECKS = {
   enter: { name: "Enter check", needs: "form that adds a row, shown as the page loads", flag: "--allow-writes" },
-  "lost-save": { name: "lost-save check", needs: "form whose button it reads as a save (it reads English names only)", flag: "--allow-writes" },
+  "lost-save": { name: "lost-save check", needs: "form whose button it reads as a save, by its English name", flag: "--allow-writes" },
   "second-signup": { name: "second-signup check", needs: "signup form the application accepted", flag: "--allow-writes" },
   "delete-row": { name: "delete check", needs: "form that adds a row the Enter check could use", flag: "--allow-deletes" },
-  "delete-records": { name: "delete pass", needs: "button it reads as delete (it reads English names only) on a record the run created", flag: "--allow-deletes" },
-  "impossible-date": { name: "impossible-date check", needs: "date field that takes typed text (a text field counts by its English name or label)" },
-  "apostrophe-email": { name: "apostrophe-email check", needs: "form with an email field (an email input, or a field whose name or label has \"mail\")" },
+  "delete-records": { name: "delete pass", needs: "button it reads as delete, by its English name, on a record the run created", flag: "--allow-deletes" },
+  "impossible-date": { name: "impossible-date check", needs: "date field that takes typed text, by its type or its English name or label" },
+  "apostrophe-email": { name: "apostrophe-email check", needs: "form with an email field, by its type or a name or label with \"mail\"" },
   "upload-type": { name: "upload check", needs: "form with a file field" },
   "shortcut-keys": { name: "shortcut-key check", needs: "page that listens for keys" },
   drag: { name: "drag check", needs: "draggable item with a place to drop it" },

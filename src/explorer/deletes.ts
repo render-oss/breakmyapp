@@ -309,7 +309,7 @@ export async function runDeletePass(session: BrowserSession, config: TestConfig,
   // The report says why when the flag is off (checkOff).
   if (checkOff("delete-records", config) || !ledger) return 0;
   const urls = [...new Set(pages.filter((page) => page.buttons.some((button) => isDeleteControl(button.name))).map((page) => page.url))];
-  if (urls.length === 0) hooks.cover(undefined, "no page the crawl reached showed a button it reads as delete (it reads English names only)");
+  if (urls.length === 0) hooks.cover(undefined, "no page the crawl reached showed a button it reads as delete, by its English name");
   else if (ledger.createdRecords().length === 0) hooks.cover(undefined, "the run created no records it could delete");
   if (urls.length === 0 || ledger.createdRecords().length === 0) return 0;
   let deletes = 0;
