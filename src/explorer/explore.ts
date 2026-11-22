@@ -11,9 +11,10 @@ import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
-import { applicableVariants, fillActions, formLabel, IMPOSSIBLE_DATE, isEmailField, submitAction } from "./forms.js";
+import { applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, type FormVariant } from "./forms.js";
 import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
+import { checkOff, type CheckId, type Coverage } from "../core/coverage.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
 /** The account a context is signed in to, when the run signed up for it: the steps of that signup. */
@@ -80,6 +81,8 @@ export interface ExploreHooks {
   /** For a candidate with a check of its own. `replay` is as for onCandidate. */
   onVerifiedCandidate?(candidate: Candidate, verify: Verifier, replay?: ReproduceOptions): Promise<string[]>;
   onAccessibility?(violations: A11yViolation[]): void;
+  /** Where the checks of the crawl run, and where they cannot and why. */
+  coverage: Coverage;
   shouldStop(): string | undefined;
   log(message: string): void;
 }
@@ -171,6 +174,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
     return context;
   };
   let ctx: SessionContext = await newContext();
+  hooks.coverage.start();
 
   try {
     while (queue.length > 0) {
@@ -305,6 +309,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         signups,
         checkedOnce,
         account,
+        cover: (check, url, skipped) => hooks.coverage.record(check, url, skipped),
       });
       if (stopped) break;
     }
@@ -352,6 +357,8 @@ export interface PageInteraction {
   checkedOnce?: Set<string>;
   /** The account the context is signed in to. A signup form that the page submits sets it. */
   account?: Account;
+  /** Where a check of the page ran (no `skipped`), or why it did not. The desktop crawl passes it, with `onVerifiedCandidate`. */
+  cover?(check: CheckId, url: string | undefined, skipped?: string): void;
 }
 
 interface PopupControl {
@@ -418,6 +425,17 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
 
   // The state checks run once per page, in the desktop crawl.
   const checks = input.onVerifiedCandidate;
+  /** A check of this page ran, or, with `skipped`, did not, for that reason. Only the checks of the desktop crawl report. */
+  const cover = (check: CheckId, skipped?: string) => {
+    if (checks) input.cover?.(check, pageUrl, skipped);
+  };
+  /** A form whose own checks cannot add rows here: the Enter check, and the delete check that uses its rows. */
+  const skipRows = (reason: string) => {
+    cover("enter", reason);
+    if (!checkOff("delete-row", config)) cover("delete-row", reason);
+  };
+  /** When the page no longer shows itself, as a signup page that sends a signed-in visitor on: where it sends the run, by route pattern, so one reason covers every record's page. */
+  const elsewhere = () => (canonicalUrl(ctx.page.url()) !== pageUrl ? `${routePattern(pageUrl)} now sends the run on to ${routePattern(ctx.page.url())}` : undefined);
   const reportChecked = async (candidate: Candidate, verify: Verifier = checkVerifier(candidate)) => {
     if (!checks) return;
     record.findingIds.push(...(await checks({ ...candidate, viewport }, verify, await replayOptions(ctx, input.account))));
@@ -442,6 +460,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    */
   const reportHeld = async (capture: Capture, steps: BrowserAction[], control: string): Promise<boolean> => {
     const dismissed = ctx.takeDialogs().filter((dialog) => dialog.type === "confirm" && dialog.answer === "dismiss").at(-1);
+    if (dismissed) cover("dismissed-confirm");
     if (!capture.network.some((event) => event.failure === HELD_AFTER_DISMISS)) return false;
     const held = heldWrites(capture);
     if (checks && dismissed && held.length > 0) {
@@ -462,6 +481,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   const reloadCheck = async (action: BrowserAction, before: StorageSnapshot | undefined): Promise<void> => {
     if (!before || (await ctx.storedState()) === before.key) return;
     stateReloads += 1;
+    cover("reload");
     ctx.resetCapture();
     const navigation = await navigate(ctx, pageUrl);
     const capture = ctx.flushCapture();
@@ -491,12 +511,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     await reload();
     for (const fill of fills) {
       const stop = budget();
-      if (stop) return stop;
+      if (stop) {
+        cover("enter", `the run stopped first: ${stop}`);
+        return stop;
+      }
       try {
         await performAction(ctx, fill);
         count();
       } catch {
         needsReload = true;
+        cover("enter", elsewhere() ?? "the form could not be filled in again");
         return undefined;
       }
     }
@@ -508,6 +532,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     } catch {
       ctx.flushCapture();
       needsReload = true;
+      cover("enter", `Enter could not be pressed in ${probe.field.label || probe.field.name || "the field"}`);
       return undefined;
     }
     count();
@@ -517,7 +542,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const steps = [...navigateSteps(pageUrl), ...fills, press];
     const pressContext: DetectContext = { kind: "input", action: `Pressing Enter in ${probe.field.label || probe.field.name || "a field"}` };
     await report(detect({ capture, pageUrl, origin: config.origin, steps, context: pressContext, isLanding: false, ignore: config.ignore }), pressContext);
-    if (canonicalUrl(ctx.page.url()) !== pageUrl) return undefined;
+    if (canonicalUrl(ctx.page.url()) !== pageUrl) {
+      cover("enter", `Enter left the page for ${routePattern(ctx.page.url())}, where its button stayed`);
+      return undefined;
+    }
+    cover("enter");
     const enterAdded = (await countText(ctx.page, probe.text)) - before;
     const writes = capture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
     // Both must say so: more requests than the button sent, and more rows than it added. Rows alone
@@ -540,6 +569,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     // variant starts with them, so each replay begins from the same saved values.
     let validSteps: BrowserAction[] | undefined;
     let duplicateTried = false;
+    const ownChecks = checks ? formChecks(form) : [];
+    /** The checks that read the submit of this variant, when it cannot be made. */
+    const skipVariant = (variant: FormVariant, reason: string) => {
+      for (const [check, name] of ownChecks) if (name === variant.name) cover(check, reason);
+    };
+    const unsent = !form.submitLocator ? "the form has no submit button" : !canSubmit ? "needs --allow-writes to submit this form" : undefined;
+    if (unsent) for (const [check] of ownChecks) cover(check, unsent);
+    if (checks && !form.fields.some(isDateTextField) && form.fields.some((field) => dateField(field) === "picker")) {
+      cover("impossible-date", "its date field is a date picker, which cannot hold a day that does not exist");
+    }
     for (const variant of variants) {
       let stop = budget();
       if (stop) return stop;
@@ -566,7 +605,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       // The checks on what the form keeps go with the valid values, on a form the page shows as it loads,
       // in a run that may write. Whether the form wrote is read from the requests it sent: a form that a
       // script submits often has no method of its own.
-      const stateful = Boolean(checks) && config.allowWrites && ready && canSubmit && variant.name === "valid" && reveal.length === 0;
+      const writable = Boolean(checks) && !checkOff("enter", config) && ready && canSubmit && variant.name === "valid";
+      const stateful = writable && reveal.length === 0;
+      if (writable && !stateful) {
+        const reason = `the form opens only behind "${reveal.at(-1)?.locator?.name ?? "a click"}"`;
+        skipRows(reason);
+        cover("lost-save", reason);
+      }
       const edit = stateful ? await editProbe(ctx.page, form) : undefined;
       if (edit) fills.push(...edit.selects);
       steps.push(...fills);
@@ -588,6 +633,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         ctx.flushCapture();
         needsReload = true;
         if (stop) return stop;
+        const reason = elsewhere() ?? "the form could not be filled in";
+        skipVariant(variant, reason);
+        // The Enter and lost-save checks ride on the valid values: a fill that failed stopped them too.
+        if (edit) cover("lost-save", reason);
+        else if (stateful) skipRows(reason);
         continue;
       }
       if (!canSubmit) {
@@ -621,11 +671,15 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       } catch {
         ctx.flushCapture();
         needsReload = true;
+        skipVariant(variant, "the form could not be submitted");
+        if (edit) cover("lost-save", "the form could not be submitted");
+        if (enter) skipRows("the form could not be submitted");
         continue;
       }
       count();
       submitted = true;
       const submitCapture = ctx.flushCapture();
+      const writes = submitCapture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
       // A signup the application accepted: a replay cannot register the same address again, so the
       // step is marked, and what the crawl finds from here on is found signed in to that account.
       const accepted = submitAccepted(submitCapture, (url) => inScope(url, config.origin));
@@ -650,6 +704,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           await reportChecked(escapedCandidate({ formLabel: label, pageUrl: shownUrl, steps: [...(variant.name === "valid" ? [] : (validSteps ?? [])), ...steps], escaped: entry }));
         }
         await reportBroken(content.broken, [...steps], `submitting the ${label}`, "form", escaped.length > 0);
+        if (variant.name === "impossible-date") cover("impossible-date", writes.length > 0 ? undefined : "the form sent nothing to save");
         if (variant.name === "impossible-date" && accepted && !(await rejectionShown(ctx.page))) {
           const rolled = await rolledDate(ctx.page, content.rolled);
           const field = form.fields.find((candidate) => fills.some((fill) => fill.locator === candidate.locator && fill.value === IMPOSSIBLE_DATE));
@@ -660,6 +715,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         }
         // A valid address with an apostrophe, refused by a form that accepted the plain one.
         const address = fills.find((fill) => fill.kind === "fill" && form.fields.some((field) => field.locator === fill.locator && isEmailField(field)))?.value;
+        if (variant.name === "apostrophe" && address?.includes("'")) {
+          cover("apostrophe-email", validSteps ? undefined : "the plain address it compares with was not accepted here");
+        }
         if (variant.name === "apostrophe" && validSteps && !accepted && address?.includes("'")) {
           const message = (await rejectionTexts(ctx.page)).find(refusesEmailFormat);
           if (message) {
@@ -668,6 +726,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           }
         }
         // An image refused with a message that names its own type as allowed.
+        if (fills.some((fill) => fill.kind === "upload")) cover("upload-type");
         if (content.png.length > 0 || fills.some((fill) => fill.kind === "upload")) {
           const before = new Set(content.png.map((entry) => entry.text));
           const refusal = (await shownMatches(ctx.page, NAMES_PNG)).find((entry) => !before.has(entry.text) && refusesAllowedType(entry.text, "png"));
@@ -679,10 +738,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       // A signup that registered a new address: the same values again must say the address is taken.
       const registered = fills.find((fill) => fill.kind === "fill" && fill.unique)?.value;
-      if (checks && variant.name === "valid" && accepted && registered && form.fields.some((field) => field.type === "password") && !duplicateTried && firstOnRoute("duplicate-signup")) {
+      if (checks && !checkOff("second-signup", config) && variant.name === "valid" && accepted && registered && form.fields.some((field) => field.type === "password") && !duplicateTried && firstOnRoute("duplicate-signup")) {
         duplicateTried = true;
         await reload();
-        if (canonicalUrl(ctx.page.url()) === pageUrl && (await resolveLocator(ctx.page, form.submitLocator ?? {}).isVisible().catch(() => false))) {
+        const away = elsewhere();
+        if (away) cover("second-signup", `after the first signup, ${away}`);
+        else if (!(await resolveLocator(ctx.page, form.submitLocator ?? {}).isVisible().catch(() => false))) cover("second-signup", "after the first signup, the page no longer shows the form");
+        else {
           const again = fills.map((fill) => ({ ...fill }));
           const retry = [...again, submit];
           try {
@@ -692,6 +754,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             // A second signup the application turned away for coming too fast (429) is right to fail.
             const limited = writeRateLimited(ctx.flushCapture());
             if (limited) input.log(`a second signup with ${registered} on ${routePath(pageUrl)} was rate limited; not a finding`);
+            cover("second-signup", limited ? "the application rate limited the second signup (429), so it shows nothing about the address" : undefined);
             if (message && !limited && canonicalUrl(ctx.page.url()) === pageUrl) {
               const label = formLabel(form, pageUrl);
               input.log(`a second signup with ${registered} on ${routePath(pageUrl)} shows "${message}"`);
@@ -706,6 +769,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             }
           } catch {
             // The form is not there again, as after a signup that leaves the page.
+            cover("second-signup", "the form could not be filled in again after the first signup");
           }
           ctx.flushCapture();
         }
@@ -719,18 +783,24 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         followed(submitCapture, now, submit.description, true, arrival);
       }
       needsReload = true;
-      const writes = submitCapture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
       // A form that edits a record: what it saved must be there on the next visit.
       const saved = edit && accepted ? savedFields(form, fills, edit) : [];
-      if (saved.length > 0 && !(await rejectionShown(ctx.page))) {
+      if (edit && !accepted) cover("lost-save", "the application did not accept the save");
+      else if (edit && saved.length === 0) cover("lost-save", "the values the run typed are the ones the form held");
+      if (saved.length > 0 && (await rejectionShown(ctx.page))) cover("lost-save", "the page showed an error after the save");
+      else if (saved.length > 0) {
         await reload();
-        const reverted = canonicalUrl(ctx.page.url()) === pageUrl ? await revertedFields(ctx.page, saved, edit?.text ?? "") : [];
+        const away = elsewhere();
+        cover("lost-save", away ? `after the save, ${away}` : undefined);
+        const reverted = away ? [] : await revertedFields(ctx.page, saved, edit?.text ?? "");
         if (reverted.length > 0) {
           const candidate = notSavedCandidate({ form, formLabel: formLabel(form, pageUrl), pageUrl, steps, reverted, writes });
           await reportChecked(candidate, savedVerifier(candidate, config.origin));
         }
       }
       // A form that adds a row: one Enter must add as many as one click on its button did.
+      if (enter && !accepted) skipRows("the application did not accept the form's values");
+      else if (enter && canonicalUrl(now) !== pageUrl) skipRows(`the form's submit leaves the page for ${routePattern(now)}`);
       if (enter && accepted && canonicalUrl(now) === pageUrl) {
         const buttonAdded = (await countText(ctx.page, enter.text)) - shownBefore;
         if (buttonAdded >= 1) {
@@ -738,12 +808,21 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           if (reveal.length === 0 && !record.adder) record.adder = { fills: fills.map((fill) => ({ ...fill })), field: enter.field.locator, submit };
           enterChecks += 1;
           stop = await tryEnter(form, fills, enter, { added: buttonAdded, writes: writes.length });
-          if (stop) return stop;
           // A delete in a row must remove that row: checked on two rows the run adds itself.
-          if (config.allowDeletes && record.adder && !budget() && firstOnRoute("delete")) {
-            await deleteTargetCheck(ctx, config, pageUrl, record.adder, { onVerifiedCandidate: (candidate, verify) => reportChecked(candidate, verify), log: input.log, count });
-            needsReload = true;
+          if (!checkOff("delete-row", config) && record.adder && firstOnRoute("delete")) {
+            const spent = stop ?? budget();
+            if (spent) cover("delete-row", `the run stopped first: ${spent}`);
+            else {
+              await deleteTargetCheck(ctx, config, pageUrl, record.adder, {
+                onVerifiedCandidate: (candidate, verify) => reportChecked(candidate, verify),
+                log: input.log,
+                cover: (skipped) => cover("delete-row", skipped),
+                count,
+              });
+              needsReload = true;
+            }
           }
+          if (stop) return stop;
         }
       }
     }
@@ -755,7 +834,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   const shortcuts = checks && (await listensForKeys(ctx.page)) ? SHORTCUT_KEYS : [];
   for (const key of shortcuts) {
     stopped = budget();
-    if (stopped) return stopped;
+    if (stopped) {
+      if (key === shortcuts[0]) cover("shortcut-keys", `the run stopped first: ${stopped}`);
+      return stopped;
+    }
     if (needsReload) await reload();
     await ctx.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.()).catch(() => undefined);
     const press: BrowserAction = { kind: "press", value: key, description: `press "${key}"` };
@@ -764,9 +846,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       await performAction(ctx, press);
     } catch {
       ctx.flushCapture();
+      cover("shortcut-keys", `${press.description} could not be done`);
       continue;
     }
     count();
+    cover("shortcut-keys");
     await ctx.waitForQuietCapture(200, 1_000);
     const keyCapture = ctx.flushCapture();
     const keyContext: DetectContext = { kind: "input", action: `Pressing ${key}` };
@@ -775,10 +859,22 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     needsReload = true;
   }
 
+  // A control the crawl leaves unclicked could have asked to confirm or changed what the browser stores:
+  // the checks on clicks say it was left alone, not that the page had no such click.
+  const unclicked = (reason: string) => {
+    cover("dismissed-confirm", reason);
+    cover("reload", reason);
+  };
+  /** Why the action policy leaves a control alone. */
+  const leftAlone = (name: string) => `does not click "${name}"${!config.allowWrites && isSafeToClick(name, true) ? " without --allow-writes" : ""}`;
+
   // Menus first: open each one, try what appears in it, and close it with Escape.
   const opened = new Set<string>();
   for (const control of popupControls(record.buttons, input.targets ?? [], config.allowWrites)) {
-    if (opened.size >= MAX_POPUPS_PER_PAGE) break;
+    if (opened.size >= MAX_POPUPS_PER_PAGE) {
+      unclicked(`the page's menus past the first ${MAX_POPUPS_PER_PAGE} were not opened`);
+      break;
+    }
     const key = `${viewport}:${control.via}:${locatorKey(control.locator)}`;
     if (input.popupsOpened?.has(key)) continue;
     input.popupsOpened?.add(key);
@@ -796,6 +892,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       await performAction(ctx, open);
     } catch {
       ctx.flushCapture();
+      unclicked(`"${control.name}" could not be opened`);
       continue;
     }
     count();
@@ -818,7 +915,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     for (const href of shownLinks) {
       if (isSafeToFollow(href, after.linkText.get(href) ?? "", config.allowWrites)) input.onDestination?.(href, after.linkText.get(href) ?? "");
     }
-    for (const item of items.filter((button) => isSafeToClick(button.name, config.allowWrites)).slice(0, MAX_MENU_ITEMS)) {
+    for (const item of items.filter((button) => !isSafeToClick(button.name, config.allowWrites))) unclicked(leftAlone(item.name));
+    const safeItems = items.filter((button) => isSafeToClick(button.name, config.allowWrites));
+    if (safeItems.length > MAX_MENU_ITEMS) unclicked(`the items past the first ${MAX_MENU_ITEMS} in "${control.name}" were not clicked`);
+    for (const item of safeItems.slice(0, MAX_MENU_ITEMS)) {
       stopped = budget();
       if (stopped) return stopped;
       const click: BrowserAction = { kind: "click", locator: item.locator, description: `click "${item.name}"` };
@@ -829,6 +929,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         await performAction(ctx, click);
       } catch {
         ctx.flushCapture();
+        unclicked(`"${item.name}" could not be clicked`);
         continue;
       }
       count();
@@ -863,10 +964,14 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     ctx.flushCapture();
   }
 
+  if (record.buttons.length > MAX_BUTTONS_PER_PAGE) unclicked(`the page's buttons past the first ${MAX_BUTTONS_PER_PAGE} were not clicked`);
   for (const button of record.buttons.slice(0, MAX_BUTTONS_PER_PAGE)) {
     stopped = budget();
     if (stopped) return stopped;
-    if (!isSafeToClick(button.name, config.allowWrites)) continue;
+    if (!isSafeToClick(button.name, config.allowWrites)) {
+      unclicked(leftAlone(button.name));
+      continue;
+    }
     // A menu button was opened above, with what is in its menu.
     if (opened.has(locatorKey(button.locator))) continue;
     if (needsReload) await reload();
@@ -878,6 +983,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       await performAction(ctx, action);
     } catch {
       ctx.flushCapture();
+      unclicked(`"${button.name}" could not be clicked`);
       continue;
     }
     count();
@@ -917,11 +1023,19 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     } else if (revealed || (await modalOpen(ctx))) {
       // An open dialog covers the other buttons: start the next one from the page as it loads.
       needsReload = true;
+      if (revealed) {
+        // A form past the cap is one the run found and did not try: its checks say so.
+        const reason = `the forms past the first ${MAX_REVEALED_FORMS_PER_PAGE} that a click opens were not tried`;
+        for (const [check] of formChecks(revealed)) cover(check, reason);
+        skipRows(reason);
+        cover("lost-save", reason);
+      } else cover("reload", `"${button.name}" opened a dialog, so the reload check did not compare what the browser stores`);
     } else {
       await reloadCheck(action, stored);
     }
   }
 
+  if (record.selects.length > MAX_SELECTS_PER_PAGE) cover("reload", `the page's selects past the first ${MAX_SELECTS_PER_PAGE} were not changed`);
   for (const select of record.selects.slice(0, MAX_SELECTS_PER_PAGE)) {
     for (const option of select.options) {
       stopped = budget();
@@ -935,6 +1049,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         await ctx.settle(1_000);
       } catch {
         ctx.flushCapture();
+        cover("reload", `${action.description} could not be done`);
         continue;
       }
       count();
@@ -961,24 +1076,39 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   const drag = checks ? dragStep(input.targets ?? []) : undefined;
   if (drag) {
     stopped = budget();
-    if (stopped) return stopped;
+    if (stopped) {
+      cover("drag", `the run stopped first: ${stopped}`);
+      return stopped;
+    }
     if (needsReload) await reload();
     ctx.resetCapture();
     try {
       await performAction(ctx, drag);
       count();
+      cover("drag");
       await ctx.waitForQuietCapture(300, 1_500);
       const dragCapture = ctx.flushCapture();
       const dragContext: DetectContext = { kind: "input", action: `Dragging ${drag.description.replace(/^drag /, "")}` };
       await report(detect({ capture: dragCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), drag], context: dragContext, isLanding: false, ignore: config.ignore }), dragContext);
     } catch {
       ctx.flushCapture();
+      cover("drag", `${drag.description} could not be done`);
     }
     needsReload = true;
   }
 
   // A form that is one button, such as Log out, does not use up the cap: it is handled below.
-  for (const form of record.forms.filter((candidate) => candidate.fields.length > 0).slice(0, MAX_FORMS_PER_PAGE)) {
+  const filled = record.forms.filter((candidate) => candidate.fields.length > 0);
+  // A form past the cap is one the run found and did not try: its checks say so, not that the page had no such form.
+  const pastCap = `the page's forms past the first ${MAX_FORMS_PER_PAGE} were not tried`;
+  for (const form of filled.slice(MAX_FORMS_PER_PAGE)) {
+    for (const [check] of formChecks(form)) cover(check, pastCap);
+  }
+  if (filled.length > MAX_FORMS_PER_PAGE) {
+    skipRows(pastCap);
+    cover("lost-save", pastCap);
+  }
+  for (const form of filled.slice(0, MAX_FORMS_PER_PAGE)) {
     // A form in a closed <details> shows after a click on its summary. A click above may have opened it,
     // so start from the page as it loads: the saved steps then open it too.
     const reveal: BrowserAction[] = form.opener ? [{ kind: "click", locator: form.opener, description: `click "${form.opener.name ?? "Details"}"` }] : [];
@@ -1006,10 +1136,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
     const seen = new Set<string>();
     const once = (key: string) => !seen.has(key) && Boolean(seen.add(key));
-    const oneButtonForms = now.forms.filter((form) => form.fields.length === 0 && form.submitLocator?.name && isSafeToClick(form.submitLocator.name, config.allowWrites));
+    const buttonForms = now.forms.filter((form) => form.fields.length === 0 && form.submitLocator?.name);
+    for (const form of buttonForms) if (!isSafeToClick(form.submitLocator?.name ?? "", config.allowWrites)) unclicked(leftAlone(form.submitLocator?.name ?? ""));
+    const oneButtonForms = buttonForms.filter((form) => isSafeToClick(form.submitLocator?.name ?? "", config.allowWrites));
     const skipped = oneButtonForms.filter((form) => form.stateChanging && !config.allowWrites);
     if (skipped.length > 0) {
       input.log(`skipped ${[...new Set(skipped.map((form) => `"${form.submitLocator?.name}"`))].join(", ")} on ${routePath(pageUrl)} (use --allow-writes to submit state-changing forms)`);
+      for (const form of skipped) unclicked(`does not submit "${form.submitLocator?.name}" without --allow-writes`);
     }
     const atLoad = new Set(record.buttons.map((button) => locatorKey(button.locator)));
     const controls: Array<{ name: string; locator: Locator }> = [
@@ -1022,9 +1155,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         .map((button) => ({ name: button.name, locator: button.locator })),
     ]
       // What changes the page most goes last: Archive after Mark done.
-      .sort((a, b) => Number(DESTRUCTIVE.test(a.name)) - Number(DESTRUCTIVE.test(b.name)))
-      .slice(0, MAX_ROW_CONTROLS_PER_PAGE);
-    for (const control of controls) {
+      .sort((a, b) => Number(DESTRUCTIVE.test(a.name)) - Number(DESTRUCTIVE.test(b.name)));
+    if (controls.length > MAX_ROW_CONTROLS_PER_PAGE) unclicked(`the one-click controls past the first ${MAX_ROW_CONTROLS_PER_PAGE} were not clicked`);
+    for (const control of controls.slice(0, MAX_ROW_CONTROLS_PER_PAGE)) {
       stopped = budget();
       if (stopped) return stopped;
       if (needsReload) await reload();
@@ -1038,6 +1171,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       } catch {
         ctx.flushCapture();
         needsReload = true;
+        unclicked(`"${control.name}" could not be clicked`);
         continue;
       }
       count();
@@ -1063,6 +1197,19 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
   }
   return undefined;
+}
+
+/**
+ * The checks that read a form's submits because of its fields, each with the variant whose submit
+ * it reads. The Enter, lost-save, and second-signup checks decide on the page whether a form is theirs.
+ */
+function formChecks(form: FormRecord): Array<[CheckId, string]> {
+  const has = (test: (field: FormRecord["fields"][number]) => boolean) => form.fields.some(test);
+  return [
+    ...(has((field) => field.type === "file") ? [["upload-type", "valid"] as [CheckId, string]] : []),
+    ...(has(isEmailField) ? [["apostrophe-email", "apostrophe"] as [CheckId, string]] : []),
+    ...(has(isDateTextField) ? [["impossible-date", "impossible-date"] as [CheckId, string]] : []),
+  ];
 }
 
 /** What tells one form of a page from another: where it goes, its fields, and its button. */

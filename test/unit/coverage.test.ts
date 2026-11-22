@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { Coverage } from "../../src/core/coverage.js";
+import { renderHtml } from "../../src/report/html.js";
+import { commentBody } from "../../action/body.mjs";
+
+const writes = { allowWrites: true, allowDeletes: false };
+
+function covered(record: (coverage: Coverage) => void, config = writes, stoppedEarly?: string) {
+  const coverage = new Coverage();
+  coverage.start();
+  record(coverage);
+  return new Map((coverage.summarize(config, stoppedEarly) ?? []).map((check) => [check.id, check]));
+}
+
+describe("check coverage", () => {
+  it("reports nothing when no crawl ran", () => {
+    expect(new Coverage().summarize(writes)).toBeUndefined();
+  });
+
+  it("lists a check its flag keeps off as not run, with the flag, even where it would have skipped", () => {
+    const checks = covered((coverage) => coverage.record("delete-records", undefined, "no page the crawl reached showed a delete button"));
+    expect(checks.get("delete-row")).toMatchObject({ ran: [], skipped: [{ reason: "needs --allow-deletes" }] });
+    expect(checks.get("delete-records")?.skipped[0]).toEqual({ reason: "needs --allow-deletes" });
+    expect(covered(() => undefined, { allowWrites: false, allowDeletes: false }).get("enter")?.skipped).toEqual([{ reason: "needs --allow-writes" }]);
+  });
+
+  it("records the route pattern a check ran on once, and each reason it skipped a page once", () => {
+    const checks = covered((coverage) => {
+      coverage.record("enter", "http://localhost:3000/projects/1");
+      coverage.record("enter", "http://localhost:3000/projects/2");
+      coverage.record("second-signup", "http://localhost:3000/signup", "after the first signup, /signup now sends the run on to /app");
+      coverage.record("second-signup", "http://localhost:3000/signup", "after the first signup, /signup now sends the run on to /app");
+    });
+    expect(checks.get("enter")).toMatchObject({ ran: ["/projects/:id"], skipped: [] });
+    expect(checks.get("second-signup")).toMatchObject({ ran: [], skipped: [{ route: "/signup", reason: "after the first signup, /signup now sends the run on to /app" }] });
+  });
+
+  it("does not say no page had what a check needs when the run stopped before it could look", () => {
+    expect(covered(() => undefined).get("upload-type")?.skipped).toEqual([{ reason: "tried no form with a file field" }]);
+    expect(covered(() => undefined, writes, "reached the limit of 60 actions").get("upload-type")?.skipped).toEqual([
+      { reason: "tried no form with a file field before the run stopped: reached the limit of 60 actions" },
+    ]);
+  });
+
+  it("does not read a check that ran on some pages as complete when the run stopped before it finished", () => {
+    const record = (coverage: Coverage) => coverage.record("upload-type", "http://localhost:3000/settings");
+    expect(covered(record).get("upload-type")).toMatchObject({ ran: ["/settings"], skipped: [] });
+    expect(covered(record, writes, "reached the limit of 150 actions").get("upload-type")).toMatchObject({
+      ran: ["/settings"],
+      skipped: [{ reason: "the run stopped before it finished: reached the limit of 150 actions" }],
+    });
+  });
+
+  it("names the checks that did not run in the report and the pull request comment", () => {
+    const checks = [...covered((coverage) => coverage.record("lost-save", "http://localhost:3000/settings")).values()];
+    const summary = {
+      schemaVersion: 1 as const,
+      version: "0.6.0",
+      runId: "r1",
+      target: "http://localhost:3000",
+      startedAt: "2026-11-12T00:00:00.000Z",
+      finishedAt: "2026-11-12T00:01:00.000Z",
+      durationMs: 60_000,
+      pages: 3,
+      interactions: 9,
+      viewports: ["desktop" as const],
+      limits: { maxPages: 10, maxActions: 50, maxDepth: 3, timeoutMs: 60_000 },
+      accessibilityChecked: false,
+      counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0, confirmed: 0, suspected: 0, accessibility: 0 },
+      score: { value: 100, pages: 3, interactions: 9 },
+      timeToFirstFindingMs: null,
+      checks,
+    };
+    const file = { summary, findings: [], pages: [], accessibility: [] };
+    const html = renderHtml(file, { footer: false });
+    expect(html).toContain("1 of the crawler's 12 page checks ran. Not run: Enter check (tried no form that adds a row, shown as the page loads), ");
+    expect(html).toContain("delete check (needs --allow-deletes)");
+    expect(html).toContain("11 of the crawler's page checks did not run");
+    const body = commentBody(file, {});
+    expect(body).toContain("1 of the crawler's 12 page checks ran. Not run: Enter check, second-signup check, delete check, delete pass,");
+    // A findings.json from before the field says nothing about checks, rather than that none ran.
+    expect(commentBody({ ...file, summary: { ...summary, checks: undefined } }, {})).not.toContain("page checks");
+  });
+});

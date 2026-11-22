@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FindingsFile } from "../findings/schema.js";
 import { claudeLink, codexLink, fixAllPrompt, fixContext, fixPrompt, type FixContext } from "../fix/prompt.js";
+import { describeNotRun } from "../core/coverage.js";
 import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 
 export interface HtmlOptions {
@@ -229,6 +230,25 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
     })
     .join("\n");
 
+  // The crawler's page checks: where each ran, and where it did not and why. Absent in files from before 0.6.
+  const checks = summary.checks;
+  const notRun = (checks ?? []).filter((check) => check.ran.length === 0);
+  const checksNote = checks
+    ? `<p class="note">${checks.length - notRun.length} of the crawler's ${checks.length} page checks ran.${notRun.length ? ` Not run: ${notRun.map((check) => esc(describeNotRun(check))).join(", ")}. A check that did not run found nothing because it tested nothing. See <a href="#checks">Checks</a>.` : ""}</p>`
+    : "";
+  const skipList = (skipped: NonNullable<typeof checks>[number]["skipped"]) =>
+    skipped.map((skip) => `${skip.route ? `<code>${esc(skip.route)}</code> ` : ""}${esc(skip.reason)}`).join("<br>");
+  const checksSection = checks
+    ? `<h2 id="checks">Checks</h2>
+<p class="note">The crawler's checks that need something on a page to test, such as a form that adds a row or a date field. A route pattern under Ran is one where the check got to its comparison.</p>
+<table><thead><tr><th>Check</th><th>Ran on</th><th>Did not run</th></tr></thead><tbody>${checks
+        .map(
+          (check) =>
+            `<tr><td>${esc(check.name)}</td><td>${check.ran.length ? check.ran.map((route) => `<code>${esc(route)}</code>`).join(" ") : '<span class="sev-medium">nowhere</span>'}</td><td class="note">${skipList(check.skipped)}</td></tr>`,
+        )
+        .join("\n")}</tbody></table>`
+    : "";
+
   const impactOrder: Record<string, number> = { critical: 0, serious: 1, moderate: 2, minor: 3 };
   const a11yRows = [...file.accessibility]
     .sort((a, b) => impactOrder[a.impact]! - impactOrder[b.impact]!)
@@ -270,6 +290,7 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
   ${summary.accessibilityChecked ? `<div class="stat"><b>${counts.accessibility}</b><span>accessibility</span></div>` : ""}
 </div>
 <p class="note">The score starts at 100 and deducts 25 per critical, 12 per high, 5 per medium, and 1 per low confirmed finding. A suspected finding, one the replay did not confirm, is not deducted. It reflects the areas this run tested, not the whole application. ${summary.unlimited ? `No limits on pages, actions, or depth${summary.limits.timeoutMs >= Number.MAX_SAFE_INTEGER / 2 ? " or time" : `; ${Math.round(summary.limits.timeoutMs / 1000)}s timeout`}.` : `Limits: ${summary.limits.maxPages} pages, ${summary.limits.maxActions} actions, depth ${summary.limits.maxDepth}, ${Math.round(summary.limits.timeoutMs / 1000)}s.`}${summary.stoppedEarly ? ` The run stopped early: ${esc(summary.stoppedEarly)}.` : ""}</p>
+${checksNote}
 ${summary.agent ? `<p class="note">AI exploration: ${esc(summary.agent)}</p>` : ""}
 ${baselineSection}
 
@@ -281,12 +302,14 @@ ${baselineSection}
   ${changes ? `<select id="f-change"><option value="all">New, still open, and flaky</option><option value="new">New</option><option value="open">Still open</option><option value="flaky">Flaky</option></select>` : ""}
 </div>
 ${fixAll}
-${findings.length ? findingCards : `<div class="empty">No findings. ${summary.pages} pages and ${summary.interactions} interactions were tested.</div>`}
+${findings.length ? findingCards : `<div class="empty">No findings. ${summary.pages} pages and ${summary.interactions} interactions were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}</div>`}
 ${ignoredCards}
 
 <h2>Accessibility</h2>
 <p class="note">${!summary.accessibilityChecked ? "Accessibility checks were not run. Pass <code>--a11y</code> to include axe-core violations in the report." : file.accessibility.length ? `${file.accessibility.length} axe-core rule violation${file.accessibility.length === 1 ? "" : "s"} across the pages tested. These do not affect the score.` : "No axe-core violations on the pages tested."}</p>
 ${file.accessibility.length ? `<table><thead><tr><th>Impact</th><th>Rule</th><th>Route</th><th>Elements</th><th>Fix</th></tr></thead><tbody>${a11yRows}</tbody></table>` : ""}
+
+${checksSection}
 
 <h2>Exploration map</h2>
 <table>
