@@ -447,7 +447,7 @@ shows the route only; pass `--show-url` to include the full target URL.
 
 `npx breakmyapp badge` writes `.breakmyapp/badge.json` in shields.io endpoint
 format and prints the markdown, which reads the file from the default branch
-of your `origin` remote. Commit the file and the badge reads from your
+of your `origin` remote, else `main`. Commit the file and the badge reads from your
 repository; there is no hosted service. A clean run reads "0 bugs · 18 pages", and a run that confirmed nothing but has a
 suspected finding reads "0 bugs · 1 suspected · 18 pages".
 The badge always carries its coverage, because a score without coverage means

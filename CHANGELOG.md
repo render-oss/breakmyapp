@@ -13,8 +13,10 @@ limit with one value that suits every run, or something the run can work out
 for itself. A command given one of them stops with exit code 2 and one line
 that says what to do instead. The values the removed options defaulted to are
 the values runs now use, so a run that did not pass them does what it did
-before. The GitHub Action and the plugins passed none of them, and no MCP tool
-takes one.
+before, except that `report` opens the report only when its output is a
+terminal and `badge` names the `origin` remote's default branch instead of
+always `main`. The GitHub Action and the plugins passed none of them, and no
+MCP tool takes one.
 
 - `test --model`: use `--ai-model`, which it was another name for.
 - `test --ai-max-steps`, `--ai-max-tokens`, and `--ai-max-actions`: AI
