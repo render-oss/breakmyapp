@@ -283,8 +283,9 @@ export class SessionContext {
       if (this.loading === "open" || !WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
       this.blockedRequests.add(request);
       // What the old document sends as a load leaves it is blocked, but it is not the new page's: the
-      // load's capture would drop the new page's findings for it.
-      if (this.loading === "leaving") return route.abort("blockedbyclient");
+      // load's capture would drop the new page's findings for it. The route can run after the leave
+      // has returned, so the page is the signal: about:blank sends nothing of its own.
+      if (this.loading === "leaving" || this.page.url() === "about:blank") return route.abort("blockedbyclient");
       const origin = originOf(this.page.url()) ?? "";
       if (!fromForeignFrame(request) && isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin)) {
         this.lastCaptureAt = Date.now();
