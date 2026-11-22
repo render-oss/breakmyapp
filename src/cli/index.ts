@@ -127,7 +127,7 @@ export function buildProgram(): Command {
     .option("--setup <command>", "shell command to run before the crawl; it writes a Playwright storage state for a fresh test account to $BREAKMYAPP_STORAGE_STATE")
     .option("--teardown <command>", "shell command to run after the report is written, even when the run fails or is interrupted; $BREAKMYAPP_WRITES is the write ledger")
     .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
-    .option("--unlimited", `no cap on pages, actions, link depth (${MAX_DEPTH} otherwise), or time; --timeout still caps the crawl when given. The AI cost cap stays`, false)
+    .option("--unlimited", `no cap on pages, actions, link depth (${MAX_DEPTH} otherwise), or time; --timeout still caps the crawl when given. AI exploration keeps --ai-max-cost and its fixed limits`, false)
     .option("--a11y", "run axe-core accessibility checks and list the violations in the report (off by default; never scored)", false)
     .option("--no-footer", "omit the BreakMyApp footer from the HTML report")
     .option("--verbose", "print skipped actions and other detail", false)

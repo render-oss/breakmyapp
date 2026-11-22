@@ -7,7 +7,7 @@
   findings, so the bare ID could be another finding of this run in the same
   table.
 
-Twelve options are gone from five commands, so there is less to read in
+Twelve options are gone from six commands, so there is less to read in
 `--help` and less to test. Each one was a second name for another option, a
 limit with one value that suits every run, or something the run can work out
 for itself. A command given one of them stops with exit code 2 and one line

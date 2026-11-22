@@ -479,7 +479,7 @@ Flags for `test`:
 | `--max-actions <n>` | 100 | Stop after this many clicks, fills, and submits |
 | `--timeout <seconds>` | 300 | Stop the crawl after this many seconds. AI exploration stops at `--ai-max-cost` or its fixed step, action, and token limits |
 | `--a11y` | off | Run axe-core accessibility checks and list the violations in the report |
-| `--unlimited` | off | No cap on pages, actions, link depth (4 otherwise), or time. `--timeout` still applies when you pass it; the AI cost cap always applies |
+| `--unlimited` | off | No cap on pages, actions, link depth (4 otherwise), or time. `--timeout` still applies when you pass it; AI exploration keeps `--ai-max-cost` and its fixed limits |
 | `--viewport <name>` | both | `both` runs the desktop pass, then revisits a subset at 390×844; or `desktop`, or `mobile` |
 | `--browser <name>` | chromium | Browser engine: `chromium`, `firefox`, or `webkit`. Install the engine first with `npx playwright install <name>` |
 | `--auth <file>` | | Playwright storage state for an authenticated session |
