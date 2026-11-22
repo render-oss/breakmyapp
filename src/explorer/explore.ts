@@ -648,7 +648,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const capture = ctx.flushCapture();
       const unanswered = sent.filter((request) => !done.has(request)).length;
       const writes = submitWrites(capture, (url) => inScope(url, config.origin));
-      const accepted = submitAccepted(capture, (url) => inScope(url, config.origin));
+      // A write still unanswered is not in the capture yet, so it is not accepted either.
+      const accepted = unanswered === 0 && submitAccepted(capture, (url) => inScope(url, config.origin));
       await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
       const stayed = canonicalUrl(ctx.page.url()) === pageUrl;
       return {
@@ -854,8 +855,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             const plain = await submitOnce(plainFills);
             if (typeof plain === "string") skip(plain);
             else if (plain.refusedByPage || plain.refusedInput) {
-              cover("apostrophe-email");
-              input.log(`${where} refused ${alone}, and the same values with ${emailOf(plainFills)} as well (${plain.refusedByPage ? "at the page" : answersOf(plain.writes)}): the refusal is not about the apostrophe; not reported`);
+              skip(`it refused ${alone}, and the same values with ${emailOf(plainFills)} as well (${plain.refusedByPage ? "at the page" : answersOf(plain.writes)}): the refusal is not about the apostrophe`);
             } else if (!plain.accepted) skip(`it neither accepted nor refused the same values with ${emailOf(plainFills)} (${answersOf(plain.writes)})`);
             else {
               cover("apostrophe-email");

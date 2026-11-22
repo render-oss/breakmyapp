@@ -63,6 +63,12 @@ describe("signup checks", () => {
 
   it("does not take a refusal of the run's own phone number, typed again, as a refusal of the address", () => {
     expect(correct.members.findings.map((item) => item.title), correct.members.log).toEqual([]);
-    expect(correct.members.log).toMatch(/refused o'brien\S+, and the same values with qa\.tester\S+ as well \(POST \/api\/members → 409\): the refusal is not about the apostrophe; not reported/);
+    // The check could not decide there, and its coverage says so: /members is a page it skipped, not one it ran on.
+    const apostrophe = correct.members.summary.checks?.find((check) => check.id === "apostrophe-email");
+    expect(apostrophe?.ran).toEqual([]);
+    expect(apostrophe?.skipped).toContainEqual({
+      route: "/members",
+      reason: expect.stringMatching(/^it refused o'brien\S+, and the same values with qa\.tester\S+ as well \(POST \/api\/members → 409\): the refusal is not about the apostrophe$/),
+    });
   });
 });
