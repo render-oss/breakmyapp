@@ -9,12 +9,12 @@ import type { TestConfig } from "./types.js";
  */
 export const CHECKS = {
   enter: { name: "Enter check", needs: "form that adds a row, shown as the page loads", flag: "--allow-writes" },
-  "lost-save": { name: "lost-save check", needs: "form that edits a saved value", flag: "--allow-writes" },
+  "lost-save": { name: "lost-save check", needs: "form whose button it reads as a save (it reads English names only)", flag: "--allow-writes" },
   "second-signup": { name: "second-signup check", needs: "signup form the application accepted", flag: "--allow-writes" },
   "delete-row": { name: "delete check", needs: "form that adds a row the Enter check could use", flag: "--allow-deletes" },
-  "delete-records": { name: "delete pass", needs: "delete button on a record the run created", flag: "--allow-deletes" },
-  "impossible-date": { name: "impossible-date check", needs: "date field that takes typed text" },
-  "apostrophe-email": { name: "apostrophe-email check", needs: "form with an email field" },
+  "delete-records": { name: "delete pass", needs: "button it reads as delete (it reads English names only) on a record the run created", flag: "--allow-deletes" },
+  "impossible-date": { name: "impossible-date check", needs: "date field that takes typed text (a text field counts by its English name or label)" },
+  "apostrophe-email": { name: "apostrophe-email check", needs: "form with an email field (an email input, or a field whose name or label has \"mail\")" },
   "upload-type": { name: "upload check", needs: "form with a file field" },
   "shortcut-keys": { name: "shortcut-key check", needs: "page that listens for keys" },
   drag: { name: "drag check", needs: "draggable item with a place to drop it" },
@@ -103,6 +103,9 @@ export class Coverage {
       else if (ran.length === 0 && skipped.length === 0) {
         // A run that stopped early may have had such a page further on, or on a page it reached but did not finish.
         skipped.push({ reason: `found no ${CHECKS[id].needs}${stoppedEarly ? ` before the run stopped: ${stoppedEarly}` : ""}` });
+      } else if (stoppedEarly) {
+        // A check that ran on some pages did not get to the pages the run never finished.
+        skipped.push({ reason: `the run stopped before it finished: ${stoppedEarly}` });
       }
       return { id, name: CHECKS[id].name, ran, skipped };
     });

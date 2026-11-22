@@ -42,6 +42,15 @@ describe("check coverage", () => {
     ]);
   });
 
+  it("does not read a check that ran on some pages as complete when the run stopped before it finished", () => {
+    const record = (coverage: Coverage) => coverage.record("upload-type", "http://localhost:3000/settings");
+    expect(covered(record).get("upload-type")).toMatchObject({ ran: ["/settings"], skipped: [] });
+    expect(covered(record, writes, "reached the limit of 150 actions").get("upload-type")).toMatchObject({
+      ran: ["/settings"],
+      skipped: [{ reason: "the run stopped before it finished: reached the limit of 150 actions" }],
+    });
+  });
+
   it("names the checks that did not run in the report and the pull request comment", () => {
     const checks = [...covered((coverage) => coverage.record("lost-save", "http://localhost:3000/settings")).values()];
     const summary = {

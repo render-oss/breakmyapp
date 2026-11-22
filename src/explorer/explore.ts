@@ -618,7 +618,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         ctx.flushCapture();
         needsReload = true;
         if (stop) return stop;
-        skipVariant(variant, elsewhere() ?? "the form could not be filled in");
+        const reason = elsewhere() ?? "the form could not be filled in";
+        skipVariant(variant, reason);
+        // The Enter and lost-save checks ride on the valid values: a fill that failed stopped them too.
+        if (edit) cover("lost-save", reason);
+        else if (stateful) skipRows(reason);
         continue;
       }
       if (!canSubmit) {
@@ -653,6 +657,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         ctx.flushCapture();
         needsReload = true;
         skipVariant(variant, "the form could not be submitted");
+        if (edit) cover("lost-save", "the form could not be submitted");
+        if (enter) skipRows("the form could not be submitted");
         continue;
       }
       count();
@@ -825,6 +831,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       await performAction(ctx, press);
     } catch {
       ctx.flushCapture();
+      cover("shortcut-keys", `${press.description} could not be done`);
       continue;
     }
     count();
