@@ -306,16 +306,24 @@ function checkGate(result, pass, reason) {
   return result.problems.map((problem) => `${pass} gate: ${problem}. Pass --reason "<why>" to accept it.`);
 }
 
+/** The GitHub Actions run this process is part of, whose artifacts keep the run's results; null outside Actions. */
+function actionsRun(env = process.env) {
+  const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repository, GITHUB_RUN_ID: id } = env;
+  return server && repository && id ? `${server}/${repository}/actions/runs/${id}` : null;
+}
+
 /** A history line from a pass's metrics. A rescore keeps the original line's run details. */
 function historyEntry({ pass, metrics, allRun, date, original, rescored, args, version, commit, branch, dirty }) {
   const { detail, ...numbers } = metrics;
   const reason = args.reason ?? original?.reason;
   const onBranch = rescored ? original?.branch : branch;
+  const run = rescored ? original?.run : actionsRun();
   return {
     date,
     version: original?.version ?? version,
     commit: rescored ? (original?.commit ?? null) : commit,
     ...(onBranch ? { branch: onBranch } : {}),
+    ...(run ? { run } : {}),
     ...(rescored ? { rescored: new Date().toISOString(), dirty: original?.dirty ?? false } : { dirty }),
     manifest: MANIFEST_HASH,
     ...(reason ? { reason } : {}),
@@ -353,6 +361,11 @@ function rescoreAll(args, review) {
       return;
     }
     const [allRun, cleanRun] = readRuns(dir, line.pass);
+    const failures = agentFailures(line.pass, [{ build: BUILDS[0].name, run: allRun }, { build: BUILDS[1].name, run: cleanRun }]);
+    if (failures.length) {
+      process.stdout.write(`  ${label}: not rescored, since its agent did not run (${failures.join("; ")})\n`);
+      return;
+    }
     const metrics = passMetrics(manifest, allRun, cleanRun, review);
     updateReview(review, metrics.detail.toReview.all, { build: "all", pass: line.pass, date: line.date });
     updateReview(review, metrics.detail.toReview.clean, { build: "clean", pass: line.pass, date: line.date });
@@ -445,13 +458,13 @@ async function main() {
       allRun = await runBuild(BUILDS[0], pass, dir, costCap);
       cleanRun = await runBuild(BUILDS[1], pass, dir, costCap);
     }
-    if (!rescoreDir) {
-      const failures = agentFailures(pass, [{ build: BUILDS[0].name, run: allRun }, { build: BUILDS[1].name, run: cleanRun }]);
-      if (failures.length) {
-        process.stdout.write(`\n${failures.join("\n")}\n  ${pass}: not scored and not added to the history, since its numbers would be the crawler's alone.\n`);
-        broken.push(...failures);
-        continue;
-      }
+    // A saved run is checked too, since runs saved before this check have summary entries for passes
+    // whose agent never ran. Its failure was reported when it ran, so a rescore only skips it.
+    const failures = agentFailures(pass, [{ build: BUILDS[0].name, run: allRun }, { build: BUILDS[1].name, run: cleanRun }]);
+    if (failures.length) {
+      process.stdout.write(`\n${failures.join("\n")}\n  ${pass}: not scored and not added to the history, since its numbers would be the crawler's alone.\n`);
+      if (!rescoreDir) broken.push(...failures);
+      continue;
     }
     const metrics = passMetrics(manifest, allRun, cleanRun, review);
     updateReview(review, metrics.detail.toReview.all, { build: "all", pass, date });
