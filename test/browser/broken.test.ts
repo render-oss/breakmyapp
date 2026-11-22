@@ -90,6 +90,7 @@ describe("broken fixture", () => {
     const finding = result.findings.find((item) => /\/prices → 500$/.test(item.title));
     expect(finding?.assertion).toEqual({ kind: "http_status", method: "GET", url: `http://${api}/prices`, value: "500" });
     expect(finding?.description).toBe(`A request the application made to ${api} failed.`);
+    expect(result.log).toContain(`seen: GET ${api}/prices got 500`);
     const spec = readFileSync(path.join(result.dir, finding!.testFile!), "utf8");
     expect(spec).toContain(`new URL(request.url()).pathname === "/prices" && new URL(request.url()).host === "${api}"`);
   });

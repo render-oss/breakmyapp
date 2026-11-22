@@ -7,6 +7,7 @@ import {
   checksOf,
   describeAssertion,
   lastActionIndex,
+  movedRequest,
   namesRequest,
   retargetAssertion,
 } from "../../src/findings/assertion.js";
@@ -103,6 +104,15 @@ describe("assertion test code", () => {
     }
     expect(namesRequest({ kind: "http_status", method: "GET", url: "http://api.test:8080/stats", value: "500" }, { method: "GET", url: "http://app.test/stats" })).toBe(false);
     expect(namesRequest({ kind: "http_status", method: "GET", url: "/stats", value: "500" }, { method: "GET", url: "http://app.test/stats" })).toBe(true);
+  });
+
+  it("tells when a build sent the request a check names to another host, so verify does not call it fixed", () => {
+    const check: Assertion = { kind: "http_status", method: "GET", url: "http://127.0.0.1:5610/prices", value: "500" };
+    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }])).toEqual({ request: "GET /prices", named: "127.0.0.1:5610", sent: "127.0.0.1:5620" });
+    // Sent to the named host as well, or not sent at all: the check itself decides.
+    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }, { method: "GET", url: "http://127.0.0.1:5610/prices" }])).toBeUndefined();
+    expect(movedRequest(check, [{ method: "GET", url: "http://127.0.0.1:5620/other" }])).toBeUndefined();
+    expect(movedRequest({ ...check, url: "/prices" }, [{ method: "GET", url: "http://127.0.0.1:5620/prices" }])).toBeUndefined();
   });
 
   it("counts right before the last step and fails only while every check holds", () => {

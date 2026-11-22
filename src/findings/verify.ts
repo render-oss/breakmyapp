@@ -3,7 +3,7 @@ import path from "node:path";
 import { BrowserSession } from "../browser/session.js";
 import { performStepAt, type NavigationResult } from "../browser/actions.js";
 import type { BrowserAction, Finding } from "../core/types.js";
-import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, retarget, retargetAssertion, type Baseline } from "./assertion.js";
+import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, movedRequest, retarget, retargetAssertion, type Baseline } from "./assertion.js";
 import { replayValues } from "./identity.js";
 import { LATE_ERROR_GRACE_MS } from "./reproduce.js";
 import { canonicalUrl, routePath } from "../core/scope.js";
@@ -115,6 +115,16 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
     const capture = ctx.flushCapture();
     const { shows, observed } = await inspect(check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
+    // A build that sends the request to another host, such as a dev server that calls its own API,
+    // sends nothing the check names. That is not a fix: the check cannot be run against this build.
+    const elsewhere = shows ? undefined : movedRequest(saved, capture.network);
+    if (elsewhere) {
+      return {
+        status: "steps_failed",
+        exitCode: 2,
+        message: `${finding.id} cannot be checked against this build: it sent ${elsewhere.request} to ${elsewhere.sent}, and the check names ${elsewhere.named}. Run "breakmyapp test" against this build to check it there.`,
+      };
+    }
     // What the page held, in the recorded values: the reader compares it with the check.
     const seen = observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : "";
     const dir = path.join(runDir, "verify");

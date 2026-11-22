@@ -25,7 +25,8 @@ const checks: Assertion[] = [
   { kind: "http_status", method: "POST", url: "http://app.test/api/reports", value: "500" },
   { kind: "http_status", url: "http://app.test/api/other", value: "500" },
 ];
-const page = {} as Page;
+// The page the steps ended on: the checks above read only its address.
+const page = { url: () => "http://app.test/reports" } as unknown as Page;
 const capture = (events: { console?: ConsoleEvent[]; network?: NetworkEvent[] }): Capture => ({
   pageErrors: (events.console ?? []).filter((event) => event.type === "pageerror"),
   consoleErrors: (events.console ?? []).filter((event) => event.type !== "pageerror"),

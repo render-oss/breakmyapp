@@ -122,6 +122,22 @@ export function namesRequest(check: Assertion, event: { method: string; url: str
   return seen.path === wanted.path && (wanted.host === undefined || seen.host === wanted.host);
 }
 
+/**
+ * A request an http_status check names that the page sent to another host instead, such as a dev
+ * build that calls its own API: the method and path match, the host does not, and nothing went to
+ * the named host.
+ */
+export function movedRequest(assertion: Assertion, network: Array<{ method: string; url: string }>): { request: string; named: string; sent: string } | undefined {
+  for (const check of checksOf(assertion)) {
+    if (check.kind !== "http_status") continue;
+    const { host, path } = requestTarget(check.url ?? "");
+    if (host === undefined || network.some((event) => namesRequest(check, event))) continue;
+    const other = network.find((event) => namesRequest({ ...check, url: path }, event));
+    if (other) return { request: `${(check.method ?? "GET").toUpperCase()} ${path}`, named: host, sent: requestTarget(other.url).host ?? other.url };
+  }
+  return undefined;
+}
+
 /** True when an observed status or network error is a failure: 4xx, 5xx, or no response. */
 function isFailure(value: string): boolean {
   const status = Number(value);
@@ -226,7 +242,9 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => namesError(assertion, event));
     case "http_status": {
       const method = (assertion.method ?? "GET").toUpperCase();
-      const target = pathOf(assertion.url ?? "");
+      // With its host when it went to another one than the page's, as the finding's title names it.
+      const { host, path } = requestTarget(assertion.url ?? "");
+      const target = host !== undefined && host !== requestTarget(page.url()).host ? `${host}${path}` : path;
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const outcomes = capture.network.filter((event) => namesRequest(assertion, event)).map(outcomeOf);
       const shows = capture.network.some((event) => requestShows(assertion, event));
