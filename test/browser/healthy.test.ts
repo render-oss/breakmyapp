@@ -67,7 +67,9 @@ describe("healthy fixture without --allow-writes", () => {
 
   it("reports nothing from a page whose load sent a blocked write, and counts it as not tested", () => {
     expect(result.findings.map((finding) => `${finding.status} ${finding.title}`)).toEqual([]);
-    expect(result.summary.notTested?.routes).toContain("/team");
+    expect(result.summary.notTested?.routes).toEqual(expect.arrayContaining(["/team", "/chat"]));
+    // /chat sends no write, but its SharedWorker cannot start without --allow-writes: that is counted as blocked too.
+    expect(result.log).toContain("not tested: loading the page on /chat sent a write that was blocked (needs --allow-writes): SharedWorker /chat-worker.js");
     expect(result.log).toContain("not tested: the controls of /team: loading the page sent a write that was blocked (needs --allow-writes)");
     const checks = new Map((result.summary.checks ?? []).map((check) => [check.id, check]));
     expect(checks.get("reload")?.skipped).toContainEqual({ route: "/team", reason: "its controls were not tried: loading the page sent a write that was blocked (needs --allow-writes)" });

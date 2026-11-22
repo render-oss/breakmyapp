@@ -437,7 +437,7 @@ export class Recorder {
     if (!options.storageState) return { reproduction, steps };
     for (const [index, sequence] of sequences.entries()) {
       const attempt = await run(sequence, { storageState: options.storageState, tried: without[index] });
-      if (attempt.succeeded) break;
+      if (attempt.succeeded || attempt.blocked) break;
     }
     return { reproduction, steps };
   }

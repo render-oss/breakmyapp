@@ -305,7 +305,7 @@ ${baselineSection}
   ${changes ? `<select id="f-change"><option value="all">New, still open, and flaky</option><option value="new">New</option><option value="open">Still open</option><option value="flaky">Flaky</option></select>` : ""}
 </div>
 ${fixAll}
-${findings.length ? findingCards : `<div class="empty">No findings. ${summary.pages} pages and ${summary.interactions} interactions were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}${summary.notTested ? ` ${summary.notTested.count} of the interactions and page loads tested nothing, because a write they sent was blocked.` : ""}</div>`}
+${findings.length ? findingCards : `<div class="empty">No findings. ${summary.pages} pages and ${summary.interactions} interactions were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}${summary.notTested ? ` ${summary.notTested.count} more action${summary.notTested.count === 1 ? " or page load was" : "s or page loads were"} not tested, because a write they sent was blocked.` : ""}</div>`}
 ${ignoredCards}
 
 <h2>Accessibility</h2>

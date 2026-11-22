@@ -44,6 +44,21 @@ const LISTENER_SCRIPT = `(() => {
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+/** The page function a blocked SharedWorker reports to: it lists the attempt with the blocked writes. */
+const BLOCKED_BINDING = "__breakmyappBlocked";
+
+/** Replaces SharedWorker with one that reports the attempt as "SharedWorker /path" and throws, as a blocked request fails. */
+const SHARED_WORKER_STUB = `(() => {
+  if (typeof globalThis.SharedWorker !== "function") return;
+  const report = globalThis.${BLOCKED_BINDING};
+  globalThis.SharedWorker = function SharedWorker(url) {
+    let where = String(url);
+    try { where = new URL(url, location.href).pathname; } catch {}
+    try { report("SharedWorker " + where); } catch {}
+    throw new DOMException("BreakMyApp blocks SharedWorker without --allow-writes: its requests cannot be blocked", "SecurityError");
+  };
+})();`;
+
 /** Where a blocked write went: its path on the target's origin, or its host and path on another. */
 function writeTarget(url: string, origin: string): string {
   try {
@@ -334,16 +349,21 @@ export class SessionContext {
   /**
    * Block every write the context sends from now on: a POST, PUT, PATCH, or DELETE, to any origin,
    * from the page or a page load, while an action runs or after it returned. A context route sees
-   * them all, since service workers are blocked and SharedWorker is removed from the page, except in Chromium a beacon or a keepalive fetch
+   * them all, since service workers are blocked and a SharedWorker cannot start, except in Chromium a beacon or a keepalive fetch
    * from a page being left, which skips routing (test/browser/nowrites.test.ts pins it). Each one goes into the capture as "POST /path" on
    * the target's origin and "POST host/path" on another. Page routes, such as the guard after a
    * dismissed confirm, run first.
    */
   async blockWrites(origin: string): Promise<void> {
-    // A SharedWorker's requests skip context routing in every engine, as a service worker's would.
-    // Service workers are blocked for the context; a SharedWorker is taken away from the page, so a
-    // page that checks for it falls back as it would in a browser without it.
-    await this.context.addInitScript("try { delete globalThis.SharedWorker; } catch {}");
+    // A SharedWorker's requests skip context routing in every engine, so one cannot start: the page
+    // gets a SharedWorker that throws. Like a blocked request, the attempt goes into the capture's
+    // blocked writes, so what the page does without its worker is not read as the application's
+    // doing: no finding comes from it and no replay that meets it confirms anything.
+    await this.context.exposeBinding(BLOCKED_BINDING, (_source, what: unknown) => {
+      this.lastCaptureAt = Date.now();
+      this.blockedWrites.push(String(what));
+    });
+    await this.context.addInitScript(SHARED_WORKER_STUB);
     await this.context.route("**/*", (route) => {
       const request = route.request();
       if (!WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();

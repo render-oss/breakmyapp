@@ -43,8 +43,9 @@
     writes too unless the server was started with `--allow-writes`.
   - Chromium sends a beacon or `keepalive` fetch from a page being left
     without routing it, so BreakMyApp cannot block it. Firefox and WebKit
-    block it. A SharedWorker's requests skip routing in every engine, so a
-    run without `--allow-writes` removes `SharedWorker` from the page. GET
+    block it. A SharedWorker's requests skip routing in every engine, so in a
+    run without `--allow-writes` a SharedWorker cannot start, and a page or
+    action that tries one is not tested. GET
     and HEAD requests and WebSocket messages are not blocked.
     README's Limitations says both, and a test pins the first per engine.
 - `fix --headless` skips a finding about a failed request to a known

@@ -113,7 +113,7 @@ describe("check coverage", () => {
     const file = { summary, findings: [], pages: [], accessibility: [] };
     const html = renderHtml(file, { footer: false });
     expect(html).toContain("Not tested: 2 actions or page loads sent a write that was blocked (/projects/:id). --allow-writes would test them.");
-    expect(html).toContain("2 of the interactions and page loads tested nothing, because a write they sent was blocked.");
+    expect(html).toContain("2 more actions or page loads were not tested, because a write they sent was blocked.");
     expect(commentBody(file, {})).toContain("Not tested: 2 actions or page loads sent a write that was blocked (/projects/:id). `allow-writes` would test them.");
     // A run with nothing confirmed but something untested is not a clean run on the badge either.
     expect(buildBadge(summary)).toMatchObject({ message: "0 bugs · 2 not tested · 3 pages", color: "yellowgreen" });

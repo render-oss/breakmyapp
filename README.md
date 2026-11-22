@@ -770,9 +770,9 @@ application under test. Treat the results directory as private.
   an application that saves on a GET or over a WebSocket can still be
   changed.
 - Without `--allow-writes`, a SharedWorker's requests would skip the block in
-  every engine, so the page gets no `SharedWorker`, as in a browser without
-  one. A page that checks for it falls back; one that uses it without
-  checking throws, and that error can be reported.
+  every engine, so a SharedWorker cannot start: the page's attempt throws, and
+  it counts as a blocked write (`SharedWorker /worker.js`). The page load or
+  action that tried it is not tested, as with a blocked request.
 - Without `--allow-writes`, a page that sends one of those requests as it
   loads, as many analytics scripts and GraphQL clients do, is not tested: its
   load reports nothing and none of its controls is tried, since the page the

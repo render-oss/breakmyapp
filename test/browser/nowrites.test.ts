@@ -61,12 +61,12 @@ document.getElementById("show").addEventListener("click", () => { document.getEl
 // A SharedWorker's requests skip context routing in every engine, so the run must not let one start.
 const shared = `<!doctype html><title>Shared</title><p id="status"></p>
 <script>
-if ("SharedWorker" in window) {
+try {
   const worker = new SharedWorker("/shared-worker.js");
   worker.port.onmessage = (event) => { document.getElementById("status").textContent = event.data; };
   worker.port.start();
-} else {
-  document.getElementById("status").textContent = "no shared worker";
+} catch {
+  document.getElementById("status").textContent = "could not start";
 }
 </script>`;
 const sharedWorker = `onconnect = (event) => {
@@ -272,9 +272,11 @@ describe("without --allow-writes, the browser sends no write", () => {
     try {
       const ctx = await session.newContext();
       await navigate(ctx, `http://127.0.0.1:${APP_PORT}/shared`);
-      // The page says what happened: no worker, or the worker's POST went out (or failed).
+      // The page says what happened: the worker could not start, or its POST went out (or failed).
       await ctx.page.waitForFunction(() => document.getElementById("status")?.textContent !== "");
-      expect(await ctx.page.textContent("#status")).toBe("no shared worker");
+      expect(await ctx.page.textContent("#status")).toBe("could not start");
+      // The attempt is a blocked write, so the load that made it tests nothing.
+      expect(ctx.flushCapture().blockedWrites).toEqual(["SharedWorker /shared-worker.js"]);
       await ctx.close();
     } finally {
       await session.close();
