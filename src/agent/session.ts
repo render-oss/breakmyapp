@@ -18,7 +18,7 @@ import { redactString } from "../findings/redact.js";
 import { inScope } from "../core/scope.js";
 import { checkBudget, checkClick, checkDialog, checkFill, checkKey, checkNavigation } from "./policy.js";
 import { toolByName } from "./tools.js";
-import { isIgnored } from "../detectors/thirdparty.js";
+import { failedVendor, isIgnored } from "../detectors/thirdparty.js";
 import type { ReviewRequest, ReviewVerdict, SurveyRequest } from "./review.js";
 import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
 import { ownedDeleteLocator } from "../explorer/deletes.js";
@@ -1157,7 +1157,7 @@ export class AgentSession {
     const text = [hypothesis.title, hypothesis.actual, hypothesis.description].join(" ");
     let best: { failure: Candidate; finding: Finding; score: number } | undefined;
     for (const failure of failures) {
-      if (failure.signature.startsWith("net:thirdparty:") || rejectsInput(failure)) continue;
+      if (failedVendor(failure) || rejectsInput(failure)) continue;
       const finding = this.recorder.holder(failure);
       const score = finding ? describes(text, failure) : 0;
       if (finding && score > (best?.score ?? 0)) best = { failure, finding, score };
@@ -1233,7 +1233,7 @@ export class AgentSession {
       // suspected failure again in each new context, so it does not need this hypothesis to confirm it.
       // A 4xx answer to a submit is the application rejecting the input, usually from an earlier step,
       // so it is not proof either.
-      const fresh = deterministic.find((item) => !this.recorder.holder(item) && !item.signature.startsWith("net:thirdparty:") && !rejectsInput(item));
+      const fresh = deterministic.find((item) => !this.recorder.holder(item) && !failedVendor(item) && !rejectsInput(item));
       // A new failure is not this hypothesis's proof: nothing ties it to what the agent described, and
       // confirming the hypothesis with it would put the agent's title on that failure's evidence. It
       // goes to `record` instead. A hypothesis with no stated check is about such a failure, so it is
