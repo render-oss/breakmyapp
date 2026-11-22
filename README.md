@@ -205,13 +205,13 @@ verify` allowed in the shell) or `codex exec --full-auto`. It needs a clean
 working tree. Each confirmed finding, highest severity first, gets its own
 branch, `breakmyapp/fix-<id>`, from the branch you are on:
 
-1. The agent fixes the finding from its brief, with `--agent-timeout` minutes
-   (15 by default). It is told not to commit or switch branches.
+1. The agent fixes the finding from its brief, within 15 minutes. It is told
+   not to commit or switch branches.
 2. BreakMyApp runs `verify` itself, against `--url` or the run's target, with
    `--auth` for a page behind a login. The app must serve the changed code by
    then: a dev server that reloads does, and `--restart "<command>"` runs
    before each verify for one that does not.
-3. A verified fix is committed, pushed to `--remote` (`origin`), and opened as
+3. A verified fix is committed, pushed to `origin`, and opened as
    its own pull request with `gh pr create`, with the proof and the verify
    result in its body. Without `gh`, or with a remote that is not on GitHub,
    the branch is pushed and the link to open a pull request is printed.
@@ -288,9 +288,10 @@ a finding's brief, `verify_finding` runs its saved check, and the `fix_finding`
 prompt starts a fix. The model cannot run JavaScript or
 shell commands, leave the target origin, click destructive controls, upload a
 file from disk (`upload_file` sends only files BreakMyApp makes), accept a
-dialog without `--allow-writes`, or exceed the action budget. Without
-`--allow-writes`, no action can save: every state-changing request the page
-sends between page loads, to any origin, is blocked.
+dialog without `--allow-writes`, or take more than 200 browser actions in
+one server session. Without `--allow-writes`, no action can save: every
+state-changing request the page sends between page loads, to any origin, is
+blocked.
 
 ```bash
 npx breakmyapp mcp --url http://localhost:3000 --allow-writes   # or omit --url and pass a full URL to run_test
@@ -332,7 +333,7 @@ the page once and returns up to three leads to check there, such as two price
 ranges that overlap. It is the stronger model: `claude-opus-5-5` for Anthropic
 and `gpt-6.1-sol` for OpenAI. If a review fails, the hypothesis goes on as
 proposed, and the replay still decides.
-`--ai-model` sets the exploring model (`--model` is the same flag), and
+`--ai-model` sets the exploring model, and
 `--ai-review-model` sets the reviewing model or turns the review off with `none`.
 
 When it finishes, one line reports the models, the steps and actions, the
@@ -346,9 +347,9 @@ says so, and the token cap still applies. `findings.json` carries the numbers
 under `summary.agentTokens`, `summary.agentCostUsd`, and
 `summary.agentConfirmed`. When exploration stops on an error, such as refused
 credentials, the run keeps the deterministic findings, warns, and records the
-error in `summary.agentError`. Other defaults: 60 model steps, 60 browser actions,
-400,000 tokens not served from the prompt cache. Change them with
-`--ai-max-steps`, `--ai-max-actions`, and `--ai-max-tokens`. Anthropic requests use
+error in `summary.agentError`. The other limits are fixed: 60 model steps, 60
+browser actions, and 400,000 tokens not served from the prompt cache.
+`--ai-max-cost` is the one to change. Anthropic requests use
 the server-side refusal fallback so a declined request continues on a fallback
 model. OpenAI requests use the Responses API with `store: false`, so OpenAI
 keeps no copy of the page summaries.
@@ -388,7 +389,7 @@ Node 22 or newer. The first run downloads Chromium for Playwright.
 
 ```bash
 npx breakmyapp test <url>         # explore and test an application
-npx breakmyapp report [run-id]    # open the HTML report (defaults to latest)
+npx breakmyapp report [run-id]    # print the HTML report's path, and open it when run in a terminal (defaults to latest)
 npx breakmyapp verify BMA-0001    # replay a finding and run its saved check: exit 0 fixed, 1 still broken, 2 steps no longer run (--auth for a page behind a login)
 npx breakmyapp fix BMA-0001       # write the fix brief and hand it to a coding agent (--agent claude|codex|vscode|copy|none)
 npx breakmyapp fix --all --headless  # fix each finding on its own branch, verify it, and open one pull request per verified fix
@@ -453,7 +454,8 @@ severity, screenshot, one-line repro, and the score with its coverage. The card
 shows the route only; pass `--show-url` to include the full target URL.
 
 `npx breakmyapp badge` writes `.breakmyapp/badge.json` in shields.io endpoint
-format and prints the markdown. Commit the file and the badge reads from your
+format and prints the markdown, which reads the file from the default branch
+of your `origin` remote, else `main`. Commit the file and the badge reads from your
 repository; there is no hosted service. A clean run reads "0 bugs · 18 pages", and a run that confirmed nothing but has a
 suspected finding reads "0 bugs · 1 suspected · 18 pages".
 The badge always carries its coverage, because a score without coverage means
@@ -483,19 +485,15 @@ Flags for `test`:
 | --- | --- | --- |
 | `--max-pages <n>` | 25 | Stop after this many pages |
 | `--max-actions <n>` | 100 | Stop after this many clicks, fills, and submits |
-| `--max-depth <n>` | 4 | Do not follow links deeper than this |
-| `--timeout <seconds>` | 300 | Stop the crawl after this many seconds. AI exploration is capped by the `--ai-max-*` flags instead |
+| `--timeout <seconds>` | 300 | Stop the crawl after this many seconds. AI exploration stops at `--ai-max-cost` or its fixed step, action, and token limits |
 | `--a11y` | off | Run axe-core accessibility checks and list the violations in the report |
-| `--unlimited` | off | No cap on pages, actions, depth, or time. `--timeout` still applies when you pass it; the AI cost cap always applies |
+| `--unlimited` | off | No cap on pages, actions, link depth (4 otherwise), or time. `--timeout` still applies when you pass it; AI exploration keeps `--ai-max-cost` and its fixed limits |
 | `--viewport <name>` | both | `both` runs the desktop pass, then revisits a subset at 390×844; or `desktop`, or `mobile` |
 | `--browser <name>` | chromium | Browser engine: `chromium`, `firefox`, or `webkit`. Install the engine first with `npx playwright install <name>` |
 | `--auth <file>` | | Playwright storage state for an authenticated session |
 | `--ai <provider>` | auto | `auto`, `anthropic`, `openai`, or `none` |
-| `--ai-model <id>` | claude-haiku-5-5 or gpt-6-luna | Exploring model that drives the browser. `--model` is the same flag |
+| `--ai-model <id>` | claude-haiku-5-5 or gpt-6-luna | Exploring model that drives the browser |
 | `--ai-review-model <id>` | claude-opus-5-5 or gpt-6.1-sol | Reviewing model that checks each proposed bug before its replay, or `none` |
-| `--ai-max-steps <n>` | 60 | Model turns in AI exploration |
-| `--ai-max-actions <n>` | 60 | Browser actions in AI exploration |
-| `--ai-max-tokens <n>` | 400000 | Token cap for the AI provider, not counting prompt-cache reads |
 | `--ai-max-cost <usd>` | 5 | Stop AI exploration when the estimated spend of both models reaches this many dollars |
 | `--allow-writes` | off | Submit state-changing forms such as signup with synthetic data. A remote origin must be in `writeOrigins` in `breakmyapp.config.json` |
 | `--allow-deletes` | off | With `--allow-writes`, click delete controls on records this run created and listed in `writes.json` |

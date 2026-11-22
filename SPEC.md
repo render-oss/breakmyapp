@@ -153,8 +153,8 @@ Rules for this output:
 ### 4.3 Commands
 
 - `breakmyapp test <url>`: Explore and test an application.
-- `breakmyapp replay <finding-id>`: Reproduce a finding from its recorded sequence, with the browser visible by default.
-- `breakmyapp report [run-id]`: Open a report. Defaults to the latest.
+- `breakmyapp replay <finding-id>`: Reproduce a finding from its recorded sequence in a visible browser. `verify` is the replay without a window.
+- `breakmyapp report [run-id]`: Print a report's path, and open it when the output is a terminal. Defaults to the latest.
 - `breakmyapp verify <finding-id>`: Replay a confirmed finding's steps in a fresh browser and run the check that confirmed it. Its exit code says whether the bug still shows; `breakmyapp verify --help` lists the codes. A suspected finding never reproduced, so `verify` can exit 0 on it before any fix.
 - `breakmyapp fix [finding-id]`: Write a fix brief for a confirmed finding and hand it to a coding agent. `--all --headless` tries to fix each confirmed finding that has a saved check on its own branch, and pushes the branch, opening a pull request where `gh` can, only when `verify` shows the fix: the steps run and the saved check no longer holds.
 - `breakmyapp ignore <finding-id>`: Leave a finding out of the counts, the score, and `fail-on` in this run and every later one, through `.breakmyapp/ignore.json`.
@@ -166,7 +166,7 @@ Rules for this output:
 
 ### 4.4 Flags for `test`
 
-`breakmyapp test --help` lists every flag with its default, and is the reference. Budgets, the browser, the AI provider and its cost caps, writes, and output each have flags there.
+`breakmyapp test --help` lists every flag with its default, and is the reference. Budgets, the browser, the AI provider and its cost cap, writes, and output each have flags there.
 
 The only project configuration files are the optional `breakmyapp.config.json`, whose `writeOrigins` lists the remote origins `--allow-writes` may change, and `.breakmyapp/ignore.json`, which `breakmyapp ignore` writes. Environment variables cover credentials.
 
@@ -202,7 +202,7 @@ Forms come early because form bugs are the most common confirmed functional bugs
 
 Prefer accessibility roles and semantic attributes over CSS selectors. Track visited states and skip actions that lead to equivalent states.
 
-Default limits: 25 pages, 100 actions, depth 4, five minutes. All configurable by flag.
+Default limits: 25 pages, 100 actions, depth 4, five minutes. Pages, actions, and time are configurable by flag; `--unlimited` lifts all four.
 
 ## 6. Out of scope
 
@@ -250,7 +250,7 @@ All actions pass through the authorization, scope, and safety layer. The model c
 
 ### 7.4 Planning loop (standalone mode)
 
-At each step: read structured page state, pick an unexplored meaningful interaction, propose an action, validate it against policy, execute through Playwright, inspect, record, repeat until budgets are reached. Prefer high information value. Avoid equivalent states. Enforce token and cost limits with a default cap and a flag.
+At each step: read structured page state, pick an unexplored meaningful interaction, propose an action, validate it against policy, execute through Playwright, inspect, record, repeat until budgets are reached. Prefer high information value. Avoid equivalent states. Enforce token and cost limits with default caps. One flag, `--ai-max-cost`, changes the cost cap.
 
 ### 7.5 Hypothesis validation
 
