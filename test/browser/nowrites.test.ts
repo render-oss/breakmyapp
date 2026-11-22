@@ -30,10 +30,12 @@ const home = `<!doctype html><title>Home</title><nav><a href="/other">Other</a> 
 ${signIn}
 <button type="button" id="star">Star</button>
 <button type="button" id="sync">Sync</button>
+<p id="message"></p>
 <label for="sort">Sort</label> <select id="sort"><option>Newest</option><option>Oldest</option></select>
 <script>
 const fail = (what) => () => console.error(what + " failed");
-document.getElementById("star").addEventListener("click", () => fetch("/api/star", { method: "POST" }).catch(fail("Star")));
+document.getElementById("star").addEventListener("click", () =>
+  fetch("/api/star", { method: "POST" }).catch(() => { document.getElementById("message").textContent = "Could not star"; }));
 document.getElementById("sync").addEventListener("click", () => fetch("${API}/api/sync", { method: "POST", body: "now" }).catch(fail("Sync")));
 let timer;
 document.getElementById("sort").addEventListener("change", (event) => {
@@ -43,7 +45,8 @@ document.getElementById("sort").addEventListener("change", (event) => {
 </script>`;
 
 const other = `<!doctype html><title>Other</title><nav><a href="/">Home</a></nav>${signIn}`;
-const tracked = `<!doctype html><title>Tracked</title><nav><a href="/">Home</a></nav><p>Counted</p>
+const tracked = `<!doctype html><title>Tracked</title><nav><a href="/">Home</a></nav><p id="count">Counted</p>
+<button type="button" onclick="document.getElementById('count').textContent = 'Shown'">Show count</button>
 <script>fetch("/api/visit", { method: "POST" }).catch(() => console.error("Counting the visit failed"));</script>`;
 // Sends a beacon and a keepalive fetch as the page is left.
 const leave = `<!doctype html><title>Leave</title><a href="/">Home</a>
@@ -146,6 +149,58 @@ describe("without --allow-writes, the browser sends no write", () => {
     expect(result.summary.notTested?.count).toBeGreaterThanOrEqual(1);
   });
 
+  it("confirms nothing from what a blocked write left on the page, even with a check the page then shows", async () => {
+    received.length = 0;
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => {
+          const buttons = (JSON.parse(previous[1]!.content) as { buttons: Array<{ ref: string; text: string }> }).buttons;
+          return [{ name: "click_element", input: { ref: buttons.find((button) => button.text === "Star")!.ref } }];
+        },
+      },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "Starring says it could not star",
+              impact: "functional", why_expected: "A star should be saved.", basis: "convention",
+              expected: "The star is saved.",
+              actual: 'The page says "Could not star".',
+              visible_text: "Could not star",
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const result = await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: false, maxPages: 1, maxActions: 1, agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 } });
+    // The page does say it, but only because the run blocked the save: the replay blocks it again and confirms nothing.
+    expect(provider.resultData(1, 0).blocked_writes).toEqual(["POST /api/star"]);
+    expect(provider.resultData(3, 0).status).not.toBe("confirmed");
+    expect(result.findings.filter((finding) => finding.status === "confirmed")).toEqual([]);
+    expect(received).toEqual([]);
+  });
+
+  it("tells the agent that an action on a page whose load sent a blocked write tested nothing", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/tracked" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => {
+          const buttons = (JSON.parse(previous[1]!.content) as { buttons: Array<{ ref: string; text: string }> }).buttons;
+          return [{ name: "click_element", input: { ref: buttons.find((button) => button.text === "Show count")!.ref } }];
+        },
+      },
+    ]);
+    await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: false, maxPages: 1, maxActions: 1, agent: { provider, maxSteps: 3, maxTokens: 1_000_000, maxActions: 5 } });
+    expect(provider.resultData(0, 0).blocked_writes).toEqual(["POST /api/visit"]);
+    // The click sent nothing itself; the page it acted on is what the block broke.
+    const click = provider.resultData(1, 0);
+    expect(click.blocked_writes).toEqual(["POST /api/visit"]);
+    expect(click.note).toMatch(/load of the page it acted on/);
+  });
+
   // Chromium sends a beacon and a keepalive fetch from a page being left without routing them, so
   // the context route never sees them. README's Limitations says so. This pins it per engine.
   it("blocks the writes of a page being left, except Chromium's beacon and keepalive", async () => {
@@ -156,7 +211,9 @@ describe("without --allow-writes, the browser sends no write", () => {
       await navigate(ctx, `http://127.0.0.1:${APP_PORT}/leave`);
       await navigate(ctx, `http://127.0.0.1:${APP_PORT}/`);
       // The page that was left has no load event to wait for; its writes go out as it unloads.
-      await expect.poll(() => received.length, { timeout: 3_000 }).toBeGreaterThanOrEqual(TEST_BROWSER === "chromium" ? 2 : 0);
+      // Elsewhere, navigate() has waited for the new page to load and its network to go idle, which
+      // is after the old page's unload: a write that got through would be in by now.
+      if (TEST_BROWSER === "chromium") await expect.poll(() => received.length, { timeout: 3_000 }).toBe(2);
       await ctx.close();
     } finally {
       await session.close();

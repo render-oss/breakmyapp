@@ -117,7 +117,8 @@ has a route that aborts every POST, PUT, PATCH, and DELETE, to any origin
 (`SessionContext.blockWrites`), so the gate does not have to guess which click
 saves. The capture lists them as `blockedWrites`, and a capture with any tests
 nothing: `detect` returns no candidate for it, the crawler runs none of the
-checks on what the action did, and the crawler and the agent tell
+checks on what the action did and tries no control of a page whose load sent
+one, the agent treats every action on such a page as blocked, and both tell
 `Coverage.blocked`, which counts it for
 `summary.notTested`, and a replay whose capture has one confirms nothing. A
 blocked write stays in the capture across `resetCapture` until a flush, so a

@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Without `--allow-writes`, the browser sends no write. The README said a run
+- Without `--allow-writes`, the browser sends no POST, PUT, PATCH, or DELETE
+  request. The README said a run
   without it changes nothing and told you to run that way against a live
   site, but only a hover, key, scroll, drag, or upload had its writes to the
   target blocked. A click on a button that saves went through, and so did a
@@ -22,9 +23,10 @@
     `Not tested: 2 actions or page loads sent a write that was blocked (/).
     --allow-writes would test them.`, and `findings.json` has the count and
     the routes under `summary.notTested`. A page that writes as it loads,
-    such as an analytics call, is counted too: its load reports nothing, its
-    controls are still tried, each judged by what it sends itself, and a
-    finding whose replay loads it stays suspected.
+    such as an analytics call or a GraphQL read sent as a POST, is not tested:
+    its load reports nothing and none of its controls is tried, because they
+    would act on a page the block broke. The agent's actions on such a page
+    carry the same note and confirm nothing.
   - A form whose submit was blocked, such as a sign-in form in every page's
     header, is tried once per run, in the desktop and mobile passes.
   - The agent sees the blocked writes in the result of the action that sent
@@ -36,7 +38,8 @@
     writes too unless the server was started with `--allow-writes`.
   - Chromium sends a beacon or `keepalive` fetch from a page being left
     without routing it, so BreakMyApp cannot block it. Firefox and WebKit
-    block it. README's Limitations says so, and a test pins it per engine.
+    block it. GET and HEAD requests and WebSocket messages are not blocked.
+    README's Limitations says both, and a test pins the first per engine.
 - `fix --headless` skips a finding about a failed request to a known
   third-party service, such as Segment, and says why, instead of running an
   agent on it. On a Segment settings proxy whose upstream was unreachable,

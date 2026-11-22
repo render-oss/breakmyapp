@@ -23,7 +23,7 @@ inputs:
     description: Stop AI exploration when the estimated spend reaches this many US dollars
     default: "5"
   allow-writes:
-    description: Submit state-changing forms with synthetic data. Only for disposable preview or staging environments. A remote URL must be listed in writeOrigins in breakmyapp.config.json in the checked-out repository.
+    description: Let the browser send POST, PUT, PATCH, and DELETE requests, which are blocked without it, and submit state-changing forms with synthetic data. Only for disposable preview or staging environments. A remote URL must be listed in writeOrigins in breakmyapp.config.json in the checked-out repository.
     default: "false"
   allow-deletes:
     description: With allow-writes, click delete controls on records the run created and listed in writes.json. Nothing else is deleted.
