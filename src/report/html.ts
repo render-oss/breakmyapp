@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FindingsFile } from "../findings/schema.js";
 import { claudeLink, codexLink, fixAllPrompt, fixContext, fixPrompt, type FixContext } from "../fix/prompt.js";
-import { describeNotRun } from "../core/coverage.js";
+import { describeNotRun, describeNotTested } from "../core/coverage.js";
 import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 
 export interface HtmlOptions {
@@ -236,6 +236,8 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
   const checksNote = checks
     ? `<p class="note">${checks.length - notRun.length} of the crawler's ${checks.length} page checks ran.${notRun.length ? ` Not run: ${notRun.map((check) => esc(describeNotRun(check))).join(", ")}. A check that did not run found nothing because it tested nothing. See <a href="#checks">Checks</a>.` : ""}</p>`
     : "";
+  // Actions and page loads that tested nothing, because the run blocked a write they sent.
+  const notTestedNote = summary.notTested ? `<p class="note">${esc(describeNotTested(summary.notTested))}</p>` : "";
   const skipList = (skipped: NonNullable<typeof checks>[number]["skipped"]) =>
     skipped.map((skip) => `${skip.route ? `<code>${esc(skip.route)}</code> ` : ""}${esc(skip.reason)}`).join("<br>");
   const checksSection = checks
@@ -291,6 +293,7 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
 </div>
 <p class="note">The score starts at 100 and deducts 25 per critical, 12 per high, 5 per medium, and 1 per low confirmed finding. A suspected finding, one the replay did not confirm, is not deducted. It reflects the areas this run tested, not the whole application. ${summary.unlimited ? `No limits on pages, actions, or depth${summary.limits.timeoutMs >= Number.MAX_SAFE_INTEGER / 2 ? " or time" : `; ${Math.round(summary.limits.timeoutMs / 1000)}s timeout`}.` : `Limits: ${summary.limits.maxPages} pages, ${summary.limits.maxActions} actions, depth ${summary.limits.maxDepth}, ${Math.round(summary.limits.timeoutMs / 1000)}s.`}${summary.stoppedEarly ? ` The run stopped early: ${esc(summary.stoppedEarly)}.` : ""}</p>
 ${checksNote}
+${notTestedNote}
 ${summary.agent ? `<p class="note">AI exploration: ${esc(summary.agent)}</p>` : ""}
 ${baselineSection}
 
@@ -302,7 +305,7 @@ ${baselineSection}
   ${changes ? `<select id="f-change"><option value="all">New, still open, and flaky</option><option value="new">New</option><option value="open">Still open</option><option value="flaky">Flaky</option></select>` : ""}
 </div>
 ${fixAll}
-${findings.length ? findingCards : `<div class="empty">No findings. ${summary.pages} pages and ${summary.interactions} interactions were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}</div>`}
+${findings.length ? findingCards : `<div class="empty">No findings. ${summary.pages} pages and ${summary.interactions} interactions were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}${summary.notTested ? ` ${summary.notTested.count} more action${summary.notTested.count === 1 ? " or page load was" : "s or page loads were"} not tested, because a write they sent was blocked.` : ""}</div>`}
 ${ignoredCards}
 
 <h2>Accessibility</h2>

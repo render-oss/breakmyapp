@@ -283,6 +283,8 @@ function formCandidates(input: DetectInput): Candidate[] {
 
 export function detect(input: DetectInput): Candidate[] {
   const { capture, pageUrl, origin, steps, context, isLanding } = input;
+  // After a write the run blocked, the page shows what the run did to it, not what the application does.
+  if (capture.blockedWrites?.length) return [];
   const ignore = input.ignore ?? [];
   const route = routePattern(pageUrl);
   const who = subject(context, pageUrl);

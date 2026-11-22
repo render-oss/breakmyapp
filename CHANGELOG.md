@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+- Without `--allow-writes`, the browser sends no POST, PUT, PATCH, or DELETE
+  request. The README said a run
+  without it changes nothing and told you to run that way against a live
+  site, but only a hover, key, scroll, drag, or upload had its writes to the
+  target blocked. A click on a button that saves went through, and so did a
+  form with no `method` that a script submits, as in most React and Vite
+  apps, a debounced save sent after the action returned, and any write to
+  another origin. On the Codex-built app in `benchmark/apps/codex`, a run
+  without `--allow-writes` sent 12 writes: signups, logins, profile changes,
+  and new projects. Now every POST, PUT, PATCH, and DELETE, to any origin and
+  at any time, including while a page loads, is blocked before it leaves the
+  browser, in the run, in every replay, and in the replays of `--baseline`.
+  The same run sends none. Forms with `method="post"` are still not
+  submitted, and `--allow-writes` and `--allow-deletes` work as before.
+  - An action or page load during which a write was blocked tested nothing.
+    It reports no finding, the checks on what it did do not run, and a replay
+    that sends a write confirms nothing. The summary, the HTML report, the pull
+    request comment, and the MCP `run_test` result count them, as
+    `Not tested: 2 actions or page loads sent a write that was blocked (/).
+    --allow-writes would test them.`, and `findings.json` has the count and
+    the routes under `summary.notTested`. They are left out of the pages and
+    interactions a run reports, and so out of the headline and the score, and
+    the badge reads, for example, `0 bugs · 2 not tested · 7 pages`. A failure
+    whose replay sends a blocked write, such as a button that needs the answer
+    to an earlier blocked POST, is dropped rather than kept as suspected, and
+    counted as not tested. A page that writes as it loads,
+    such as an analytics call or a GraphQL read sent as a POST, is not tested:
+    its load reports nothing and none of its controls is tried, because they
+    would act on a page the block broke. The agent's actions on such a page
+    carry the same note and confirm nothing.
+  - A form whose submit was blocked, such as a sign-in form in every page's
+    header, is tried once per run, in the desktop and mobile passes.
+  - The agent sees the blocked writes in the result of the action that sent
+    them, under `blocked_writes`, with a note that the action tested nothing.
+  - A `--baseline` replay that sends a write is listed as not checked. Before,
+    a baseline finding whose steps submitted a form was not replayed at all
+    without `--allow-writes`; now it is replayed, and only one whose replay
+    sends a write is not checked. The MCP server's `verify_finding` blocks
+    writes too unless the server was started with `--allow-writes`.
+  - Chromium sends a beacon or `keepalive` fetch from a page being left
+    without routing it, so BreakMyApp cannot block it. Firefox and WebKit
+    block it. A SharedWorker's requests skip routing in every engine, so in a
+    run without `--allow-writes` a SharedWorker cannot start, and a page or
+    action that tries one is not tested. GET
+    and HEAD requests and WebSocket messages are not blocked.
+    README's Limitations says both, and a test pins the first per engine.
 - A failed call to your API on another origin is a finding. A Vite or React
   front end that calls `api.example.com` or a hosted backend got "No confirmed
   bugs" while its API answered 500, because every request off the target's
@@ -16,10 +62,9 @@
   browser keeps from the page under CORS, whatever its status, because
   Chromium does not show it (Firefox shows Playwright the response, so the
   run goes by Firefox's own report of the block). A `no-cors` request is never
-  kept from the page, so its 5xx counts in every engine. The write guards
-  cover the same traffic: a write sent to your API after a dismissed confirm is
-  held back, in the run and in the exported test, and one a hover, key,
-  scroll, drag, or upload sends there without `--allow-writes` is blocked.
+  kept from the page, so its 5xx counts in every engine. The hold after
+  a dismissed confirm covers the same traffic: a write sent to your API after
+  one is held back, in the run and in the exported test.
   Such a call is listed in the summary and in `findings.json`
   (`summary.unreadRequests`) as not checked, by method, host, and path, so a
   run that could not read the answer does not read as a pass. The console

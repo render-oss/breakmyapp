@@ -148,7 +148,7 @@ describe("labels", () => {
 });
 
 describe("comparing with a baseline", () => {
-  it("replays what this run did not see: fixed, still open, or not checked", async () => {
+  it("replays what this run did not see, blocking writes without --allow-writes: fixed, still open, or not checked", async () => {
     const baseline = run([
       finding({ id: "BMA-0001", signature: "fixed-one" }),
       finding({ id: "BMA-0002", signature: "still-there" }),
@@ -162,21 +162,23 @@ describe("comparing with a baseline", () => {
       allowWrites: false,
       storageStatePath: "auth.json",
       verify: async (item, dir, options) => {
-        seen.push(`${item.id} ${dir} ${options.url} ${options.storageStatePath}`);
-        return verifyAs({ "BMA-0002": "broken", "BMA-0003": "steps_failed" })(item);
+        seen.push(`${item.id} ${dir} ${options.url} ${options.storageStatePath} block=${options.blockWrites}`);
+        // The submit's write is blocked, so verify says the steps checked nothing.
+        return verifyAs({ "BMA-0002": "broken", "BMA-0003": "steps_failed", "BMA-0005": "steps_failed" })(item);
       },
     });
     expect(seen).toEqual([
-      "BMA-0001 /tmp/baseline https://pr.example.com/ auth.json",
-      "BMA-0002 /tmp/baseline https://pr.example.com/ auth.json",
-      "BMA-0003 /tmp/baseline https://pr.example.com/ auth.json",
+      "BMA-0001 /tmp/baseline https://pr.example.com/ auth.json block=true",
+      "BMA-0002 /tmp/baseline https://pr.example.com/ auth.json block=true",
+      "BMA-0003 /tmp/baseline https://pr.example.com/ auth.json block=true",
+      "BMA-0005 /tmp/baseline https://pr.example.com/ auth.json block=true",
     ]);
     expect(comparison.fixed.map((entry) => entry.id)).toEqual(["BMA-0001"]);
     expect(comparison.open.map((entry) => entry.id)).toEqual(["BMA-0002"]);
     expect(comparison.unchecked.map((entry) => [entry.id, entry.note])).toEqual([
       ["BMA-0003", "BMA-0003 steps_failed"],
       ["BMA-0004", "Not replayed: it has no saved check."],
-      ["BMA-0005", "Not replayed: its steps submit a form, and this run has no --allow-writes."],
+      ["BMA-0005", "BMA-0005 steps_failed"],
     ]);
   });
 

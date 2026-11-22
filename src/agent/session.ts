@@ -329,6 +329,8 @@ export class AgentSession {
   private readonly account: Account = {};
   /** The context's cookies and local storage before the agent typed a password on this page: a signup or login changes them. */
   private beforePassword?: string;
+  /** The writes the load of the current page sent, which were blocked: every action on the page then tests nothing. */
+  private loadWrites?: string[];
   /** Edge-case values this run typed, and the sightings of them already reported, so each is reported once. */
   private watched: WatchedValue[] = [];
   private readonly echoesSent = new Set<string>();
@@ -440,7 +442,9 @@ export class AgentSession {
   private async dismissOpenDialog(): Promise<void> {
     await this.ctx.answerDialog(false);
     await this.ctx.settle(1_000);
-    mergeCapture(this.sinceNavigate, this.ctx.flushCapture());
+    const capture = this.ctx.flushCapture();
+    this.blockedWrites(canonicalUrl(this.currentUrl), "dismissing the dialog an action left open", capture);
+    mergeCapture(this.sinceNavigate, capture);
     this.ctx.takeDialogs();
   }
 
@@ -583,10 +587,16 @@ export class AgentSession {
       }
     }
     const dismissed = dialogs.filter((dialog) => dialog.answer === "dismiss" && dialog.type !== "beforeunload").map((dialog) => redactString(dialog.message));
-    const capture = await this.settleAndCapture();
-    if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
+    const settled = await this.settleAndCapture();
     const now = this.ctx.page.url();
     const navigated = canonicalUrl(now) !== canonicalUrl(pageUrl);
+    // On a page whose load sent a blocked write, the page is not what the application shows, so no
+    // action on it tests anything. An action that leaves it is judged by what it sent and the next load.
+    const loadWrites = navigated ? undefined : this.loadWrites;
+    const capture: Capture = settled.blockedWrites?.length || !loadWrites ? settled : { ...settled, blockedWrites: loadWrites };
+    if (navigated) this.loadWrites = settled.blockedWrites;
+    const blocked = this.blockedWrites(pageUrl, action.description, capture, { actions: 1 });
+    if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
     const landed = navigated && inScope(now, this.origin);
     if (landed) this.visited.add(canonicalUrl(now));
     // The page of a record, as after a form that creates one: in a replay it has another number.
@@ -623,9 +633,23 @@ export class AgentSession {
       ...(echoes.length ? { shown_again: echoes } : {}),
       ...(leads ? { reviewer_leads: leads } : {}),
       ...(dismissed.length ? { dialogs_dismissed: dismissed } : {}),
+      ...blocked,
       ...this.newFailures(capture),
       findings_recorded: recorded,
       actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+    };
+  }
+
+  /**
+   * Without --allow-writes: the writes the browser sent during an action or a page load, which the
+   * run blocked. The action tested nothing: no finding comes from it, and the agent is told not to
+   * read what the page did next as the application's doing.
+   */
+  private blockedWrites(pageUrl: string, what: string, capture: Capture, untested: { actions?: number; page?: boolean } = {}): { blocked_writes?: string[]; note?: string } {
+    if (!this.recorder.coverage.blocked(pageUrl, what, capture.blockedWrites, untested)) return {};
+    return {
+      blocked_writes: capture.blockedWrites,
+      note: "The run may not write (no --allow-writes), so these requests, sent by this action or by the load of the page it acted on, were blocked before they left the browser. This action tested nothing: what the page shows or logs after a blocked write is caused by the block, not by the application, and no replay that sends a write can confirm a bug.",
     };
   }
 
@@ -791,7 +815,7 @@ export class AgentSession {
 
   /**
    * Perform a hover, key, scroll, drag, or upload, and report what changed: the detected failures,
-   * the text that appeared, a dialog it opened, and the writes that were blocked without --allow-writes.
+   * the text that appeared, and a dialog it opened. afterAction adds the writes that were blocked.
    */
   private async input(action: BrowserAction, label: string): Promise<ToolResult> {
     const budget = checkBudget(this.actionsUsed, this.maxActions);
@@ -800,13 +824,8 @@ export class AgentSession {
     const before = await this.visibleLines();
     this.ctx.resetCapture();
     const { result: navigation, dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action));
-    const blocked = this.ctx.takeBlockedWrites();
     const data = await this.afterAction(action, { kind: "input", action: label }, pageUrl, { navigation, before });
     if (dialog) Object.assign(data, this.dialogNote(dialog));
-    if (blocked.length > 0) {
-      data.blocked_writes = blocked;
-      data.note = "The run may not write (no --allow-writes), so these requests were blocked before they reached the server. They are not failures of the application.";
-    }
     return { ok: true, data };
   }
 
@@ -887,6 +906,8 @@ export class AgentSession {
     this.sinceNavigate = emptyCapture();
     this.beforePassword = undefined;
     const capture = await this.settleAndCapture();
+    const blocked = this.blockedWrites(url, "loading the page", capture, { page: true });
+    this.loadWrites = capture.blockedWrites;
     this.visited.add(url);
     // A navigation after interactions extends the sequence so a reload can show state that did not persist.
     // A navigation after nothing but navigations starts a new sequence.
@@ -927,6 +948,7 @@ export class AgentSession {
         ...this.newFailures(capture),
         findings_recorded: recorded,
         ...(probe ? { note: `A ${nav.status} for a path you typed is expected and is not a finding. Report a missing page only when a link on the site points to it.` } : {}),
+        ...blocked,
       },
     };
   }
@@ -1347,6 +1369,15 @@ export class AgentSession {
       finding.evidence.network = observed.network;
       finding.evidence.summary = observed.summary;
       this.recorder.persist();
+    }
+    if (!finding && this.recorder.droppedForBlockedWrite(candidate.signature)) {
+      return {
+        ok: true,
+        data: {
+          status: "not_tested",
+          note: `The replay sent a write that was blocked (no --allow-writes), so what the page showed after it can be the block's doing. Nothing is recorded, and the steps tested nothing.${also}`,
+        },
+      };
     }
     if (!finding) return { ok: true, data: { status: "duplicate", note: `A finding with the same signature already exists.${also}` } };
     return {

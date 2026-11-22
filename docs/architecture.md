@@ -112,6 +112,18 @@ navigation, no destructive clicks, state-changing submits only with
 `--allow-writes`, synthetic values only, and an action budget. The MCP server
 and the standalone loop both go through it.
 
+**Blocked writes.** Without `--allow-writes`, every context the session opens
+has a route that aborts every POST, PUT, PATCH, and DELETE, to any origin
+(`SessionContext.blockWrites`), so the gate does not have to guess which click
+saves. The capture lists them as `blockedWrites`, and a capture with any tests
+nothing: `detect` returns no candidate for it, the crawler runs none of the
+checks on what the action did and tries no control of a page whose load sent
+one, the agent treats every action on such a page as blocked, and both tell
+`Coverage.blocked`, which counts it for
+`summary.notTested`, and a replay whose capture has one confirms nothing. A
+blocked write stays in the capture across `resetCapture` until a flush, so a
+late one counts against the next action rather than vanishing.
+
 **Reporting consumes typed artifacts.** `src/report` reads `FindingsFile` and
 never imports Playwright, except `cards.ts`, which uses it as a renderer.
 

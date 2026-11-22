@@ -62,12 +62,20 @@ function plural(count, word) {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-/** How many of the crawler's page checks ran, as the terminal summary says, and which ran nowhere. The report says why for each. */
+/**
+ * How many of the crawler's page checks ran, as the terminal summary says, and which ran nowhere.
+ * The report says why for each. Then the actions and page loads that tested nothing because a write
+ * was blocked, when there were any.
+ */
 function checksLine(summary) {
   const checks = summary.checks;
-  if (!checks) return "";
-  const notRun = checks.filter((check) => check.ran.length === 0);
-  return `${checks.length - notRun.length} of the crawler's ${checks.length} page checks ran.${notRun.length ? ` Not run: ${notRun.map((check) => check.name).join(", ")}. The report says why for each.` : ""}`;
+  const notRun = (checks ?? []).filter((check) => check.ran.length === 0);
+  const ran = checks ? `${checks.length - notRun.length} of the crawler's ${checks.length} page checks ran.${notRun.length ? ` Not run: ${notRun.map((check) => check.name).join(", ")}. The report says why for each.` : ""}` : "";
+  const count = summary.notTested?.count ?? 0;
+  const blocked = count
+    ? `Not tested: ${count === 1 ? "1 action or page load" : `${count} actions or page loads`} sent a write that was blocked (${summary.notTested.routes.slice(0, 5).join(", ")}${summary.notTested.routes.length > 5 ? `, and ${summary.notTested.routes.length - 5} more` : ""}). \`allow-writes\` would test ${count === 1 ? "it" : "them"}.`
+    : "";
+  return [ran, blocked].filter(Boolean).join(" ");
 }
 
 export function commentBody(file, env = {}) {

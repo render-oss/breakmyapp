@@ -61,14 +61,15 @@ describe("writes to the application's API on another origin", () => {
     await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
   });
 
-  it("blocks the POST a hover or a key sends there when the run may not write", async () => {
-    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, blockInputWrites: app });
+  it("blocks the POST a hover or a key sends to the API on another origin when the run may not write", async () => {
+    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, blockWrites: app });
     try {
       const ctx = await session.newContext();
       await performAction(ctx, { kind: "navigate", url: `${app}/`, description: "/" });
+      ctx.flushCapture();
       await performAction(ctx, { kind: "hover", locator: { css: "#card" }, description: 'hover "Card"' });
       await performAction(ctx, { kind: "press", value: "Enter", locator: { css: "#title" }, description: "press Enter" });
-      expect(ctx.takeBlockedWrites()).toEqual([`POST 127.0.0.1:${API_PORT}/hover`, `POST 127.0.0.1:${API_PORT}/key`]);
+      expect(ctx.flushCapture().blockedWrites).toEqual([`POST 127.0.0.1:${API_PORT}/hover`, `POST 127.0.0.1:${API_PORT}/key`]);
       expect(received).toEqual([]);
     } finally {
       await session.close();
