@@ -451,6 +451,11 @@ export interface RunSummary {
    * from before 0.6.
    */
   checks?: CheckCoverage[];
+  /**
+   * The application's calls to another origin that got no answer the page could read, such as a CORS
+   * block, as "GET api.example.com/stats": their status was not checked. Absent when there were none.
+   */
+  unreadRequests?: string[];
   agent?: string;
   agentTokens?: { input: number; cachedInput: number; cacheWrite: number; output: number; total: number };
   /** Estimated spend in US dollars, when the model's price is known. */

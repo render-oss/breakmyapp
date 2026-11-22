@@ -22,6 +22,21 @@ describe("healthy fixture", () => {
     expect(result.findings.map((finding) => finding.title)).toEqual([]);
   });
 
+  // Calls to the API that CORS stops are not findings, in any engine; the run says it did not check them.
+  it("lists the API calls CORS kept from the page as not checked", () => {
+    const api = `127.0.0.1:${Number(new URL(fixture.url).port) + 1000}`;
+    expect([...(result.summary.unreadRequests ?? [])].sort()).toEqual(
+      [
+        `DELETE ${api}/drafts/1`,
+        `GET ${api}/shared/latest`,
+        `GET ${api}/tips`,
+        `GET 127.0.0.1:${Number(new URL(fixture.url).port) + 2000}/feed-data`,
+        `POST ${api}/drafts`,
+      ].sort(),
+    );
+    expect(result.log).toContain("Unread    status not checked, the browser kept the answer from the page (CORS):");
+  });
+
   it("explores every page and prints the clean headline", () => {
     expect(result.summary.pages).toBeGreaterThanOrEqual(7);
     expect(result.summary.interactions).toBeGreaterThanOrEqual(20);

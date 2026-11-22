@@ -86,6 +86,12 @@ render('all');
 fetch('${api}/team').then((response) => response.json()).then((team) => { document.getElementById('team').textContent = team.length + ' people on your team'; });
 fetch('${api}/shared/latest').then((response) => response.json()).catch(() => null).then((note) => { document.getElementById('shared').textContent = note ? note.title : 'Nothing shared with you yet.'; });
 fetch('${api}/tips').then((response) => response.json()).catch(() => null).then((tip) => { document.getElementById('tip').textContent = tip ? tip.text : 'No tip today.'; });
+// Calls CORS stops: a JSON POST whose preflight does not allow its content type, a DELETE the
+// preflight does not allow, and a GET the API redirects to another origin without CORS headers.
+// The page cannot read any of them and goes on; the run lists them as not checked.
+fetch('${api}/drafts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => null);
+fetch('${api}/drafts/1', { method: 'DELETE' }).catch(() => null);
+fetch('${api}/feed').catch(() => null);
 </script>`,
     ),
   "/contact": () =>
@@ -193,6 +199,15 @@ const apiServer = createServer((request, response) => {
     response.writeHead(status, { "content-type": "application/json", ...headers });
     response.end(JSON.stringify(data));
   };
+  if (request.method === "OPTIONS") {
+    response.writeHead(204, { ...cors, "access-control-allow-methods": "GET, POST" });
+    return response.end();
+  }
+  if (url.pathname === "/feed") {
+    // To a feed on a third origin (PORT + 2000), which sends no CORS headers.
+    response.writeHead(302, { ...cors, location: `http://127.0.0.1:${port + 2000}/feed-data` });
+    return response.end();
+  }
   if (request.method !== "GET") return json(405, { error: "method not allowed" }, cors);
   switch (url.pathname) {
     case "/team":
@@ -214,6 +229,12 @@ const apiServer = createServer((request, response) => {
   }
 });
 
+const feedServer = createServer((_request, response) => {
+  response.writeHead(200, { "content-type": "application/json" });
+  response.end("[]");
+});
+
+feedServer.listen(port + 2000, "127.0.0.1");
 apiServer.listen(apiPort, "127.0.0.1", () => {
   server.listen(port, "127.0.0.1", () => {
     console.log(`healthy fixture listening on http://127.0.0.1:${port}, its API on ${api}`);

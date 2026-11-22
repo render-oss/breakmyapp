@@ -165,6 +165,7 @@ export const summarySchema = z.object({
       }),
     )
     .optional(),
+  unreadRequests: z.array(z.string()).optional(),
   agent: z.string().optional(),
   agentTokens: z.object({ input: z.number(), cachedInput: z.number(), cacheWrite: z.number(), output: z.number(), total: z.number() }).optional(),
   agentCostUsd: z.number().optional(),

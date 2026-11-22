@@ -2,7 +2,11 @@ import { createServer, type Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BrowserSession } from "../../src/browser/session.js";
 import { performAction } from "../../src/browser/actions.js";
-import { HELD_AFTER_DISMISS } from "../../src/core/types.js";
+import { mkdtempSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { HELD_AFTER_DISMISS, type Finding } from "../../src/core/types.js";
+import { verifyFinding } from "../../src/findings/verify.js";
 import { TEST_BROWSER } from "../helpers/run.js";
 
 // The application's API on another origin is its own traffic, so the run's write guards cover it as
@@ -20,6 +24,7 @@ const page = `<!doctype html><html lang="en"><title>Board</title>
 <button id="archive" type="button">Archive</button>
 <button id="sync" type="button">Sync</button>
 <script>
+fetch('${api}/prices').catch(() => {});
 document.getElementById('sync').addEventListener('click', () => console.error('Access-Control-Allow-Origin is missing on the sync API'));
 document.getElementById('card').addEventListener('mouseenter', () => ${post("/hover")});
 document.getElementById('title').addEventListener('keydown', (event) => { if (event.key === 'Enter') ${post("/key")}; });
@@ -38,6 +43,11 @@ describe("writes to the application's API on another origin", () => {
         response.end(page);
       }),
       createServer((request, response) => {
+        if (request.url === "/prices") {
+          // A 500 without CORS headers: the browser keeps it from the page, so its status is not known.
+          response.writeHead(500, { "content-type": "application/json" });
+          return response.end("{}");
+        }
         if (request.method !== "OPTIONS") received.push(`${request.method} ${request.url}`);
         response.writeHead(200, { "access-control-allow-origin": app, "content-type": "application/json" });
         response.end("{}");
@@ -77,6 +87,23 @@ describe("writes to the application's API on another origin", () => {
     } finally {
       await session.close();
     }
+  });
+
+  // A replay or verify against a build whose API's CORS does not allow the page cannot see the status,
+  // so a failed request there does not show "GET …/prices → 500": only a 5xx or no connection does.
+  it("does not call a check on the API's 500 still showing when CORS kept the answer from the page", async () => {
+    const finding = {
+      id: "BMA-0001",
+      title: `Loading / fails: GET 127.0.0.1:${API_PORT}/prices → 500`,
+      url: `${app}/`,
+      browser: TEST_BROWSER,
+      viewport: "desktop",
+      steps: [{ kind: "navigate", url: `${app}/`, description: "/" }],
+      reproduction: { attempted: true, succeeded: true, note: "" },
+      assertion: { kind: "http_status", method: "GET", url: `${api}/prices`, value: "500" },
+    } as unknown as Finding;
+    const result = await verifyFinding(finding, mkdtempSync(path.join(os.tmpdir(), "bma-verify-")));
+    expect(result.status, result.message).not.toBe("broken");
   });
 
   it("holds the POST a page sends there after a confirm was dismissed", async () => {

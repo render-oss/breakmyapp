@@ -9,6 +9,7 @@ import {
   lastActionIndex,
   movedRequest,
   namesRequest,
+  requestShows,
   retargetAssertion,
 } from "../../src/findings/assertion.js";
 import { assertionSchema } from "../../src/findings/schema.js";
@@ -118,6 +119,19 @@ describe("assertion test code", () => {
     expect(movedRequest(check, [fetched("http://127.0.0.1:5620/prices"), fetched("http://127.0.0.1:5610/prices")], at)).toBeUndefined();
     expect(movedRequest(check, [fetched("http://127.0.0.1:5620/other")], at)).toBeUndefined();
     expect(movedRequest({ ...check, url: "/prices" }, [fetched("http://127.0.0.1:5620/prices")], at)).toBeUndefined();
+  });
+
+  it("counts a request on another origin as the bug only for a 5xx or no connection, as the run does", () => {
+    const check: Assertion = { kind: "http_status", method: "GET", url: "http://api.test/prices", value: "500" };
+    const at = "http://app.test";
+    const call = (outcome: { status?: number; failure?: string }) => ({ method: "GET", url: "http://api.test/prices", resourceType: "fetch", ...outcome });
+    expect(requestShows(check, call({ status: 502 }), at)).toBe(true);
+    expect(requestShows(check, call({ failure: "net::ERR_CONNECTION_REFUSED" }), at)).toBe(true);
+    // An answer CORS kept from the page, or that service's own 4xx, does not show the bug.
+    expect(requestShows(check, call({ failure: "net::ERR_FAILED" }), at)).toBe(false);
+    expect(requestShows(check, call({ status: 429 }), at)).toBe(false);
+    // On the page's own origin, any failure still shows a failing check.
+    expect(requestShows({ ...check, url: "http://app.test/prices" }, { ...call({ status: 429 }), url: "http://app.test/prices" }, at)).toBe(true);
   });
 
   it("names a request on another origin with its host, as the finding's title does", () => {

@@ -2,7 +2,8 @@ import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Requ
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
 import { canonicalUrl, originOf, requestName } from "../core/scope.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
-import { browserType, clipboardPermissions, corsBlockedAddress, isCorsReport, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
+import { browserType, clipboardPermissions, corsBlockedAddress, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
+import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -10,8 +11,7 @@ export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
   mobile: { width: 390, height: 844 },
 };
 
-// The browser's own lines about a request, a CORS block among them (isCorsReport). The network
-// capture reports the request itself.
+// The browser's own lines about a request. The network capture reports the request itself.
 const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i];
 
 /**
@@ -102,6 +102,13 @@ export class BrowserSession {
     return this.options.ledger;
   }
 
+  /**
+   * The application's calls to another origin that got no answer the page could read and never
+   * failed to connect, as "GET api.example.com/stats": a CORS block, in every engine. Their status
+   * was not checked, so the run lists them instead of reading their silence as a pass.
+   */
+  readonly unreadRequests = new Set<string>();
+
   async newContext(opts: { trace?: boolean; viewport?: Viewport; storageState?: StorageState } = {}): Promise<SessionContext> {
     const viewport = opts.viewport ?? this.options.viewport;
     const context = await this.browser.newContext({
@@ -124,7 +131,7 @@ export class BrowserSession {
       await context.tracing.start({ screenshots: true, snapshots: true });
     }
     const page = await context.newPage();
-    return new SessionContext(context, page, opts.trace === true, viewport, this.options.blockInputWrites);
+    return new SessionContext(context, page, opts.trace === true, viewport, this.options.blockInputWrites, this.unreadRequests);
   }
 
   async close(): Promise<void> {
@@ -163,6 +170,8 @@ export class SessionContext {
   private dialogs: DialogInfo[] = [];
   private readonly blockedRequests = new WeakSet<Request>();
   private blockedWrites: string[] = [];
+  /** Calls this context saw get no answer the page could read (noteUnread). */
+  private unread: Array<{ address: string; errorText: string }> = [];
 
   constructor(
     readonly context: BrowserContext,
@@ -171,14 +180,13 @@ export class SessionContext {
     readonly viewport: Viewport,
     /** The origin whose writes a hover, key, scroll, drag, or upload may not make. */
     private readonly blockInputWritesTo?: string,
+    /** Where this context lists the calls whose status it could not check (BrowserSession.unreadRequests). */
+    private readonly unreadRequests = new Set<string>(),
   ) {
     page.setDefaultTimeout(5_000);
     page.setDefaultNavigationTimeout(15_000);
     page.on("pageerror", (error) => {
       const text = stripRejectionPrefix(`${error.name}: ${error.message}`);
-      // WebKit reports a CORS block as a page error too, even when the page catches the failed fetch.
-      // A fetch the page does not catch still throws its own error ("TypeError: Load failed"), which is kept.
-      if (isCorsReport(text)) return;
       this.lastCaptureAt = Date.now();
       this.pageErrors.push({ type: "pageerror", text, stack: error.stack });
     });
@@ -187,7 +195,7 @@ export class SessionContext {
       const text = message.text();
       const blocked = corsBlockedAddress(text);
       if (blocked) this.markCorsBlocked(blocked);
-      if (isCorsReport(text) || NOISE_CONSOLE.some((pattern) => pattern.test(text))) return;
+      if (NOISE_CONSOLE.some((pattern) => pattern.test(text))) return;
       this.lastCaptureAt = Date.now();
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
@@ -197,12 +205,9 @@ export class SessionContext {
       const failure = netErrorCode(errorText) ?? errorText;
       if (failure === "net::ERR_ABORTED") return;
       this.lastCaptureAt = Date.now();
-      this.network.push({
-        method: request.method(),
-        url: request.url(),
-        failure,
-        resourceType: request.resourceType(),
-      });
+      const event = { method: request.method(), url: request.url(), failure, resourceType: request.resourceType() };
+      this.network.push(event);
+      this.noteUnread(event, errorText);
     });
     page.on("response", (response) => {
       const request = response.request();
@@ -439,32 +444,46 @@ export class SessionContext {
 
   /** What the context has seen since the last flush, without clearing it. */
   peekCapture(): Capture {
+    // The browser's own lines about a call it gave the page no answer to are about that call, which the
+    // network capture holds: each engine words them its own way, so they are told by the call, not the words.
+    const own = (event: ConsoleEvent) => !this.unread.some(({ address, errorText }) => event.text === errorText || event.text.includes(address));
     return {
-      pageErrors: [...this.pageErrors],
-      consoleErrors: [...this.consoleErrors],
+      pageErrors: this.pageErrors.filter(own),
+      consoleErrors: this.consoleErrors.filter(own),
       network: [...this.network],
       navigations: [...this.navigations],
     };
   }
 
   /**
-   * Record a response Firefox reported CORS kept from the page as Chromium and WebKit record it: a
-   * failed request, net::ERR_FAILED, with no status. Firefox reports the block after the response.
+   * A call to another origin than the page's that failed without an answer and without a connection
+   * error: the browser kept the answer from the page, as CORS does. Its status is not checked: the
+   * run lists it (unreadRequests), and the console lines and page errors the browser writes about it,
+   * which name its address or repeat its error text, are left out of the capture.
+   */
+  private noteUnread(event: NetworkEvent, errorText: string): void {
+    const page = originOf(this.page.url());
+    if (!page || originOf(event.url) === page || isConnectionError(event.failure)) return;
+    const url = new URL(event.url);
+    this.unread.push({ address: `${url.host}${url.pathname}`, errorText });
+    if (isAppTraffic(event.url, event.resourceType, page)) this.unreadRequests.add(`${event.method} ${url.host}${url.pathname}`);
+  }
+
+  /**
+   * Firefox hands Playwright the response CORS kept from the page, with its status, and reports the
+   * block afterwards in a console line that names the address: its only report of it. Record the
+   * response as Chromium and WebKit record such a call: failed, with no status.
    */
   private markCorsBlocked(address: string): void {
     const event = [...this.network].reverse().find((item) => item.url === address && item.status !== undefined);
     if (!event) return;
     delete event.status;
     event.failure = "net::ERR_FAILED";
+    this.noteUnread(event, "");
   }
 
   flushCapture(): Capture {
-    const capture: Capture = {
-      pageErrors: [...this.pageErrors],
-      consoleErrors: [...this.consoleErrors],
-      network: [...this.network],
-      navigations: [...this.navigations],
-    };
+    const capture = this.peekCapture();
     this.resetCapture();
     return capture;
   }

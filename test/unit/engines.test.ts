@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeMessage } from "../../src/detectors/index.js";
-import { clipboardPermissions, corsBlockedAddress, isBrowserName, isCorsReport, launchOptions, netErrorCode, stripRejectionPrefix } from "../../src/browser/engines.js";
+import { clipboardPermissions, corsBlockedAddress, isBrowserName, launchOptions, netErrorCode, stripRejectionPrefix } from "../../src/browser/engines.js";
 import { findingSchema } from "../../src/findings/schema.js";
 import { renderTest } from "../../src/report/tests.js";
 import type { Finding } from "../../src/core/types.js";
@@ -66,10 +66,6 @@ describe("netErrorCode", () => {
     ["NS_ERROR_CONNECTION_REFUSED", "net::ERR_CONNECTION_REFUSED"],
     ["Could not connect to the server.", "net::ERR_CONNECTION_REFUSED"],
     ["Could not connect: Connection refused", "net::ERR_CONNECTION_REFUSED"],
-    // A response CORS keeps from the page: WebKit's sentence, Chromium's code. Firefox reports no failure (see the session).
-    ["Origin http://127.0.0.1:4731 is not allowed by Access-Control-Allow-Origin. Status code: 404", "net::ERR_FAILED"],
-    ["Cannot use wildcard in Access-Control-Allow-Origin when credentials flag is true.", "net::ERR_FAILED"],
-    ['Credentials flag is true, but Access-Control-Allow-Credentials is not "true".', "net::ERR_FAILED"],
     ["NS_BINDING_ABORTED", "net::ERR_ABORTED"],
     ["cancelled", "net::ERR_ABORTED"],
     ["Load request cancelled", "net::ERR_ABORTED"],
@@ -80,26 +76,6 @@ describe("netErrorCode", () => {
   it("leaves other errors alone", () => {
     expect(netErrorCode("page.goto: Timeout 15000ms exceeded.")).toBeUndefined();
     expect(netErrorCode("failed")).toBeUndefined();
-  });
-});
-
-describe("isCorsReport", () => {
-  // Each engine's own sentences, as Playwright 1.65 reports them (engine-probe-cors-texts.txt in the PR's evidence).
-  it.each([
-    "Access to fetch at 'http://127.0.0.1:4762/none' from origin 'http://127.0.0.1:4761' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
-    '[JavaScript Error: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at http://127.0.0.1:4762/none. (Reason: CORS header \u2018Access-Control-Allow-Origin\u2019 missing). Status code: 500."]',
-    "Origin http://127.0.0.1:4761 is not allowed by Access-Control-Allow-Origin. Status code: 500",
-    "Cannot use wildcard in Access-Control-Allow-Origin when credentials flag is true.",
-    'Credentials flag is true, but Access-Control-Allow-Credentials is not "true".',
-    "Fetch API cannot load http: /127.0.0.1:4762/none due to access control checks.",
-  ])("knows the browser's report %s", (text) => {
-    expect(isCorsReport(text)).toBe(true);
-  });
-
-  it("keeps an application's own error that names a CORS header", () => {
-    expect(isCorsReport("Error: Access-Control-Allow-Origin is not set for the price feed")).toBe(false);
-    expect(isCorsReport("Access-Control-Allow-Origin is missing on the session API")).toBe(false);
-    expect(isCorsReport("Request blocked by CORS policy on our proxy")).toBe(false);
   });
 });
 

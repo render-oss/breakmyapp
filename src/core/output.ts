@@ -122,6 +122,9 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
         write(`Checks    ${summary.checks.length - notRun.length} of the crawler's ${summary.checks.length} page checks ran`);
         if (notRun.length) write(paint.yellow(`Not run   ${notRun.map(describeNotRun).join(", ")}`));
       }
+      // A call the browser gave the page no answer to, such as a CORS block, was not checked: say so rather than count it as passing.
+      const unread = summary.unreadRequests ?? [];
+      if (unread.length) write(paint.yellow(`Unread    status not checked, the browser kept the answer from the page (CORS): ${unread.join(", ")}`));
       if (summary.changes) {
         const changes = summary.changes;
         write();

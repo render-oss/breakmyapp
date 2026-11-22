@@ -1,7 +1,7 @@
 import type { Locator as PwLocator, Page } from "playwright";
 import type { NavigationResult } from "../browser/actions.js";
-import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget } from "../core/types.js";
-import { normalizeMessage } from "../detectors/index.js";
+import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget, type NetworkEvent } from "../core/types.js";
+import { failedApiCall, normalizeMessage } from "../detectors/index.js";
 import { originOf, requestName } from "../core/scope.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
 import { detectResponsive } from "../detectors/responsive.js";
@@ -158,8 +158,12 @@ function outcomeOf(event: { status?: number; failure?: string }): string {
  * request failed (4xx, 5xx, no response) or succeeded as the check says. A check that expects a 2xx,
  * for a request that should have been rejected, is not shown by that request failing.
  */
-export function requestShows(check: Assertion, event: { method: string; url: string; status?: number; failure?: string }): boolean {
-  return namesRequest(check, event) && isFailure(outcomeOf(event)) === isFailure(check.value);
+export function requestShows(check: Assertion, event: NetworkEvent, origin?: string): boolean {
+  if (!namesRequest(check, event)) return false;
+  // On another origin than the page's, a failure is what the run counts there (failedApiCall): a 5xx or no
+  // connection. That service's 4xx, or an answer CORS kept from the page, does not show the bug.
+  if (origin !== undefined && originOf(event.url) !== origin && isFailure(check.value)) return failedApiCall(event, origin);
+  return isFailure(outcomeOf(event)) === isFailure(check.value);
 }
 
 /**
@@ -250,7 +254,7 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const target = requestName(assertion.url ?? "", originOf(page.url()), pathOf);
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const outcomes = capture.network.filter((event) => namesRequest(assertion, event)).map(outcomeOf);
-      const shows = capture.network.some((event) => requestShows(assertion, event));
+      const shows = capture.network.some((event) => requestShows(assertion, event, originOf(page.url())));
       if (outcomes.length === 0) return { shows, observed: `the page sent no ${method} ${target}` };
       if (outcomes.includes(HELD_AFTER_DISMISS)) return { shows, observed: `the page sent ${method} ${target} after the dialog was dismissed` };
       return { shows, observed: `${method} ${target} got ${[...new Set(outcomes)].map(clip).join(", then ")}` };

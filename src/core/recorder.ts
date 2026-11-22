@@ -488,6 +488,7 @@ export class Recorder {
       timeToFirstFindingMs: this.firstFindingAt === null ? null : this.firstFindingAt - this.startedAt.getTime(),
       stoppedEarly: this.outage?.reason ?? this.stoppedEarly,
       checks: this.coverage.summarize(config, this.outage?.reason ?? this.stoppedEarly),
+      unreadRequests: this.options.session.unreadRequests?.size ? [...this.options.session.unreadRequests] : undefined,
       agent: this.agentSummary,
       agentTokens: this.agentTokens,
       agentCostUsd: this.agentCostUsd,

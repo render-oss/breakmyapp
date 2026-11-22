@@ -548,8 +548,10 @@ browser keeps from the page under CORS, whatever its status: one without an
 answered with `*` or without `Access-Control-Allow-Credentials: true`. Chromium
 does not show the status of such a response, so no engine reports it; Firefox
 shows Playwright the response, and BreakMyApp goes by Firefox's own report of
-the block. A `no-cors` request is never kept from the page that way, so its
-5xx is reported in every engine. What an embedded frame of another origin
+the block. Such a call, a failed preflight or a blocked redirect included, is
+listed under "Unread" in the summary and as `summary.unreadRequests` in
+`findings.json`: its status was not checked. A `no-cors` request is never kept
+from the page that way, so its 5xx is reported in every engine. What an embedded frame of another origin
 sends, such as a support widget, stays out too.
 
 The write guards cover the same traffic: a state-changing request sent to

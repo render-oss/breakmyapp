@@ -20,12 +20,16 @@
   cover the same traffic: a write sent to your API after a dismissed confirm is
   held back, in the run and in the exported test, and one a hover, key,
   scroll, drag, or upload sends there without `--allow-writes` is blocked.
-  The console line each engine writes about a CORS block, and the page error
-  WebKit raises for one even when the page catches the failed fetch, are no
-  longer findings either: before, a 404 sent without CORS headers was reported
-  as a console error in Chromium and as a high exception in WebKit. Only each
-  engine's own sentence is left out; an application's own error or console
-  error that names a CORS header is still reported.
+  Such a call is listed in the summary and in `findings.json`
+  (`summary.unreadRequests`) as not checked, by method, host, and path, so a
+  run that could not read the answer does not read as a pass. The console
+  lines and page errors the browser writes about such a call, which name its
+  address or repeat its error, are no longer findings either, whatever their
+  wording (CORS failures, failed preflights, a blocked redirect): before, a
+  404 sent without CORS headers was reported as a console error in Chromium
+  and as a high exception in WebKit. An application's own error that names a
+  CORS header is still reported. A replay or `verify` counts a check on
+  another origin as showing only for a 5xx or no connection, as the run does.
 - A preview or dev build often calls its own API host. When a build sends
   nothing to the origin a check names but sends the same method and path to
   another one that is the application's own traffic (not a vendor's host),
