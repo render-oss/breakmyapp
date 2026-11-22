@@ -1,6 +1,5 @@
 import type { Assertion, Candidate, ConsoleEvent, Finding, Impact, NetworkEvent, Proof, Rationale, Severity } from "../core/types.js";
-import { normalizeMessage } from "../detectors/index.js";
-import { checksOf, collapseSpace } from "./assertion.js";
+import { checksOf, collapseSpace, namesError, namesFailure, namesRequest } from "./assertion.js";
 import type { ReplayAttempt } from "./reproduce.js";
 
 /**
@@ -133,20 +132,21 @@ export interface KeyEvidence {
   network: { key: NetworkEvent[]; rest: NetworkEvent[] };
 }
 
-function pathOf(url: string): string {
-  try {
-    return new URL(url).pathname;
-  } catch {
-    return url;
-  }
-}
-
-function firstLine(text: string): string {
-  return text.split("\n")[0]?.trim() ?? text;
-}
-
 function failed(event: NetworkEvent): boolean {
   return event.failure !== undefined || (event.status ?? 0) >= 400;
+}
+
+/**
+ * The console and network lines a check names: an error whose text it gives, or a request with its
+ * method and path. `any` is false when the check names no error or request.
+ */
+export function namedBy(assertion: Assertion | undefined): { any: boolean; console: (event: ConsoleEvent) => boolean; network: (event: NetworkEvent) => boolean } {
+  const checks = assertion ? checksOf(assertion) : [];
+  return {
+    any: checks.some(namesFailure),
+    console: (event) => checks.some((check) => namesError(check, event)),
+    network: (event) => checks.some((check) => namesRequest(check, event)),
+  };
 }
 
 /**
@@ -154,23 +154,14 @@ function failed(event: NetworkEvent): boolean {
  * Without a check about an error or a request, the failures are the key lines.
  */
 export function keyEvidence(finding: Pick<Finding, "evidence"> & { assertion?: Assertion }): KeyEvidence {
-  const checks = finding.assertion ? checksOf(finding.assertion) : [];
-  const consoleMatch = (event: ConsoleEvent) =>
-    checks.some((check) =>
-      check.kind === "no_page_error"
-        ? normalizeMessage(firstLine(event.text)) === normalizeMessage(firstLine(check.value))
-        : check.kind === "console_error" && collapseSpace(check.value).length > 0 && collapseSpace(event.text).includes(collapseSpace(check.value)),
-    );
-  const networkMatch = (event: NetworkEvent) =>
-    checks.some((check) => check.kind === "http_status" && event.method.toUpperCase() === (check.method ?? "GET").toUpperCase() && pathOf(event.url) === pathOf(check.url ?? ""));
+  const named = namedBy(finding.assertion);
   const split = <T>(events: T[], matches: (event: T) => boolean, fallback: (event: T) => boolean) => {
     const key = events.filter(matches);
     const chosen = key.length ? key : events.filter(fallback).slice(0, 1);
     return { key: chosen, rest: events.filter((event) => !chosen.includes(event)) };
   };
-  const anyCheck = checks.some((check) => check.kind === "no_page_error" || check.kind === "console_error" || check.kind === "http_status");
   return {
-    console: split(finding.evidence.console, consoleMatch, () => !anyCheck),
-    network: split(finding.evidence.network, networkMatch, (event) => !anyCheck && failed(event)),
+    console: split(finding.evidence.console, named.console, () => !named.any),
+    network: split(finding.evidence.network, named.network, (event) => !named.any && failed(event)),
   };
 }
