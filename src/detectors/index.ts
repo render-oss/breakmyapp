@@ -1,7 +1,7 @@
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
 import { inScope, requestTarget, routePath, routePattern } from "../core/scope.js";
 import type { NavigationResult } from "../browser/actions.js";
-import { isAppTraffic, isIgnored, thirdPartyVendor } from "./thirdparty.js";
+import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
 
 export type DetectContext =
   | { kind: "load"; linkText?: string; sourceUrl?: string }
@@ -290,7 +290,7 @@ export function detect(input: DetectInput): Candidate[] {
       actual: label,
       steps,
       evidence: { console: [], network: [event], summary: label },
-      signature: `net:thirdparty:${vendor}:${event.status ?? event.failure}`,
+      signature: vendorFailureSignature(vendor, event.status ?? event.failure),
       assertion: requestAssertion(event),
     });
   }

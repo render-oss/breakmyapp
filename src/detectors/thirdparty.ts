@@ -50,6 +50,18 @@ const VENDORS: Array<[string, RegExp]> = [
   ["Clearbit", /clearbit/i],
 ];
 
+const VENDOR_FAILURE = "net:thirdparty:";
+
+/** The signature of a failed request to a known vendor: one finding per vendor and outcome. */
+export function vendorFailureSignature(vendor: string, outcome: string | number | undefined): string {
+  return `${VENDOR_FAILURE}${vendor}:${outcome}`;
+}
+
+/** The vendor whose failed request a finding or candidate is about, or undefined when it is about the application's own. */
+export function failedVendor(item: { signature: string }): string | undefined {
+  return item.signature.startsWith(VENDOR_FAILURE) ? item.signature.slice(VENDOR_FAILURE.length).split(":")[0] : undefined;
+}
+
 /** Name of the known vendor a request belongs to, or undefined for the application's own traffic. */
 export function thirdPartyVendor(url: string): string | undefined {
   const path = routePath(url);

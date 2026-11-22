@@ -218,6 +218,12 @@ branch, `breakmyapp/fix-<id>`, from the branch you are on:
 4. A fix that verify rejects is committed on its branch and kept locally, with
    nothing pushed. An agent that changes nothing leaves no branch.
 
+A failed request to a known third-party service, such as Segment, gets no
+agent run and no branch. Its cause is usually outside the application, and
+verify can't tell a fix in your code from a change in how the request is
+answered where verify runs. The summary says so; if the team accepts the
+finding, leave it out with `breakmyapp ignore <id> --reason "…"`.
+
 The run returns to your branch after each finding, and the run folder never
 goes into a fix. Untracked files you had before stay as they were. The summary
 lists each finding's pull request, or why it was not fixed or was skipped, and
