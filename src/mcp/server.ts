@@ -155,6 +155,8 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           log: () => undefined,
         });
         current.recorder.interactions += result.interactions;
+        // The coverage summary says which checks the stop cut short, as the CLI run does.
+        current.recorder.stoppedEarly ??= result.stopped;
         await runMobilePass(current.recorder, current.recorder.pages, () => undefined);
         current.recorder.interactions += await runDeletePass(current.recorder.session, config, current.recorder.pages, {
           onCandidate: (candidate, context) => current.recorder.record(candidate, context),

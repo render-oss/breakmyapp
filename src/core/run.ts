@@ -72,16 +72,15 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       await runMobilePass(recorder, recorder.pages, (message) => output.info(message));
     }
 
-    if (!recorder.shouldStop()) {
-      recorder.interactions += await runDeletePass(session, config, recorder.pages, {
-        onCandidate: (candidate, context) => recorder.record(candidate, context),
-        shouldStop: () => recorder.shouldStop(),
-        cover: (url, skipped) => recorder.coverage.record("delete-records", url, skipped),
-        log: (message) => {
-          if (config.verbose) output.info(message);
-        },
-      });
-    }
+    // The pass returns at once when the run must stop, and records why.
+    recorder.interactions += await runDeletePass(session, config, recorder.pages, {
+      onCandidate: (candidate, context) => recorder.record(candidate, context),
+      shouldStop: () => recorder.shouldStop(),
+      cover: (url, skipped) => recorder.coverage.record("delete-records", url, skipped),
+      log: (message) => {
+        if (config.verbose) output.info(message);
+      },
+    });
 
     // The time cap bounds the crawl. AI exploration has its own caps (steps, actions, tokens, cost),
     // so a crawl that used the whole time budget does not cancel the exploration the user asked for.

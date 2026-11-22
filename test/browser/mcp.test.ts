@@ -78,8 +78,12 @@ describe("MCP server", () => {
   it("runs the deterministic pass through run_test and writes the report", async () => {
     // A whole run takes longer than the MCP client's default of 60 seconds for one request.
     const run = textOf(await client.callTool({ name: "run_test", arguments: { max_pages: 4 } }, undefined, { timeout: 170_000 }));
-    const summary = run.summary as { pages: number };
+    const summary = run.summary as { pages: number; stoppedEarly?: string; checks?: Array<{ id: string; ran: string[]; skipped: Array<{ reason: string }> }> };
     expect(summary.pages).toBeGreaterThanOrEqual(3);
+    // max_pages 4 stops the crawl: a check it never reached says so, not that the pages had nothing for it.
+    expect(summary.stoppedEarly).toMatch(/^reached the limit of /);
+    const apostrophe = summary.checks?.find((check) => check.id === "apostrophe-email");
+    expect(apostrophe?.skipped.map((skip) => skip.reason).join("\n")).toMatch(/the run stopped/);
     const paths = run.paths as { report: string; findings: string };
     expect(existsSync(paths.findings)).toBe(true);
     expect(existsSync(paths.report)).toBe(true);

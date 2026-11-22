@@ -932,12 +932,18 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     ctx.flushCapture();
   }
 
+  // A button the loop leaves unclicked could have asked to confirm or changed what the browser stores:
+  // the checks on clicks say it was left alone, not that the page had no such click.
+  const unclicked = (reason: string) => {
+    cover("dismissed-confirm", reason);
+    cover("reload", reason);
+  };
+  if (record.buttons.length > MAX_BUTTONS_PER_PAGE) unclicked(`the page's buttons past the first ${MAX_BUTTONS_PER_PAGE} were not clicked`);
   for (const button of record.buttons.slice(0, MAX_BUTTONS_PER_PAGE)) {
     stopped = budget();
     if (stopped) return stopped;
     if (!isSafeToClick(button.name, config.allowWrites)) {
-      // A button that may ask to confirm, such as Archive, is one this run left alone: say why, not that the page had none.
-      if (!config.allowWrites && isSafeToClick(button.name, true)) cover("dismissed-confirm", `does not click "${button.name}" without --allow-writes`);
+      unclicked(`does not click "${button.name}"${!config.allowWrites && isSafeToClick(button.name, true) ? " without --allow-writes" : ""}`);
       continue;
     }
     // A menu button was opened above, with what is in its menu.

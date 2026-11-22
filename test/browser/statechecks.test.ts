@@ -102,5 +102,7 @@ describe("state fixture", () => {
     expect(dismissed?.ran).toEqual([]);
     expect(dismissed?.skipped).toContainEqual({ route: "/broken/board", reason: 'does not click "Archive board" without --allow-writes' });
     expect(dismissed?.skipped.map((skip) => skip.reason)).not.toContain("found no click that asks to confirm");
+    const reload = readOnly.summary.checks?.find((check) => check.id === "reload");
+    expect(reload?.skipped).toContainEqual({ route: "/broken/board", reason: 'does not click "Archive board" without --allow-writes' });
   });
 });
