@@ -1,6 +1,5 @@
 import type { Assertion, Candidate, ConsoleEvent, Finding, Impact, NetworkEvent, Proof, Rationale, Severity } from "../core/types.js";
-import { normalizeMessage } from "../detectors/index.js";
-import { checksOf, collapseSpace } from "./assertion.js";
+import { checksOf, collapseSpace, namesError, namesRequest } from "./assertion.js";
 import type { ReplayAttempt } from "./reproduce.js";
 
 /**
@@ -133,18 +132,6 @@ export interface KeyEvidence {
   network: { key: NetworkEvent[]; rest: NetworkEvent[] };
 }
 
-function pathOf(url: string): string {
-  try {
-    return new URL(url).pathname;
-  } catch {
-    return url;
-  }
-}
-
-function firstLine(text: string): string {
-  return text.split("\n")[0]?.trim() ?? text;
-}
-
 function failed(event: NetworkEvent): boolean {
   return event.failure !== undefined || (event.status ?? 0) >= 400;
 }
@@ -157,13 +144,8 @@ export function namedBy(assertion: Assertion | undefined): { any: boolean; conso
   const checks = assertion ? checksOf(assertion) : [];
   return {
     any: checks.some((check) => check.kind === "no_page_error" || check.kind === "console_error" || check.kind === "http_status"),
-    console: (event) =>
-      checks.some((check) =>
-        check.kind === "no_page_error"
-          ? normalizeMessage(firstLine(event.text)) === normalizeMessage(firstLine(check.value))
-          : check.kind === "console_error" && collapseSpace(check.value).length > 0 && collapseSpace(event.text).includes(collapseSpace(check.value)),
-      ),
-    network: (event) => checks.some((check) => check.kind === "http_status" && event.method.toUpperCase() === (check.method ?? "GET").toUpperCase() && pathOf(event.url) === pathOf(check.url ?? "")),
+    console: (event) => checks.some((check) => namesError(check, event)),
+    network: (event) => checks.some((check) => namesRequest(check, event)),
   };
 }
 

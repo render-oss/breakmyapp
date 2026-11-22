@@ -83,6 +83,22 @@ function pathOf(url: string): string {
   }
 }
 
+/**
+ * Whether a check names this error: for no_page_error, the same first line; for console_error, an
+ * error whose text contains the check's. The replay's check and namedBy() in proof.ts both use it,
+ * so the line a check is confirmed by is the line the report, the fix brief, and the agent pick out.
+ */
+export function namesError(check: Assertion, event: { text: string }): boolean {
+  if (check.kind === "no_page_error") return normalizeMessage(firstLine(event.text)) === normalizeMessage(firstLine(check.value));
+  const wanted = collapseSpace(check.value);
+  return check.kind === "console_error" && wanted.length > 0 && collapseSpace(event.text).includes(wanted);
+}
+
+/** Whether an http_status check names this request: the same method and path. Used as namesError is. */
+export function namesRequest(check: Assertion, event: { method: string; url: string }): boolean {
+  return check.kind === "http_status" && event.method.toUpperCase() === (check.method ?? "GET").toUpperCase() && pathOf(event.url) === pathOf(check.url ?? "");
+}
+
 /** True when an observed status or network error is a failure: 4xx, 5xx, or no response. */
 function isFailure(value: string): boolean {
   const status = Number(value);
@@ -168,21 +184,16 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const shows = page.url().includes(assertion.value) && !navigatedTo.some((url) => url.includes(assertion.value));
       return { shows, observed: `the steps ended on ${clip(addressOf(page.url()))}` };
     }
-    case "no_page_error": {
-      const wanted = normalizeMessage(firstLine(assertion.value));
-      return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => normalizeMessage(firstLine(event.text)) === wanted);
-    }
-    case "console_error": {
-      const wanted = collapseSpace(assertion.value);
-      return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => wanted.length > 0 && collapseSpace(event.text).includes(wanted));
-    }
+    case "no_page_error":
+    case "console_error":
+      return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => namesError(assertion, event));
     case "http_status": {
       const method = (assertion.method ?? "GET").toUpperCase();
       const target = pathOf(assertion.url ?? "");
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const failed = isFailure(assertion.value);
       const outcomes = capture.network
-        .filter((event) => event.method.toUpperCase() === method && pathOf(event.url) === target)
+        .filter((event) => namesRequest(assertion, event))
         .map((event) => (event.status !== undefined ? String(event.status) : (event.failure ?? "failed")));
       const shows = outcomes.some((outcome) => isFailure(outcome) === failed);
       if (outcomes.length === 0) return { shows, observed: `the page sent no ${method} ${target}` };
