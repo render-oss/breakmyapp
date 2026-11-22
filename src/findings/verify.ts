@@ -125,7 +125,8 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     const dir = path.join(runDir, "verify");
     mkdirSync(dir, { recursive: true });
     const screenshot = await ctx.screenshot(path.join(dir, `${finding.id}.png`));
-    const what = describeAssertion(saved, to);
+    // The check as it ran: on the request this build sent, when it went to another origin.
+    const what = describeAssertion(moved ? retargetAssertion(saved, moved.from, moved.to) : saved, to);
     return shows
       ? { status: "broken", exitCode: 1, message: `${finding.id} still shows. ${what}${seen}`, screenshot }
       : { status: "fixed", exitCode: 0, message: `${finding.id} is fixed. The steps ran, and this no longer happens: ${what}${seen}`, screenshot };

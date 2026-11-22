@@ -52,13 +52,28 @@ const FIREFOX_CODES: Record<string, string> = {
   NS_ERROR_FAILURE: "ERR_FAILED",
 };
 
+// WebKit's sentence for a response CORS keeps from the page, in its console and as a failed request.
+const WEBKIT_CORS =
+  /^(?:Origin \S+ is not allowed by Access-Control-Allow-Origin\.(?: Status code: \d+)?|Cannot use wildcard in Access-Control-Allow-Origin when credentials flag is true\.|Credentials flag is true, but Access-Control-Allow-Credentials is not "true"\.)$/;
+
+// Each engine's whole sentence for its report that CORS kept a response from the page, as Playwright
+// 1.65 hands it over: Chromium's console line, Firefox's console line, WebKit's console line, and the
+// page error WebKit raises even when the page catches the failed fetch. Only these sentences are the
+// browser's: an application's own error that mentions a CORS header is kept.
+const CORS_SENTENCES = [
+  /^Access to (?:fetch|XMLHttpRequest) at '[^']*' from origin '[^']*' has been blocked by CORS policy: /,
+  /^\[JavaScript Error: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at /,
+  WEBKIT_CORS,
+  /^(?:Fetch API|XMLHttpRequest) cannot load .+ due to access control checks\.$/,
+];
+
 /**
- * How each engine words its report that CORS kept a response from the page: Chromium's and Firefox's
- * console lines, and WebKit's console lines, page errors, and failed requests, which name a header
- * such as Access-Control-Allow-Origin or say "due to access control checks". The network capture
- * records the request itself, as net::ERR_FAILED in every engine.
+ * True when a console line or page error is the browser's own report of a CORS block. The network
+ * capture records the request itself, as net::ERR_FAILED in every engine.
  */
-export const CORS_REPORT = /blocked by CORS policy|Cross-Origin Request Blocked|Access-Control-Allow-|due to access control checks/;
+export function isCorsReport(text: string): boolean {
+  return CORS_SENTENCES.some((pattern) => pattern.test(text));
+}
 
 /**
  * The address a Firefox CORS report names. Firefox hands Playwright the response CORS kept from the
@@ -79,7 +94,7 @@ const WEBKIT_PATTERNS: Array<[RegExp, string]> = [
   [/internet connection appears to be offline/i, "ERR_INTERNET_DISCONNECTED"],
   [/^(load request )?cancell?ed\.?$|operation was cancell?ed|frame load interrupted/i, "ERR_ABORTED"],
   // A response CORS keeps from the page. WebKit names its status; Chromium does not, so neither does the code.
-  [CORS_REPORT, "ERR_FAILED"],
+  [WEBKIT_CORS, "ERR_FAILED"],
 ];
 
 /**

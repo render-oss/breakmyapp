@@ -167,10 +167,11 @@ export const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 /** How many links deep a crawl follows from the start URL, in the CLI and the MCP server alike. --unlimited lifts it. */
 export const MAX_DEPTH = 4;
 
-/** The origin of an address, or undefined when it is not one. */
+/** The origin of an address, or undefined when it is not one or has none of its own (about:blank, data:, "null"). */
 export function originOf(url: string): string | undefined {
   try {
-    return new URL(url).origin;
+    const origin = new URL(url).origin;
+    return origin === "null" ? undefined : origin;
   } catch {
     return undefined;
   }

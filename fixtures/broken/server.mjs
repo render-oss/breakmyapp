@@ -21,6 +21,7 @@
 //  18. /pricing loads its prices from the application's API on another origin (PORT + 1000), whose GET /prices answers 500
 //  19. /pricing asks a status service on another origin (PORT + 2000) that is not running: the connection is refused
 //  20. /pricing pings the API with a no-cors fetch, GET /ping, which answers 500: a no-cors request is never blocked
+//  21. /pricing throws its own Error that names Access-Control-Allow-Origin: an application's error, not the browser's CORS report
 // Not reported, in any engine: /pricing's credentialed GET /badge answers 500 with Access-Control-Allow-Origin: *,
 // which the browser keeps from the page. Chromium shows no status for it, so no engine counts it.
 // FIXED=1 serves the same application with every defect fixed, for the fix and verify tests.
@@ -157,6 +158,7 @@ fetch('${api}/prices').then((response) => { if (!response.ok) throw new Error();
 ${fixed ? "" : `fetch('${statusService}/status').catch(() => {});`}
 fetch('${api}/ping', { mode: 'no-cors' }).catch(() => {});
 fetch('${api}/badge', { credentials: 'include' }).catch(() => {});
+${fixed ? "" : `setTimeout(() => { throw new Error("Access-Control-Allow-Origin is not set for the price feed"); }, 0);`}
 </script>`,
     ),
   "/settings": () =>

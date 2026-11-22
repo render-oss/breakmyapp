@@ -1,8 +1,8 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
-import { canonicalUrl, requestName } from "../core/scope.js";
+import { canonicalUrl, originOf, requestName } from "../core/scope.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
-import { browserType, clipboardPermissions, CORS_REPORT, corsBlockedAddress, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
+import { browserType, clipboardPermissions, corsBlockedAddress, isCorsReport, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import type { WriteLedger } from "../core/ledger.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -10,18 +10,9 @@ export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
   mobile: { width: 390, height: 844 },
 };
 
-// The browser's own lines about a request, a CORS block among them (CORS_REPORT). The network
+// The browser's own lines about a request, a CORS block among them (isCorsReport). The network
 // capture reports the request itself.
-const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i, CORS_REPORT];
-
-function originOf(url: string): string | undefined {
-  try {
-    const origin = new URL(url).origin;
-    return origin === "null" ? undefined : origin;
-  } catch {
-    return undefined;
-  }
-}
+const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i];
 
 /**
  * True when a frame of another origin than its page sent a request, such as an embedded widget or
@@ -187,7 +178,7 @@ export class SessionContext {
       const text = stripRejectionPrefix(`${error.name}: ${error.message}`);
       // WebKit reports a CORS block as a page error too, even when the page catches the failed fetch.
       // A fetch the page does not catch still throws its own error ("TypeError: Load failed"), which is kept.
-      if (CORS_REPORT.test(text)) return;
+      if (isCorsReport(text)) return;
       this.lastCaptureAt = Date.now();
       this.pageErrors.push({ type: "pageerror", text, stack: error.stack });
     });
@@ -196,7 +187,7 @@ export class SessionContext {
       const text = message.text();
       const blocked = corsBlockedAddress(text);
       if (blocked) this.markCorsBlocked(blocked);
-      if (NOISE_CONSOLE.some((pattern) => pattern.test(text))) return;
+      if (isCorsReport(text) || NOISE_CONSOLE.some((pattern) => pattern.test(text))) return;
       this.lastCaptureAt = Date.now();
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });

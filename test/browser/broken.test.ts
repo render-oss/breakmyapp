@@ -24,6 +24,8 @@ const EXPECTED: Array<{ name: string; severity: string; category: string; match:
   { name: "service on another origin refuses the connection", severity: "high", category: "resource-failure", match: /^Loading \/pricing fails: GET 127\.0\.0\.1:\d+\/status → net::ERR_CONNECTION_REFUSED$/ },
   // A no-cors request is never blocked, so its 500 is reported in every engine. The credentialed GET /badge,
   // which CORS blocks, is in no engine: "reports nothing beyond the known defects" checks that.
+  // The application's own errors that name a CORS header are kept: only each engine's own CORS sentence is dropped.
+  { name: "own error naming a CORS header", severity: "high", category: "javascript-error", match: /^Loading \/pricing throws Error: Access-Control-Allow-Origin is not set for the price feed$/ },
   { name: "no-cors ping to the API answers 500", severity: "high", category: "http-failure", match: /^Loading \/pricing fails: GET 127\.0\.0\.1:\d+\/ping → 500$/ },
 ];
 
@@ -59,6 +61,7 @@ describe("broken fixture", () => {
       "http:/crash:500",
       "http:/docs:404",
       "js:/dashboard:select:typeerror: cannot access properties of undefined",
+      "js:load:error: access-control-allow-origin is not set for the price feed",
       "nav:/old-dashboard:net::ERR_TOO_MANY_REDIRECTS",
       "net:GET:/api/reports:500",
       "net:GET:/vendor/flags.js:500",

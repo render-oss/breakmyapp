@@ -18,7 +18,9 @@ const page = `<!doctype html><html lang="en"><title>Board</title>
 <div id="card" style="padding:20px">Card</div>
 <input id="title" aria-label="Title">
 <button id="archive" type="button">Archive</button>
+<button id="sync" type="button">Sync</button>
 <script>
+document.getElementById('sync').addEventListener('click', () => console.error('Access-Control-Allow-Origin is missing on the sync API'));
 document.getElementById('card').addEventListener('mouseenter', () => ${post("/hover")});
 document.getElementById('title').addEventListener('keydown', (event) => { if (event.key === 'Enter') ${post("/key")}; });
 document.getElementById('archive').addEventListener('click', () => { confirm('Archive the board?'); ${post("/archive")}; });
@@ -58,6 +60,20 @@ describe("writes to the application's API on another origin", () => {
       await performAction(ctx, { kind: "press", value: "Enter", locator: { css: "#title" }, description: "press Enter" });
       expect(ctx.takeBlockedWrites()).toEqual([`POST 127.0.0.1:${API_PORT}/hover`, `POST 127.0.0.1:${API_PORT}/key`]);
       expect(received).toEqual([]);
+    } finally {
+      await session.close();
+    }
+  });
+
+  // Only each engine's own CORS sentence is the browser's report. An application's error that names the header is its own.
+  it("keeps the application's own console error that names a CORS header", async () => {
+    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER });
+    try {
+      const ctx = await session.newContext();
+      await performAction(ctx, { kind: "navigate", url: `${app}/`, description: "/" });
+      ctx.flushCapture();
+      await performAction(ctx, { kind: "click", locator: { css: "#sync" }, description: 'click "Sync"' });
+      expect(ctx.flushCapture().consoleErrors.map((event) => event.text)).toEqual(["Access-Control-Allow-Origin is missing on the sync API"]);
     } finally {
       await session.close();
     }
