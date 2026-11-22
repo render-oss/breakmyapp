@@ -27,6 +27,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
  *              once the browser has stored the cookie of the answer to the form.
  *   /gone      the server closes the connection without an answer: the test's own navigation fails,
  *              and nothing of the page's took its place.
+ *   /export    a link and a form whose answer is a file to save (/export.csv): a navigation the page
+ *              starts that commits no document. /done is where the test goes next.
  */
 function startApp(): Promise<Server> {
   let asked = 0;
@@ -54,6 +56,13 @@ function startApp(): Promise<Server> {
       return html(response, `<form method="post" action="/signup" onsubmit="${busy}"><input name="name" aria-label="Name"><button type="submit">Create account</button></form>`);
     }
     if (url.pathname === "/gone") return void request.socket.destroy();
+    if (url.pathname === "/export") return html(response, `<a href="/export.csv">Export CSV</a><form method="post" action="/export.csv"><button type="submit">Download</button></form>`);
+    if (url.pathname === "/export.csv") {
+      request.resume();
+      response.writeHead(200, { "content-type": "text/csv", "content-disposition": 'attachment; filename="projects.csv"' });
+      return void response.end("name\nRoadmap\n");
+    }
+    if (url.pathname === "/done") return html(response, "<h1>Done</h1>");
     if (url.pathname === "/account") return html(response, /session=new/.test(request.headers.cookie ?? "") ? "<h1>Account</h1>" : "<h1>Log in</h1>");
     if (url.pathname === "/timed") return start(response, "setTimeout(() => { location.href = '/app?from=page'; }, 1000)");
     if (url.pathname === "/released") return start(response, "fetch('/when-asked').then(() => { location.href = '/app?from=page'; })");
@@ -166,5 +175,17 @@ describe("an exported test whose navigation overlaps one the page started", () =
     ];
     const signedIn = [`  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible({ timeout: 2000 });`];
     for (const round of [1, 2, 3]) expect(await runSpec(`signup-${round}`, [...stepsCode(signUp), ...signedIn]), `round ${round}`).toBe("passed");
+  });
+
+  // A file to save is a navigation the page started that never commits a document. Firefox reports
+  // neither a failure nor a new document for it, only the download, so that has to end the wait too.
+  it.each([
+    ["a link", { kind: "click", locator: { role: "link", name: "Export CSV" }, description: 'click "Export CSV"' }],
+    ["a form", { kind: "click", locator: { role: "button", name: "Download" }, description: 'click "Download"' }],
+  ] satisfies Array<[string, BrowserAction]>)("goes on after %s whose answer is a file to save", async (name, click) => {
+    const exported: BrowserAction[] = [{ kind: "navigate", url: `${base}/export`, description: "/export" }, click, { kind: "navigate", url: `${base}/done`, description: "/done" }];
+    const { outcome, notes } = await runReport(`download-${name.replace(" ", "-")}`, [...stepsCode(exported), `  await expect(page.getByRole("heading", { name: "Done" })).toBeVisible();`]);
+    expect(outcome).toBe("passed");
+    expect(notes).toEqual([]);
   });
 });
