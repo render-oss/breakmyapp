@@ -75,7 +75,12 @@ function checksLine(summary) {
   const blocked = count
     ? `Not tested: ${count === 1 ? "1 action or page load" : `${count} actions or page loads`} sent a write that was blocked (${summary.notTested.routes.slice(0, 5).join(", ")}${summary.notTested.routes.length > 5 ? `, and ${summary.notTested.routes.length - 5} more` : ""}). \`allow-writes\` would test ${count === 1 ? "it" : "them"}.`
     : "";
-  return [ran, blocked].filter(Boolean).join(" ");
+  // As describeUnread in src/core/coverage.ts says it.
+  const requests = summary.unreadRequests ?? [];
+  const unread = requests.length
+    ? `Not checked: ${requests.length === 1 ? "1 call to another origin" : `${requests.length} calls to another origin`} got no answer the page could read, as when CORS blocks ${requests.length === 1 ? "it" : "them"}, so ${requests.length === 1 ? "its" : "their"} status is unknown (${requests.slice(0, 5).join(", ")}${requests.length > 5 ? `, and ${requests.length - 5} more` : ""}).`
+    : "";
+  return [ran, blocked, unread].filter(Boolean).join(" ");
 }
 
 export function commentBody(file, env = {}) {

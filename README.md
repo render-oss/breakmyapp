@@ -58,6 +58,9 @@ landing page, signup and login, primary navigation, and forms, and it reports:
 
 - Unhandled JavaScript exceptions on load and after interactions
 - Failed requests to your own origin, including API calls the page does not handle
+- Failed calls to your API on another origin, such as `api.example.com` or a
+  hosted backend: a 5xx answer, or a connection that never reached the server.
+  The title names the host, as in `GET api.example.com/stats → 500`
 - Broken internal links, server errors, and redirect loops
 - Forms that fail on realistic input such as an apostrophe in a password
 - Forms that accept an invalid email address
@@ -558,6 +561,29 @@ through your own origin. A failing vendor request is rated low, grouped per
 vendor, and explained as what it usually is: an ad blocker, a network policy,
 or a development proxy.
 
+A request to another origin counts only when the page itself sends it with
+`fetch` or `XMLHttpRequest`, to a host that is not a known vendor's (on another
+origin only the host is matched, so your own `/ingest/` path stays yours), and
+only when it answers 5xx or never reaches the server. Another service's 4xx,
+such as a 404 or a 429, is its own answer and stays out. So does a response the
+browser keeps from the page under CORS, whatever its status: one without an
+`Access-Control-Allow-Origin` for the page, or a request sent with credentials
+answered with `*` or without `Access-Control-Allow-Credentials: true`. Chromium
+does not show the status of such a response, so no engine reports it; Firefox
+shows Playwright the response, and BreakMyApp goes by Firefox's own report of
+the block. Such a call, a failed preflight or a blocked redirect included, is
+listed as "Not checked" in the terminal summary, the HTML report, and the
+Action comment, as `summary.unreadRequests` in `findings.json`, and as not
+tested on the badge: its status was not checked. The headline and score do not
+change. `verify` says a check on such a call cannot be checked (exit 2). A `no-cors` request is never kept
+from the page that way, so its 5xx is reported in every engine. What an embedded frame of another origin
+sends, such as a support widget, stays out too.
+
+The write guards cover the same traffic: a state-changing request sent to
+your API after a dismissed confirm is held back, and one that a hover, key,
+scroll, drag, or upload sends there without `--allow-writes` is blocked, as
+for your own origin.
+
 For anything else you do not want to see, pass `--ignore`:
 
 ```bash
@@ -760,6 +786,12 @@ application under test. Treat the results directory as private.
   and form interactions as the desktop pass, within the same `--max-actions`
   budget. When the desktop pass spends the budget, the mobile pass only runs
   the checks.
+- A call to your API on another origin is reported only for a 5xx answer that
+  CORS does not keep from the page, or a connection that never reached the
+  server. A 5xx sent without the CORS headers the request needs is not: the
+  browser keeps it from the page, and Chromium does not show its status. Nor
+  is a 4xx from that API, or a write it accepted that it should have rejected:
+  the form checks look only at your own origin.
 - Without `--allow-writes`, Chromium sends a beacon (`navigator.sendBeacon`)
   or a `keepalive` fetch from a page that is being left without routing it,
   so BreakMyApp cannot block it, and the application receives it. Firefox and

@@ -1,7 +1,9 @@
 import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
-import { canonicalUrl, inScope, isWriteMethod } from "../core/scope.js";
-import { browserType, clipboardPermissions, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
+import { canonicalUrl, inScope, isWriteMethod, originOf, requestName } from "../core/scope.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
+import { browserType, clipboardPermissions, corsBlockedAddress, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
+import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
 import { isAppRequest } from "../detectors/index.js";
 
@@ -10,7 +12,24 @@ export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
   mobile: { width: 390, height: 844 },
 };
 
+// The browser's own lines about a request. The network capture reports the request itself.
 const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i];
+
+/**
+ * True when a frame of another origin than its page sent a request, such as an embedded widget or
+ * video: its traffic is the embed's, not the application's. A request with no frame, such as a
+ * service worker's, is not.
+ */
+function fromForeignFrame(request: Request): boolean {
+  try {
+    const frame = request.frame();
+    const top = frame.page().mainFrame();
+    const origin = originOf(frame.url());
+    return frame !== top && origin !== undefined && origin !== originOf(top.url());
+  } catch {
+    return false;
+  }
+}
 
 export type StorageState = NonNullable<BrowserContextOptions["storageState"]>;
 
@@ -60,14 +79,7 @@ const SHARED_WORKER_STUB = `(() => {
 })();`;
 
 /** Where a blocked write went: its path on the target's origin, or its host and path on another. */
-function writeTarget(url: string, origin: string): string {
-  try {
-    const parsed = new URL(url);
-    return parsed.origin === origin ? parsed.pathname : `${parsed.host}${parsed.pathname}`;
-  } catch {
-    return url;
-  }
-}
+const pathOnly = (url: string): string => new URL(url).pathname;
 
 /** A native dialog: alert, confirm, prompt, or beforeunload. */
 export interface DialogInfo {
@@ -115,6 +127,13 @@ export class BrowserSession {
     return this.options.ledger;
   }
 
+  /**
+   * The application's calls to another origin that got no answer the page could read and never
+   * failed to connect, as "GET api.example.com/stats": a CORS block, in every engine. Their status
+   * was not checked, so the run lists them instead of reading their silence as a pass.
+   */
+  readonly unreadRequests = new Set<string>();
+
   async newContext(opts: { trace?: boolean; viewport?: Viewport; storageState?: StorageState } = {}): Promise<SessionContext> {
     const viewport = opts.viewport ?? this.options.viewport;
     const context = await this.browser.newContext({
@@ -137,7 +156,7 @@ export class BrowserSession {
       await context.tracing.start({ screenshots: true, snapshots: true });
     }
     const page = await context.newPage();
-    const session = new SessionContext(context, page, opts.trace === true, viewport);
+    const session = new SessionContext(context, page, opts.trace === true, viewport, this.unreadRequests);
     if (this.options.blockWrites) await session.blockWrites(this.options.blockWrites);
     return session;
   }
@@ -165,7 +184,7 @@ export class SessionContext {
   holdDialogs = false;
   /**
    * When a confirm dialog is dismissed, hold back the state-changing requests the page then sends to
-   * its own origin: Cancel must send nothing, and a page that sends it anyway must not get it
+   * its own origin or its API (isAppTraffic): Cancel must send nothing, and a page that sends it anyway must not get it
    * through. The crawl sets it. Held requests show in the capture with HELD_AFTER_DISMISS as failure.
    */
   guardDismiss = false;
@@ -178,42 +197,47 @@ export class SessionContext {
   private dialogs: DialogInfo[] = [];
   private readonly blockedRequests = new WeakSet<Request>();
   private blockedWrites: string[] = [];
+  /** Calls this context saw get no answer the page could read (noteUnread). */
+  private unread: Array<{ address: string; errorText: string }> = [];
 
   constructor(
     readonly context: BrowserContext,
     readonly page: Page,
     private readonly tracing: boolean,
     readonly viewport: Viewport,
+    /** Where this context lists the calls whose status it could not check (BrowserSession.unreadRequests). */
+    private readonly unreadRequests = new Set<string>(),
   ) {
     page.setDefaultTimeout(5_000);
     page.setDefaultNavigationTimeout(15_000);
     page.on("pageerror", (error) => {
+      const text = stripRejectionPrefix(`${error.name}: ${error.message}`);
       this.lastCaptureAt = Date.now();
-      this.pageErrors.push({ type: "pageerror", text: stripRejectionPrefix(`${error.name}: ${error.message}`), stack: error.stack });
+      this.pageErrors.push({ type: "pageerror", text, stack: error.stack });
     });
     page.on("console", (message) => {
       if (message.type() !== "error") return;
       const text = message.text();
+      const blocked = corsBlockedAddress(text);
+      if (blocked) this.markCorsBlocked(blocked);
       if (NOISE_CONSOLE.some((pattern) => pattern.test(text))) return;
       this.lastCaptureAt = Date.now();
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
     page.on("requestfailed", (request) => {
-      if (this.blockedRequests.has(request)) return;
+      if (this.blockedRequests.has(request) || fromForeignFrame(request)) return;
       const errorText = request.failure()?.errorText ?? "failed";
       const failure = netErrorCode(errorText) ?? errorText;
       if (failure === "net::ERR_ABORTED") return;
       this.lastCaptureAt = Date.now();
-      this.network.push({
-        method: request.method(),
-        url: request.url(),
-        failure,
-        resourceType: request.resourceType(),
-      });
+      const event = { method: request.method(), url: request.url(), failure, resourceType: request.resourceType() };
+      this.network.push(event);
+      this.noteUnread(event, errorText);
     });
     page.on("response", (response) => {
       const request = response.request();
       if (response.status() < 400 && !isAppRequest({ resourceType: request.resourceType() })) return;
+      if (fromForeignFrame(request)) return;
       this.lastCaptureAt = Date.now();
       this.network.push({
         method: request.method(),
@@ -272,7 +296,7 @@ export class SessionContext {
 
   /**
    * Run a click or a submit that may open a confirm dialog. When the confirm is dismissed under
-   * guard, the state-changing requests the page then sends to its own origin are held back and
+   * guard, the state-changing requests the page then sends to its own origin or its API (isAppTraffic) are held back and
    * recorded with HELD_AFTER_DISMISS. The route is set before the action: a browser answers no
    * routing command while a dialog is open. Requests before the dismissal pass as always.
    */
@@ -287,7 +311,7 @@ export class SessionContext {
     this.confirmDismissed = false;
     const guard = (route: Route) => {
       const request = route.request();
-      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || !inScope(request.url(), origin)) return route.fallback();
+      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
       this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
@@ -372,7 +396,7 @@ export class SessionContext {
       if (!isWriteMethod(request.method(), { withDelete: true })) return route.fallback();
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
-      this.blockedWrites.push(`${request.method().toUpperCase()} ${writeTarget(request.url(), origin)}`);
+      this.blockedWrites.push(`${request.method().toUpperCase()} ${requestName(request.url(), origin, pathOnly)}`);
       return route.abort("blockedbyclient");
     });
   }
@@ -447,13 +471,43 @@ export class SessionContext {
 
   /** What the context has seen since the last flush, without clearing it. */
   peekCapture(): Capture {
+    // The browser's own lines about a call it gave the page no answer to are about that call, which the
+    // network capture holds: each engine words them its own way, so they are told by the call, not the words.
+    const own = (event: ConsoleEvent) => !this.unread.some(({ address, errorText }) => event.text === errorText || event.text.includes(address));
     return {
-      pageErrors: [...this.pageErrors],
-      consoleErrors: [...this.consoleErrors],
+      pageErrors: this.pageErrors.filter(own),
+      consoleErrors: this.consoleErrors.filter(own),
       network: [...this.network],
       navigations: [...this.navigations],
       ...(this.blockedWrites.length ? { blockedWrites: [...this.blockedWrites] } : {}),
     };
+  }
+
+  /**
+   * A call to another origin than the page's that failed without an answer and without a connection
+   * error: the browser kept the answer from the page, as CORS does. Its status is not checked: the
+   * run lists it (unreadRequests), and the console lines and page errors the browser writes about it,
+   * which name its address or repeat its error text, are left out of the capture.
+   */
+  private noteUnread(event: NetworkEvent, errorText: string): void {
+    const page = originOf(this.page.url());
+    if (!page || originOf(event.url) === page || isConnectionError(event.failure)) return;
+    const url = new URL(event.url);
+    this.unread.push({ address: `${url.host}${url.pathname}`, errorText });
+    if (isAppTraffic(event.url, event.resourceType, page)) this.unreadRequests.add(`${event.method} ${url.host}${url.pathname}`);
+  }
+
+  /**
+   * Firefox hands Playwright the response CORS kept from the page, with its status, and reports the
+   * block afterwards in a console line that names the address: its only report of it. Record the
+   * response as Chromium and WebKit record such a call: failed, with no status.
+   */
+  private markCorsBlocked(address: string): void {
+    const event = [...this.network].reverse().find((item) => item.url === address && item.status !== undefined);
+    if (!event) return;
+    delete event.status;
+    event.failure = "net::ERR_FAILED";
+    this.noteUnread(event, "");
   }
 
   flushCapture(): Capture {

@@ -71,6 +71,28 @@ export function thirdPartyVendor(url: string): string | undefined {
   return undefined;
 }
 
+/**
+ * Whether a request is the application's own traffic: any request to the target's origin, and a
+ * fetch or XHR to another origin, such as its API host or a hosted backend, unless that host is a
+ * known vendor's. On another origin only the host is matched: a path such as /ingest/ there is the
+ * application's own API, not PostHog's. The detectors, the write guards of a run, and the exported
+ * test all use this rule, so it is JavaScript source the exported test embeds.
+ */
+export const APP_TRAFFIC_SOURCE = `function isAppTraffic(url, resourceType, origin) {
+  let target;
+  try {
+    target = new URL(url);
+  } catch {
+    return false;
+  }
+  if (target.origin === origin) return true;
+  if (resourceType !== "fetch" && resourceType !== "xhr") return false;
+  return ![${VENDORS.map(([, pattern]) => pattern.toString()).join(", ")}].some((pattern) => pattern.test(target.host));
+}`;
+
+/** See APP_TRAFFIC_SOURCE. */
+export const isAppTraffic = new Function(`return ${APP_TRAFFIC_SOURCE}`)() as (url: string, resourceType: string, origin: string) => boolean;
+
 function globToRegExp(pattern: string): RegExp {
   const escaped = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
   return new RegExp(escaped, "i");

@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { resolveLocator, type NavigationResult } from "../browser/actions.js";
-import { inScope, routePath, routePattern } from "../core/scope.js";
+import { inScope, requestName, routePath, routePattern } from "../core/scope.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type FormField, type FormRecord, type InputTarget, type NetworkEvent } from "../core/types.js";
 import { allOf, baselineOf, bugShows, collapseSpace, elementLocator, pageText, type Baseline } from "../findings/assertion.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
@@ -338,10 +338,10 @@ export function heldWrites(capture: Capture): NetworkEvent[] {
 export function dismissedCandidate(input: { pageUrl: string; steps: BrowserAction[]; control: string; message: string; held: NetworkEvent[] }): Candidate {
   const { pageUrl, control, message, held } = input;
   const first = held[0]!;
-  const sent = held.map((event) => `${event.method} ${routePath(event.url)}`).join(", ");
+  const sent = held.map((event) => `${event.method} ${requestName(event.url, new URL(pageUrl).origin)}`).join(", ");
   const summary = `${sent} was sent after "${message}" was dismissed.`;
   return {
-    title: `Dismissing "${message}" still sends ${first.method} ${routePath(first.url)}`,
+    title: `Dismissing "${message}" still sends ${first.method} ${requestName(first.url, new URL(pageUrl).origin)}`,
     category: "interaction",
     severity: "high",
     rationale: { basis: "convention", text: "Cancel on a confirm dialog means do nothing: the page asked, and the user said no." },
@@ -351,7 +351,7 @@ export function dismissedCandidate(input: { pageUrl: string; steps: BrowserActio
     actual: summary,
     steps: [...input.steps, { kind: "dialog", value: "dismiss", guard: true, description: `dismiss the dialog "${message}"` }],
     evidence: { console: [], network: held, summary },
-    signature: `state:${routePattern(pageUrl)}:dismissed:${first.method}:${routePattern(first.url)}`,
+    signature: `state:${routePattern(pageUrl)}:dismissed:${first.method}:${requestName(first.url, new URL(pageUrl).origin, routePattern)}`,
     assertion: { kind: "http_status", method: first.method, url: first.url, value: HELD_AFTER_DISMISS },
   };
 }

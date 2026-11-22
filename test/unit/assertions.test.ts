@@ -7,6 +7,9 @@ import {
   checksOf,
   describeAssertion,
   lastActionIndex,
+  movedRequest,
+  namesRequest,
+  requestShows,
   retargetAssertion,
 } from "../../src/findings/assertion.js";
 import { assertionSchema } from "../../src/findings/schema.js";
@@ -86,6 +89,56 @@ describe("assertion test code", () => {
     expect(setup.match(/const errors: string\[\] = \[\];/g)).toHaveLength(1);
     expect(setup).toContain("const outcomes2: string[] = [];");
     expect(setup).toContain("const outcomes3: string[] = [];");
+  });
+
+  it("names a request by method, host, and path, in the run and in the exported test alike", () => {
+    const addresses = ["http://api.test:8080/stats", "http://app.test/stats", "http://api.test:8080/other", "http://api.test:8080/stats?week=2"];
+    for (const url of ["http://api.test:8080/stats", "/stats"]) {
+      const check: Assertion = { kind: "http_status", method: "GET", url, value: "500" };
+      const expression = assertionSetupCode(check).join("\n").match(/=>\n\s*(.*);\n/)?.[1];
+      const exported = new Function("request", `return ${expression};`) as (request: { method(): string; url(): string }) => boolean;
+      for (const address of addresses) {
+        const live = namesRequest(check, { method: "GET", url: address });
+        expect(exported({ method: () => "GET", url: () => address }), `${url} and ${address}`).toBe(live);
+      }
+      expect(namesRequest(check, { method: "POST", url: "http://api.test:8080/stats" })).toBe(false);
+    }
+    expect(namesRequest({ kind: "http_status", method: "GET", url: "http://api.test:8080/stats", value: "500" }, { method: "GET", url: "http://app.test/stats" })).toBe(false);
+    expect(namesRequest({ kind: "http_status", method: "GET", url: "/stats", value: "500" }, { method: "GET", url: "http://app.test/stats" })).toBe(true);
+  });
+
+  it("tells when a build sent the request a check names to another origin, so verify runs the check there", () => {
+    const check: Assertion = { kind: "http_status", method: "GET", url: "http://127.0.0.1:5610/prices", value: "500" };
+    const at = "http://127.0.0.1:4620";
+    const fetched = (url: string) => ({ method: "GET", url, resourceType: "fetch" });
+    expect(movedRequest(check, [fetched("http://127.0.0.1:5620/prices")], at)).toEqual({ from: "http://127.0.0.1:5610", to: "http://127.0.0.1:5620" });
+    // The same path on a vendor's host, or a request that is not a fetch or XHR, is another service's.
+    expect(movedRequest(check, [fetched("https://api.segment.io/prices")], at)).toBeUndefined();
+    expect(movedRequest(check, [{ ...fetched("http://127.0.0.1:5620/prices"), resourceType: "image" }], at)).toBeUndefined();
+    // Sent to the named origin as well, or not sent at all: the check decides as it is.
+    expect(movedRequest(check, [fetched("http://127.0.0.1:5620/prices"), fetched("http://127.0.0.1:5610/prices")], at)).toBeUndefined();
+    expect(movedRequest(check, [fetched("http://127.0.0.1:5620/other")], at)).toBeUndefined();
+    expect(movedRequest({ ...check, url: "/prices" }, [fetched("http://127.0.0.1:5620/prices")], at)).toBeUndefined();
+  });
+
+  it("counts a request on another origin as the bug only for a 5xx or no connection, as the run does", () => {
+    const check: Assertion = { kind: "http_status", method: "GET", url: "http://api.test/prices", value: "500" };
+    const at = "http://app.test";
+    const call = (outcome: { status?: number; failure?: string }) => ({ method: "GET", url: "http://api.test/prices", resourceType: "fetch", ...outcome });
+    expect(requestShows(check, call({ status: 502 }), at)).toBe(true);
+    expect(requestShows(check, call({ failure: "net::ERR_CONNECTION_REFUSED" }), at)).toBe(true);
+    // An answer CORS kept from the page, or that service's own 4xx, does not show the bug.
+    expect(requestShows(check, call({ failure: "net::ERR_FAILED" }), at)).toBe(false);
+    expect(requestShows(check, call({ status: 429 }), at)).toBe(false);
+    // On the page's own origin, any failure still shows a failing check.
+    expect(requestShows({ ...check, url: "http://app.test/prices" }, { ...call({ status: 429 }), url: "http://app.test/prices" }, at)).toBe(true);
+  });
+
+  it("names a request on another origin with its host, as the finding's title does", () => {
+    const check: Assertion = { kind: "http_status", method: "GET", url: "http://api.test:8080/items", value: "500" };
+    expect(describeAssertion(check, "http://app.test")).toBe("GET api.test:8080/items fails with 500.");
+    expect(describeAssertion({ ...check, url: "http://app.test/items" }, "http://app.test")).toBe("GET /items fails with 500.");
+    expect(assertionCheckCode(check, "http://app.test").join("\n")).toContain("// Bug: GET api.test:8080/items fails with 500.");
   });
 
   it("counts right before the last step and fails only while every check holds", () => {

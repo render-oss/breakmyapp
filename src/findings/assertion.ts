@@ -1,7 +1,10 @@
 import type { Locator as PwLocator, Page } from "playwright";
 import type { NavigationResult } from "../browser/actions.js";
-import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget } from "../core/types.js";
-import { normalizeMessage } from "../detectors/index.js";
+import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget, type NetworkEvent } from "../core/types.js";
+import { failedApiCall, normalizeMessage } from "../detectors/index.js";
+import { originOf, requestName } from "../core/scope.js";
+import { isConnectionError } from "../core/outage.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
 import { detectResponsive } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
 
@@ -99,9 +102,60 @@ export function namesError(check: Assertion, event: { text: string }): boolean {
   return check.kind === "console_error" && wanted.length > 0 && collapseSpace(event.text).includes(wanted);
 }
 
-/** Whether an http_status check names this request: the same method and path. Used as namesError is. */
+/**
+ * The host and path an http_status check names. The host counts too, so a check on an API of another
+ * origin is not shown by the page's own request to the same path. `verify --url` moves a check's
+ * address on the run's origin to the new one (retargetAssertion), so the host still matches there.
+ * A check saved with a bare path names no host.
+ */
+function requestTarget(url: string): { host?: string; path: string } {
+  try {
+    const parsed = new URL(url);
+    return { host: parsed.host, path: parsed.pathname };
+  } catch {
+    return { path: url };
+  }
+}
+
+/** Whether an http_status check names this request: the same method, host, and path. Used as namesError is. */
 export function namesRequest(check: Assertion, event: { method: string; url: string }): boolean {
-  return check.kind === "http_status" && event.method.toUpperCase() === (check.method ?? "GET").toUpperCase() && pathOf(event.url) === pathOf(check.url ?? "");
+  if (check.kind !== "http_status" || event.method.toUpperCase() !== (check.method ?? "GET").toUpperCase()) return false;
+  const wanted = requestTarget(check.url ?? "");
+  const seen = requestTarget(event.url);
+  return seen.path === wanted.path && (wanted.host === undefined || seen.host === wanted.host);
+}
+
+/**
+ * The origin an http_status check names and the origin the page sent that request to instead, such
+ * as a preview or dev build that calls its own API: the method and path match, the origin does not,
+ * and nothing went to the named one. `verify` then runs the check on the request the build sent.
+ * Only a request that is the application's own traffic (isAppTraffic) at `origin`, the origin the
+ * steps ran on, counts: the same path on a vendor's host is another service's request.
+ */
+export function movedRequest(assertion: Assertion, network: Array<{ method: string; url: string; resourceType: string }>, origin: string): { from: string; to: string } | undefined {
+  for (const check of checksOf(assertion)) {
+    if (check.kind !== "http_status") continue;
+    const { host, path } = requestTarget(check.url ?? "");
+    if (host === undefined || network.some((event) => namesRequest(check, event))) continue;
+    const other = network.find((event) => namesRequest({ ...check, url: path }, event) && isAppTraffic(event.url, event.resourceType, origin));
+    if (other) return { from: new URL(check.url!).origin, to: new URL(other.url).origin };
+  }
+  return undefined;
+}
+
+/**
+ * The request an http_status check on another origin than `origin` names, when the page sent it and
+ * every time got no answer it could read and no connection error: a CORS block. Its status is
+ * unknown, so the check can say neither that the bug still shows nor that it is gone.
+ */
+export function unreadRequest(assertion: Assertion, network: NetworkEvent[], origin: string): string | undefined {
+  for (const check of checksOf(assertion)) {
+    if (check.kind !== "http_status") continue;
+    const sent = network.filter((event) => namesRequest(check, event));
+    const unread = (event: NetworkEvent) => event.status === undefined && event.failure !== HELD_AFTER_DISMISS && !isConnectionError(event.failure);
+    if (sent.length > 0 && originOf(sent[0]!.url) !== origin && sent.every(unread)) return `${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)}`;
+  }
+  return undefined;
 }
 
 /** True when an observed status or network error is a failure: 4xx, 5xx, or no response. */
@@ -120,8 +174,12 @@ function outcomeOf(event: { status?: number; failure?: string }): string {
  * request failed (4xx, 5xx, no response) or succeeded as the check says. A check that expects a 2xx,
  * for a request that should have been rejected, is not shown by that request failing.
  */
-export function requestShows(check: Assertion, event: { method: string; url: string; status?: number; failure?: string }): boolean {
-  return namesRequest(check, event) && isFailure(outcomeOf(event)) === isFailure(check.value);
+export function requestShows(check: Assertion, event: NetworkEvent, origin?: string): boolean {
+  if (!namesRequest(check, event)) return false;
+  // On another origin than the page's, a failure is what the run counts there (failedApiCall): a 5xx or no
+  // connection. That service's 4xx, or an answer CORS kept from the page, does not show the bug.
+  if (origin !== undefined && originOf(event.url) !== origin && isFailure(check.value)) return failedApiCall(event, origin);
+  return isFailure(outcomeOf(event)) === isFailure(check.value);
 }
 
 /**
@@ -208,10 +266,11 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       return errorResult([...capture.pageErrors, ...capture.consoleErrors], (event) => namesError(assertion, event));
     case "http_status": {
       const method = (assertion.method ?? "GET").toUpperCase();
-      const target = pathOf(assertion.url ?? "");
+      // With its host when it went to another origin than the page's, as the finding's title names it.
+      const target = requestName(assertion.url ?? "", originOf(page.url()), pathOf);
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const outcomes = capture.network.filter((event) => namesRequest(assertion, event)).map(outcomeOf);
-      const shows = capture.network.some((event) => requestShows(assertion, event));
+      const shows = capture.network.some((event) => requestShows(assertion, event, originOf(page.url())));
       if (outcomes.length === 0) return { shows, observed: `the page sent no ${method} ${target}` };
       if (outcomes.includes(HELD_AFTER_DISMISS)) return { shows, observed: `the page sent ${method} ${target} after the dialog was dismissed` };
       return { shows, observed: `${method} ${target} got ${[...new Set(outcomes)].map(clip).join(", then ")}` };
@@ -312,7 +371,7 @@ export function nameElement(target: ElementTarget = {}): string {
 }
 
 /** One sentence that says what the bug does, for the report, the fix brief, and verify output. */
-export function describeAssertion(assertion: Assertion): string {
+export function describeAssertion(assertion: Assertion, origin?: string): string {
   switch (assertion.kind) {
     case "visible_text":
       return `The page shows "${assertion.value}".`;
@@ -320,11 +379,12 @@ export function describeAssertion(assertion: Assertion): string {
       return `The steps end on an address that contains "${assertion.value}".`;
     case "no_page_error":
       return `The page throws or logs the error "${assertion.value}".`;
-    case "http_status":
-      if (assertion.value === HELD_AFTER_DISMISS) return `The page sends ${assertion.method ?? "GET"} ${pathOf(assertion.url ?? "")} after the dialog was dismissed.`;
-      return isFailure(assertion.value)
-        ? `${assertion.method ?? "GET"} ${pathOf(assertion.url ?? "")} fails with ${assertion.value}.`
-        : `${assertion.method ?? "GET"} ${pathOf(assertion.url ?? "")} succeeds with ${assertion.value}, but it should be rejected or not sent.`;
+    case "http_status": {
+      // With its host when it is on another origin than the finding's, as its title names it.
+      const request = `${assertion.method ?? "GET"} ${requestName(assertion.url ?? "", origin, pathOf)}`;
+      if (assertion.value === HELD_AFTER_DISMISS) return `The page sends ${request} after the dialog was dismissed.`;
+      return isFailure(assertion.value) ? `${request} fails with ${assertion.value}.` : `${request} succeeds with ${assertion.value}, but it should be rejected or not sent.`;
+    }
     case "layout": {
       const [check, ...rest] = assertion.value.split(":");
       const name = rest.join(":");
@@ -343,7 +403,7 @@ export function describeAssertion(assertion: Assertion): string {
     case "console_error":
       return `The page throws or logs an error that contains "${assertion.value}".`;
     case "all":
-      return checksOf(assertion).map(describeAssertion).join(" ");
+      return checksOf(assertion).map((check) => describeAssertion(check, origin)).join(" ");
   }
 }
 
@@ -389,12 +449,15 @@ function setupBlock(assertion: Assertion, index: number): { key: string; lines: 
       };
     case "http_status": {
       const n = suffix(index);
+      // The same request namesRequest() names: the method, the path, and the host when the check has one.
+      const target = requestTarget(assertion.url ?? "");
+      const where = `new URL(request.url()).pathname === ${js(target.path)}${target.host === undefined ? "" : ` && new URL(request.url()).host === ${js(target.host)}`}`;
       return {
         key: `http_status${index}`,
         lines: [
           `  const outcomes${n}: string[] = [];`,
           `  const matches${n} = (request: { method(): string; url(): string }) =>`,
-          `    request.method() === ${js((assertion.method ?? "GET").toUpperCase())} && new URL(request.url()).pathname === ${js(pathOf(assertion.url ?? ""))};`,
+          `    request.method() === ${js((assertion.method ?? "GET").toUpperCase())} && ${where};`,
           `  page.on("response", (response) => {`,
           `    if (matches${n}(response.request())) outcomes${n}.push(String(response.status()));`,
           `  });`,
@@ -434,8 +497,8 @@ export function assertionBeforeLastCode(assertion: Assertion): string[] {
 const OWN_CODE = new Set<Assertion["kind"]>(["visible_text", "url_contains", "no_page_error", "http_status", "layout"]);
 
 /** Playwright test code that fails while the bug shows and passes once it is fixed. Runs after the steps. */
-export function assertionCheckCode(assertion: Assertion): string[] {
-  const why = describeAssertion(assertion);
+export function assertionCheckCode(assertion: Assertion, origin?: string): string[] {
+  const why = describeAssertion(assertion, origin);
   const checks = checksOf(assertion);
   if (checks.length === 1 && OWN_CODE.has(checks[0]!.kind)) return ownCheckCode(checks[0]!, why);
   // Combined checks, and the newer kinds: the bug shows only while every check holds, as in the live verifier.
