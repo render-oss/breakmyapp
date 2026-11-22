@@ -14,7 +14,7 @@ import { responsiveVerifier } from "./mobile.js";
 import { applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, type FormVariant } from "./forms.js";
 import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
-import { checkOff, type CheckId, type Coverage } from "../core/coverage.js";
+import { BLOCKED_WRITE, checkOff, type CheckId, type Coverage } from "../core/coverage.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
 /** The account a context is signed in to, when the run signed up for it: the steps of that signup. */
@@ -209,6 +209,9 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       ctx.resetCapture();
       const nav = await navigate(ctx, item.url);
       const capture = ctx.flushCapture();
+      // A page that writes as it loads, as an analytics call does: the write was blocked, so the load
+      // tests nothing. The page's controls are still tried, each judged by what it sends itself.
+      const loadBlocked = hooks.coverage.blocked(item.url, "loading the page", capture.blockedWrites);
       const finalUrl = nav.finalUrl || item.url;
       const redirected = !nav.error && canonicalUrl(finalUrl) !== item.url;
       // /login and /signup both send a logged-in visitor to the dashboard: explore it once.
@@ -250,10 +253,10 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       }
       record.screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `page-${pages.length}.png`));
       hooks.onPage(record);
-      if (loadable && config.a11y && hooks.onAccessibility && pages.length <= MAX_A11Y_PAGES) {
+      if (loadable && !loadBlocked && config.a11y && hooks.onAccessibility && pages.length <= MAX_A11Y_PAGES) {
         hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport));
       }
-      if (loadable && viewport === "mobile" && hooks.onVerifiedCandidate) {
+      if (loadable && !loadBlocked && viewport === "mobile" && hooks.onVerifiedCandidate) {
         for (const candidate of await detectResponsive(ctx.page, item.url)) {
           record.findingIds.push(...(await hooks.onVerifiedCandidate(candidate, responsiveVerifier(candidate))));
         }
@@ -309,6 +312,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         signups,
         checkedOnce,
         account,
+        coverage: hooks.coverage,
         cover: (check, url, skipped) => hooks.coverage.record(check, url, skipped),
       });
       if (stopped) break;
@@ -359,6 +363,8 @@ export interface PageInteraction {
   account?: Account;
   /** Where a check of the page ran (no `skipped`), or why it did not. The desktop crawl passes it, with `onVerifiedCandidate`. */
   cover?(check: CheckId, url: string | undefined, skipped?: string): void;
+  /** The run's coverage, told of each action that tested nothing because a write was blocked, in both passes. */
+  coverage: Coverage;
 }
 
 interface PopupControl {
@@ -423,6 +429,19 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     input.onDestination?.(url, name, created, arrival);
   };
 
+  /**
+   * Without --allow-writes: the action sent a write, and the run blocked it. The action tested
+   * nothing, so neither the detectors nor any check read what followed it, and the next action
+   * starts from a fresh load. True when that is so.
+   */
+  const untested = (capture: Capture, what: string): boolean => {
+    if (!input.coverage.blocked(pageUrl, what, capture.blockedWrites)) return false;
+    // A dialog it opened is not one the next action opened.
+    ctx.takeDialogs();
+    needsReload = true;
+    return true;
+  };
+
   // The state checks run once per page, in the desktop crawl.
   const checks = input.onVerifiedCandidate;
   /** A check of this page ran, or, with `skipped`, did not, for that reason. Only the checks of the desktop crawl report. */
@@ -481,11 +500,15 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   const reloadCheck = async (action: BrowserAction, before: StorageSnapshot | undefined): Promise<void> => {
     if (!before || (await ctx.storedState()) === before.key) return;
     stateReloads += 1;
-    cover("reload");
     ctx.resetCapture();
     const navigation = await navigate(ctx, pageUrl);
     const capture = ctx.flushCapture();
     needsReload = false;
+    if (untested(capture, `reloading the page after ${action.description}`)) {
+      cover("reload", `the reload ${BLOCKED_WRITE}`);
+      return;
+    }
+    cover("reload");
     const loadContext: DetectContext = { kind: "load" };
     const found = detect({ capture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), action, reloadStep(pageUrl)], context: loadContext, navigation, isLanding: false, ignore: config.ignore })
       .filter((candidate) => !input.loadSignatures?.has(candidate.signature))
@@ -563,6 +586,12 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    * page loads: a click on the summary of its <details>, or on the button that opens its dialog.
    */
   const tryForm = async (form: FormRecord, reveal: BrowserAction[]): Promise<string | undefined> => {
+    // A form whose submit was blocked, such as a sign-in form in every page's header, is tried once in the run.
+    if (input.coverage.blockedForms.has(shapeKey(form))) {
+      input.log(`skipped the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)}: its submit ${BLOCKED_WRITE} earlier in the run`);
+      for (const [check] of checks ? formChecks(form) : []) cover(check, `its submit ${BLOCKED_WRITE}`);
+      return undefined;
+    }
     const canSubmit = Boolean(form.submitLocator) && (!form.stateChanging || config.allowWrites);
     const variants = canSubmit ? applicableVariants(form) : applicableVariants(form).slice(0, 1);
     // The steps of a submit of the valid values that the application accepted. A finding of another
@@ -630,7 +659,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         }
       }
       if (!ready) {
-        ctx.flushCapture();
+        untested(ctx.flushCapture(), `filling the ${formLabel(form, pageUrl)}`);
         needsReload = true;
         if (stop) return stop;
         const reason = elsewhere() ?? "the form could not be filled in";
@@ -641,7 +670,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         continue;
       }
       if (!canSubmit) {
-        ctx.flushCapture();
+        untested(ctx.flushCapture(), `filling the ${formLabel(form, pageUrl)}`);
         needsReload = true;
         input.log(`skipped submitting the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)} (use --allow-writes to submit state-changing forms)`);
         break;
@@ -677,8 +706,17 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         continue;
       }
       count();
-      submitted = true;
       const submitCapture = ctx.flushCapture();
+      if (untested(submitCapture, `submitting the ${formLabel(form, pageUrl)}`)) {
+        // Its other values would be blocked the same way, here and on every other page that shows it.
+        input.coverage.blockedForms.add(shapeKey(form));
+        const reason = `its submit ${BLOCKED_WRITE}`;
+        for (const [check] of ownChecks) cover(check, reason);
+        if (edit) cover("lost-save", reason);
+        if (enter) skipRows(reason);
+        return undefined;
+      }
+      submitted = true;
       const writes = submitCapture.network.filter((event) => ["POST", "PUT", "PATCH"].includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
       // A signup the application accepted: a replay cannot register the same address again, so the
       // step is marked, and what the crawl finds from here on is found signed in to that account.
@@ -850,9 +888,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       continue;
     }
     count();
-    cover("shortcut-keys");
     await ctx.waitForQuietCapture(200, 1_000);
     const keyCapture = ctx.flushCapture();
+    if (untested(keyCapture, press.description)) {
+      cover("shortcut-keys", `${press.description} ${BLOCKED_WRITE}`);
+      continue;
+    }
+    cover("shortcut-keys");
     const keyContext: DetectContext = { kind: "input", action: `Pressing ${key}` };
     await report(detect({ capture: keyCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), press], context: keyContext, isLanding: false, ignore: config.ignore }), keyContext);
     await ctx.page.keyboard.press("Escape").catch(() => undefined);
@@ -897,6 +939,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
     count();
     const openCapture = ctx.flushCapture();
+    if (untested(openCapture, open.description)) continue;
     const openContext: DetectContext = control.via === "click" ? { kind: "click", elementName: control.name } : { kind: "input", action: `Hovering "${control.name}"` };
     await report(
       detect({ capture: openCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), open], context: openContext, isLanding: false, ignore: config.ignore }),
@@ -934,6 +977,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       count();
       const itemCapture = ctx.flushCapture();
+      if (untested(itemCapture, click.description)) {
+        await reload();
+        continue;
+      }
       if (await reportHeld(itemCapture, [...navigateSteps(pageUrl), open, click], item.name)) {
         await reload();
         continue;
@@ -988,6 +1035,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
     count();
     const clickCapture = ctx.flushCapture();
+    if (untested(clickCapture, action.description)) continue;
     if (await reportHeld(clickCapture, [...navigateSteps(pageUrl), action], button.name)) continue;
     const now = ctx.page.url();
     const navigatedAway = canonicalUrl(now) !== pageUrl && inScope(now, config.origin);
@@ -1054,6 +1102,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       count();
       const selectCapture = ctx.flushCapture();
+      if (untested(selectCapture, action.description)) continue;
       const selectContext: DetectContext = { kind: "select", label: select.label, option };
       await report(
         detect({
@@ -1085,11 +1134,14 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     try {
       await performAction(ctx, drag);
       count();
-      cover("drag");
       await ctx.waitForQuietCapture(300, 1_500);
       const dragCapture = ctx.flushCapture();
-      const dragContext: DetectContext = { kind: "input", action: `Dragging ${drag.description.replace(/^drag /, "")}` };
-      await report(detect({ capture: dragCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), drag], context: dragContext, isLanding: false, ignore: config.ignore }), dragContext);
+      if (untested(dragCapture, drag.description)) cover("drag", `the drag ${BLOCKED_WRITE}`);
+      else {
+        cover("drag");
+        const dragContext: DetectContext = { kind: "input", action: `Dragging ${drag.description.replace(/^drag /, "")}` };
+        await report(detect({ capture: dragCapture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), drag], context: dragContext, isLanding: false, ignore: config.ignore }), dragContext);
+      }
     } catch {
       ctx.flushCapture();
       cover("drag", `${drag.description} could not be done`);
@@ -1176,6 +1228,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       count();
       const clickCapture = ctx.flushCapture();
+      if (untested(clickCapture, action.description)) continue;
       if (await reportHeld(clickCapture, [...navigateSteps(pageUrl), action], control.name)) continue;
       const after = ctx.page.url();
       const navigatedAway = canonicalUrl(after) !== pageUrl && inScope(after, config.origin);
@@ -1210,6 +1263,14 @@ function formChecks(form: FormRecord): Array<[CheckId, string]> {
     ...(has(isEmailField) ? [["apostrophe-email", "apostrophe"] as [CheckId, string]] : []),
     ...(has(isDateTextField) ? [["impossible-date", "impossible-date"] as [CheckId, string]] : []),
   ];
+}
+
+/**
+ * What tells one form from another on any page: its fields and its button. A form with no action of
+ * its own, as a script submits, has the address of each page it is on, so the address stays out.
+ */
+function shapeKey(form: FormRecord): string {
+  return `${form.method} ${form.fields.map((field) => field.name).join(",")} ${form.submitLocator?.name ?? ""}`;
 }
 
 /** What tells one form of a page from another: where it goes, its fields, and its button. */

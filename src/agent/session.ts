@@ -440,7 +440,9 @@ export class AgentSession {
   private async dismissOpenDialog(): Promise<void> {
     await this.ctx.answerDialog(false);
     await this.ctx.settle(1_000);
-    mergeCapture(this.sinceNavigate, this.ctx.flushCapture());
+    const capture = this.ctx.flushCapture();
+    this.blockedWrites(canonicalUrl(this.currentUrl), "dismissing the dialog an action left open", capture);
+    mergeCapture(this.sinceNavigate, capture);
     this.ctx.takeDialogs();
   }
 
@@ -584,6 +586,7 @@ export class AgentSession {
     }
     const dismissed = dialogs.filter((dialog) => dialog.answer === "dismiss" && dialog.type !== "beforeunload").map((dialog) => redactString(dialog.message));
     const capture = await this.settleAndCapture();
+    const blocked = this.blockedWrites(pageUrl, action.description, capture);
     if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
     const now = this.ctx.page.url();
     const navigated = canonicalUrl(now) !== canonicalUrl(pageUrl);
@@ -623,9 +626,23 @@ export class AgentSession {
       ...(echoes.length ? { shown_again: echoes } : {}),
       ...(leads ? { reviewer_leads: leads } : {}),
       ...(dismissed.length ? { dialogs_dismissed: dismissed } : {}),
+      ...blocked,
       ...this.newFailures(capture),
       findings_recorded: recorded,
       actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+    };
+  }
+
+  /**
+   * Without --allow-writes: the writes the browser sent during an action or a page load, which the
+   * run blocked. The action tested nothing: no finding comes from it, and the agent is told not to
+   * read what the page did next as the application's doing.
+   */
+  private blockedWrites(pageUrl: string, what: string, capture: Capture): { blocked_writes?: string[]; note?: string } {
+    if (!this.recorder.coverage.blocked(pageUrl, what, capture.blockedWrites)) return {};
+    return {
+      blocked_writes: capture.blockedWrites,
+      note: "The run may not write (no --allow-writes), so these requests were blocked before they left the browser. This action tested nothing: what the page shows or logs after a blocked write is caused by the block, not by the application, and no replay that sends a write can confirm a bug.",
     };
   }
 
@@ -791,7 +808,7 @@ export class AgentSession {
 
   /**
    * Perform a hover, key, scroll, drag, or upload, and report what changed: the detected failures,
-   * the text that appeared, a dialog it opened, and the writes that were blocked without --allow-writes.
+   * the text that appeared, and a dialog it opened. afterAction adds the writes that were blocked.
    */
   private async input(action: BrowserAction, label: string): Promise<ToolResult> {
     const budget = checkBudget(this.actionsUsed, this.maxActions);
@@ -800,13 +817,8 @@ export class AgentSession {
     const before = await this.visibleLines();
     this.ctx.resetCapture();
     const { result: navigation, dialog } = await this.ctx.withDialogs(() => performAction(this.ctx, action));
-    const blocked = this.ctx.takeBlockedWrites();
     const data = await this.afterAction(action, { kind: "input", action: label }, pageUrl, { navigation, before });
     if (dialog) Object.assign(data, this.dialogNote(dialog));
-    if (blocked.length > 0) {
-      data.blocked_writes = blocked;
-      data.note = "The run may not write (no --allow-writes), so these requests were blocked before they reached the server. They are not failures of the application.";
-    }
     return { ok: true, data };
   }
 
@@ -887,6 +899,7 @@ export class AgentSession {
     this.sinceNavigate = emptyCapture();
     this.beforePassword = undefined;
     const capture = await this.settleAndCapture();
+    const blocked = this.blockedWrites(url, "loading the page", capture);
     this.visited.add(url);
     // A navigation after interactions extends the sequence so a reload can show state that did not persist.
     // A navigation after nothing but navigations starts a new sequence.
@@ -927,6 +940,7 @@ export class AgentSession {
         ...this.newFailures(capture),
         findings_recorded: recorded,
         ...(probe ? { note: `A ${nav.status} for a path you typed is expected and is not a finding. Report a missing page only when a link on the site points to it.` } : {}),
+        ...blocked,
       },
     };
   }

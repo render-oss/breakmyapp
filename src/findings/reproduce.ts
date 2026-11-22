@@ -8,6 +8,7 @@ import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, type Ba
 import { replayValues, uniqueValues, type ReplayValues } from "./identity.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
 import { canonicalUrl } from "../core/scope.js";
+import { BLOCKED_WRITE } from "../core/coverage.js";
 import type { Assertion, BrowserAction, Candidate, Capture } from "../core/types.js";
 
 /** Errors thrown after the page settles, such as a React hydration mismatch, need a moment to show. */
@@ -246,6 +247,11 @@ async function attempt(
       };
     }
     const capture = ctx.flushCapture();
+    if (capture.blockedWrites?.length) {
+      // What the page showed after a blocked write is what the run did to it: it confirms nothing.
+      const error = `it ${BLOCKED_WRITE}: ${capture.blockedWrites.join(", ")}`;
+      return { succeeded: false, note: `The replay ran the steps in a fresh browser context, but ${error}, so it confirms nothing.`, endedOn: ctx.page.url(), attempts: [{ how, shown: false, error }] };
+    }
     const verdict = await verify(capture, navigation, ctx.page, values);
     const succeeded = verdict !== false;
     // What each check found, in the recorded values, as the finding stores its check. A failed replay says what was there instead.

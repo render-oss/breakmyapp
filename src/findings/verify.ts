@@ -7,6 +7,7 @@ import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, reta
 import { replayValues } from "./identity.js";
 import { LATE_ERROR_GRACE_MS } from "./reproduce.js";
 import { canonicalUrl, routePath } from "../core/scope.js";
+import { BLOCKED_WRITE } from "../core/coverage.js";
 
 export type VerifyStatus = "fixed" | "broken" | "steps_failed" | "no_check";
 
@@ -28,6 +29,11 @@ export interface VerifyOptions {
    * saved no cookies of its own. A finding seen behind a login replays on the login page without it.
    */
   storageStatePath?: string;
+  /**
+   * Block every write the browser sends, as a run without --allow-writes does. Steps that send one
+   * check nothing: the result is steps_failed.
+   */
+  blockWrites?: boolean;
 }
 
 /** The finding's steps with every address on the run's origin moved to `to`. */
@@ -86,8 +92,15 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     viewport: finding.viewport,
     browser: finding.browser,
     storageStatePath: stateFile && existsSync(stateFile) ? stateFile : options.storageStatePath,
+    blockWrites: options.blockWrites ? to : undefined,
   });
   const ctx = await session.newContext({ viewport: finding.viewport });
+  // What the page did after a blocked write is what the block did to it: the check would read nothing of the application.
+  const blocked = (): VerifyResult | undefined => {
+    const writes = ctx.peekCapture().blockedWrites;
+    if (!writes?.length) return undefined;
+    return { status: "steps_failed", exitCode: 2, message: `${finding.id} cannot be checked without --allow-writes: its steps ${BLOCKED_WRITE}: ${writes.join(", ")}.` };
+  };
   try {
     let navigation: NavigationResult | undefined;
     let baseline: Baseline | undefined;
@@ -99,9 +112,11 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
         result = await performStepAt(ctx, steps, index, values.records);
       } catch (error) {
         const message = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
-        return sessionLost(ctx.page.url()) ?? { status: "steps_failed", exitCode: 2, message: `The step "${step.description}" no longer runs: ${message}` };
+        return blocked() ?? sessionLost(ctx.page.url()) ?? { status: "steps_failed", exitCode: 2, message: `The step "${step.description}" no longer runs: ${message}` };
       }
       if (result) navigation = result;
+      const stopped = blocked();
+      if (stopped) return stopped;
       if (result?.error && !loadErrors.has(result.error)) {
         return {
           status: "steps_failed",
@@ -113,6 +128,8 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     const lost = sessionLost(ctx.page.url());
     if (lost) return lost;
     await ctx.page.waitForTimeout(LATE_ERROR_GRACE_MS);
+    const late = blocked();
+    if (late) return late;
     const capture = ctx.flushCapture();
     const { shows, observed } = await inspect(check(), { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
     // What the page held, in the recorded values: the reader compares it with the check.

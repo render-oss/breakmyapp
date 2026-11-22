@@ -1,0 +1,166 @@
+import { createServer, type Server } from "node:http";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { RunResult } from "../../src/core/run.js";
+import { BrowserSession } from "../../src/browser/session.js";
+import { navigate } from "../../src/browser/actions.js";
+import { runAgainst, TEST_BROWSER } from "../helpers/run.js";
+import { ScriptedProvider } from "../helpers/scriptedprovider.js";
+
+// A run without --allow-writes must send no write at all. Every way a page writes that main let
+// through is here: a button that POSTs on click, a form with no method that a script submits, a
+// debounced save after a choice, a POST to another origin, and a page that POSTs as it loads.
+const OFFSET = Number(process.env.BMA_PORT_OFFSET ?? 0);
+const APP_PORT = 4486 + OFFSET;
+const API_PORT = 4487 + OFFSET;
+const API = `http://127.0.0.1:${API_PORT}`;
+
+/** The same sign-in form on every page, sent by a script: a write the run may try only once. */
+const signIn = `<form id="signin"><label>Email <input type="email" name="email"></label><button>Sign in</button></form>
+<p id="status"></p>
+<script>
+document.getElementById("signin").addEventListener("submit", (event) => {
+  event.preventDefault();
+  fetch("/api/login", { method: "POST", body: new FormData(event.target) })
+    .then(() => { document.getElementById("status").textContent = "Signed in"; })
+    .catch(() => { document.getElementById("status").textContent = "Sign in failed"; console.error("Sign in failed"); });
+});
+</script>`;
+
+const home = `<!doctype html><title>Home</title><nav><a href="/other">Other</a> <a href="/tracked">Tracked</a></nav>
+${signIn}
+<button type="button" id="star">Star</button>
+<button type="button" id="sync">Sync</button>
+<label for="sort">Sort</label> <select id="sort"><option>Newest</option><option>Oldest</option></select>
+<script>
+const fail = (what) => () => console.error(what + " failed");
+document.getElementById("star").addEventListener("click", () => fetch("/api/star", { method: "POST" }).catch(fail("Star")));
+document.getElementById("sync").addEventListener("click", () => fetch("${API}/api/sync", { method: "POST", body: "now" }).catch(fail("Sync")));
+let timer;
+document.getElementById("sort").addEventListener("change", (event) => {
+  clearTimeout(timer);
+  timer = setTimeout(() => fetch("/api/prefs", { method: "PATCH", body: event.target.value }).catch(fail("Saving the sort")), 400);
+});
+</script>`;
+
+const other = `<!doctype html><title>Other</title><nav><a href="/">Home</a></nav>${signIn}`;
+const tracked = `<!doctype html><title>Tracked</title><nav><a href="/">Home</a></nav><p>Counted</p>
+<script>fetch("/api/visit", { method: "POST" }).catch(() => console.error("Counting the visit failed"));</script>`;
+// Sends a beacon and a keepalive fetch as the page is left.
+const leave = `<!doctype html><title>Leave</title><a href="/">Home</a>
+<script>addEventListener("pagehide", () => {
+  navigator.sendBeacon("/api/beacon", "bye");
+  fetch("/api/keepalive", { method: "POST", body: "bye", keepalive: true });
+});</script>`;
+
+const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+describe("without --allow-writes, the browser sends no write", () => {
+  const received: string[] = [];
+  let app: Server;
+  let api: Server;
+
+  beforeAll(async () => {
+    app = createServer((req, res) => {
+      if (req.method && WRITES.has(req.method)) received.push(`${req.method} ${req.url}`);
+      const page = ({ "/": home, "/other": other, "/tracked": tracked, "/leave": leave } as Record<string, string>)[req.url ?? ""];
+      if (page) {
+        res.writeHead(200, { "content-type": "text/html" });
+        return res.end(page);
+      }
+      res.writeHead(req.url?.startsWith("/api/") ? 200 : 404, { "content-type": "application/json" });
+      res.end("{}");
+    });
+    api = createServer((req, res) => {
+      if (req.method && WRITES.has(req.method)) received.push(`${req.method} ${API}${req.url}`);
+      res.writeHead(200, { "access-control-allow-origin": "*", "content-type": "application/json" });
+      res.end("{}");
+    });
+    await new Promise<void>((resolve) => app.listen(APP_PORT, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) => api.listen(API_PORT, "127.0.0.1", resolve));
+  });
+
+  afterAll(async () => {
+    await new Promise((resolve) => app.close(resolve));
+    await new Promise((resolve) => api.close(resolve));
+  });
+
+  describe("a crawl", () => {
+    let result: RunResult & { log: string };
+
+    beforeAll(async () => {
+      received.length = 0;
+      result = await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: false, verbose: true, maxPages: 3 });
+    });
+
+    it("sends no write to the target or to another origin", () => {
+      expect(received).toEqual([]);
+      // Each kind of write was there, was blocked, and left its action or page load untested. The
+      // debounced save can go out after its select's capture closed: it then counts against the next one.
+      const untested = result.log.split("\n").filter((line) => line.includes("not tested:"));
+      for (const write of ["POST /api/star", `POST 127.0.0.1:${API_PORT}/api/sync`, "PATCH /api/prefs", "POST /api/visit", "POST /api/login"]) {
+        expect(untested.some((line) => line.includes(write))).toBe(true);
+      }
+    });
+
+    it("reports nothing from what a blocked write left on the page", () => {
+      // Every handler logs an error when its request fails, and the block is what failed it.
+      expect(result.findings).toEqual([]);
+    });
+
+    it("counts the actions and page loads that tested nothing, and says --allow-writes would test them", () => {
+      // Star, Sync, the sign-in form, and the load of /tracked; the sort's save may be its own or the next one's.
+      expect(result.summary.notTested?.count).toBeGreaterThanOrEqual(4);
+      expect(result.summary.notTested?.routes).toEqual(expect.arrayContaining(["/", "/tracked"]));
+      expect(result.log).toMatch(/Not tested: \d+ actions or page loads sent a write that was blocked \(.*\/tracked.*\)\. --allow-writes would test them\./);
+    });
+
+    it("tries the sign-in form on every page once in the run", () => {
+      expect(result.log.match(/not tested: submitting the "Sign in" form/g)).toHaveLength(1);
+      expect(result.log).toMatch(/skipped the "Sign in" form on \/other: its submit sent a write that was blocked \(needs --allow-writes\) earlier in the run/);
+    });
+  });
+
+  it("sends the same writes as before with --allow-writes", async () => {
+    received.length = 0;
+    await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: true, maxPages: 3 });
+    expect(received).toEqual(expect.arrayContaining(["POST /api/star", `POST ${API}/api/sync`, "PATCH /api/prefs", "POST /api/visit", "POST /api/login"]));
+  });
+
+  it("tells the agent which writes an action sent and that the action tested nothing", async () => {
+    received.length = 0;
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => {
+          const buttons = (JSON.parse(previous[1]!.content) as { buttons: Array<{ ref: string; text: string }> }).buttons;
+          return [{ name: "click_element", input: { ref: buttons.find((button) => button.text === "Star")!.ref } }];
+        },
+      },
+    ]);
+    const result = await runAgainst(`http://127.0.0.1:${APP_PORT}/`, { allowWrites: false, maxPages: 1, maxActions: 1, agent: { provider, maxSteps: 3, maxTokens: 1_000_000, maxActions: 5 } });
+    const click = provider.resultData(1, 0);
+    expect(click.blocked_writes).toEqual(["POST /api/star"]);
+    expect(click.note).toMatch(/tested nothing/);
+    expect(click.findings_recorded).toEqual([]);
+    expect(received).toEqual([]);
+    expect(result.summary.notTested?.count).toBeGreaterThanOrEqual(1);
+  });
+
+  // Chromium sends a beacon and a keepalive fetch from a page being left without routing them, so
+  // the context route never sees them. README's Limitations says so. This pins it per engine.
+  it("blocks the writes of a page being left, except Chromium's beacon and keepalive", async () => {
+    received.length = 0;
+    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, blockWrites: `http://127.0.0.1:${APP_PORT}` });
+    try {
+      const ctx = await session.newContext();
+      await navigate(ctx, `http://127.0.0.1:${APP_PORT}/leave`);
+      await navigate(ctx, `http://127.0.0.1:${APP_PORT}/`);
+      // The page that was left has no load event to wait for; its writes go out as it unloads.
+      await expect.poll(() => received.length, { timeout: 3_000 }).toBeGreaterThanOrEqual(TEST_BROWSER === "chromium" ? 2 : 0);
+      await ctx.close();
+    } finally {
+      await session.close();
+    }
+    expect(received.sort()).toEqual(TEST_BROWSER === "chromium" ? ["POST /api/beacon", "POST /api/keepalive"] : []);
+  });
+});

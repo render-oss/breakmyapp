@@ -57,11 +57,39 @@ export function describeNotRun(check: CheckCoverage): string {
   return `${check.name} (${reason}${rest.length ? `; and ${rest.length} more` : ""})`;
 }
 
-/** What the crawler's checks covered in one run. The recorder owns one; the crawl reports to it. */
+/** Why an action, a page load, or a replay tested nothing: "its submit sent a write that was blocked …". */
+export const BLOCKED_WRITE = "sent a write that was blocked (needs --allow-writes)";
+
+/**
+ * The actions and page loads of a run without --allow-writes during which the browser sent a write
+ * that was blocked. Each tested nothing: it reported no finding, and no check read what followed it.
+ * `routes` are the route patterns of the pages they were on.
+ */
+export interface NotTested {
+  count: number;
+  routes: string[];
+}
+
+/** "Not tested: 3 actions or page loads sent a write that was blocked (/, /projects/:id). --allow-writes would test them." */
+export function describeNotTested(notTested: NotTested): string {
+  const many = notTested.count === 1 ? "1 action or page load" : `${notTested.count} actions or page loads`;
+  const [first, more] = [notTested.routes.slice(0, 5), notTested.routes.length - 5];
+  const where = `${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
+  return `Not tested: ${many} sent a write that was blocked (${where}). --allow-writes would test ${notTested.count === 1 ? "it" : "them"}.`;
+}
+
+/** What the crawler's checks covered in one run. The recorder owns one; the crawl and the agent report to it. */
 export class Coverage {
   private started = false;
   private readonly ran = new Map<CheckId, Set<string>>();
   private readonly skips = new Map<CheckId, Map<string, CheckSkip>>();
+  private untested = 0;
+  private readonly untestedRoutes = new Set<string>();
+  /**
+   * The forms whose submit sent a write that was blocked, by a key the caller gives. Such a form,
+   * as a sign-in form in every page's header, is tried once per run, in both passes.
+   */
+  readonly blockedForms = new Set<string>();
 
   /** `log` hears every skip, for --verbose. */
   constructor(private readonly log: (message: string) => void = () => undefined) {}
@@ -87,6 +115,23 @@ export class Coverage {
     entries.set(key, route === undefined ? { reason: skipped } : { route, reason: skipped });
     this.skips.set(check, entries);
     this.log(`skipped the ${CHECKS[check].name}${route ? ` on ${route}` : ""}: ${skipped}`);
+  }
+
+  /**
+   * The action or the page load `what` on the page at `url` sent these writes, and the run blocked
+   * them: it tested nothing. Returns true when there were any, so the caller reads nothing after it.
+   */
+  blocked(url: string, what: string, writes: readonly string[] | undefined): boolean {
+    if (!writes?.length) return false;
+    this.untested += 1;
+    this.untestedRoutes.add(routePattern(url));
+    this.log(`not tested: ${what} on ${routePattern(url)} ${BLOCKED_WRITE}: ${writes.join(", ")}`);
+    return true;
+  }
+
+  /** The actions and page loads that tested nothing because a write was blocked, or undefined when there were none. */
+  notTested(): NotTested | undefined {
+    return this.untested > 0 ? { count: this.untested, routes: [...this.untestedRoutes] } : undefined;
   }
 
   /**

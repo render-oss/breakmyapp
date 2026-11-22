@@ -46,8 +46,8 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
     viewport: config.viewport === "mobile" ? "mobile" : "desktop",
     browser: config.browser,
     ledger,
-    // Without --allow-writes, a hover, key, scroll, drag, or upload may not save anything.
-    blockInputWrites: config.allowWrites ? undefined : config.origin,
+    // Without --allow-writes, the browser may send no write at all.
+    blockWrites: config.allowWrites ? undefined : config.origin,
   });
   const recorder = new Recorder({ session, config, output, signal });
   ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });

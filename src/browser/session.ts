@@ -44,6 +44,16 @@ const LISTENER_SCRIPT = `(() => {
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+/** Where a blocked write went: its path on the target's origin, or its host and path on another. */
+function writeTarget(url: string, origin: string): string {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === origin ? parsed.pathname : `${parsed.host}${parsed.pathname}`;
+  } catch {
+    return url;
+  }
+}
+
 /** A native dialog: alert, confirm, prompt, or beforeunload. */
 export interface DialogInfo {
   type: string;
@@ -61,10 +71,12 @@ export interface SessionOptions {
   /** Lists the state-changing requests of every context this session opens. */
   ledger?: WriteLedger;
   /**
-   * The target origin, when the run may not write. A hover, key, scroll, drag, or upload then cannot
-   * send a state-changing request to it: the request is blocked, in the run and in every replay.
+   * The target origin, when the run may not write. Every POST, PUT, PATCH, and DELETE that a context
+   * of this session sends, to any origin and at any time, is then blocked before it leaves the
+   * browser, in the run and in every replay. The capture lists each one (`blockedWrites`): what
+   * the page did after a blocked write is not what the application does, so it tests nothing.
    */
-  blockInputWrites?: string;
+  blockWrites?: string;
 }
 
 export class BrowserSession {
@@ -105,7 +117,9 @@ export class BrowserSession {
       await context.tracing.start({ screenshots: true, snapshots: true });
     }
     const page = await context.newPage();
-    return new SessionContext(context, page, opts.trace === true, viewport, this.options.blockInputWrites);
+    const session = new SessionContext(context, page, opts.trace === true, viewport);
+    if (this.options.blockWrites) await session.blockWrites(this.options.blockWrites);
+    return session;
   }
 
   async close(): Promise<void> {
@@ -150,8 +164,6 @@ export class SessionContext {
     readonly page: Page,
     private readonly tracing: boolean,
     readonly viewport: Viewport,
-    /** The origin whose writes a hover, key, scroll, drag, or upload may not make. */
-    private readonly blockInputWritesTo?: string,
   ) {
     page.setDefaultTimeout(5_000);
     page.setDefaultNavigationTimeout(15_000);
@@ -318,34 +330,21 @@ export class SessionContext {
   }
 
   /**
-   * Run an input action. When the run may not write, a state-changing request to the target that it
-   * sends is blocked: it never reaches the server, and it is not a failure of the application.
+   * Block every write the context sends from now on: a POST, PUT, PATCH, or DELETE, to any origin,
+   * from the page or a page load, while an action runs or after it returned. A context route sees
+   * them all, since service workers are blocked. Each one goes into the capture as "POST /path" on
+   * the target's origin and "POST host/path" on another. Page routes, such as the guard after a
+   * dismissed confirm, run first.
    */
-  async blockingWrites<T>(run: () => Promise<T>): Promise<T> {
-    const origin = this.blockInputWritesTo;
-    if (!origin) return run();
-    const handler = (route: Route) => {
+  async blockWrites(origin: string): Promise<void> {
+    await this.context.route("**/*", (route) => {
       const request = route.request();
-      if (WRITE_METHODS.has(request.method().toUpperCase()) && inScope(request.url(), origin)) {
-        this.blockedRequests.add(request);
-        this.blockedWrites.push(`${request.method()} ${routePath(request.url())}`);
-        return route.abort("blockedbyclient");
-      }
-      return route.fallback();
-    };
-    await this.page.route("**/*", handler);
-    try {
-      return await run();
-    } finally {
-      await this.page.unroute("**/*", handler).catch(() => undefined);
-    }
-  }
-
-  /** The writes blocked since the last call, as "POST /path". */
-  takeBlockedWrites(): string[] {
-    const blocked = this.blockedWrites;
-    this.blockedWrites = [];
-    return blocked;
+      if (!WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
+      this.blockedRequests.add(request);
+      this.lastCaptureAt = Date.now();
+      this.blockedWrites.push(`${request.method().toUpperCase()} ${writeTarget(request.url(), origin)}`);
+      return route.abort("blockedbyclient");
+    });
   }
 
   /** How many new tabs opened since the last call. They are closed as they open. */
@@ -404,6 +403,11 @@ export class SessionContext {
       .catch(() => undefined);
   }
 
+  /**
+   * Start a capture afresh. A write blocked since the last flush stays: it can be the late save of
+   * the action before, such as a debounced autosave, and the capture it lands in then tests
+   * nothing. Only a flush hands it on.
+   */
   resetCapture(): void {
     this.pageErrors = [];
     this.consoleErrors = [];
@@ -418,17 +422,14 @@ export class SessionContext {
       consoleErrors: [...this.consoleErrors],
       network: [...this.network],
       navigations: [...this.navigations],
+      ...(this.blockedWrites.length ? { blockedWrites: [...this.blockedWrites] } : {}),
     };
   }
 
   flushCapture(): Capture {
-    const capture: Capture = {
-      pageErrors: [...this.pageErrors],
-      consoleErrors: [...this.consoleErrors],
-      network: [...this.network],
-      navigations: [...this.navigations],
-    };
+    const capture = this.peekCapture();
     this.resetCapture();
+    this.blockedWrites = [];
     return capture;
   }
 
