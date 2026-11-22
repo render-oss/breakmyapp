@@ -84,7 +84,10 @@ commit.
    or a check that quietly does nothing. Show it with `file:line`, and for behavior, with a run or
    a probe that reproduces it. Everything else is a note on an Accept: small duplication, wording,
    style, a test that could be stronger, or an edge case nobody has reproduced. A note can be
-   followed up later; it does not hold the pull request. Each reviewer returns:
+   followed up later; it does not hold the pull request. Two things hold it without a probe: a path
+   around the action policy or to a fabricated confirmation that the reviewer can trace through the
+   code by `file:line`, and evidence this guide requires that is missing, such as the bench before
+   and after or the run on an application not built for bugbench. Each reviewer returns:
    - **Accept** or **Request changes**
    - a **score out of 100**, higher is better
    - **one or two sentences** citing `file:line`, with the smallest correction needed or the
