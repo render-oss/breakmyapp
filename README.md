@@ -477,7 +477,7 @@ Flags for `test`:
 | --- | --- | --- |
 | `--max-pages <n>` | 25 | Stop after this many pages |
 | `--max-actions <n>` | 100 | Stop after this many clicks, fills, and submits |
-| `--timeout <seconds>` | 300 | Stop the crawl after this many seconds. AI exploration is capped by `--ai-max-cost` instead |
+| `--timeout <seconds>` | 300 | Stop the crawl after this many seconds. AI exploration stops at `--ai-max-cost` or its fixed step, action, and token limits |
 | `--a11y` | off | Run axe-core accessibility checks and list the violations in the report |
 | `--unlimited` | off | No cap on pages, actions, link depth (4 otherwise), or time. `--timeout` still applies when you pass it; the AI cost cap always applies |
 | `--viewport <name>` | both | `both` runs the desktop pass, then revisits a subset at 390×844; or `desktop`, or `mobile` |

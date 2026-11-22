@@ -109,7 +109,7 @@ export function buildProgram(): Command {
     .argument("<url>", "URL of the application to test, for example http://localhost:3000")
     .option("--max-pages <n>", "maximum number of pages to explore", positiveInt, 25)
     .option("--max-actions <n>", "maximum number of interactions", positiveInt, 100)
-    .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration is capped by --ai-max-cost instead", positiveInt, 300)
+    .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration stops at --ai-max-cost or its fixed step, action, and token limits", positiveInt, 300)
     .option("--viewport <name>", "viewports to test: both, desktop, or mobile. both runs a mobile subset after the desktop pass", "both")
     .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
     .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
@@ -133,9 +133,9 @@ export function buildProgram(): Command {
     .option("--verbose", "print skipped actions and other detail", false)
     .addOption(removed("--model <id>", "Use --ai-model."))
     .addOption(removed("--max-depth <n>", `Links are followed ${MAX_DEPTH} deep, and --unlimited lifts that with the other caps.`))
-    .addOption(removed("--ai-max-steps <n>", "Cap AI exploration with --ai-max-cost."))
-    .addOption(removed("--ai-max-tokens <n>", "Cap AI exploration with --ai-max-cost."))
-    .addOption(removed("--ai-max-actions <n>", "Cap AI exploration with --ai-max-cost."))
+    .addOption(removed("--ai-max-steps <n>", "The AI step limit is fixed now; --ai-max-cost is the AI limit you can change."))
+    .addOption(removed("--ai-max-tokens <n>", "The AI token limit is fixed now; --ai-max-cost is the AI limit you can change."))
+    .addOption(removed("--ai-max-actions <n>", "The AI action limit is fixed now; --ai-max-cost is the AI limit you can change."))
     .action(async (rawUrl: string, opts, command: Command) => {
       const check = checkTarget(rawUrl);
       if (!check.ok) {
