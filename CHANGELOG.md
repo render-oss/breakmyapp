@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `fix --headless` skips a finding about a failed request to a known
+  third-party service, such as Segment, and says why, instead of running an
+  agent on it. On a Segment settings proxy whose upstream was unreachable,
+  `claude -p` made verify pass by answering 204 whenever the upstream address
+  was not set, which is only where verify ran, and the run opened that as a
+  pull request.
+
 ## 0.5.0
 
 `fix --headless` turns confirmed findings into pull requests with no one at
