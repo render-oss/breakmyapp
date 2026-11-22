@@ -191,21 +191,29 @@ function navigationCandidates(input: DetectInput): Candidate[] {
   ];
 }
 
+/**
+ * Whether a request is a failure of the application's: one of its own (`isAppTraffic`) that got no
+ * answer, a 5xx, or, on the target's origin, a 4xx. Another origin's 4xx is that service's answer: a
+ * 404 it means, a 429 to the run's own reloads, a key the page lacks. The detectors and the agent's
+ * list of failures both start from it.
+ */
+export function isAppFailure(event: NetworkEvent, origin: string): boolean {
+  if (!isAppTraffic(event, origin)) return false;
+  if (event.status === undefined) return true;
+  return event.status >= 500 || (event.status >= 400 && inScope(event.url, origin));
+}
+
 function failedRequests(capture: Capture, origin: string, context: DetectContext, ignore: readonly string[]): NetworkEvent[] {
   const seen = new Set<string>();
   const result: NetworkEvent[] = [];
   for (const event of capture.network) {
-    if (!isAppTraffic(event, origin)) continue;
+    if (!isAppFailure(event, origin)) continue;
     if (isIgnored(event.url, ignore)) continue;
     // BreakMyApp held this request back itself. The check on dismissed dialogs reports it.
     if (event.failure === HELD_AFTER_DISMISS) continue;
     if (event.resourceType === "document" && context.kind === "load") continue;
     const status = event.status;
     if (status !== undefined) {
-      if (status < 400) continue;
-      // Another origin's 4xx is that service's answer: a 404 it means, a 429 to the run's own reloads,
-      // a key the page lacks. Only its failures to answer (5xx, no response) are the application's problem.
-      if (status < 500 && !inScope(event.url, origin)) continue;
       if (status < 500) {
         // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
         // drop), is the application rejecting the input, not a failure.
@@ -226,10 +234,11 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
 function formCandidates(input: DetectInput): Candidate[] {
   const { context, capture, origin, pageUrl, steps } = input;
   if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
-  const accepted = capture.network.find(
-    (event) => isAppTraffic(event, origin) && event.method.toUpperCase() !== "GET" && event.status !== undefined && event.status < 400 && isAppRequest(event),
-  );
-  if (!accepted) return [];
+  // Every write of the application's must have been accepted: a refused save that an error tracker
+  // on another origin then records with a 200 is a rejection, not an acceptance.
+  const writes = capture.network.filter((event) => isAppTraffic(event, origin) && event.method.toUpperCase() !== "GET" && isAppRequest(event));
+  if (writes.length === 0 || writes.some((event) => event.status === undefined || event.status >= 400)) return [];
+  const accepted = writes.find((event) => inScope(event.url, origin)) ?? writes[0]!;
   return [
     {
       title: `The ${context.formLabel} on ${routePath(pageUrl)} accepts an invalid email address`,

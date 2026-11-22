@@ -3,6 +3,7 @@ import type { NavigationResult } from "../browser/actions.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget } from "../core/types.js";
 import { normalizeMessage } from "../detectors/index.js";
 import { detectResponsive } from "../detectors/responsive.js";
+import { requestTarget } from "../core/scope.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
 
 /**
@@ -107,15 +108,6 @@ export const SAME_REQUEST_SOURCE = String.raw`function sameRequest(url, wanted, 
 
 const sameRequest = new Function(`return ${SAME_REQUEST_SOURCE}`)() as (url: string, wanted: string, pageUrl: string) => boolean;
 
-/** How a check names a request in its proof: the path on the page's own origin, the host and path on another. */
-function requestName(url: string, pageUrl: string): string {
-  try {
-    const target = new URL(url);
-    return target.origin === new URL(pageUrl).origin ? target.pathname : `${target.host}${target.pathname}`;
-  } catch {
-    return pathOf(url);
-  }
-}
 
 /** True when an observed status or network error is a failure: 4xx, 5xx, or no response. */
 function isFailure(value: string): boolean {
@@ -213,7 +205,14 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
     case "http_status": {
       const method = (assertion.method ?? "GET").toUpperCase();
       const wanted = assertion.url ?? "";
-      const target = requestName(wanted, page.url());
+      // The path on the page's own origin, the host and path on another.
+      let origin = "";
+      try {
+        origin = new URL(page.url()).origin;
+      } catch {
+        // A page that is not on a web address names every request with its host.
+      }
+      const target = requestTarget(wanted, origin, pathOf);
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const failed = isFailure(assertion.value);
       const outcomes = capture.network

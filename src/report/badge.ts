@@ -22,9 +22,14 @@ export function buildBadge(summary: RunSummary): BadgeData {
   if (summary.score.value === null) {
     message = `not enough coverage · ${pages} pages`;
     color = "lightgrey";
-  } else if (bugs === 0 && summary.counts.suspected > 0) {
-    // Nothing was confirmed, but the run is not clean: it saw something the replay could not confirm.
-    message = `0 bugs · ${summary.counts.suspected} suspected · ${pages} pages`;
+  } else if (bugs === 0 && (summary.counts.suspected > 0 || summary.blockedActions)) {
+    // Nothing was confirmed, but the run is not clean: it saw something the replay could not confirm,
+    // or it left actions untested because it blocked their writes.
+    const notClean = [
+      ...(summary.counts.suspected > 0 ? [`${summary.counts.suspected} suspected`] : []),
+      ...(summary.blockedActions ? [`${summary.blockedActions} not tested`] : []),
+    ];
+    message = `0 bugs · ${notClean.join(" · ")} · ${pages} pages`;
     color = "yellowgreen";
   } else if (bugs === 0) {
     message = `0 bugs · ${pages} pages`;

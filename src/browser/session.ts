@@ -160,8 +160,13 @@ export class SessionContext {
   private readonly blockedRequests = new WeakSet<Request>();
   /** The application's writes blocked since the capture was last reset. */
   private blockedWrites: string[] = [];
-  /** Page loads under way, during which writes are not blocked. */
-  private loads = 0;
+  /**
+   * Where a page load is (`whileLoading`): "leaving" while the old document is left for about:blank,
+   * "pending" until the new document commits, "open" from then until the load returns. Writes pass
+   * only while it is "open", so what the old document sends as it is left, a save on pagehide or a
+   * late autosave, is blocked.
+   */
+  private loading: "no" | "leaving" | "pending" | "open" = "no";
 
   constructor(
     readonly context: BrowserContext,
@@ -210,7 +215,12 @@ export class SessionContext {
       });
     });
     page.on("framenavigated", (frame) => {
-      if (frame === page.mainFrame()) this.navigations.push(frame.url());
+      if (frame !== page.mainFrame()) return;
+      // The blank page between two documents of a load (see whileLoading) is not a navigation of the app's.
+      if (this.loading === "leaving") return;
+      this.navigations.push(frame.url());
+      // The new document of a load has committed: what it sends as it loads, it sends to every visitor.
+      if (this.loading === "pending") this.loading = "open";
     });
     page.on("dialog", (dialog) => {
       this.lastCaptureAt = Date.now();
@@ -259,17 +269,22 @@ export class SessionContext {
 
   /**
    * Without --allow-writes, block every state-changing request the context sends, to any origin,
-   * except while a page loads (`whileLoading`): what a page sends as it loads, it sends to every
-   * visitor. So no action can write, not by a late change handler, a debounced autosave, or a key
-   * or click outside the step player. One that is the application's own traffic is listed in the
-   * capture's `blockedWrites`. A context route: the page routes of `guarding` run first.
+   * except what a newly loaded page sends while it loads (`whileLoading`): that, it sends to every
+   * visitor. So no action can write, not by a late change handler, a debounced autosave, a save as
+   * a page is left, or a key or click outside the step player. One that is the application's own
+   * traffic is listed in the capture's `blockedWrites`. A context route: the page routes of
+   * `guarding` run first. A request Chromium sends with keepalive while a page unloads, such as a
+   * beacon, does not reach the route: the README lists it.
    */
   async blockWritesBetweenLoads(): Promise<void> {
     if (!this.blockWrites) return;
     await this.context.route("**/*", (route) => {
       const request = route.request();
-      if (this.loads > 0 || !WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
+      if (this.loading === "open" || !WRITE_METHODS.has(request.method().toUpperCase())) return route.fallback();
       this.blockedRequests.add(request);
+      // What the old document sends as a load leaves it is blocked, but it is not the new page's: the
+      // load's capture would drop the new page's findings for it.
+      if (this.loading === "leaving") return route.abort("blockedbyclient");
       const origin = originOf(this.page.url()) ?? "";
       if (!fromForeignFrame(request) && isAppTraffic({ url: request.url(), resourceType: request.resourceType() }, origin)) {
         this.lastCaptureAt = Date.now();
@@ -279,13 +294,26 @@ export class SessionContext {
     });
   }
 
-  /** Load a page. What the page sends meanwhile is not blocked (see `blockWritesBetweenLoads`). */
+  /**
+   * Load a page. Once its new document commits, what it sends is not blocked (see
+   * `blockWritesBetweenLoads`), until `run` returns: `navigate` returns once the page settles, and
+   * settle's own bound (load, network idle, each capped) ends the window.
+   *
+   * When the run may not write, the old document is left first, for about:blank, with writes still
+   * blocked: what it sends as it goes, on pagehide or unload, is then sent before the load begins.
+   * Firefox reports the new document committed before the old one's pagehide requests, so the
+   * commit alone does not tell them apart.
+   */
   async whileLoading<T>(run: () => Promise<T>): Promise<T> {
-    this.loads += 1;
+    if (this.blockWrites && this.page.url() !== "about:blank") {
+      this.loading = "leaving";
+      await this.page.goto("about:blank", { waitUntil: "load" }).catch(() => undefined);
+    }
+    this.loading = "pending";
     try {
       return await run();
     } finally {
-      this.loads -= 1;
+      this.loading = "no";
     }
   }
 

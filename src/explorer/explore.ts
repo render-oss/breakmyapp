@@ -543,7 +543,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    */
   const tryForm = async (form: FormRecord, reveal: BrowserAction[]): Promise<string | undefined> => {
     // A form whose submit the run blocked on an earlier page, such as a sign-in dialog in the header of every page.
-    if (input.blockedForms?.has(blockedFormKey(form))) return undefined;
+    if (input.blockedForms?.has(blockedFormKey(form))) {
+      input.log(`skipped the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)}: a form with the same fields and button sent a write that was blocked earlier in the run`);
+      return undefined;
+    }
     const canSubmit = Boolean(form.submitLocator) && (!form.stateChanging || config.allowWrites);
     const variants = canSubmit ? applicableVariants(form) : applicableVariants(form).slice(0, 1);
     // The steps of a submit of the valid values that the application accepted. A finding of another

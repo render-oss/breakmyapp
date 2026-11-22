@@ -259,5 +259,9 @@ describe("the pull-request comment", () => {
     expect(body).toContain("gh run download 123 -R acme/app -n breakmyapp-report -D breakmyapp-results/2026-11-07_12-00-00");
     expect(body).toContain("npx breakmyapp verify BMA-0003 --run 2026-11-07_12-00-00 --url <local app URL>");
     expect(body).not.toContain("BMA-0004");
+    // Actions whose writes the run blocked are not tested, and the comment says so.
+    expect(body).not.toContain("not tested");
+    const blocked = commentBody({ summary: { ...summary, blockedActions: 2 }, findings: [] }, {});
+    expect(blocked).toContain("2 actions not tested (writes blocked)");
   });
 });

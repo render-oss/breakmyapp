@@ -74,6 +74,17 @@ describe("detect", () => {
     expect(detect(base({ capture, context: { kind: "click", elementName: "Go" } })).map((item) => item.title)).toEqual(['Clicking "Go" on /dashboard fails: GET api.example.com/feed → net::ERR_FAILED']);
   });
 
+  it("does not take an error tracker's 200 after a refused submit as an accepted invalid email", () => {
+    const capture = empty();
+    const context = { kind: "submit", formLabel: '"Sign up" form', variant: "invalid email", variantName: "invalid-email", formIndex: 0 } as const;
+    capture.network.push({ method: "POST", url: `${origin}/api/signup`, status: 400, resourceType: "fetch" });
+    capture.network.push({ method: "POST", url: "https://notify.tracker.example/report", status: 200, resourceType: "fetch" });
+    expect(detect(base({ capture, context })).filter((item) => item.category === "form")).toEqual([]);
+    // When every write of the application's was accepted, the form accepted the address.
+    capture.network[0]!.status = 201;
+    expect(detect(base({ capture, context })).map((item) => item.title)).toEqual(['The "Sign up" form on /dashboard accepts an invalid email address']);
+  });
+
   it("leaves out a known vendor's request to another origin", () => {
     const capture = empty();
     capture.network.push({ method: "POST", url: "https://api.segment.io/v1/t", status: 500, resourceType: "fetch" });

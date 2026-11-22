@@ -9,7 +9,7 @@ import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, Elemen
 import { SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
-import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
+import { detect, isAppFailure, normalizeMessage, type DetectContext } from "../detectors/index.js";
 import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import { replayOptions, type Account } from "../explorer/explore.js";
@@ -18,7 +18,7 @@ import { redactString } from "../findings/redact.js";
 import { inScope } from "../core/scope.js";
 import { checkBudget, checkClick, checkDialog, checkFill, checkKey, checkNavigation } from "./policy.js";
 import { toolByName } from "./tools.js";
-import { failedVendor, isAppTraffic, isIgnored } from "../detectors/thirdparty.js";
+import { failedVendor, isIgnored } from "../detectors/thirdparty.js";
 import type { ReviewRequest, ReviewVerdict, SurveyRequest } from "./review.js";
 import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
 import { ownedDeleteLocator } from "../explorer/deletes.js";
@@ -91,7 +91,7 @@ function summarizeCapture(capture: Capture, origin: string, ignore: readonly str
   return {
     console_errors: [...capture.pageErrors, ...capture.consoleErrors].map((event) => redactString(event.text.split("\n")[0] ?? "")).slice(0, 10),
     network_failures: capture.network
-      .filter((event) => isAppTraffic(event, origin) && !isIgnored(event.url, ignore) && ((event.status ?? 0) >= 400 || event.failure))
+      .filter((event) => isAppFailure(event, origin) && !isIgnored(event.url, ignore))
       .map((event) => redactString(`${event.method} ${requestTarget(event.url, origin)} → ${event.status ?? event.failure}`))
       .slice(0, 10),
   };

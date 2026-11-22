@@ -98,7 +98,8 @@ describe("shapes fixture without --allow-writes", () => {
   });
 
   it("sends no write to the app or to its API", () => {
-    // Not even the ones that leave after the action returns: the sort a change handler saves, and the draft saved after typing stops.
+    // Not even the ones that leave after the action returns: the sort a change handler saves, the draft
+    // saved after typing stops, and the save the page sends on pagehide as the run loads the next page.
     expect(requests.filter((request) => /^(POST|PUT|PATCH|DELETE) /.test(request))).toEqual([]);
     expect(result.ledger.writes).toEqual([]);
   });

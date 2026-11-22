@@ -120,9 +120,15 @@ async function render() {
     view.innerHTML = '<h1>Not found</h1>';
   }
 }
-// A draft of the title is saved a moment after typing stops: a write after the fill returns.
+// A draft of the title is saved a moment after typing stops: a write after the fill returns. One
+// that is still unsaved goes out as the page is left: a write after the action, on the old page.
 let draftTimer;
+let unsaved = false;
+addEventListener('pagehide', () => {
+  if (unsaved) fetch(API + '/spa/leave', { method: 'POST', body: 'left with an unsaved title' });
+});
 document.querySelector('#note-form input[name=title]').addEventListener('input', (event) => {
+  unsaved = true;
   clearTimeout(draftTimer);
   // A plain-text body needs no preflight, so the draft leaves at once when the timer fires.
   draftTimer = setTimeout(() => fetch(API + '/spa/drafts', { method: 'POST', body: event.target.value }), 150);
@@ -234,6 +240,7 @@ const apiServer = createServer(async (request, response) => {
   if (request.method === "GET" && url.pathname === "/widget/ping") return send(503, JSON.stringify({ error: "down" }));
   if (request.method === "PUT" && url.pathname === "/spa/prefs") return send(204, "");
   if (request.method === "POST" && url.pathname === "/spa/drafts") return send(204, "");
+  if (request.method === "POST" && url.pathname === "/spa/leave") return send(204, "");
   if (request.method === "POST" && url.pathname === "/spa/notes") {
     let title = "";
     try {

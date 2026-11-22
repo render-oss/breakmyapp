@@ -512,13 +512,16 @@ Without `--allow-writes`, every POST, PUT, PATCH, or DELETE the page sends is
 blocked before it leaves the browser, whatever its origin, except while a page
 loads: what a page sends as it loads, it sends to every visitor. So a write a
 change handler, a debounced autosave, or a timer sends after an action is
-blocked too. BreakMyApp fills forms, does not submit a `method="post"` form,
+blocked too, and so is what the old page sends as the run leaves it for the
+next one (it is left for a blank page first, with writes still blocked). BreakMyApp fills forms, does not submit a `method="post"` form,
 and submits other forms, such as one a script sends, with their writes
 blocked. A form whose submit was blocked is tried once in the run, so a
 sign-in form on every page does not use up `--max-actions`. Nothing from an
-action whose write was blocked is reported, because the run caused what
-followed. The summary says how many such actions there were (`Not tested:`),
-and `--verbose` lists them. Use `--allow-writes` against a
+action whose write was blocked is confirmed, because the run caused what
+followed: the crawler reports nothing from it, and an AI hypothesis whose
+replay blocked a write stays suspected, with the reason. The summary, the
+report, the Action's comment, and the badge say how many such actions there
+were (`Not tested:`), and `--verbose` lists them. Use `--allow-writes` against a
 local or disposable environment to test signup, create, and settings forms
 with bounded synthetic data. To test create, edit, and delete flows on a
 staging app, see [Safe writes on staging](#safe-writes-on-staging).
@@ -735,7 +738,14 @@ application under test. Treat the results directory as private.
   host or path is on BreakMyApp's list of analytics, consent, monitoring, and
   support vendors. A call to an unlisted service is reported when it fails
   with a 5xx or no answer (`--ignore` leaves it out), and without
-  `--allow-writes` a write to it is blocked like your own.
+  `--allow-writes` a write to it is blocked like your own. Its successful
+  writes count too: with them, a submit reads as accepted only when every
+  write of the application's was accepted, and after a dismissed confirm such
+  a write is held back as one of yours.
+- Chromium sends a request made with `keepalive` while a page unloads, such
+  as a `sendBeacon` call or a save on `pagehide`, past the run's route, so a
+  run without `--allow-writes` cannot block it there. Firefox and WebKit block
+  it.
 - `breakmyapp verify`, `breakmyapp replay`, and the exported tests replay a
   finding's steps as recorded and do not block writes. A crawler finding's
   steps sent none in the run; an AI agent's finding may have steps whose

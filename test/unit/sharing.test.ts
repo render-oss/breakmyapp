@@ -71,6 +71,10 @@ describe("badge", () => {
     expect(unconfirmed.message).toBe("0 bugs · 1 suspected · 18 pages");
     expect(unconfirmed.color).toBe("yellowgreen");
     expect(unconfirmed.score).toBe(100);
+    // Nothing confirmed, but actions the run left untested because it blocked their writes: not a clean run either.
+    const untested = buildBadge(summary({ counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0, confirmed: 0, suspected: 0, accessibility: 0 }, score: { value: 100, pages: 18, interactions: 74 }, blockedActions: 2 }));
+    expect(untested.message).toBe("0 bugs · 2 not tested · 18 pages");
+    expect(untested.color).toBe("yellowgreen");
     const low = buildBadge(summary({ score: { value: null, reason: "Not enough coverage for a score", pages: 2, interactions: 3 } }));
     expect(low.message).toBe("not enough coverage · 2 pages");
   });

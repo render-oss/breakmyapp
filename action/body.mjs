@@ -73,7 +73,7 @@ export function commentBody(file, env = {}) {
     summary.score.value === null
       ? `Not enough coverage for a score (${summary.score.pages} pages, ${summary.score.interactions} interactions)`
       : `**${summary.score.value} / 100** (coverage: ${summary.score.pages} pages, ${summary.score.interactions} interactions)`;
-  const counts = `${summary.counts.critical} critical · ${summary.counts.high} high · ${summary.counts.medium} medium · ${summary.counts.low} low · ${summary.counts.suspected} suspected · ${summary.counts.accessibility} accessibility${summary.counts.ignored ? ` · ${summary.counts.ignored} ignored` : ""}`;
+  const counts = `${summary.counts.critical} critical · ${summary.counts.high} high · ${summary.counts.medium} medium · ${summary.counts.low} low · ${summary.counts.suspected} suspected · ${summary.counts.accessibility} accessibility${summary.counts.ignored ? ` · ${summary.counts.ignored} ignored` : ""}${summary.blockedActions ? ` · ${plural(summary.blockedActions, "action")} not tested (writes blocked)` : ""}`;
   const footer = [
     env.ARTIFACT_URL ? `[Full report, screenshots, and Playwright tests](${env.ARTIFACT_URL}) · ` : "",
     `Target \`${summary.target}\` · run \`${summary.runId}\` · [BreakMyApp](https://breakmyapp.ai)`,

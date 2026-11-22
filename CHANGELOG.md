@@ -16,8 +16,12 @@ host or a hosted backend.
   handler or a debounced autosave sends after an action is blocked too. What
   a page sends as it loads is not blocked. A form whose submit was blocked is
   tried once in the run, nothing from an action whose write was blocked is
-  reported, in the run or in a replay, and the summary counts those actions
+  confirmed (the crawler reports nothing from it; an AI hypothesis whose
+  replay blocked a write stays suspected, with the reason), and the summary,
+  the report, the Action's comment, and the badge count those actions
   (`Not tested:`, and `summary.blockedActions` in `findings.json`). A
+  `keepalive` request Chromium sends while a page unloads gets past the
+  block. A
   `method="post"` form is still not submitted. A GraphQL query sent as a POST
   is blocked too, so actions that send one are tested only with
   `--allow-writes`.
