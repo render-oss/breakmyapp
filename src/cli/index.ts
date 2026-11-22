@@ -589,9 +589,11 @@ export function buildProgram(): Command {
       const badge = buildBadge(data.summary);
       const file = writeBadge(process.cwd(), badge);
       const repo = detectGitHubRepo();
+      const branch = detectDefaultBranch();
       process.stderr.write(`Wrote ${file}: "${badge.label} · ${badge.message}". Commit it, then add this to your README:\n\n`);
-      process.stdout.write(`${badgeMarkdown(repo, detectDefaultBranch())}\n`);
+      process.stdout.write(`${badgeMarkdown(repo, branch)}\n`);
       if (!repo) process.stderr.write("\nReplace OWNER/REPO with your repository.\n");
+      if (!branch) process.stderr.write("\nThe origin remote's default branch is unknown, so the markdown names main. If yours differs, run `git remote set-head origin --auto` and run badge again, or edit the markdown.\n");
     });
 
   program
@@ -654,13 +656,13 @@ async function maybeSendTelemetry(summary: RunSummary, findings: Finding[], ai: 
   if (consent.enabled) await send(buildPayload(summary, findings, ai));
 }
 
-/** The origin remote's default branch, as git last fetched it, else main. */
-function detectDefaultBranch(): string {
+/** The origin remote's default branch as git last recorded it (refs/remotes/origin/HEAD), or undefined when git has none. */
+function detectDefaultBranch(): string | undefined {
   try {
     const head = execFileSync("git", ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    return head.replace(/^origin\//, "") || "main";
+    return head.replace(/^origin\//, "") || undefined;
   } catch {
-    return "main";
+    return undefined;
   }
 }
 

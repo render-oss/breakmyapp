@@ -34,7 +34,8 @@ MCP tool takes one.
   minutes, and fix branches go to `origin`.
 - `badge --repo` and `badge --branch`: the badge markdown names the repository
   of the `origin` remote and its default branch, else `main`. Without a GitHub
-  remote it still says `OWNER/REPO` to replace.
+  remote it still says `OWNER/REPO` to replace, and when git has no default
+  branch for `origin` it says the markdown names `main`.
 
 ## 0.5.0
 

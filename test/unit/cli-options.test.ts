@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -123,5 +124,38 @@ describe("report", () => {
     expect(result.stdout).toBe(`${path.join(out, "latest", "index.html")}\n`);
     expect(process.stdout.isTTY).toBeFalsy();
     expect(opened).toEqual([]);
+  });
+});
+
+describe("badge", () => {
+  /** Runs badge in a new git repository whose origin is a GitHub remote, with refs/remotes/origin/HEAD pointing at this branch, or unset. */
+  async function badgeIn(originHead: string | undefined) {
+    const repo = mkdtempSync(path.join(os.tmpdir(), "bma-badge-"));
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, stdio: "ignore" });
+    git("init", "-q");
+    git("remote", "add", "origin", "https://github.com/example/app.git");
+    if (originHead) git("symbolic-ref", "refs/remotes/origin/HEAD", `refs/remotes/origin/${originHead}`);
+    const out = path.join(repo, "results");
+    mkdirSync(path.join(out, "latest"), { recursive: true });
+    writeFileSync(path.join(out, "latest", "findings.json"), JSON.stringify(EMPTY_RUN));
+    const cwd = process.cwd();
+    process.chdir(repo);
+    try {
+      return await run(["badge", "--out", out]);
+    } finally {
+      process.chdir(cwd);
+    }
+  }
+
+  it("names the origin remote's default branch", async () => {
+    const result = await badgeIn("trunk");
+    expect(result.stdout).toContain(encodeURIComponent("/example/app/trunk/.breakmyapp/badge.json"));
+    expect(result.stderr).not.toContain("default branch is unknown");
+  });
+
+  it("names main and says so when git has no default branch for origin", async () => {
+    const result = await badgeIn(undefined);
+    expect(result.stdout).toContain(encodeURIComponent("/example/app/main/.breakmyapp/badge.json"));
+    expect(result.stderr).toContain("The origin remote's default branch is unknown, so the markdown names main.");
   });
 });
