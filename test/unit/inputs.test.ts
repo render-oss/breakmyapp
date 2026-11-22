@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from "node:module";
 import { describe, expect, it } from "vitest";
 import { checkDialog, checkKey } from "../../src/agent/policy.js";
 import { ElementLists } from "../../src/agent/elements.js";
@@ -103,7 +104,7 @@ describe("a navigation in the exported steps", () => {
     expect(stepsCode([to("/signup"), save])).toEqual(['  await page.goto("http://a.test/signup");', '  await page.getByRole("button", { name: "Save", exact: true }).first().click();']);
   });
 
-  it("goes through visit after another step, which waits out what that step started and goes again", () => {
+  it("goes through visit after another step, which waits for what that step started", () => {
     const code = stepsCode([to("/signup"), save, to("/app"), to("/app/settings")]);
     expect(code.slice(-4)).toEqual([
       '  await page.goto("http://a.test/signup");',
@@ -115,15 +116,10 @@ describe("a navigation in the exported steps", () => {
     // the click may start one before Playwright hears of it.
     const helper = code.slice(0, -4).join("\n");
     expect(helper.match(/const visit = /g)).toHaveLength(1);
-    expect(helper).toContain("if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loading.add(request);");
-    // It waits until the page has no navigation under way and has started none for half a second, at most ten seconds.
-    expect(helper).toContain("for (let quiet = 0, waited = 0; quiet < 5 && waited < 100; waited += 1) {");
-    expect(helper).toContain("return await page.goto(typeof to === \"string\" ? to : await to());");
-    // It goes again only for a navigation another one took the place of, and at most twice.
-    expect(helper).toContain("if (attempt === 2 || !/interrupted by another navigation|ERR_ABORTED|NS_BINDING_ABORTED/.test(String(error))) throw error;");
-    // The helper is the test's own code: valid as written.
-    const js = helper.replace("new Set<unknown>()", "new Set()").replace("(to: string | (() => Promise<string>))", "(to)");
-    expect(() => new Function("page", `return (async () => {\n${js}\n})`)).not.toThrow();
+    // What it waits for, and that it fails with the browser's error, is tested in a browser (test/browser/exported-navigation.test.ts).
+    // The helper is the test's own code: valid TypeScript as written.
+    const js = stripTypeScriptTypes(helper);
+    expect(() => new Function("page", "test", `return (async () => {\n${js}\n})`)).not.toThrow();
   });
 });
 

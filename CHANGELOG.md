@@ -19,6 +19,21 @@
   its ID in the baseline, as the Fixed list does. Each run numbers its own
   findings, so the bare ID could be another finding of this run in the same
   table.
+- An exported test's `visit` helper, which every navigation after the first
+  step goes through, waits for what the page is doing instead of for time.
+  Before, it waited until no navigation had started for half a second (at most
+  10 seconds), waited at most 5 seconds for the page to load, and went again
+  up to twice without a word when its own navigation was dropped. Now it lets
+  the page run what the last step queued, such as a form WebKit sends a moment
+  after the click, and waits until every navigation the page started has
+  failed, loaded its document, or turned out to be a file to save. When the
+  page itself started a navigation that took the place of the test's, the test
+  waits for it, goes once more, and says so in a `navigation` annotation in
+  the Playwright report. Any other failure, such as an answer with no content
+  that Chromium and Firefox drop with the same error, fails the test at once
+  with the browser's error. None of these waits has a limit of its own, so the
+  test's timeout bounds them: a page that keeps starting navigations of its
+  own, one after another, now holds `visit` until the test times out.
 
 Twelve options are gone from six commands, so there is less to read in
 `--help` and less to test. Each one was a second name for another option, a
