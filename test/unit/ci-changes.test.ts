@@ -29,6 +29,12 @@ describe("CI change detection", () => {
     expect(jobsFor(["telemetry/server.mjs", "action/body.mjs", "plugins/codex/plugin.json"])).toEqual({ test: true, browser: true, bench: false });
   });
 
+  it("runs only the bench job for a change to the benchmark's records", () => {
+    // What the nightly record job's pull request changes (bench-ai.yml).
+    expect(jobsFor(["benchmark/bugbench/history.jsonl", "benchmark/bugbench/history.svg", "benchmark/bugbench/review.json"])).toEqual({ test: false, browser: false, bench: true });
+    expect(jobsFor(["benchmark/bugbench/bugs.json"])).toEqual({ test: true, browser: true, bench: true });
+  });
+
   it("keeps the files that tests read out of the docs list", () => {
     // test/unit/telemetry-endpoint.test.ts and test/unit/plugins.test.ts read these.
     expect(jobsFor(["docs/telemetry.md"]).test).toBe(true);
