@@ -18,6 +18,9 @@
 //  15. the "See plans" link on / opens /settings?tab=billing instead of /pricing (a wrong link; the AI tests use it)
 //  16. / has a "Search" button that only phones show, and tapping it throws a TypeError (the mobile pass must tap it)
 //  17. /settings answers "Saved." and keeps nothing: the old name and timezone are back after a reload
+// 18 and 19 are not linked, so the other tests' crawls never reach them; the signup tests start on each.
+//  18. /registro (Spanish) answers a second signup with a registered address with "Algo salió mal.", as it answers any failure
+//  19. /inscription (French) refuses an email address with an apostrophe as "Adresse courriel invalide."
 // FIXED=1 serves the same application with every defect fixed, for the fix and verify tests.
 import { createServer } from "node:http";
 
@@ -48,6 +51,11 @@ ${fixed ? ".wide{width:auto}.banner{position:static}" : ""}
 <script src="/vendor/flags.js"></script>
 <script>fetch('/seg/cdn/v1/projects/abc123def456/settings').catch(function () {});</script>
 </body></html>`;
+
+// A page without the shared layout, its script, or its failing vendor requests.
+const bare = (lang, title, body) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main></body></html>`;
+// The addresses each of the signup forms in other languages has registered.
+const registered = { registro: new Set(), inscription: new Set() };
 
 const pages = {
   "/": () =>
@@ -118,6 +126,57 @@ function render(kind) {
 document.getElementById('filter').addEventListener('change', (event) => render(event.target.value));
 document.getElementById('refresh').addEventListener('click', () => render(document.getElementById('filter').value));
 render('active');
+</script>`,
+    ),
+  // Signup forms in other languages, without the layout: the checks on them must not depend on English wording.
+  "/registro": () =>
+    bare(
+      "es",
+      "Registro",
+      `<h1>Crear una cuenta</h1>
+<form id="registro" method="post" action="/api/registro">
+<label for="nombre">Nombre</label><input id="nombre" name="name" type="text" required>
+<label for="correo">Correo</label><input id="correo" name="email" type="email" required>
+<label for="clave">Contraseña</label><input id="clave" name="password" type="password" required>
+<button type="submit">Registrarse</button>
+</form>
+<p id="registro-error" role="alert"></p><p id="registro-done"></p>
+<script>
+document.getElementById('registro').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = document.getElementById('registro-error');
+  error.textContent = '';
+  const response = await fetch('/api/registro', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
+  if (response.ok) { error.textContent = ''; document.getElementById('registro-done').textContent = '¡Bienvenido!'; return; }
+  const body = await response.json().catch(() => ({}));
+  ${fixed ? "error.textContent = (response.status < 500 && body.error) || 'Algo salió mal.';" : "error.textContent = 'Algo salió mal.';"}
+});
+</script>`,
+    ),
+  "/inscription": () =>
+    bare(
+      "fr",
+      "Inscription",
+      `<h1>Créer un compte</h1>
+<form id="inscription" method="post" action="/api/inscription" novalidate>
+<label for="nom">Nom</label><input id="nom" name="name" type="text" required>
+<label for="courriel">Courriel</label><input id="courriel" name="email" type="text" required>
+<label for="mdp">Mot de passe</label><input id="mdp" name="password" type="password" required>
+<button type="submit">S'inscrire</button>
+</form>
+<p id="inscription-error" role="alert"></p><p id="inscription-done"></p>
+<script>
+document.getElementById('inscription').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = document.getElementById('inscription-error');
+  const data = Object.fromEntries(new FormData(event.target));
+  if (!${fixed ? String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/` : String.raw`/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/`}.test(data.email)) { error.textContent = 'Adresse courriel invalide.'; return; }
+  error.textContent = '';
+  const response = await fetch('/api/inscription', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  if (response.ok) { document.getElementById('inscription-done').textContent = 'Bienvenue !'; return; }
+  const body = await response.json().catch(() => ({}));
+  error.textContent = (response.status < 500 && body.error) || 'Une erreur est survenue.';
+});
 </script>`,
     ),
   // No layout: the shared vendor script fails with a 500, and an exception beside one failed request is folded into it.
@@ -226,6 +285,18 @@ const server = createServer(async (request, response) => {
         return send(500, JSON.stringify({ error: "unterminated string in SQL statement" }), "application/json");
       }
       return send(201, JSON.stringify({ ok: true, email: body.email }), "application/json");
+    }
+    if (url.pathname === "/api/registro" || url.pathname === "/api/inscription") {
+      const users = registered[url.pathname.slice("/api/".length)];
+      const email = String(body.email ?? "").trim().toLowerCase();
+      if (!body.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !body.password) {
+        return send(400, JSON.stringify({ error: url.pathname === "/api/registro" ? "Revisa el formulario." : "Vérifiez le formulaire." }), "application/json");
+      }
+      if (users.has(email)) {
+        return send(409, JSON.stringify({ error: url.pathname === "/api/registro" ? "Este correo ya está registrado." : "Cette adresse est déjà utilisée." }), "application/json");
+      }
+      users.add(email);
+      return send(201, JSON.stringify({ ok: true }), "application/json");
     }
     if (url.pathname === "/api/login") {
       return send(401, JSON.stringify({ error: "invalid credentials" }), "application/json");

@@ -229,15 +229,6 @@ export async function rejectionTexts(page: Page): Promise<string[]> {
     .catch(() => []);
 }
 
-/**
- * A message that refuses an email address as malformed. One about the password or the account, such
- * as "Invalid email or password" on a login form, is about credentials: an address the application
- * does not know is rightly refused there.
- */
-export function refusesEmailFormat(message: string): boolean {
-  return /e-?mail/i.test(message) && !/password|credential|account|not found|no user|exists|registered|taken|incorrect|wrong/i.test(message);
-}
-
 export function refusedEmailCandidate(input: { formLabel: string; pageUrl: string; steps: BrowserAction[]; address: string; message: string }): Candidate {
   const { pageUrl, address, message } = input;
   return {
@@ -250,7 +241,7 @@ export function refusedEmailCandidate(input: { formLabel: string; pageUrl: strin
       text: "An apostrophe is allowed before the @ of an email address (RFC 5322), and people named O'Brien or D'Angelo use one. The same form accepted an address without it.",
     },
     url: pageUrl,
-    description: `The form accepted an address without an apostrophe. Submitted with ${address}, it shows "${clip(message, 120)}".`,
+    description: `The form accepted its valid values. Submitted with the same values and only the address changed to ${address}, it shows "${clip(message, 120)}".`,
     expected: `The form accepts ${address}.`,
     actual: `The form shows "${clip(message, 120)}".`,
     steps: input.steps,
@@ -314,37 +305,17 @@ export function uploadActions(form: FormRecord): BrowserAction[] {
     .map((field) => ({ kind: "upload" as const, locator: field.locator, value: "image", description: `upload breakmyapp-test.png to ${field.label || field.name || "the file field"}` }));
 }
 
-
-/** A message that says something failed without saying what. */
-const GENERIC_FAILURE = /something went wrong|went wrong|unexpected error|an error occurred|error occurred|unknown error|internal (server )?error/i;
-/** A message that says the address is already in use. */
-const NAMES_TAKEN = /already|registered|exists|in use|taken|duplicate|have an account|sign in instead|log in instead/i;
-
-/** The message a second signup with the same address got, when it is a generic failure and says nothing about the address. */
-export function genericDuplicateMessage(messages: string[]): string | undefined {
-  if (messages.some((message) => NAMES_TAKEN.test(message))) return undefined;
-  return messages.find((message) => GENERIC_FAILURE.test(message));
-}
-
-/** A message that says the form is still at work. */
-const PROGRESS = /^(checking|loading|saving|submitting|sending|signing up|creating|please wait|processing|working)\b.*$|^[^.!?]*(…|\.\.\.)$/i;
-
 /**
- * Wait for the refusal a submit gets. A form that says it is at work ("Checking…") is waited for, up
- * to `ms`, since a check for a taken address can be slow; one that shows nothing for 1.5 seconds, or
- * leaves the page, has answered.
+ * The message a second signup with the same address got, when it is one the page also shows for a
+ * request that failed with a 500: the page answers the duplicate as it answers any failure, so it
+ * does not say the address is taken. `shown` is what the page showed for the second signup and
+ * `failed` what it showed when the same submit was answered with a 500 in the browser; both leave
+ * out what the page showed before its submit. Undefined when the page showed something for the
+ * second signup that it does not show for a failure, or nothing for either.
  */
-export async function waitForRejection(page: Page, ms: number): Promise<string[]> {
-  const started = Date.now();
-  const address = page.url();
-  for (;;) {
-    const texts = await rejectionTexts(page);
-    const answers = texts.filter((text) => !PROGRESS.test(text));
-    const working = texts.length > answers.length;
-    const waited = Date.now() - started;
-    if (answers.length > 0 || page.url() !== address || waited >= ms || (!working && waited >= 1_500)) return answers;
-    await page.waitForTimeout(250).catch(() => undefined);
-  }
+export function genericDuplicateMessage(shown: string[], failed: string[]): string | undefined {
+  if (shown.length === 0 || failed.length === 0) return undefined;
+  return shown.every((message) => failed.includes(message)) ? shown[0] : undefined;
 }
 
 export function duplicateSignupCandidate(input: { formLabel: string; pageUrl: string; steps: BrowserAction[]; address: string; message: string }): Candidate {
@@ -356,7 +327,7 @@ export function duplicateSignupCandidate(input: { formLabel: string; pageUrl: st
     severity: "high",
     rationale: { basis: "convention", text: "A signup with an address that already has an account says so, so the person knows to sign in or reset the password instead." },
     url: pageUrl,
-    description: `The form registered ${address}. Submitted again with the same values, it shows "${clip(message, 120)}", which does not say the address is already registered.`,
+    description: `The form registered ${address}. Submitted again with the same values, it shows "${clip(message, 120)}": the same message it shows when the request fails with a server error, so it does not say the address is already registered.`,
     expected: "The form says the email address is already registered.",
     actual: `The form shows "${clip(message, 120)}".`,
     steps: input.steps,

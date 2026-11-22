@@ -105,6 +105,20 @@ export const VARIANTS: FormVariant[] = [
   },
 ];
 
+/**
+ * The control for a form that refused the apostrophe variant: the valid values with only the email
+ * address changed to the apostrophe one. That variant also puts an apostrophe in the name and the
+ * password, so its refusal alone does not say which value was refused.
+ */
+export const APOSTROPHE_ADDRESS_ONLY: FormVariant = {
+  name: "apostrophe-address",
+  label: "an apostrophe in the email address only",
+  value(field, tag) {
+    if (isEmailField(field)) return taggedEmail("o'brien", tag);
+    return syntheticValue(field, tag);
+  },
+};
+
 export function applicableVariants(form: FormRecord): FormVariant[] {
   const hasEmail = form.fields.some(isEmailField);
   const hasText = form.fields.some((field) => ["text", "password", "email", "textarea", "search"].includes(field.type));

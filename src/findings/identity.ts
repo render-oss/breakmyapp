@@ -164,7 +164,7 @@ export function submitAccepted(capture: Capture, inScope: (url: string) => boole
 }
 
 /** The methods of a request that changes state: a form sends the first three, a delete control may send the last. */
-const SUBMIT_METHODS = ["POST", "PUT", "PATCH"];
+export const SUBMIT_METHODS = ["POST", "PUT", "PATCH"];
 
 /**
  * Whether the application accepted every state-changing request it was sent, and there were at

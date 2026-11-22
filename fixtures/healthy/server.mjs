@@ -33,6 +33,27 @@ document.getElementById('${formId}').addEventListener('submit', async (event) =>
 });
 </script>`;
 
+// A page without the shared layout. No page of the layout links to these, so the healthy crawl
+// never reaches them; the signup tests start on /konto and /registro.
+const bare = (lang, title, body) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title></head><body><main>${body}</main></body></html>`;
+// The accounts of the signup forms in other languages: address to password.
+const accounts = { konto: new Map(), registro: new Map() };
+// How long /api/registro takes to find a registered address.
+const SLOW_CHECK_MS = 2_500;
+// The submit handler of a signup or sign-in form in another language: `busy` while the request is in
+// flight, the server's own message for a 4xx, and `failed` for anything else.
+const localScript = (formId, api, busy, failed, welcome) => `<script>
+document.getElementById('${formId}').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const error = document.getElementById('${formId}-error');
+  error.textContent = ${JSON.stringify(busy)};
+  const response = await fetch('${api}', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.target))) });
+  if (response.ok) { error.textContent = ''; document.getElementById('${formId}-done').textContent = ${JSON.stringify(welcome)}; return; }
+  const body = await response.json().catch(() => ({}));
+  error.textContent = (response.status >= 400 && response.status < 500 && response.status !== 429 && body.error) || ${JSON.stringify(failed)};
+});
+</script>`;
+
 const pages = {
   "/": () =>
     layout(
@@ -101,9 +122,43 @@ document.getElementById('copy-link').addEventListener('click', function () {
 });
 </script>${formScript("settings", "settings-result", "Saved.", "Could not save.")}`,
     ),
+  // A German signup that turns a second signup with the same address away with a 429 and its
+  // generic message; a Spanish one whose check for a registered address is slow and says so in
+  // Spanish; and a German sign-in that refuses an address it does not know.
+  "/konto": () =>
+    bare(
+      "de",
+      "Konto",
+      `<h1>Konto erstellen</h1><form id="konto" method="post" action="/api/konto">
+<label for="benutzer">Benutzername</label><input id="benutzer" name="username" type="text" required>
+<label for="email">E-Mail</label><input id="email" name="email" type="email" required>
+<label for="passwort">Passwort</label><input id="passwort" name="password" type="password" required minlength="8">
+<button type="submit">Registrieren</button></form><p id="konto-error" role="alert"></p><p id="konto-done"></p><p>Schon ein Konto? <a href="/anmelden">Anmelden</a></p>${localScript("konto", "/api/konto", "", "Etwas ist schiefgelaufen.", "Willkommen!")}`,
+    ),
+  "/registro": () =>
+    bare(
+      "es",
+      "Registro",
+      `<h1>Crear una cuenta</h1><form id="registro" method="post" action="/api/registro">
+<label for="nombre">Nombre</label><input id="nombre" name="name" type="text" required>
+<label for="correo">Correo</label><input id="correo" name="email" type="email" required>
+<label for="clave">Contraseña</label><input id="clave" name="password" type="password" required minlength="8">
+<button type="submit">Registrarse</button></form><p id="registro-error" role="alert"></p><p id="registro-done"></p>${localScript("registro", "/api/registro", "Comprobando", "Algo salió mal.", "¡Bienvenido!")}`,
+    ),
+  "/anmelden": () =>
+    bare(
+      "de",
+      "Anmelden",
+      `<h1>Anmelden</h1><form id="anmelden" method="post" action="/api/anmelden">
+<label for="email">E-Mail</label><input id="email" name="email" type="email" required>
+<label for="passwort">Passwort</label><input id="passwort" name="password" type="password" required>
+<button type="submit">Anmelden</button></form><p id="anmelden-error" role="alert"></p><p id="anmelden-done"></p>${localScript("anmelden", "/api/anmelden", "", "Etwas ist schiefgelaufen.", "Angemeldet.")}`,
+    ),
   "/about": () => layout("About", `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a></p>`),
 };
 
+// A well-formed address, with an apostrophe allowed before the @.
+const emailAddress = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? ""));
 const emailOk = (value) => /^[^\s@']+@[^\s@]+\.[^\s@]+$/.test(String(value ?? ""));
 
 function readBody(request) {
@@ -142,6 +197,26 @@ const server = createServer(async (request, response) => {
       case "/api/signup":
         if (!body.name || !emailOk(body.email) || String(body.password ?? "").length < 8) return json(400, { error: "Please check the form." });
         return json(201, { ok: true });
+      case "/api/konto": {
+        // A user name is letters, digits, spaces, dots, and hyphens.
+        if (!/^[\p{L}\d .-]+$/u.test(String(body.username ?? ""))) return json(400, { error: "Der Benutzername darf nur Buchstaben, Ziffern und Leerzeichen enthalten." });
+        if (!emailAddress(body.email) || String(body.password ?? "").length < 8) return json(400, { error: "Bitte prüfe das Formular." });
+        // Another try for an address that has an account comes too soon.
+        if (accounts.konto.has(body.email)) return json(429, { error: "Zu viele Versuche." });
+        accounts.konto.set(body.email, body.password);
+        return json(201, { ok: true });
+      }
+      case "/api/registro": {
+        if (!body.name || !emailAddress(body.email) || String(body.password ?? "").length < 8) return json(400, { error: "Revisa el formulario." });
+        if (accounts.registro.has(body.email)) {
+          await new Promise((resolve) => setTimeout(resolve, SLOW_CHECK_MS));
+          return json(409, { error: "Este correo ya está registrado." });
+        }
+        accounts.registro.set(body.email, body.password);
+        return json(201, { ok: true });
+      }
+      case "/api/anmelden":
+        return accounts.konto.get(body.email) === body.password && body.password ? json(200, { ok: true }) : json(401, { error: "E-Mail oder Passwort falsch." });
       case "/api/login":
         return emailOk(body.email) && body.password ? json(200, { ok: true }) : json(401, { error: "Invalid credentials." });
       case "/api/contact":
