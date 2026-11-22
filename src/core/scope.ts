@@ -1,5 +1,14 @@
 import { isIP } from "node:net";
 
+/** The methods of a request that changes state: a form sends the first three, a delete control may also send DELETE. */
+export const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+
+/** Whether a request with this method changes state. Without `withDelete`, only the methods a form submit sends count. */
+export function isWriteMethod(method: string, options: { withDelete?: boolean } = {}): boolean {
+  const upper = method.toUpperCase();
+  return WRITE_METHODS.includes(upper) && (options.withDelete === true || upper !== "DELETE");
+}
+
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
 
 export function isLocalHost(hostname: string): boolean {

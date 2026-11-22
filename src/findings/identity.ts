@@ -1,4 +1,5 @@
-import type { Assertion, BrowserAction, Capture } from "../core/types.js";
+import { isWriteMethod } from "../core/scope.js";
+import type { Assertion, BrowserAction, Capture, NetworkEvent } from "../core/types.js";
 import { mapStrings, RecordAddresses } from "./records.js";
 
 /**
@@ -163,20 +164,21 @@ export function submitAccepted(capture: Capture, inScope: (url: string) => boole
   return writesAccepted(capture, inScope);
 }
 
-/** The methods of a request that changes state: a form sends the first three, a delete control may send the last. */
-export const SUBMIT_METHODS = ["POST", "PUT", "PATCH"];
-
 /**
  * Whether the application accepted every state-changing request it was sent, and there were at
  * least `atLeast`. `withDelete` counts DELETE requests too, as a delete control sends.
  */
 export function writesAccepted(capture: Capture, inScope: (url: string) => boolean, options: { withDelete?: boolean; atLeast?: number } = {}): boolean {
-  const methods = options.withDelete ? [...SUBMIT_METHODS, "DELETE"] : SUBMIT_METHODS;
-  const writes = capture.network.filter((event) => methods.includes(event.method.toUpperCase()) && inScope(event.url));
+  const writes = submitWrites(capture, inScope, options);
   return writes.length >= (options.atLeast ?? 1) && writes.every((event) => event.failure === undefined && (event.status ?? 0) < 400);
+}
+
+/** The state-changing requests a capture holds to the URLs `inScope` accepts. `withDelete` counts DELETE requests too, as a delete control sends. */
+export function submitWrites(capture: Capture, inScope: (url: string) => boolean, options: { withDelete?: boolean } = {}): NetworkEvent[] {
+  return capture.network.filter((event) => isWriteMethod(event.method, options) && inScope(event.url));
 }
 
 /** Whether the application turned a state-changing request away for coming too fast (429), on any origin, as a hosted sign-up service may. */
 export function writeRateLimited(capture: Capture): boolean {
-  return capture.network.some((event) => event.status === 429 && SUBMIT_METHODS.includes(event.method.toUpperCase()));
+  return submitWrites(capture, () => true).some((event) => event.status === 429);
 }

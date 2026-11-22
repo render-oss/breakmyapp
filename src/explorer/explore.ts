@@ -1,13 +1,13 @@
 import path from "node:path";
 import type { Request, Route } from "playwright";
-import type { BrowserSession, SessionContext, StorageSnapshot } from "../browser/session.js";
+import { SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
 import { detect, type DetectContext } from "../detectors/index.js";
-import { canonicalUrl, inScope, namesRecord, NO_LIMIT, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, routePath, routePattern } from "../core/scope.js";
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
-import { Signups, SUBMIT_METHODS, submitAccepted, writeRateLimited } from "../findings/identity.js";
+import { Signups, submitAccepted, submitWrites, writeRateLimited } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
@@ -505,7 +505,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     await report(detect({ capture, pageUrl, origin: config.origin, steps, context: pressContext, isLanding: false, ignore: config.ignore }), pressContext);
     if (canonicalUrl(ctx.page.url()) !== pageUrl) return undefined;
     const enterAdded = (await countText(ctx.page, probe.text)) - before;
-    const writes = capture.network.filter((event) => SUBMIT_METHODS.includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
+    const writes = submitWrites(capture, (url) => inScope(url, config.origin));
     // Both must say so: more requests than the button sent, and more rows than it added. Rows alone
     // can differ because the page shows another view now, such as a filter the run chose meanwhile.
     if (writes.length <= button.writes || enterAdded <= button.added) return undefined;
@@ -526,6 +526,17 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     // variant starts with them, so each replay begins from the same saved values.
     let validSteps: BrowserAction[] | undefined;
     let duplicateTried = false;
+    /** What the browser stores before a submit, when the form has a password: a signup may sign the visitor in, and its cookies or local storage then change. */
+    const storedBeforeSubmit = async () => (input.signups && form.fields.some((field) => field.type === "password") ? ctx.storedState() : undefined);
+    /**
+     * Record a submit with the run's signups. A signup the application accepted cannot register the
+     * same address again in a replay, so its step is marked, and what the crawl finds from here on is
+     * found signed in to that account.
+     */
+    const recordSignup = async (steps: BrowserAction[], accepted: boolean, before: string | undefined) => {
+      const signedUp = input.signups?.submitted(steps, { accepted, signedIn: before !== undefined && (await ctx.storedState()) !== before });
+      if (signedUp && input.account) input.account.setup = signedUp;
+    };
     /**
      * Load the page again, fill the form with `fills`, submit it, and wait for the application's
      * answer: a response to every request the submit sent to the application, including one the page
@@ -538,7 +549,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
      */
     const submitOnce = async (fills: BrowserAction[], options: { failWrites?: boolean; ms?: number } = {}) => {
       const label = formLabel(form, pageUrl);
-      if (budget()) return undefined;
+      const stop = budget();
+      if (stop) {
+        input.log(`the ${label} on ${routePath(pageUrl)} was not submitted again: ${stop}`);
+        return undefined;
+      }
       await reload();
       needsReload = true;
       if (canonicalUrl(ctx.page.url()) !== pageUrl) {
@@ -548,14 +563,14 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const open = form.opener ? await detailsOpen(ctx, form.opener) : false;
       const steps = [...(open ? [] : reveal), ...fills, submitAction(form)];
       const shownBefore = new Set(await rejectionTexts(ctx.page));
-      const before = input.signups && form.fields.some((field) => field.type === "password") ? await ctx.storedState() : undefined;
+      const before = await storedBeforeSubmit();
       // The requests to the application the page sends from here on: a fetch, an XHR, or a page load.
       const sent: Request[] = [];
       const done = new Set<Request>();
       const onRequest = (request: Request) => {
         if (["fetch", "xhr", "document"].includes(request.resourceType()) && inScope(request.url(), config.origin)) sent.push(request);
       };
-      const isWrite = (request: Request) => SUBMIT_METHODS.includes(request.method().toUpperCase()) && inScope(request.url(), config.origin);
+      const isWrite = (request: Request) => isWriteMethod(request.method()) && inScope(request.url(), config.origin);
       const fail = (route: Route) => (isWrite(route.request()) ? route.fulfill({ status: 500, contentType: "application/json", body: "{}" }) : route.fallback());
       ctx.page.on("request", onRequest);
       if (options.failWrites) await ctx.page.route("**/*", fail);
@@ -564,7 +579,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         // One interaction, as a second submit of values the crawl already typed always was.
         for (const step of steps) await performAction(ctx, step);
         count();
-        const deadline = Date.now() + (options.ms ?? 2_500);
+        // Without `ms`, the answer is waited for as long as a submit waits for its page to settle.
+        const deadline = Date.now() + (options.ms ?? SETTLE_MS);
         const answered = (request: Request) =>
           request
             .response()
@@ -597,12 +613,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       const capture = ctx.flushCapture();
       const unanswered = sent.filter((request) => !done.has(request)).length;
-      const writes = capture.network.filter((event) => SUBMIT_METHODS.includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
+      const writes = submitWrites(capture, (url) => inScope(url, config.origin));
       const accepted = submitAccepted(capture, (url) => inScope(url, config.origin));
-      if (!options.failWrites) {
-        const signedUp = input.signups?.submitted([...navigateSteps(pageUrl), ...steps], { accepted, signedIn: before !== undefined && (await ctx.storedState()) !== before });
-        if (signedUp && input.account) input.account.setup = signedUp;
-      }
+      if (!options.failWrites) await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
       const stayed = canonicalUrl(ctx.page.url()) === pageUrl;
       const answers = writes.map((event) => event.status ?? 0);
       return {
@@ -694,8 +707,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
             png: fills.some((fill) => fill.kind === "upload") ? await shownMatches(ctx.page, NAMES_PNG) : [],
           }
         : undefined;
-      // A form with a password may sign the visitor in: its cookies or local storage then change.
-      const before = input.signups && form.fields.some((field) => field.type === "password") ? await ctx.storedState() : undefined;
+      const before = await storedBeforeSubmit();
       try {
         await performAction(ctx, submit);
       } catch {
@@ -706,15 +718,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       count();
       submitted = true;
       const submitCapture = ctx.flushCapture();
-      // A signup the application accepted: a replay cannot register the same address again, so the
-      // step is marked, and what the crawl finds from here on is found signed in to that account.
       const accepted = submitAccepted(submitCapture, (url) => inScope(url, config.origin));
       submits.push({ steps, accepted });
-      const signedUp = input.signups?.submitted(steps, {
-        accepted,
-        signedIn: before !== undefined && (await ctx.storedState()) !== before,
-      });
-      if (signedUp && input.account) input.account.setup = signedUp;
+      await recordSignup(steps, accepted, before);
       const submitContext: DetectContext = { kind: "submit", formLabel: formLabel(form, pageUrl), variant: variant.label, variantName: variant.name, formIndex: form.index };
       await report(
         detect({ capture: submitCapture, pageUrl, origin: config.origin, steps, context: submitContext, isLanding: false, ignore: config.ignore }),
@@ -758,7 +764,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         // address the run had registered already signs in to it, and rightly refuses one it does not know.
         if (!validSteps.some((step) => step.kind === "fill" && step.unique)) {
           input.log(`the ${label} on ${routePath(pageUrl)} refused ${address}, but its valid values registered no new address, as a sign-in form's do; not checked`);
-        } else if (submitCapture.network.some((event) => SUBMIT_METHODS.includes(event.method.toUpperCase()) && ((event.status ?? 0) >= 500 || event.failure !== undefined))) {
+        } else if (submitWrites(submitCapture, () => true).some((event) => (event.status ?? 0) >= 500 || event.failure !== undefined)) {
           input.log(`the ${label} on ${routePath(pageUrl)} failed on ${address} rather than refused it; the failure is reported on its own`);
         } else {
           const isolated = fillActions(form, APOSTROPHE_ADDRESS_ONLY, config.runTag ? `${config.runTag}2` : undefined);
@@ -766,11 +772,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           const control = await submitOnce(isolated);
           const message = control?.messages[0];
           if (!control) {
-            // Logged by submitOnce, or the budget is spent.
+            // Logged by submitOnce.
           } else if (control.accepted) {
             input.log(`the ${label} on ${routePath(pageUrl)} accepted ${alone} with the valid values: its refusal of the apostrophe values was about another field`);
           } else if (!control.refusedByPage && !control.refusedInput) {
-            input.log(`the ${label} on ${routePath(pageUrl)} did not refuse ${alone} as input (${control.writes.map((event) => event.status ?? event.failure ?? "no answer").join(", ") || "no answer"}); not checked`);
+            const answers = control.writes.map((event) => event.status ?? event.failure ?? "no answer").join(", ") || "no answer";
+            const failed = control.writes.some((event) => (event.status ?? 0) >= 500 || event.failure !== undefined);
+            input.log(`the ${label} on ${routePath(pageUrl)} did not refuse ${alone} as input (${answers}); not checked${failed ? ". The failure of this control submit is not reported" : ""}`);
           } else if (!message) {
             input.log(`the ${label} on ${routePath(pageUrl)} refused ${alone} without a message on the page; not reported`);
           } else {
@@ -789,7 +797,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         const second = await submitOnce(again, { ms: 6_000 });
         const message = second?.messages[0];
         if (!second) {
-          // Logged by submitOnce, or the budget is spent.
+          // Logged by submitOnce.
         } else if (writeRateLimited(second.capture)) {
           // A second signup the application turned away for coming too fast (429) is right to fail.
           input.log(`${where} was rate limited; not a finding`);
@@ -827,7 +835,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         input.onDestination?.(now, submit.description, true, arrival);
       }
       needsReload = true;
-      const writes = submitCapture.network.filter((event) => SUBMIT_METHODS.includes(event.method.toUpperCase()) && inScope(event.url, config.origin));
+      const writes = submitWrites(submitCapture, (url) => inScope(url, config.origin));
       // A form that edits a record: what it saved must be there on the next visit.
       const saved = edit && accepted ? savedFields(form, fills, edit) : [];
       if (saved.length > 0 && !(await rejectionShown(ctx.page))) {

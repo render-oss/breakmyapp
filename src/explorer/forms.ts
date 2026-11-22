@@ -16,6 +16,8 @@ export interface FormVariant {
 /** Add the run tag to a value that the application may store, so leftovers are easy to find. */
 const tagged = (value: string, tag: string | undefined, separator = " ") => (tag ? `${value}${separator}${tag}` : value);
 const taggedEmail = (local: string, tag: string | undefined) => `${tagged(local, tag, "+")}@example.com`;
+/** The local part of the email address with an apostrophe: the crawler's apostrophe variant and its control, and the agent's apostrophe edge case. */
+export const APOSTROPHE_LOCAL = "o'brien";
 
 /**
  * The one source of synthetic test data, for the crawler's form variants and the agent's
@@ -80,7 +82,7 @@ export const VARIANTS: FormVariant[] = [
     label: "an apostrophe",
     value(field, tag) {
       if (field.type === "password") return "O'Brien1!";
-      if (isEmailField(field)) return taggedEmail("o'brien", tag);
+      if (isEmailField(field)) return taggedEmail(APOSTROPHE_LOCAL, tag);
       if (field.type === "text" || field.type === "textarea" || field.type === "search") return tagged("O'Brien", tag);
       return syntheticValue(field, tag);
     },
@@ -114,7 +116,7 @@ export const APOSTROPHE_ADDRESS_ONLY: FormVariant = {
   name: "apostrophe-address",
   label: "an apostrophe in the email address only",
   value(field, tag) {
-    if (isEmailField(field)) return taggedEmail("o'brien", tag);
+    if (isEmailField(field)) return taggedEmail(APOSTROPHE_LOCAL, tag);
     return syntheticValue(field, tag);
   },
 };
