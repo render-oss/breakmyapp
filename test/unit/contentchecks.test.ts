@@ -6,8 +6,6 @@ import {
   duplicateSignupCandidate,
   genericDuplicateMessage,
   escapedForms,
-  IMPOSSIBLE_DATE,
-  isDateTextField,
   newMatches,
   refusesAllowedType,
   refusesEmailFormat,
@@ -15,7 +13,7 @@ import {
   uploadActions,
   type Shown,
 } from "../../src/explorer/contentchecks.js";
-import { applicableVariants, fillActions, VARIANTS } from "../../src/explorer/forms.js";
+import { applicableVariants, fillActions, IMPOSSIBLE_DATE, isDateTextField, VARIANTS } from "../../src/explorer/forms.js";
 
 const field = (name: string, type = "text", label = name): FormField => ({ name, type, label, required: false, locator: { css: `#${name}` } });
 const form = (fields: FormField[]): FormRecord => ({ index: 1, method: "post", action: "http://a.test/tasks", fields, submitLocator: { role: "button", name: "Add" }, stateChanging: true });
