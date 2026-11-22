@@ -419,8 +419,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     cover("enter", reason);
     if (!checkOff("delete-row", config)) cover("delete-row", reason);
   };
-  /** When the page no longer shows itself, as a signup page that sends a signed-in visitor on: where it sends the run. */
-  const elsewhere = () => (canonicalUrl(ctx.page.url()) !== pageUrl ? `${routePath(pageUrl)} now sends the run on to ${routePath(ctx.page.url())}` : undefined);
+  /** When the page no longer shows itself, as a signup page that sends a signed-in visitor on: where it sends the run, by route pattern, so one reason covers every record's page. */
+  const elsewhere = () => (canonicalUrl(ctx.page.url()) !== pageUrl ? `${routePattern(pageUrl)} now sends the run on to ${routePattern(ctx.page.url())}` : undefined);
   const reportChecked = async (candidate: Candidate, verify: Verifier = checkVerifier(candidate)) => {
     if (!checks) return;
     record.findingIds.push(...(await checks({ ...candidate, viewport }, verify, await replayOptions(ctx, input.account))));
@@ -445,6 +445,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    */
   const reportHeld = async (capture: Capture, steps: BrowserAction[], control: string): Promise<boolean> => {
     const dismissed = ctx.takeDialogs().filter((dialog) => dialog.type === "confirm" && dialog.answer === "dismiss").at(-1);
+    if (dismissed) cover("dismissed-confirm");
     if (!capture.network.some((event) => event.failure === HELD_AFTER_DISMISS)) return false;
     const held = heldWrites(capture);
     if (checks && dismissed && held.length > 0) {
@@ -465,6 +466,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   const reloadCheck = async (action: BrowserAction, before: StorageSnapshot | undefined): Promise<void> => {
     if (!before || (await ctx.storedState()) === before.key) return;
     stateReloads += 1;
+    cover("reload");
     ctx.resetCapture();
     const navigation = await navigate(ctx, pageUrl);
     const capture = ctx.flushCapture();
@@ -526,7 +528,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const pressContext: DetectContext = { kind: "input", action: `Pressing Enter in ${probe.field.label || probe.field.name || "a field"}` };
     await report(detect({ capture, pageUrl, origin: config.origin, steps, context: pressContext, isLanding: false, ignore: config.ignore }), pressContext);
     if (canonicalUrl(ctx.page.url()) !== pageUrl) {
-      cover("enter", `Enter left the page for ${routePath(ctx.page.url())}, where its button stayed`);
+      cover("enter", `Enter left the page for ${routePattern(ctx.page.url())}, where its button stayed`);
       return undefined;
     }
     cover("enter");
@@ -777,7 +779,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       // A form that adds a row: one Enter must add as many as one click on its button did.
       if (enter && !accepted) skipRows("the application did not accept the form's values");
-      else if (enter && canonicalUrl(now) !== pageUrl) skipRows(`the form's submit leaves the page for ${routePath(now)}`);
+      else if (enter && canonicalUrl(now) !== pageUrl) skipRows(`the form's submit leaves the page for ${routePattern(now)}`);
       if (enter && accepted && canonicalUrl(now) === pageUrl) {
         const buttonAdded = (await countText(ctx.page, enter.text)) - shownBefore;
         if (buttonAdded >= 1) {

@@ -18,6 +18,8 @@ export const CHECKS = {
   "upload-type": { name: "upload check", needs: "form with a file field" },
   "shortcut-keys": { name: "shortcut-key check", needs: "page that listens for keys" },
   drag: { name: "drag check", needs: "draggable item with a place to drop it" },
+  "dismissed-confirm": { name: "dismissed-confirm check", needs: "click that asks to confirm" },
+  reload: { name: "reload check", needs: "click or choice that changes what the browser stores" },
 } as const satisfies Record<string, { name: string; needs: string; flag?: "--allow-writes" | "--allow-deletes" }>;
 
 export type CheckId = keyof typeof CHECKS;
@@ -52,7 +54,7 @@ export function checkOff(check: CheckId, config: Pick<TestConfig, "allowWrites" 
 export function describeNotRun(check: CheckCoverage): string {
   const [first, ...rest] = check.skipped;
   const reason = first ? `${first.route ? `${first.route}: ` : ""}${first.reason}` : "no reason recorded";
-  return `${check.name} (${reason}${rest.length ? `; ${rest.length} more in the report` : ""})`;
+  return `${check.name} (${reason}${rest.length ? `; and ${rest.length} more` : ""})`;
 }
 
 /** What the crawler's checks covered in one run. The recorder owns one; the crawl reports to it. */
@@ -100,7 +102,7 @@ export class Coverage {
       if (off) skipped.unshift({ reason: off });
       else if (ran.length === 0 && skipped.length === 0) {
         // A run that stopped early may have had such a page further on, or on a page it reached but did not finish.
-        skipped.push({ reason: stoppedEarly ? `the run stopped (${stoppedEarly}) before it found a ${CHECKS[id].needs}` : `found no ${CHECKS[id].needs}` });
+        skipped.push({ reason: `found no ${CHECKS[id].needs}${stoppedEarly ? ` before the run stopped: ${stoppedEarly}` : ""}` });
       }
       return { id, name: CHECKS[id].name, ran, skipped };
     });

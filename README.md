@@ -29,7 +29,7 @@ Target  http://localhost:4310/   Browser  Chromium   Viewport  desktop 1440×900
 
 Results   10 pages  ·  30 interactions  ·  40s
   5 high  ·  5 medium  ·  0 low  ·  0 suspected  ·  2 accessibility
-Checks    3 of the crawler's 10 page checks ran
+Checks    4 of the crawler's 12 page checks ran
 Not run   Enter check (found no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), …
 
 Score     15 / 100   (coverage: 10 pages, 30 interactions)
