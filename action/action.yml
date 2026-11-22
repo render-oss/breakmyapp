@@ -80,16 +80,21 @@ runs:
     - uses: actions/setup-node@v4
       with:
         node-version: 22
-    - name: Install the browser
+    - name: Install BreakMyApp and the browser
       shell: bash
       env:
         BMA_BROWSER: ${{ inputs.browser }}
+        BMA_VERSION: ${{ inputs.version }}
       run: |
         case "$BMA_BROWSER" in
           chromium|firefox|webkit) ;;
           *) echo "browser must be chromium, firefox, or webkit, not \"$BMA_BROWSER\"" >&2; exit 2 ;;
         esac
-        npx --yes playwright@1.65.0 install --with-deps "$BMA_BROWSER"
+        # Its own folder keeps npm from reading the checked-out project's package.json, whose
+        # overrides or engines can make npm refuse to install anything (EOVERRIDE).
+        npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/breakmyapp" "breakmyapp@$BMA_VERSION"
+        # The browser comes from the Playwright that BreakMyApp resolved, so their versions always match.
+        "$RUNNER_TEMP/breakmyapp/node_modules/.bin/playwright" install --with-deps "$BMA_BROWSER"
     - name: Download the baseline
       id: baseline
       if: inputs.baseline == 'auto' && github.event_name == 'pull_request'
@@ -135,9 +140,8 @@ runs:
         # Chromium is the default. Leave the flag out for it, so versions before --browser still run.
         browser=()
         if [ "$BMA_BROWSER" != "chromium" ]; then browser=(--browser "$BMA_BROWSER"); fi
-        # --prefix keeps npx from reading the checked-out project's package.json, whose
-        # overrides or engines can make npm refuse to run anything (EOVERRIDE).
-        bma=(npx --yes --prefix "$RUNNER_TEMP" "breakmyapp@$BMA_VERSION")
+        # The copy installed with the browser, so the run uses the Playwright the browser came from.
+        bma=("$RUNNER_TEMP/breakmyapp/node_modules/.bin/breakmyapp")
         # Versions before --baseline would refuse the flag, so it goes in only when the CLI has it.
         baseline=()
         if [ -n "$BMA_BASELINE" ]; then
