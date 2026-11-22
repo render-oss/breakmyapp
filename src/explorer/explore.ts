@@ -14,7 +14,7 @@ import { responsiveVerifier } from "./mobile.js";
 import { applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, type FormVariant } from "./forms.js";
 import { duplicateSignupCandidate, genericDuplicateMessage, waitForRejection, brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, refusesEmailFormat, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
-import { BLOCKED_WRITE, checkOff, type CheckId, type Coverage } from "../core/coverage.js";
+import { BLOCKED_WRITE, CHECKS, checkOff, type CheckId, type Coverage } from "../core/coverage.js";
 import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
 /** The account a context is signed in to, when the run signed up for it: the steps of that signup. */
@@ -209,8 +209,8 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       ctx.resetCapture();
       const nav = await navigate(ctx, item.url);
       const capture = ctx.flushCapture();
-      // A page that writes as it loads, as an analytics call does: the write was blocked, so the load
-      // tests nothing. The page's controls are still tried, each judged by what it sends itself.
+      // A page that writes as it loads, as an analytics call or a read sent as a POST does: the write
+      // was blocked, so the page is not what the application shows, and neither its load nor its controls test anything.
       const loadBlocked = hooks.coverage.blocked(item.url, "loading the page", capture.blockedWrites);
       const finalUrl = nav.finalUrl || item.url;
       const redirected = !nav.error && canonicalUrl(finalUrl) !== item.url;
@@ -289,6 +289,10 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
           continue;
         }
         enqueue(link, item.depth + 1, pageUrl, discoveryLinkText.get(link), isNavLink(link));
+      }
+      if (loadBlocked) {
+        untriedControls(hooks.coverage, item.url, hooks.log, true);
+        continue;
       }
 
       stopped = await interactWithPage({
@@ -407,10 +411,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   let submitted = false;
   // One of these created the record that a link new to the page points to.
   const submits: Submit[] = [];
+  /** Set when a load of this page sent a blocked write: from then on, no action on it tests anything. */
+  let loadWrites: string[] | undefined;
   const reload = async () => {
     ctx.resetCapture();
     await navigate(ctx, pageUrl);
-    ctx.flushCapture();
+    const writes = ctx.flushCapture().blockedWrites;
+    if (writes?.length && !loadWrites) {
+      loadWrites = writes;
+      input.coverage.blocked(pageUrl, "reloading the page", writes);
+    }
     needsReload = false;
   };
   /**
@@ -435,7 +445,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    * starts from a fresh load. True when that is so.
    */
   const untested = (capture: Capture, what: string): boolean => {
-    if (!input.coverage.blocked(pageUrl, what, capture.blockedWrites)) return false;
+    if (!input.coverage.blocked(pageUrl, what, capture.blockedWrites?.length ? capture.blockedWrites : loadWrites)) return false;
     // A dialog it opened is not one the next action opened.
     ctx.takeDialogs();
     needsReload = true;
@@ -562,6 +572,10 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     await ctx.waitForQuietCapture(300, 1_500);
     const capture = ctx.flushCapture();
     needsReload = true;
+    if (untested(capture, press.description)) {
+      cover("enter", `Enter ${BLOCKED_WRITE}`);
+      return undefined;
+    }
     const steps = [...navigateSteps(pageUrl), ...fills, press];
     const pressContext: DetectContext = { kind: "input", action: `Pressing Enter in ${probe.field.label || probe.field.name || "a field"}` };
     await report(detect({ capture, pageUrl, origin: config.origin, steps, context: pressContext, isLanding: false, ignore: config.ignore }), pressContext);
@@ -1263,6 +1277,17 @@ function formChecks(form: FormRecord): Array<[CheckId, string]> {
     ...(has(isEmailField) ? [["apostrophe-email", "apostrophe"] as [CheckId, string]] : []),
     ...(has(isDateTextField) ? [["impossible-date", "impossible-date"] as [CheckId, string]] : []),
   ];
+}
+
+/**
+ * The controls of a page whose load sent a blocked write are not tried: what they would show comes
+ * from a page the block broke, and no replay, which loads it again, could confirm it. With `checks`,
+ * the crawler's checks say why they did not run there.
+ */
+export function untriedControls(coverage: Coverage, url: string, log: (message: string) => void, checks: boolean): void {
+  const reason = `its controls were not tried: loading the page ${BLOCKED_WRITE}`;
+  log(`not tested: the controls of ${routePath(url)}: loading the page ${BLOCKED_WRITE}`);
+  if (checks) for (const check of Object.keys(CHECKS) as CheckId[]) coverage.record(check, url, reason);
 }
 
 /**

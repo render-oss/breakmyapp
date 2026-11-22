@@ -329,6 +329,8 @@ export class AgentSession {
   private readonly account: Account = {};
   /** The context's cookies and local storage before the agent typed a password on this page: a signup or login changes them. */
   private beforePassword?: string;
+  /** The writes the load of the current page sent, which were blocked: every action on the page then tests nothing. */
+  private loadWrites?: string[];
   /** Edge-case values this run typed, and the sightings of them already reported, so each is reported once. */
   private watched: WatchedValue[] = [];
   private readonly echoesSent = new Set<string>();
@@ -585,11 +587,16 @@ export class AgentSession {
       }
     }
     const dismissed = dialogs.filter((dialog) => dialog.answer === "dismiss" && dialog.type !== "beforeunload").map((dialog) => redactString(dialog.message));
-    const capture = await this.settleAndCapture();
-    const blocked = this.blockedWrites(pageUrl, action.description, capture);
-    if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
+    const settled = await this.settleAndCapture();
     const now = this.ctx.page.url();
     const navigated = canonicalUrl(now) !== canonicalUrl(pageUrl);
+    // On a page whose load sent a blocked write, the page is not what the application shows, so no
+    // action on it tests anything. An action that leaves it is judged by what it sent and the next load.
+    const loadWrites = navigated ? undefined : this.loadWrites;
+    const capture: Capture = settled.blockedWrites?.length || !loadWrites ? settled : { ...settled, blockedWrites: loadWrites };
+    if (navigated) this.loadWrites = settled.blockedWrites;
+    const blocked = this.blockedWrites(pageUrl, action.description, capture);
+    if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
     const landed = navigated && inScope(now, this.origin);
     if (landed) this.visited.add(canonicalUrl(now));
     // The page of a record, as after a form that creates one: in a replay it has another number.
@@ -642,7 +649,7 @@ export class AgentSession {
     if (!this.recorder.coverage.blocked(pageUrl, what, capture.blockedWrites)) return {};
     return {
       blocked_writes: capture.blockedWrites,
-      note: "The run may not write (no --allow-writes), so these requests were blocked before they left the browser. This action tested nothing: what the page shows or logs after a blocked write is caused by the block, not by the application, and no replay that sends a write can confirm a bug.",
+      note: "The run may not write (no --allow-writes), so these requests, sent by this action or by the load of the page it acted on, were blocked before they left the browser. This action tested nothing: what the page shows or logs after a blocked write is caused by the block, not by the application, and no replay that sends a write can confirm a bug.",
     };
   }
 
@@ -900,6 +907,7 @@ export class AgentSession {
     this.beforePassword = undefined;
     const capture = await this.settleAndCapture();
     const blocked = this.blockedWrites(url, "loading the page", capture);
+    this.loadWrites = capture.blockedWrites;
     this.visited.add(url);
     // A navigation after interactions extends the sequence so a reload can show state that did not persist.
     // A navigation after nothing but navigations starts a new sequence.
