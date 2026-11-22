@@ -92,7 +92,8 @@ export function commentBody(file, env = {}) {
     const shown = fresh.slice(0, MAX_ROWS);
     const openRows = [
       findingRows(open),
-      ...carried.map((entry) => `| ${entry.severity} | ${entry.id} | ${entry.title.replace(/\|/g, "\\|")} (not reached in this run) | |`),
+      // Each run numbers its own findings: the baseline's ID can be another finding's here.
+      ...carried.map((entry) => `| ${entry.severity} | ${entry.id} in the baseline | ${cell(entry.title)} (not reached in this run) | |`),
     ]
       .filter(Boolean)
       .join("\n");
