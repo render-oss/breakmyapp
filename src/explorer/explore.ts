@@ -620,10 +620,12 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         }
         count();
         const deadline = Date.now() + SETTLE_MS;
+        // A request is answered when its response arrives, or it fails. Its body is not waited for:
+        // a page that moves on after a 201 never finishes reading it. The quiet window below gives
+        // the page the moment it takes to show what the body says.
         const answered = (request: Request) =>
           request
             .response()
-            .then((response) => response?.finished())
             .catch(() => undefined)
             .then(() => {
               done.add(request);
