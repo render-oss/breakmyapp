@@ -17,6 +17,8 @@ const API = `http://127.0.0.1:${API_PORT}/graphql`;
 
 const PROJECTS = "query Projects { projects { name owner { name } } }";
 const RENAME = 'mutation Rename { rename(name: "Beta") { name } }';
+const SHARE = "mutation Share { share { name } }";
+const LEAVE = "mutation Leave { leave }";
 
 const page = `<!doctype html><html lang="en"><title>Projects</title><main><h1>Projects</h1>
 <ul id="projects"><li>Loading</li></ul>
@@ -26,6 +28,8 @@ const page = `<!doctype html><html lang="en"><title>Projects</title><main><h1>Pr
 <button type="button" id="contact">Load contact</button>
 <button type="button" id="refresh">Refresh all</button>
 <button type="button" id="cached">Load cached</button>
+<button type="button" id="share">Share</button>
+<button type="button" id="leave">Leave</button>
 </main>
 <script>
 const gql = (body, url = "${API}") => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((response) => response.json());
@@ -47,6 +51,16 @@ document.getElementById("refresh").addEventListener("click", () =>
   gql([{ query: ${JSON.stringify(PROJECTS)} }, { query: ${JSON.stringify(RENAME)} }]).then(say("Refreshed"), say("Not refreshed")));
 document.getElementById("cached").addEventListener("click", () =>
   gql({ operationName: "Cached", extensions: { persistedQuery: { version: 1, sha256Hash: "${"a".repeat(64)}" } } }).then(say("Cached"), say("Not cached")));
+// Correct: Cancel sends no mutation. The page reloads its list either way, as a client that refetches does.
+document.getElementById("share").addEventListener("click", () => {
+  if (confirm("Share Alpha with the team?")) gql({ query: ${JSON.stringify(SHARE)} });
+  gql({ query: ${JSON.stringify(PROJECTS)} }, "/graphql");
+});
+// A real bug: Cancel sends the mutation all the same, to the application's own origin.
+document.getElementById("leave").addEventListener("click", () => {
+  confirm("Leave the team?");
+  gql({ query: ${JSON.stringify(LEAVE)} }, "/graphql");
+});
 </script></html>`;
 
 /** The operations a GraphQL request would run, as "query Name" or "mutation Name", or "persisted" when it names none. */
@@ -129,6 +143,11 @@ describe("without --allow-writes, a GraphQL query goes through and a mutation do
     const verified = await verifyFinding(bug!, result.dir, { blockWrites: true });
     expect(verified.status).toBe("broken");
     expect(received.filter((operation) => !operation.startsWith("query "))).toEqual([]);
+  });
+
+  it("reports a dismissed confirm that still sends a mutation, and not one whose page then only reads", () => {
+    const dismissed = result.findings.filter((finding) => finding.title.startsWith("Dismissing"));
+    expect(dismissed.map((finding) => `${finding.status} ${finding.title}`)).toEqual([`confirmed Dismissing "Leave the team?" still sends POST /graphql`]);
   });
 
   it("keeps the query to the application's own origin out of the write ledger", () => {

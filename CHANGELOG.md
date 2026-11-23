@@ -40,7 +40,8 @@
     none of its pages. A mutation, a subscription, a batch with either, a
     persisted query sent only by its hash, and any other body are blocked.
     These queries are not listed in `writes.json`, with or without
-    `--allow-writes`.
+    `--allow-writes`, and one sent after a dismissed confirm, such as a
+    client's refetch, is not held back or reported as the dialog going ahead.
   - A form whose submit was blocked, such as a sign-in form in every page's
     header, is tried once per run, in the desktop and mobile passes.
   - The agent sees the blocked writes in the result of the action that sent

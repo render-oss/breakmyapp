@@ -585,7 +585,8 @@ from the page that way, so its 5xx is reported in every engine. What an embedded
 sends, such as a support widget, stays out too.
 
 The write guards cover the same traffic: a state-changing request sent to
-your API after a dismissed confirm is held back, and one that a hover, key,
+your API after a dismissed confirm is held back (a GraphQL query is not
+one), and one that a hover, key,
 scroll, drag, or upload sends there without `--allow-writes` is blocked, as
 for your own origin.
 

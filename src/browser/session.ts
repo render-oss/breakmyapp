@@ -298,7 +298,7 @@ export class SessionContext {
 
   /**
    * Run a click or a submit that may open a confirm dialog. When the confirm is dismissed under
-   * guard, the state-changing requests the page then sends to its own origin or its API (isAppTraffic) are held back and
+   * guard, the state-changing requests the page then sends to its own origin or its API (isAppTraffic), other than a GraphQL query (isGraphQLRead), are held back and
    * recorded with HELD_AFTER_DISMISS. The route is set before the action: a browser answers no
    * routing command while a dialog is open. Requests before the dismissal pass as always.
    */
@@ -313,7 +313,7 @@ export class SessionContext {
     this.confirmDismissed = false;
     const guard = (route: Route) => {
       const request = route.request();
-      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
+      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || isGraphQLRead(request) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
       this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
