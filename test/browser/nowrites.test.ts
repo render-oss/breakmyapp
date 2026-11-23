@@ -163,7 +163,7 @@ describe("without --allow-writes, the browser sends no write", () => {
 
     it("tries the sign-in form on every page once in the run", () => {
       expect(result.log.match(/not tested: submitting the "Sign in" form/g)).toHaveLength(1);
-      expect(result.log).toMatch(/skipped the "Sign in" form on \/other: its submit sent a write that was blocked \(needs --allow-writes\) earlier in the run/);
+      expect(result.log).toMatch(/skipped the "Sign in" form on \/other: its submit sent a write that was blocked \(needs --allow-writes, and writeOrigins for a remote API\) earlier in the run/);
     });
   });
 

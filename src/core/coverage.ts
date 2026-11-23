@@ -57,7 +57,7 @@ export function describeNotRun(check: CheckCoverage): string {
 }
 
 /** Why an action, a page load, or a replay tested nothing: "its submit sent a write that was blocked …". */
-export const BLOCKED_WRITE = "sent a write that was blocked (it needs --allow-writes, and a remote origin of the application's API in writeOrigins)";
+export const BLOCKED_WRITE = "sent a write that was blocked (needs --allow-writes, and writeOrigins for a remote API)";
 
 /**
  * The actions and page loads during which the browser sent a write that the run blocked: any write
@@ -88,13 +88,12 @@ export function describeNotTested(notTested: NotTested): string {
 }
 
 /**
- * "Not attributed: 2 successful POSTs to a collection named no new record (POST /api/login, …)": with
+ * "Not attributed: successful POSTs to 2 addresses named no record the run could tell was new (POST /api/login, …)": with
  * --allow-deletes, what they may have created is left, and writes.json does not list it as created.
  */
 export function describeUnattributed(writes: string[]): string {
   const [first, more] = [writes.slice(0, 5), writes.length - 5];
-  const one = writes.length === 1;
-  return `Not attributed: ${one ? "1 kind of successful POST" : `${writes.length} kinds of successful POST`} to a collection named no record the run could tell was new (${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}). If ${one ? "it" : "they"} created one, --allow-deletes left it, and writes.json marks ${one ? "that write" : "those writes"} "unattributed" instead of listing a created record.`;
+  return `Not attributed: successful POSTs to ${writes.length === 1 ? "1 address" : `${writes.length} addresses`} named no record the run could tell was new (${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}). Any record they created was left by --allow-deletes, and writes.json marks those writes "unattributed" instead of listing a created record.`;
 }
 
 /**
