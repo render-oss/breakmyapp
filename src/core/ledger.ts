@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
+import { isGraphQLRead } from "./graphql.js";
 import { isWriteMethod } from "./scope.js";
 
 /** One state-changing request to the target origin. */
@@ -110,7 +111,8 @@ export class WriteLedger {
   watch(context: BrowserContext): void {
     context.on("response", (response) => {
       const method = response.request().method();
-      if (!isWriteMethod(method, { withDelete: true })) return;
+      // A GraphQL query sent by POST reads: it is not a write.
+      if (!isWriteMethod(method, { withDelete: true }) || isGraphQLRead(response.request())) return;
       let origin: string;
       try {
         origin = new URL(response.url()).origin;
