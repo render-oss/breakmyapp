@@ -826,6 +826,13 @@ application under test. Treat the results directory as private.
   there is only reported for those. A form that posts straight to another
   origin, a SharedWorker's requests, and in Chromium a beacon or `keepalive`
   fetch from a page being left go out without that check.
+- With `--allow-writes`, the run holds writes to `writeOrigins` with a
+  Playwright route, and while a route is in place Playwright answers
+  Chromium's CORS preflights itself. In Chromium, a request your API's CORS
+  would refuse at the preflight, such as a JSON POST whose content type it
+  does not allow, therefore reaches the API, and the run neither lists it
+  under `Not checked` nor sees the failure a user would. Firefox and WebKit
+  send the real preflight. Use `--browser firefox` to check CORS on writes.
 - `--allow-deletes` deletes a record your API on another origin made only
   when the page's addresses name it as the API does (`/items/17` for
   `items/17`). It deletes no GraphQL record, and none the ledger marked

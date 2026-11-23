@@ -14,7 +14,11 @@
   `Not tested: … sent a write to https://api.example.com, which writeOrigins
   in breakmyapp.config.json does not list` and that listing it would test
   them (`summary.notTested.origins` in `findings.json`). A local API needs no
-  entry, and a vendor's host is not your API.
+  entry, and a vendor's host is not your API. The hold is a Playwright route,
+  and with a route in place Playwright answers Chromium's CORS preflights
+  itself: in Chromium, a write your API's CORS refuses at the preflight now
+  reaches the API in an `--allow-writes` run and is no longer listed as not
+  checked. Firefox and WebKit are unchanged (README, Limitations).
 - The ledger finds a created record's ID at any depth: the shallowest
   objects in the answer that carry an `id`, `_id`, or `uuid`. A GraphQL
   create, `{"data": {"createServer": {"id": "a1"}}}`, was never listed as
