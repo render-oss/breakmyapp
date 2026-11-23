@@ -315,7 +315,8 @@ file from disk (`upload_file` sends only files BreakMyApp makes), accept a
 dialog without `--allow-writes`, or take more than 200 browser actions in
 one server session. Without
 `--allow-writes`, the browser blocks every POST, PUT, PATCH, and DELETE
-request an action sends, the tool result lists them under `blocked_writes`,
+request an action sends, except a GraphQL POST whose operations are all
+queries, the tool result lists them under `blocked_writes`,
 and the action tested nothing.
 
 ```bash
@@ -543,7 +544,11 @@ is not tried again in the run. An action or page load that sent a blocked
 request tested nothing: it reports no finding, and the summary counts it under
 `Not tested`. On a page whose load sent one, no control is tried. Other
 traffic goes through: GET and HEAD requests, and WebSocket messages (see
-[Limitations](#limitations-in-this-release)). Use `--allow-writes` against a
+[Limitations](#limitations-in-this-release)). A GraphQL request sent as a POST is not blocked when every
+operation it will run is a query (the one its `operationName` selects, or
+every one in its document, and in every request of a batch), with an
+`application/json` or `application/graphql` body. A mutation, a
+subscription, and a persisted query sent only by its hash are blocked. Use `--allow-writes` against a
 local or disposable environment to test signup, create, and settings forms
 with bounded synthetic data. To test create, edit, and delete flows on a
 staging app, see [Safe writes on staging](#safe-writes-on-staging).
@@ -607,8 +612,8 @@ permission. `--yes` answers it in CI. Private-network addresses other than
 localhost are refused.
 
 Against a live site, leave `--allow-writes` off. The browser then sends no
-POST, PUT, PATCH, or DELETE request to any origin (Chromium has one exception,
-under [Limitations](#limitations-in-this-release)), and nothing that looks
+POST, PUT, PATCH, or DELETE request to any origin other than a GraphQL query
+(Chromium has one exception, under [Limitations](#limitations-in-this-release)), and nothing that looks
 destructive or financial is ever clicked, so a form that creates an account,
 an order, or a message through one of those requests is never sent. That is
 not a promise that nothing changes: a GET still goes through, so an
@@ -639,8 +644,8 @@ npx breakmyapp test https://app.example.com --auth auth.json
 The file holds live session cookies. Keep it out of version control and delete
 it when you are done. Writes stay off unless you pass `--allow-writes`, so an
 authenticated run reads and clicks, and the browser sends no POST, PUT,
-PATCH, or DELETE request in the account, with the exceptions under
-[Limitations](#limitations-in-this-release).
+PATCH, or DELETE request in the account other than a GraphQL query, with the
+exceptions under [Limitations](#limitations-in-this-release).
 
 ## Safe writes on staging
 
@@ -671,7 +676,8 @@ npx breakmyapp test https://staging.example.com --yes \
    account. The file is in a private temporary folder, not in the run folder,
    and is deleted after teardown. `--setup` replaces `--auth`.
 3. **The write ledger.** Every POST, PUT, PATCH, and DELETE that the run sends
-   to the target origin goes to `writes.json` in the run folder, with the
+   to the target origin, other than a GraphQL POST whose operations are all
+   queries, goes to `writes.json` in the run folder, with the
    status and the record ID from the response body, the `Location` header, or
    the request path. A successful POST to a collection that answers with a
    new ID is marked `"created": true`, with the record as `"items/17"`.
@@ -719,6 +725,7 @@ A ledger entry:
   and redirects to other origins are never followed.
 - Without `--allow-writes`, the browser sends no POST, PUT, PATCH, or DELETE,
   to the target or to any other origin, in the run and in every replay of it,
+  except a GraphQL POST whose operations are all queries,
   including the replays of `--baseline`. An action, page load, or replay that
   sent one tested nothing and confirms nothing. GET and HEAD requests and
   WebSocket messages are not blocked, and Chromium lets one kind of POST
@@ -800,7 +807,8 @@ application under test. Treat the results directory as private.
 - Without `--allow-writes`, only POST, PUT, PATCH, and DELETE requests are
   blocked. GET and HEAD requests go through, and so do WebSocket messages, so
   an application that saves on a GET or over a WebSocket can still be
-  changed.
+  changed. So does a GraphQL POST whose operations are all queries: an
+  application whose query resolvers change data can be changed by one.
 - Without `--allow-writes`, a SharedWorker's requests would skip the block in
   every engine, so a SharedWorker cannot start: the page's attempt throws, and
   it counts as a blocked write (`SharedWorker /worker.js`). The page load or

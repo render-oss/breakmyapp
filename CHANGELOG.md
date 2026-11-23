@@ -28,10 +28,19 @@
     whose replay sends a blocked write, such as a button that needs the answer
     to an earlier blocked POST, is dropped rather than kept as suspected, and
     counted as not tested. A page that writes as it loads,
-    such as an analytics call or a GraphQL read sent as a POST, is not tested:
+    such as an analytics call, is not tested:
     its load reports nothing and none of its controls is tried, because they
     would act on a page the block broke. The agent's actions on such a page
     carry the same note and confirm nothing.
+  - A GraphQL request sent as a POST goes through when every operation it
+    will run is a query: an `application/json` body whose `query` (or, in a
+    batch, every request's `query`) holds only queries, or the one its
+    `operationName` selects, or an `application/graphql` document. A GraphQL
+    application reads every page's data this way, so without it a run tested
+    none of its pages. A mutation, a subscription, a batch with either, a
+    persisted query sent only by its hash, and any other body are blocked.
+    These queries are not listed in `writes.json`, with or without
+    `--allow-writes`.
   - A form whose submit was blocked, such as a sign-in form in every page's
     header, is tried once per run, in the desktop and mobile passes.
   - The agent sees the blocked writes in the result of the action that sent
