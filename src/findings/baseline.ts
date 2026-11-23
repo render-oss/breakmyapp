@@ -5,6 +5,7 @@ import { routePattern } from "../core/scope.js";
 import type { Assertion, BaselineComparison, BaselineEntry, Finding, RunSummary } from "../core/types.js";
 import { verifyFinding, type VerifyOptions, type VerifyResult } from "./verify.js";
 import { checksOf } from "./assertion.js";
+import type { WriteFlags } from "../core/config.js";
 
 /**
  * Two runs of the same application find the same bug under the same signature, but not in the same
@@ -162,8 +163,8 @@ export function resolveBaseline(spec: string, outDir: string): LoadedRun {
 export interface CompareOptions {
   /** The address this run tested. The baseline's findings that this run did not see are replayed there. */
   target: string;
-  /** Whether this run may send state-changing requests. Without it, the replays block every write, and one that sends a write is not checked. */
-  allowWrites: boolean;
+  /** What this run may write. The replays block what the run blocks, and one that sends a blocked write is not checked. */
+  writes: WriteFlags;
   /** This run's --auth storage state. The replays start signed in with it, as this run did. */
   storageStatePath?: string;
   /** The most replays to spend on the baseline's findings that this run did not see. */
@@ -220,8 +221,8 @@ export async function compareWithBaseline(current: Finding[], baseline: LoadedRu
     options.log?.(`Baseline ${finding.id}: replaying "${finding.title}"`);
     let result: VerifyResult;
     try {
-      // Without --allow-writes, a replay that sends a write is blocked as the run is, and checks nothing.
-      result = await verify(finding, baseline.dir, { url: options.target, storageStatePath: options.storageStatePath, blockWrites: !options.allowWrites });
+      // A replay that sends a write the run would block is blocked as the run is, and checks nothing.
+      result = await verify(finding, baseline.dir, { url: options.target, storageStatePath: options.storageStatePath, writes: options.writes });
     } catch (error) {
       comparison.unchecked.push(entry(`The replay failed: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`));
       continue;

@@ -72,9 +72,15 @@ function checksLine(summary) {
   const notRun = (checks ?? []).filter((check) => check.ran.length === 0);
   const ran = checks ? `${checks.length - notRun.length} of the crawler's ${checks.length} page checks ran.${notRun.length ? ` Not run: ${notRun.map((check) => check.name).join(", ")}. The report says why for each.` : ""}` : "";
   const count = summary.notTested?.count ?? 0;
-  const blocked = count
-    ? `Not tested: ${count === 1 ? "1 action or page load" : `${count} actions or page loads`} sent a write that was blocked (${summary.notTested.routes.slice(0, 5).join(", ")}${summary.notTested.routes.length > 5 ? `, and ${summary.notTested.routes.length - 5} more` : ""}). \`allow-writes\` would test ${count === 1 ? "it" : "them"}.`
-    : "";
+  // As describeNotTested in src/core/coverage.ts says it.
+  const origins = summary.notTested?.origins ?? [];
+  const where = count ? `${summary.notTested.routes.slice(0, 5).join(", ")}${summary.notTested.routes.length > 5 ? `, and ${summary.notTested.routes.length - 5} more` : ""}` : "";
+  const many = count === 1 ? "1 action or page load" : `${count} actions or page loads`;
+  const blocked = !count
+    ? ""
+    : origins.length
+      ? `Not tested: ${many} sent a write to ${origins.join(", ")}, which writeOrigins in breakmyapp.config.json does not list, so the run blocked it (${where}). Listing ${origins.length === 1 ? "that origin" : "those origins"} would test ${count === 1 ? "it" : "them"}.`
+      : `Not tested: ${many} sent a write that was blocked (${where}). \`allow-writes\` would test ${count === 1 ? "it" : "them"}.`;
   // As describeUnread in src/core/coverage.ts says it.
   const requests = summary.unreadRequests ?? [];
   const unread = requests.length

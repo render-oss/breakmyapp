@@ -93,9 +93,9 @@ describe("healthy fixture without --allow-writes", () => {
     expect(result.summary.notTested?.routes).not.toContain("/team");
     expect(result.pages.map((page) => new URL(page.url).pathname)).toContain("/team");
     // /chat sends no write, but its SharedWorker cannot start without --allow-writes: that is counted as blocked too.
-    expect(result.log).toContain("not tested: loading the page on /chat sent a write that was blocked (needs --allow-writes): SharedWorker /chat-worker.js");
-    expect(result.log).toContain("not tested: the controls of /roster: loading the page sent a write that was blocked (needs --allow-writes)");
+    expect(result.log).toContain("not tested: loading the page on /chat sent a write that was blocked (needs --allow-writes, and writeOrigins for a remote API): SharedWorker /chat-worker.js");
+    expect(result.log).toContain("not tested: the controls of /roster: loading the page sent a write that was blocked (needs --allow-writes, and writeOrigins for a remote API)");
     const checks = new Map((result.summary.checks ?? []).map((check) => [check.id, check]));
-    expect(checks.get("reload")?.skipped).toContainEqual({ route: "/roster", reason: "its controls were not tried: loading the page sent a write that was blocked (needs --allow-writes)" });
+    expect(checks.get("reload")?.skipped).toContainEqual({ route: "/roster", reason: "its controls were not tried: loading the page sent a write that was blocked (needs --allow-writes, and writeOrigins for a remote API)" });
   });
 });

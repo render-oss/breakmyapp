@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FindingsFile } from "../findings/schema.js";
 import { claudeLink, codexLink, fixAllPrompt, fixContext, fixPrompt, type FixContext } from "../fix/prompt.js";
-import { describeNotRun, describeNotTested, describeUnread } from "../core/coverage.js";
+import { describeNotRun, describeNotTested, describeUnattributed, describeUnread } from "../core/coverage.js";
 import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 
 export interface HtmlOptions {
@@ -240,6 +240,8 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
   const notTestedNote = summary.notTested ? `<p class="note">${esc(describeNotTested(summary.notTested))}</p>` : "";
   // Calls to another origin whose answer the browser kept from the page: their status is unknown.
   const unreadNote = summary.unreadRequests?.length ? `<p class="note">${esc(describeUnread(summary.unreadRequests))}</p>` : "";
+  // With --allow-deletes: creates the ledger could not attribute, which the delete pass therefore left.
+  const unattributedNote = summary.unattributedWrites?.length ? `<p class="note">${esc(describeUnattributed(summary.unattributedWrites))}</p>` : "";
   const skipList = (skipped: NonNullable<typeof checks>[number]["skipped"]) =>
     skipped.map((skip) => `${skip.route ? `<code>${esc(skip.route)}</code> ` : ""}${esc(skip.reason)}`).join("<br>");
   const checksSection = checks
@@ -297,6 +299,7 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
 ${checksNote}
 ${notTestedNote}
 ${unreadNote}
+${unattributedNote}
 ${summary.agent ? `<p class="note">AI exploration: ${esc(summary.agent)}</p>` : ""}
 ${baselineSection}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Coverage, describeNotTested } from "../../src/core/coverage.js";
+import { Coverage, describeNotTested, describeUnattributed } from "../../src/core/coverage.js";
 import { renderHtml } from "../../src/report/html.js";
 import { commentBody } from "../../action/body.mjs";
 import { buildBadge } from "../../src/report/badge.js";
@@ -119,5 +119,20 @@ describe("check coverage", () => {
     expect(buildBadge(summary)).toMatchObject({ message: "0 bugs · 2 not tested · 3 pages", color: "yellowgreen" });
     expect(buildBadge({ ...summary, notTested: undefined })).toMatchObject({ message: "0 bugs · 3 pages", color: "brightgreen" });
     expect(commentBody({ ...file, summary: { ...summary, notTested: undefined } }, {})).not.toContain("Not tested");
+
+    // With --allow-writes, the writes blocked were to an API origin writeOrigins does not list: the remedy is to list it.
+    const unlisted = { ...summary, notTested: { ...notTested!, origins: ["https://api.example.com"] } };
+    const listIt =
+      "Not tested: 2 actions or page loads sent a write to https://api.example.com, which writeOrigins in breakmyapp.config.json does not list, so the run blocked it (/projects/:id). Listing that origin would test them.";
+    expect(describeNotTested(unlisted.notTested)).toBe(listIt);
+    expect(renderHtml({ ...file, summary: unlisted }, { footer: false })).toContain(listIt);
+    expect(commentBody({ ...file, summary: unlisted }, {})).toContain(listIt);
+  });
+
+  it("names the successful POSTs whose new record the ledger could not tell", () => {
+    const line = describeUnattributed(["POST api.example.com/graphql"]);
+    expect(line).toBe(
+      'Not attributed: successful POSTs to 1 address named no record the run could tell was new (POST api.example.com/graphql). Any record they created was left by --allow-deletes, and writes.json marks those writes "unattributed" instead of listing a created record.',
+    );
   });
 });

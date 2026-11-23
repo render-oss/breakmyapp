@@ -16,7 +16,7 @@ import { writeTests } from "../report/tests.js";
 import type { FindingsFile } from "../findings/schema.js";
 import { writeBriefs } from "../fix/brief.js";
 import { findProjectDir, fixContext } from "../fix/prompt.js";
-import { Coverage } from "./coverage.js";
+import { Coverage, type NotTested } from "./coverage.js";
 import { connectionError, isConnectionError, originAnswers } from "./outage.js";
 import type { Output } from "./output.js";
 import { routePath, routePattern } from "./scope.js";
@@ -483,6 +483,13 @@ export class Recorder {
     });
   }
 
+  /** The coverage's untested actions, with the API origins writeOrigins left out when those were why. */
+  private notTested(): NotTested | undefined {
+    const notTested = this.coverage.notTested();
+    const origins = [...(this.options.session.unlistedOrigins ?? [])];
+    return notTested && origins.length ? { ...notTested, origins } : notTested;
+  }
+
   summary(): RunSummary {
     const finishedAt = new Date();
     const config = this.options.config;
@@ -510,7 +517,8 @@ export class Recorder {
       stoppedEarly: this.outage?.reason ?? this.stoppedEarly,
       checks: this.coverage.summarize(config, this.outage?.reason ?? this.stoppedEarly),
       unreadRequests: this.options.session.unreadRequests?.size ? [...this.options.session.unreadRequests] : undefined,
-      notTested: this.coverage.notTested(),
+      notTested: this.notTested(),
+      unattributedWrites: config.allowDeletes && this.options.session.ledger?.unattributed().length ? this.options.session.ledger.unattributed() : undefined,
       agent: this.agentSummary,
       agentTokens: this.agentTokens,
       agentCostUsd: this.agentCostUsd,

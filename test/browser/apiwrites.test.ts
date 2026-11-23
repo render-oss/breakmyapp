@@ -62,7 +62,7 @@ describe("writes to the application's API on another origin", () => {
   });
 
   it("blocks the POST a hover or a key sends to the API on another origin when the run may not write", async () => {
-    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, blockWrites: app });
+    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, writes: { origin: app, allowWrites: false, writeOrigins: [] } });
     try {
       const ctx = await session.newContext();
       await performAction(ctx, { kind: "navigate", url: `${app}/`, description: "/" });
