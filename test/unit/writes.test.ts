@@ -55,11 +55,12 @@ describe("write ledger", () => {
       record: "graphql/srv-9f2",
       created: true,
     });
-    // An update or a delete names its record in the request: it acts on that record.
+    // An update or a delete names its record in the request, in its variables or in the document: it is
+    // never listed as created. It may as well be a create whose ID the client chose, so it is unattributed.
     const remove = JSON.stringify({ query: "mutation ($id: ID!) { deleteServer(id: $id) { id } }", variables: { id: "srv-1" } });
-    expect(describeWrite({ method: "POST", url, status: 200, requestBody: remove, body: { data: { deleteServer: { id: "srv-1" } } } })).toEqual({ id: "srv-1" });
-    const inline = JSON.stringify({ query: 'mutation { archiveServer(id: "srv-1") { id } }' });
-    expect(describeWrite({ method: "POST", url, status: 200, requestBody: inline, body: { data: { archiveServer: { id: "srv-1" } } } })).toEqual({ id: "srv-1" });
+    expect(describeWrite({ method: "POST", url, status: 200, requestBody: remove, body: { data: { deleteServer: { id: "srv-1" } } } })).toEqual({ id: "srv-1", unattributed: true });
+    const inline = JSON.stringify({ query: 'mutation { archiveServer(serverId: "srv-1") { id } }' });
+    expect(describeWrite({ method: "POST", url, status: 200, requestBody: inline, body: { data: { archiveServer: { id: "srv-1" } } } })).toEqual({ id: "srv-1", unattributed: true });
     // A query sent as a POST reads, whatever it answers.
     const me = JSON.stringify({ query: "{ me { id } }" });
     expect(describeWrite({ method: "POST", url, status: 200, requestBody: me, body: { data: { me: { id: "usr-1" } } } })).toEqual({});
@@ -74,8 +75,18 @@ describe("write ledger", () => {
     expect(describeWrite({ method: "DELETE", url: "http://app.test/api/items/17", status: 204 })).toEqual({ id: "17", record: "items/17" });
     expect(describeWrite({ method: "POST", url: "http://app.test/api/items/17/archive", status: 200, body: { id: 17 } })).toEqual({ id: "17", record: "items/17" });
     expect(describeWrite({ method: "POST", url: "http://app.test/api/projects/5/tasks", status: 201, body: { id: 9 } })).toEqual({ id: "9", record: "tasks/9", created: true });
-    // An ID the request body named is that record's, not a new one.
-    expect(describeWrite({ method: "POST", url: "http://app.test/api/items/archive", status: 200, requestBody: '{"id":17}', body: { id: 17 } })).toEqual({ id: "17" });
+    // An ID the request body names in an ID field is not a new record the server made: an update, or a
+    // record whose ID the client chose. The ledger cannot tell which, so it is unattributed, not created.
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/items/archive", status: 200, requestBody: '{"id":17}', body: { id: 17 } })).toEqual({ id: "17", unattributed: true });
+    const chosen = "0b6f3c1e-8d7a-4c1f-9a51-6a2f0d4e9b10";
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 201, requestBody: JSON.stringify({ item: { uuid: chosen, title: "Milk" } }), body: { uuid: chosen } })).toEqual({ id: chosen, unattributed: true });
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/tasks", status: 201, requestBody: "projectId=5&title=Call", body: { id: 5 } })).toEqual({ id: "5", unattributed: true });
+  });
+
+  it("lists a create whose new ID equals a value the request sent in a field that names no record", () => {
+    const requestBody = JSON.stringify({ title: "Milk 3", quantity: 3 });
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 201, requestBody, body: { id: 3 } })).toEqual({ id: "3", record: "items/3", created: true });
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 201, requestBody: "title=Milk&quantity=3", body: { id: 3 } })).toEqual({ id: "3", record: "items/3", created: true });
   });
 
   it("marks a successful POST to a collection that names no new record as unattributed", () => {

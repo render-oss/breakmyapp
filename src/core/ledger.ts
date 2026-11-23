@@ -109,15 +109,35 @@ function operationType(document: string, name: string | undefined): string | und
   return chosen?.type;
 }
 
-/** Every word of a request's address and body that could be an ID: what the request already named. */
-function requestWords(url: URL, requestBody: string | undefined): Set<string> {
-  let path = url.pathname;
+/** A field that names a record: `id`, `_id`, `uuid`, or one ending in `Id` or `_id`, such as `projectId`. */
+const ID_FIELD = /^(id|_id|uuid)$|[a-z0-9]Id$|_id$/;
+/** An argument of a GraphQL document that names a record, as `deleteServer(id: "a1")`. */
+const GRAPHQL_ID_ARGUMENT = /\b(\w+)\s*:\s*(?:"([^"\\]*)"|([\w-]+))/g;
+
+/**
+ * The IDs a request names by its structure: its path segments, the values of its ID fields in a
+ * JSON or form body (at any depth, so GraphQL variables count), and the ID arguments written into a
+ * GraphQL document. A response ID among them is a record the request already knew.
+ */
+function requestIds(url: URL, segments: string[], requestBody: string | undefined): Set<string> {
+  const ids = new Set(segments);
+  const add = (key: string, value: unknown) => {
+    if (ID_FIELD.test(key) && (typeof value === "string" || typeof value === "number")) ids.add(String(value));
+  };
+  const walk = (value: unknown): void => {
+    if (!value || typeof value !== "object") return;
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      add(key, item);
+      if (key === "query" && typeof item === "string") for (const [, name, quoted, bare] of item.matchAll(GRAPHQL_ID_ARGUMENT)) add(name!, quoted ?? bare);
+      walk(item);
+    }
+  };
   try {
-    path = decodeURIComponent(path);
+    walk(JSON.parse(requestBody ?? ""));
   } catch {
-    // keep the encoded path
+    for (const [key, value] of new URLSearchParams(requestBody ?? "")) add(key, value);
   }
-  return new Set(`${path} ${url.search} ${requestBody ?? ""}`.split(/[^A-Za-z0-9_-]+/).filter(Boolean));
+  return ids;
 }
 
 /** The record a path names, as "items/17" for /api/items/17 or /api/items/17/archive. */
@@ -164,10 +184,12 @@ export function describeWrite(input: {
       collection = located.at(-2)!;
     }
   }
-  // POST /items/17/archive or a GraphQL update that answers {"id": 17} acts on record 17, which the
-  // request named; it does not create one.
-  if (id && !requestWords(url, input.requestBody).has(id)) return { id, record: `${collection}/${id}`.toLowerCase(), created: ok };
-  if (id) return onPath.record ? onPath : { id };
+  if (id && !requestIds(url, segments, input.requestBody).has(id)) return { id, record: `${collection}/${id}`.toLowerCase(), created: ok };
+  // POST /items/17/archive that answers {"id": 17} acts on record 17, which its path names.
+  if (id && segments.includes(id)) return onPath;
+  // An ID the body named may be a record the request changed, such as a GraphQL update, or one the
+  // client chose for a record it created: the ledger cannot tell which.
+  if (id) return ok ? { id, unattributed: true } : { id };
   return ok ? { ...onPath, unattributed: true } : onPath;
 }
 

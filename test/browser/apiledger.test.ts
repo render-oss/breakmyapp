@@ -262,3 +262,49 @@ describe("writes to the application's API on another origin", () => {
     expect(findings.summary.notTested?.origins).toBeUndefined();
   });
 });
+
+// The run routes every request to hold writes, and while a route is registered Playwright answers
+// Chromium's CORS preflights itself. A write the API refuses at its preflight must still fail as the
+// browser fails it: it never reaches the API, it is no finding, and it is listed as not checked.
+describe("a write the API's CORS refuses at the preflight", () => {
+  const PAGE_PORT = APP_PORT + 2;
+  const DRAFTS_PORT = APP_PORT + 3;
+  const received: string[] = [];
+  const servers: Server[] = [];
+
+  beforeAll(async () => {
+    servers.push(
+      createServer((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>Drafts</title></head><body><h1>Drafts</h1><p id="status">Saving draft</p><script>
+fetch('http://127.0.0.1:${DRAFTS_PORT}/drafts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+  .then((response) => { document.getElementById('status').textContent = response.ok ? 'Saved' : 'Could not save'; })
+  .catch(() => { document.getElementById('status').textContent = 'Could not save'; });
+</script></body></html>`);
+      }),
+      // The preflight allows the origin but not the JSON content type, so a browser never sends the POST.
+      createServer((request, response) => {
+        received.push(`${request.method} ${request.url}`);
+        if (request.method === "OPTIONS") {
+          response.writeHead(204, { "access-control-allow-origin": "*" });
+          return response.end();
+        }
+        response.writeHead(500, { "access-control-allow-origin": "*" });
+        response.end("boom");
+      }),
+    );
+    await new Promise<void>((resolve) => servers[0]!.listen(PAGE_PORT, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) => servers[1]!.listen(DRAFTS_PORT, "127.0.0.1", resolve));
+  });
+
+  afterAll(async () => {
+    await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
+  });
+
+  it("is not sent, reports no finding, and is listed as not checked, with --allow-writes", async () => {
+    const run = await runAgainst(`http://127.0.0.1:${PAGE_PORT}/`, { allowWrites: true });
+    expect(run.findings.map((finding) => `${finding.status} ${finding.title}`), run.log).toEqual([]);
+    expect(received.filter((line) => !line.startsWith("OPTIONS")), run.log).toEqual([]);
+    expect(run.summary.unreadRequests).toContain(`POST 127.0.0.1:${DRAFTS_PORT}/drafts`);
+  });
+});

@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
+import { request as apiRequest, type APIRequestContext, type Browser, type BrowserContext, type BrowserContextOptions, type Dialog, type Page, type Request, type Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
 import { canonicalUrl, inScope, isWriteMethod, originOf, requestName } from "../core/scope.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
@@ -6,6 +6,7 @@ import { browserType, clipboardPermissions, corsBlockedAddress, launchOptions, n
 import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
 import { writeAllowed, type WritePolicy } from "../core/config.js";
+import { preflightRefused } from "./cors.js";
 import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -118,12 +119,15 @@ export class BrowserSession {
   private constructor(
     private readonly browser: Browser,
     private readonly options: SessionOptions,
+    /** In Chromium, where a route makes Playwright answer CORS preflights, what sends the real ones (preflightRefused). */
+    private readonly preflights?: APIRequestContext,
   ) {}
 
   static async launch(options: SessionOptions): Promise<BrowserSession> {
     const name = options.browser ?? "chromium";
     const browser = await browserType(name).launch({ headless: !options.headed, ...launchOptions(name) });
-    return new BrowserSession(browser, options);
+    const preflights = options.writes && name === "chromium" ? await apiRequest.newContext({ ignoreHTTPSErrors: true }) : undefined;
+    return new BrowserSession(browser, options, preflights);
   }
 
   get ledger(): WriteLedger | undefined {
@@ -166,12 +170,13 @@ export class BrowserSession {
     }
     const page = await context.newPage();
     const session = new SessionContext(context, page, opts.trace === true, viewport, this.unreadRequests);
-    if (this.options.writes) await session.guardWrites(this.options.writes, this.unlistedOrigins);
+    if (this.options.writes) await session.guardWrites(this.options.writes, this.unlistedOrigins, this.preflights);
     return session;
   }
 
   async close(): Promise<void> {
     await this.browser.close().catch(() => undefined);
+    await this.preflights?.dispose().catch(() => undefined);
   }
 }
 
@@ -392,7 +397,7 @@ export class SessionContext {
    * and a remote origin that writeOrigins does not list goes into `unlisted`. Page routes, such as
    * the guard after a dismissed confirm, run first.
    */
-  async guardWrites(policy: WritePolicy, unlisted: Set<string>): Promise<void> {
+  async guardWrites(policy: WritePolicy, unlisted: Set<string>, preflights?: APIRequestContext): Promise<void> {
     const { origin } = policy;
     // A SharedWorker's requests skip context routing in every engine, so without --allow-writes one
     // cannot start: the page gets a SharedWorker that throws. Like a blocked request, the attempt goes
@@ -406,9 +411,15 @@ export class SessionContext {
       });
       await this.context.addInitScript(SHARED_WORKER_STUB);
     }
-    await this.context.route("**/*", (route) => {
+    await this.context.route("**/*", async (route) => {
       const request = route.request();
-      if (!isWriteMethod(request.method(), { withDelete: true }) || writeAllowed(request.url(), request.resourceType(), policy)) return route.fallback();
+      if (!isWriteMethod(request.method(), { withDelete: true }) || writeAllowed(request.url(), request.resourceType(), policy)) {
+        // This route makes Playwright answer Chromium's CORS preflights, so the real one is sent here,
+        // and a request the server refuses there fails as the browser would fail it.
+        const refused = preflights ? await preflightRefused(request, preflights) : false;
+        if (refused === false) return route.fallback();
+        return route.abort(refused ? "failed" : "connectionrefused");
+      }
       if (policy.allowWrites) unlisted.add(new URL(request.url()).origin);
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
