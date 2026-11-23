@@ -20,7 +20,7 @@ export interface RunResult {
   pages: PageRecord[];
   dir: string;
   paths: { report: string; findings: string; tests: string };
-  /** The state-changing requests the run sent to the target origin, also in writes.json. */
+  /** The state-changing requests the run sent to the target origin or the application's API, also in writes.json. */
   ledger: WriteLedger;
   /** With a baseline: the comparison, also in findings.json. */
   baseline?: BaselineComparison;

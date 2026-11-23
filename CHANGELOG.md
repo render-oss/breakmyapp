@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+- With `--allow-writes`, a write to your API on another origin is listed in
+  `writes.json` and held to `writeOrigins`, as a write to the target is. The
+  ledger listed only writes to the target's origin, and the browser let any
+  write to another origin through, so a front end that saves to
+  `api.example.com` changed data that `writes.json` never listed, on an
+  origin `writeOrigins` was never asked about, and `--allow-deletes` deleted
+  none of it. Now each `fetch` or XHR write to that API is listed with its
+  full URL, and one to a remote origin that `writeOrigins` does not list is
+  blocked: the action counts as not tested, and the summary says
+  `Not tested: … sent a write to https://api.example.com, which writeOrigins
+  in breakmyapp.config.json does not list` and that listing it would test
+  them (`summary.notTested.origins` in `findings.json`). A local API needs no
+  entry, and a vendor's host is not your API.
+- The ledger finds a created record's ID at any depth: the shallowest
+  objects in the answer that carry an `id`, `_id`, or `uuid`. A GraphQL
+  create, `{"data": {"createServer": {"id": "a1"}}}`, was never listed as
+  created; it is now, as `graphql/a1`, and a GraphQL query sent as a POST
+  creates nothing. An ID the request already named, in its path or its body,
+  is that record's, not a new one: before, `POST /items/archive` with
+  `{"id": 17}` was listed as creating `archive/17`. A create whose ID the
+  client sends is no longer listed as created. A successful POST to a
+  collection whose answer names no single new ID is marked
+  `"unattributed": true`, and with `--allow-deletes` the summary, the HTML
+  report, and `summary.unattributedWrites` list those requests, since
+  whatever they created was not deleted. The delete pass still deletes only
+  a record whose `<collection>/<id>` the page's addresses name, so it deletes
+  no GraphQL record.
+
 - Without `--allow-writes`, the browser sends no POST, PUT, PATCH, or DELETE
   request. The README said a run
   without it changes nothing and told you to run that way against a live

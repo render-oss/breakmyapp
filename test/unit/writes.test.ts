@@ -19,9 +19,10 @@ describe("write ledger", () => {
     // A GraphQL answer nests the record under data and the mutation; the record's owner, deeper, does not count.
     expect(idFromBody({ data: { createServer: { id: "srv-9f2", owner: { id: "usr-1" } } } })).toEqual({ id: "srv-9f2" });
     expect(idFromBody({ id: 5, project: { id: 2 } })).toEqual({ id: "5" });
-    // A list, or two records side by side, is not about one record.
-    expect(idFromBody([{ id: 1 }, { id: 2 }])).toEqual({ several: true });
+    // Two records side by side are not about one record, and a list names no one of them as the record made.
     expect(idFromBody({ data: { a: { id: 1 }, b: { id: 2 } } })).toEqual({ several: true });
+    expect(idFromBody([{ id: 1 }])).toEqual({});
+    expect(idFromBody({ results: [{ id: 1 }] })).toEqual({});
     expect(idFromBody({ ok: true })).toEqual({});
   });
 
@@ -80,7 +81,7 @@ describe("write ledger", () => {
   it("marks a successful POST to a collection that names no new record as unattributed", () => {
     expect(describeWrite({ method: "POST", url: "http://app.test/api/login", status: 200 })).toEqual({ unattributed: true });
     expect(describeWrite({ method: "POST", url: "http://app.test/api/items/17/archive", status: 200 })).toEqual({ id: "17", record: "items/17", unattributed: true });
-    expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 200, body: [{ id: 1 }, { id: 2 }] })).toEqual({ unattributed: true });
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 200, body: [{ id: 1 }] })).toEqual({ unattributed: true });
     expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 422 })).toEqual({});
   });
 });

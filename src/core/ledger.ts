@@ -42,8 +42,9 @@ function pathSegments(pathname: string): string[] {
  * The ID a JSON response names: the `id`, `_id`, or `uuid` of the shallowest objects in it that
  * carry one, such as {"id": 17}, {"item": {"id": 17}}, or a GraphQL answer's
  * {"data": {"createServer": {"id": "a1"}}}. Objects inside those, such as the record's owner, do
- * not count. When that level holds more than one ID, as a list or two mutations do, the response is
- * not about one record, and `several` is true.
+ * not count. When that level holds more than one ID, as two mutations do, the response is not about
+ * one record, and `several` is true. A list is not looked into: a POST that answers with records, such
+ * as a search or the whole collection, names no one of them as the record it made.
  */
 export function idFromBody(body: unknown): { id?: string; several?: true } {
   let level: unknown[] = [body];
@@ -51,11 +52,7 @@ export function idFromBody(body: unknown): { id?: string; several?: true } {
     const ids = new Set<string>();
     const next: unknown[] = [];
     for (const value of level) {
-      if (!value || typeof value !== "object") continue;
-      if (Array.isArray(value)) {
-        next.push(...value);
-        continue;
-      }
+      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
       const record = value as Record<string, unknown>;
       const key = ID_KEYS.find((name) => typeof record[name] === "string" || typeof record[name] === "number");
       if (key) ids.add(String(record[key]));

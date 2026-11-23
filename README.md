@@ -664,17 +664,33 @@ npx breakmyapp test https://staging.example.com --yes \
    ```
 
    BreakMyApp reads the file from the folder you run it in. Without the entry
-   the run stops before it sends a request.
+   the run stops before it sends a request. Your front end's API on another
+   origin, such as `https://api.staging.example.com`, needs an entry too
+   unless it is local: a write to it from an origin the file does not list is
+   blocked, the action that sent it counts as not tested, and the summary
+   names the origin to add. Writes to a known vendor's host, such as an
+   analytics service, are not your API's and go through.
 2. **Setup** runs before the crawl. It creates a fresh test account, for
    example through your app's own API, and writes that account's Playwright
    storage state to `$BREAKMYAPP_STORAGE_STATE`. The run then tests as that
    account. The file is in a private temporary folder, not in the run folder,
    and is deleted after teardown. `--setup` replaces `--auth`.
 3. **The write ledger.** Every POST, PUT, PATCH, and DELETE that the run sends
-   to the target origin goes to `writes.json` in the run folder, with the
-   status and the record ID from the response body, the `Location` header, or
-   the request path. A successful POST to a collection that answers with a
-   new ID is marked `"created": true`, with the record as `"items/17"`.
+   to the target origin, or as a `fetch` or XHR to your API on another
+   origin, goes to `writes.json` in the run folder, with its full URL, the
+   status, and the record ID from the response body, the `Location` header,
+   or the request path. A successful POST to a collection is marked
+   `"created": true`, with the record as `"items/17"`, when its response
+   names one ID the request did not: the ID of the shallowest objects in the
+   JSON answer that carry an `id`, `_id`, or `uuid`, such as `{"id": 17}`,
+   `{"item": {"id": 17}}`, or a GraphQL mutation's
+   `{"data": {"createServer": {"id": "a1"}}}` (recorded as `"graphql/a1"`,
+   after the endpoint's path). A GraphQL query sent as a POST creates
+   nothing. A successful POST to a collection whose response names no such
+   ID, names several, or was unreadable is marked `"unattributed": true`: it
+   may have created a record the ledger cannot name, such as one whose ID the
+   client chose and sent, and with `--allow-deletes` the summary lists those
+   requests.
 4. **Tagged data.** Synthetic names, emails, titles, and free text carry the
    run tag, such as `Test title bma-7f3a1c` or `qa.tester+bma-7f3a1c@example.com`,
    so leftovers are easy to find. The AI agent gets the same tagged values
@@ -684,6 +700,9 @@ npx breakmyapp test https://staging.example.com --yes \
    on a record the run created: a link or form address in the control's row
    or card, or the page address when the control is on the record's own page,
    must name a record listed as created in the ledger, such as `/items/17`.
+   A record on your API on another origin counts when the page's addresses
+   name it the same way. A GraphQL record, such as `graphql/a1`, never
+   matches a page address, so the run does not delete it.
    Everything else that looks destructive stays blocked, and financial
    controls (pay, checkout, transfer, billing, and similar) are never
    clicked. The crawler deletes after it has finished crawling, so the run's
@@ -739,7 +758,8 @@ A ledger entry:
   state-changing request to its own origin after that, the request is held
   back before it reaches the server, and reported.
 - `--allow-writes` against a remote origin needs that origin in
-  `writeOrigins` in `breakmyapp.config.json`.
+  `writeOrigins` in `breakmyapp.config.json`, and so does a write to your
+  API on another remote origin: without the entry it is blocked.
 - Requests are sequential with short waits. There is no fuzzing, no credential
   testing, and no load generation.
 - BreakMyApp is not a security scanner and does not find every bug.
@@ -801,6 +821,15 @@ application under test. Treat the results directory as private.
   blocked. GET and HEAD requests go through, and so do WebSocket messages, so
   an application that saves on a GET or over a WebSocket can still be
   changed.
+- With `--allow-writes`, only a `fetch` or XHR to your API on another origin
+  is held to `writeOrigins` and listed in `writes.json`, as a failed call
+  there is only reported for those. A form that posts straight to another
+  origin, a SharedWorker's requests, and in Chromium a beacon or `keepalive`
+  fetch from a page being left go out without that check.
+- `--allow-deletes` deletes a record your API on another origin made only
+  when the page's addresses name it as the API does (`/items/17` for
+  `items/17`). It deletes no GraphQL record, and none the ledger marked
+  `unattributed`.
 - Without `--allow-writes`, a SharedWorker's requests would skip the block in
   every engine, so a SharedWorker cannot start: the page's attempt throws, and
   it counts as a blocked write (`SharedWorker /worker.js`). The page load or
