@@ -71,9 +71,9 @@ describe("healthy fixture", () => {
   });
 });
 
-// Without --allow-writes, /team's POST that reads its data as it loads is blocked, and its button then
-// throws. That is the run's doing: the page's controls are not tried, so nothing is reported, and the
-// load is counted as not tested, in both passes.
+// Without --allow-writes, /team's GraphQL query goes through, so the page is tested. /roster's persisted
+// query, sent by its hash alone, is blocked, and its button then throws. That is the run's doing: the
+// page's controls are not tried, so nothing is reported, and the load is counted as not tested, in both passes.
 describe("healthy fixture without --allow-writes", () => {
   let fixture: Fixture;
   let result: RunResult & { log: string };
@@ -89,11 +89,13 @@ describe("healthy fixture without --allow-writes", () => {
 
   it("reports nothing from a page whose load sent a blocked write, and counts it as not tested", () => {
     expect(result.findings.map((finding) => `${finding.status} ${finding.title}`)).toEqual([]);
-    expect(result.summary.notTested?.routes).toEqual(expect.arrayContaining(["/team", "/chat"]));
+    expect(result.summary.notTested?.routes).toEqual(expect.arrayContaining(["/roster", "/chat"]));
+    expect(result.summary.notTested?.routes).not.toContain("/team");
+    expect(result.pages.map((page) => new URL(page.url).pathname)).toContain("/team");
     // /chat sends no write, but its SharedWorker cannot start without --allow-writes: that is counted as blocked too.
     expect(result.log).toContain("not tested: loading the page on /chat sent a write that was blocked (needs --allow-writes): SharedWorker /chat-worker.js");
-    expect(result.log).toContain("not tested: the controls of /team: loading the page sent a write that was blocked (needs --allow-writes)");
+    expect(result.log).toContain("not tested: the controls of /roster: loading the page sent a write that was blocked (needs --allow-writes)");
     const checks = new Map((result.summary.checks ?? []).map((check) => [check.id, check]));
-    expect(checks.get("reload")?.skipped).toContainEqual({ route: "/team", reason: "its controls were not tried: loading the page sent a write that was blocked (needs --allow-writes)" });
+    expect(checks.get("reload")?.skipped).toContainEqual({ route: "/roster", reason: "its controls were not tried: loading the page sent a write that was blocked (needs --allow-writes)" });
   });
 });

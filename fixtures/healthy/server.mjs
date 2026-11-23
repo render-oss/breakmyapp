@@ -11,6 +11,24 @@ const attr = (value) => String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp
 const settings = { display: "Ada", tz: "UTC" };
 const zones = () => ["UTC", "Europe/Berlin"].map((zone) => `<option value="${zone}"${zone === settings.tz ? " selected" : ""}>${zone}</option>`).join("");
 
+/** A page that reads the team with one GraphQL POST, sent with this body, as it loads. */
+function teamPage(title, body) {
+  return layout(
+    title,
+    `<h1>${title}</h1><p id="lead-name">Loading…</p><button type="button" id="show-lead">Show the lead</button>
+<script>
+let team;
+fetch('/api/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} })
+  .then((response) => response.json())
+  .then((answer) => { team = answer.data.team; document.getElementById('lead-name').textContent = 'Ready'; })
+  .catch(() => undefined);
+document.getElementById('show-lead').addEventListener('click', () => {
+  document.getElementById('lead-name').textContent = team.lead.name;
+});
+</script>`,
+  );
+}
+
 const layout = (title, body) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Lumen Notes</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;color:#222}header{display:flex;gap:16px;padding:12px 20px;border-bottom:1px solid #ddd}header a{color:#2563eb;text-decoration:none}main{padding:20px;max-width:900px}label{display:block;margin:10px 0 4px}input,select,textarea{padding:6px 8px;font:inherit}button{padding:8px 14px;font:inherit;cursor:pointer}
@@ -140,24 +158,13 @@ document.getElementById('copy-link').addEventListener('click', function () {
 });
 </script>${formScript("settings", "settings-result", "Saved.", "Could not save.")}`,
     ),
-  // A page that reads its data with a POST as it loads, as a GraphQL client does, and whose button
-  // needs that answer. A run without --allow-writes blocks the POST, so the button then throws: that is
-  // the run's doing, and the page's controls must not be tested.
-  "/team": () =>
-    layout(
-      "Team",
-      `<h1>Team</h1><p id="lead-name">Loading…</p><button type="button" id="show-lead">Show the lead</button>
-<script>
-let team;
-fetch('/api/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: '{ team { lead { name } } }' }) })
-  .then((response) => response.json())
-  .then((answer) => { team = answer.data.team; document.getElementById('lead-name').textContent = 'Ready'; })
-  .catch(() => undefined);
-document.getElementById('show-lead').addEventListener('click', () => {
-  document.getElementById('lead-name').textContent = team.lead.name;
-});
-</script>`,
-    ),
+  // Pages that read their data with a GraphQL POST as they load, and whose button needs that answer.
+  // /team sends the query's text: it only reads, so a run without --allow-writes lets it through and
+  // tests the page. /roster sends a persisted query by its hash alone, whose type can't be known, so
+  // the run blocks it and the button then throws: that is the run's doing, and the page's controls
+  // must not be tested.
+  "/team": () => teamPage("Team", { query: "{ team { lead { name } } }" }),
+  "/roster": () => teamPage("Roster", { extensions: { persistedQuery: { version: 1, sha256Hash: "0".repeat(64) } } }),
   // A page that shares one connection across its tabs with a SharedWorker and sends no write. A run
   // without --allow-writes cannot let a SharedWorker start, since its requests skip the block, so the
   // page then throws: that is the run's doing, and its load must not be tested.
@@ -229,7 +236,7 @@ document.getElementById('join').addEventListener('submit', async (event) => {
   "/about": () =>
     layout(
       "About",
-      `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a> <a href="/team">Team</a> <a href="/chat">Chat</a></p>
+      `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a> <a href="/team">Team</a> <a href="/roster">Roster</a> <a href="/chat">Chat</a></p>
 <form method="post" action="/subscribe"><label for="newsletter">Email for the newsletter</label><input id="newsletter" name="email" type="email" required>
 <button type="submit">Subscribe</button></form>`,
     ),
