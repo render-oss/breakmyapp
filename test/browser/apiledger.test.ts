@@ -1,0 +1,310 @@
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { WriteLedgerFile } from "../../src/core/ledger.js";
+import type { RunSummary } from "../../src/core/types.js";
+import { runAgainst, TEST_BROWSER } from "../helpers/run.js";
+
+// An application whose front end keeps its data in an API on another origin: items through REST,
+// servers and notes through GraphQL. The run must list what it writes there, write there only as
+// writeOrigins allows, and delete only what it created.
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const APP_PORT = 4731 + Number(process.env.BMA_PORT_OFFSET ?? 0);
+const API_PORT = APP_PORT + 1;
+const app = `http://127.0.0.1:${APP_PORT}`;
+
+/**
+ * This machine's own address on its network: a remote origin by the run's rule (it is not loopback),
+ * served by the same API, so the test can check what --allow-writes does with an API there.
+ */
+function networkAddress(): string {
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries ?? []) if (entry.family === "IPv4" && !entry.internal) return entry.address;
+  }
+  throw new Error("This test needs a network interface with an IPv4 address that is not loopback.");
+}
+
+const page = (title: string, body: string, script = "") => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>
+<nav><a href="/">Home</a> <a href="/items">Items</a> <a href="/servers">Servers</a> <a href="/notes">Notes</a></nav>
+<main><h1>${title}</h1>${body}</main>
+<script>
+const API = window.API;
+const gql = (operationName, query, variables) => fetch(API + '/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ operationName, query, variables }) }).then((response) => response.json());
+const escape = (text) => String(text).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+${script}
+</script></body></html>`;
+
+const pages: Record<string, string> = {
+  "/": page("Inventory", "<p>Items live in the REST API, servers and notes in the GraphQL API.</p>"),
+  "/items": page(
+    "Items",
+    `<ul id="list"></ul>
+<form id="create"><label for="title">Title</label> <input id="title" name="title" required> <button type="submit">Add item</button></form>`,
+    `async function load() {
+  const items = await fetch(API + '/items').then((response) => response.json());
+  document.getElementById('list').innerHTML = items.map((item) => '<li><a href="/items/' + item.id + '">' + escape(item.title) + '</a> <button type="button" data-id="' + item.id + '">Delete</button></li>').join('');
+  for (const button of document.querySelectorAll('#list button')) {
+    button.addEventListener('click', async () => {
+      await fetch(API + '/items/' + button.dataset.id, { method: 'DELETE' });
+      load();
+    });
+  }
+}
+document.getElementById('create').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const response = await fetch(API + '/items', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: document.getElementById('title').value }) });
+  if (response.ok) { event.target.reset(); load(); }
+});
+load();`,
+  ),
+  "/servers": page(
+    "Servers",
+    `<ul id="list"></ul>
+<form id="create"><label for="name">Name</label> <input id="name" name="name" required> <button type="submit">Add server</button></form>`,
+    `async function load() {
+  const { data } = await gql('Servers', 'query Servers { servers { id name } }', {});
+  document.getElementById('list').innerHTML = data.servers.map((server) => '<li><a href="/servers/' + server.id + '">' + escape(server.name) + '</a> <button type="button" data-id="' + server.id + '">Delete</button></li>').join('');
+  for (const button of document.querySelectorAll('#list button')) {
+    button.addEventListener('click', async () => {
+      await gql('DeleteServer', 'mutation DeleteServer($id: ID!) { deleteServer(id: $id) { id } }', { id: button.dataset.id });
+      load();
+    });
+  }
+}
+document.getElementById('create').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const result = await gql('CreateServer', 'mutation CreateServer($name: String!) { createServer(name: $name) { id name owner { id } } }', { name: document.getElementById('name').value });
+  if (result.data) { event.target.reset(); load(); }
+});
+load();`,
+  ),
+  "/notes": page(
+    "Notes",
+    `<form id="create"><label for="text">Note</label> <input id="text" name="text" required> <button type="submit">Add note</button></form><p id="saved"></p>`,
+    // A create whose answer names no record: the ledger cannot tell what it made.
+    `document.getElementById('create').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const result = await gql('AddNote', 'mutation AddNote($text: String!) { addNote(text: $text) { ok } }', { text: document.getElementById('text').value });
+  document.getElementById('saved').textContent = result.data.addNote.ok ? 'Saved.' : 'Not saved.';
+});`,
+  ),
+};
+
+interface Data {
+  items: Map<string, string>;
+  servers: Map<string, string>;
+  notes: string[];
+  /** Every write the API received, as "POST /items" or "GraphQL CreateServer". */
+  writes: string[];
+  /** The records the API deleted, as "items/7" or "graphql/srv-3". */
+  deleted: string[];
+}
+
+function seed(): Data {
+  return { items: new Map([["1", "Seeded item"]]), servers: new Map([["srv-1", "Seeded server"]]), notes: [], writes: [], deleted: [] };
+}
+
+function readBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolve) => {
+    let text = "";
+    request.on("data", (chunk) => (text += chunk));
+    request.on("end", () => {
+      try {
+        resolve(text ? JSON.parse(text) : {});
+      } catch {
+        resolve({});
+      }
+    });
+  });
+}
+
+describe("writes to the application's API on another origin", () => {
+  const servers: Server[] = [];
+  const lan = networkAddress();
+  let api = `http://127.0.0.1:${API_PORT}`;
+  let data = seed();
+  let next = 2;
+
+  beforeAll(async () => {
+    servers.push(
+      createServer((request, response) => {
+        const pathname = new URL(request.url ?? "/", app).pathname;
+        const record = /^\/(items|servers)\/([\w-]+)$/.exec(pathname);
+        const html = pages[pathname] ?? (record ? page(`${record[1] === "items" ? "Item" : "Server"} ${record[2]}`, "<p>Details live in the API.</p>") : undefined);
+        response.writeHead(html ? 200 : 404, { "content-type": "text/html; charset=utf-8" });
+        response.end(html ? html.replace("<script>", `<script>window.API = ${JSON.stringify(api)};`) : "Not found");
+      }),
+      createServer(async (request, response) => {
+        const json = (status: number, value: unknown) => {
+          response.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": app });
+          response.end(JSON.stringify(value));
+        };
+        if (request.method === "OPTIONS") {
+          response.writeHead(204, { "access-control-allow-origin": app, "access-control-allow-methods": "GET, POST, DELETE", "access-control-allow-headers": "content-type" });
+          return response.end();
+        }
+        const url = new URL(request.url ?? "/", "http://api");
+        const body = request.method === "GET" ? {} : await readBody(request);
+        if (url.pathname === "/graphql") {
+          const operation = String(body.operationName);
+          const variables = (body.variables ?? {}) as Record<string, string>;
+          if (operation === "Servers") return json(200, { data: { servers: [...data.servers].map(([id, name]) => ({ id, name })) } });
+          data.writes.push(`GraphQL ${operation}`);
+          if (operation === "CreateServer") {
+            const id = `srv-${next++}`;
+            data.servers.set(id, variables.name ?? "");
+            return json(200, { data: { createServer: { id, name: variables.name, owner: { id: "usr-1" } } } });
+          }
+          if (operation === "DeleteServer" && data.servers.delete(variables.id ?? "")) {
+            data.deleted.push(`graphql/${variables.id}`);
+            return json(200, { data: { deleteServer: { id: variables.id } } });
+          }
+          if (operation === "AddNote") {
+            data.notes.push(variables.text ?? "");
+            return json(200, { data: { addNote: { ok: true } } });
+          }
+          return json(200, { data: null, errors: [{ message: `Cannot run ${operation}` }] });
+        }
+        if (url.pathname === "/items" && request.method === "GET") return json(200, [...data.items].map(([id, title]) => ({ id, title })));
+        if (request.method !== "GET") data.writes.push(`${request.method} ${url.pathname}`);
+        if (url.pathname === "/items" && request.method === "POST") {
+          if (!body.title) return json(400, { error: "A title is required." });
+          const id = String(next++);
+          data.items.set(id, String(body.title));
+          return json(201, { item: { id: Number(id), title: body.title } });
+        }
+        const match = /^\/items\/(\w+)$/.exec(url.pathname);
+        if (match && request.method === "DELETE" && data.items.delete(match[1]!)) {
+          data.deleted.push(`items/${match[1]}`);
+          response.writeHead(204, { "access-control-allow-origin": app });
+          return response.end();
+        }
+        return json(404, { error: "Not found" });
+      }),
+    );
+    await new Promise<void>((resolve) => servers[0]!.listen(APP_PORT, "127.0.0.1", resolve));
+    // Every address, so the API answers on this machine's network address as well as on loopback.
+    await new Promise<void>((resolve) => servers[1]!.listen(API_PORT, "0.0.0.0", resolve));
+  });
+
+  afterAll(async () => {
+    await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
+  });
+
+  const ledgerOf = (dir: string) => JSON.parse(readFileSync(path.join(dir, "writes.json"), "utf8")) as WriteLedgerFile;
+
+  it("lists the REST and GraphQL creates there, deletes only records the run created, and names the create it cannot attribute", async () => {
+    data = seed();
+    api = `http://127.0.0.1:${API_PORT}`;
+    const run = await runAgainst(`${app}/`, { allowWrites: true, allowDeletes: true });
+    const ledger = ledgerOf(run.dir);
+    const apiWrites = ledger.writes.filter((write) => write.url.startsWith(api));
+    expect(apiWrites.length, run.log).toBeGreaterThan(0);
+
+    // Each create the API answered with a new record is listed as created, REST and GraphQL alike.
+    const created = new Set(ledger.writes.filter((write) => write.created).map((write) => write.record));
+    const made = data.writes.filter((write) => write === "POST /items" || write === "GraphQL CreateServer").length;
+    expect([...created].filter((record) => record?.startsWith("items/")).length, run.log).toBeGreaterThan(0);
+    expect([...created].filter((record) => record?.startsWith("graphql/srv-")).length, run.log).toBeGreaterThan(0);
+    expect(created.size).toBeLessThanOrEqual(made);
+
+    // Deletes reach only records the run created, and the seeded ones are still there.
+    expect(data.deleted.length, run.log).toBeGreaterThan(0);
+    for (const record of data.deleted) expect(created.has(record), `${record} was deleted but the run did not create it`).toBe(true);
+    expect(data.items.get("1")).toBe("Seeded item");
+    expect(data.servers.get("srv-1")).toBe("Seeded server");
+
+    // The note's create named no record: writes.json and the summary say so.
+    expect(data.notes.length, run.log).toBeGreaterThan(0);
+    expect(ledger.writes.some((write) => write.unattributed && write.url === `${api}/graphql`)).toBe(true);
+    const findings = JSON.parse(readFileSync(run.paths.findings, "utf8")) as { summary: RunSummary };
+    expect(findings.summary.unattributedWrites).toContain(`POST 127.0.0.1:${API_PORT}/graphql`);
+    expect(run.log).toContain("Not attributed:");
+  });
+
+  it("with --allow-writes, blocks every write to the API on a remote origin that writeOrigins does not list, and says which origin to add", async () => {
+    data = seed();
+    api = `http://${lan}:${API_PORT}`;
+    const run = await runAgainst(`${app}/`, { allowWrites: true });
+    expect(data.writes, run.log).toEqual([]);
+    expect(ledgerOf(run.dir).writes.filter((write) => write.url.startsWith(api))).toEqual([]);
+    const findings = JSON.parse(readFileSync(run.paths.findings, "utf8")) as { summary: RunSummary };
+    expect(findings.summary.notTested?.count, run.log).toBeGreaterThan(0);
+    expect(findings.summary.notTested?.origins).toEqual([api]);
+    expect(run.log).toContain(`sent a write to ${api}, which writeOrigins in breakmyapp.config.json does not list`);
+  });
+
+  it("writes to that API, and lists what it wrote, once breakmyapp.config.json lists its origin", async () => {
+    data = seed();
+    api = `http://${lan}:${API_PORT}`;
+    const cwd = mkdtempSync(path.join(os.tmpdir(), "bma-config-"));
+    writeFileSync(path.join(cwd, "breakmyapp.config.json"), JSON.stringify({ writeOrigins: [api] }));
+    const outDir = mkdtempSync(path.join(os.tmpdir(), "bma-apiledger-"));
+    const { code, stderr } = await new Promise<{ code: number; stderr: string }>((resolve) => {
+      const child = spawn(
+        process.execPath,
+        [path.join(root, "node_modules", "tsx", "dist", "cli.mjs"), path.join(root, "src", "cli", "index.ts"), "test", `${app}/`, "--ai", "none", "--viewport", "desktop", "--allow-writes", "--browser", TEST_BROWSER, "--out", outDir],
+        { cwd, env: { ...process.env, BREAKMYAPP_TELEMETRY: "0" }, stdio: ["ignore", "ignore", "pipe"] },
+      );
+      let stderr = "";
+      child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+      child.on("exit", (code) => resolve({ code: code ?? 1, stderr }));
+    });
+    expect([0, 1], stderr).toContain(code);
+    expect(data.writes, stderr).toContain("POST /items");
+    const ledger = ledgerOf(path.join(outDir, "latest"));
+    expect(ledger.writes.some((write) => write.created && write.url === `${api}/items`), stderr).toBe(true);
+    const findings = JSON.parse(readFileSync(path.join(outDir, "latest", "findings.json"), "utf8")) as { summary: RunSummary };
+    expect(findings.summary.notTested?.origins).toBeUndefined();
+  });
+});
+
+// The run routes every request to hold writes, and while a route is registered Playwright answers
+// Chromium's CORS preflights itself. A write the API refuses at its preflight must still fail as the
+// browser fails it: it never reaches the API, it is no finding, and it is listed as not checked.
+describe("a write the API's CORS refuses at the preflight", () => {
+  const PAGE_PORT = APP_PORT + 2;
+  const DRAFTS_PORT = APP_PORT + 3;
+  const received: string[] = [];
+  const servers: Server[] = [];
+
+  beforeAll(async () => {
+    servers.push(
+      createServer((_request, response) => {
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>Drafts</title></head><body><h1>Drafts</h1><p id="status">Saving draft</p><script>
+fetch('http://127.0.0.1:${DRAFTS_PORT}/drafts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+  .then((response) => { document.getElementById('status').textContent = response.ok ? 'Saved' : 'Could not save'; })
+  .catch(() => { document.getElementById('status').textContent = 'Could not save'; });
+</script></body></html>`);
+      }),
+      // The preflight allows the origin but not the JSON content type, so a browser never sends the POST.
+      createServer((request, response) => {
+        received.push(`${request.method} ${request.url}`);
+        if (request.method === "OPTIONS") {
+          response.writeHead(204, { "access-control-allow-origin": "*" });
+          return response.end();
+        }
+        response.writeHead(500, { "access-control-allow-origin": "*" });
+        response.end("boom");
+      }),
+    );
+    await new Promise<void>((resolve) => servers[0]!.listen(PAGE_PORT, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) => servers[1]!.listen(DRAFTS_PORT, "127.0.0.1", resolve));
+  });
+
+  afterAll(async () => {
+    await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
+  });
+
+  it("is not sent, reports no finding, and is listed as not checked, with --allow-writes", async () => {
+    const run = await runAgainst(`http://127.0.0.1:${PAGE_PORT}/`, { allowWrites: true });
+    expect(run.findings.map((finding) => `${finding.status} ${finding.title}`), run.log).toEqual([]);
+    expect(received.filter((line) => !line.startsWith("OPTIONS")), run.log).toEqual([]);
+    expect(run.summary.unreadRequests).toContain(`POST 127.0.0.1:${DRAFTS_PORT}/drafts`);
+  });
+});

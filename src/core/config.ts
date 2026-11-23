@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { isAppTraffic } from "../detectors/thirdparty.js";
+import { isLocalHost } from "./scope.js";
 
 /** The project configuration file. Commit it, so the list of write origins is reviewed like code. */
 export const CONFIG_FILE = "breakmyapp.config.json";
@@ -47,4 +49,30 @@ export function checkWriteOrigin(origin: string, local: boolean, config: Project
     ok: false,
     reason: `Refusing to write to ${origin}: it is not a local origin and it is not listed in writeOrigins. ${where} and commit it, or leave out --allow-writes.`,
   };
+}
+
+/**
+ * Which writes the browser may send, in the run and in every replay of it. Without --allow-writes,
+ * none. With it, every write but one to the application's API on another origin (isAppTraffic) that
+ * is remote and not in writeOrigins: the target's origin passed checkWriteOrigin before the run, and
+ * the API it writes to gets the same check, so a front end pointed at a production API cannot change
+ * it. A write that is not the application's own, such as an analytics vendor's, goes through.
+ */
+export interface WritePolicy extends WriteFlags {
+  /** The target's origin. */
+  origin: string;
+}
+
+/** What a run may write, whatever its target: --allow-writes and the writeOrigins of breakmyapp.config.json. */
+export interface WriteFlags {
+  allowWrites: boolean;
+  writeOrigins: readonly string[];
+}
+
+/** Whether the browser may send this write under the policy. See WritePolicy. */
+export function writeAllowed(url: string, resourceType: string, policy: WritePolicy): boolean {
+  if (!policy.allowWrites) return false;
+  if (!isAppTraffic(url, resourceType, policy.origin)) return true;
+  const target = new URL(url);
+  return target.origin === policy.origin || checkWriteOrigin(target.origin, isLocalHost(target.hostname), { writeOrigins: [...policy.writeOrigins] }).ok;
 }

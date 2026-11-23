@@ -1,10 +1,12 @@
-import type { Browser, BrowserContext, BrowserContextOptions, Dialog, Page, Request, Route } from "playwright";
+import { request as apiRequest, type APIRequestContext, type Browser, type BrowserContext, type BrowserContextOptions, type Dialog, type Page, type Request, type Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
 import { canonicalUrl, inScope, isWriteMethod, originOf, requestName } from "../core/scope.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
 import { browserType, clipboardPermissions, corsBlockedAddress, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
+import { writeAllowed, type WritePolicy } from "../core/config.js";
+import { preflightRefused } from "./cors.js";
 import { isGraphQLRead } from "../core/graphql.js";
 import { isAppRequest } from "../detectors/index.js";
 
@@ -99,15 +101,17 @@ export interface SessionOptions {
   /** Lists the state-changing requests of every context this session opens. */
   ledger?: WriteLedger;
   /**
-   * The target origin, when the run may not write. Every POST, PUT, PATCH, and DELETE that a context
-   * of this session sends, to any origin and at any time, is then blocked before it leaves the
-   * browser, in the run and in every replay, except a GraphQL POST whose operations are all queries
-   * (isGraphQLRead), which only reads. The capture lists each one (`blockedWrites`): what
-   * the page did after a blocked write is not what the application does, so it tests nothing.
-   * Chromium does not route a beacon or a keepalive fetch from a page being left, so those still
-   * go out there; GET requests and WebSocket messages are never blocked.
+   * Which writes a context of this session may send, in the run and in every replay (WritePolicy).
+   * Without --allow-writes, every POST, PUT, PATCH, and DELETE, to any origin and at any time, is
+   * blocked before it leaves the browser, except a GraphQL POST whose operations are all queries
+   * (isGraphQLRead), which only reads; with it, a write to the application's API on a remote
+   * origin missing from writeOrigins is. The capture lists each one (`blockedWrites`): what the page
+   * did after a blocked write is not what the application does, so it tests nothing. Chromium does
+   * not route a beacon or a keepalive fetch from a page being left, so those still go out there;
+   * GET requests and WebSocket messages are never blocked. Without a policy every write goes
+   * through, as in `verify` and `replay`, which a person runs on purpose.
    */
-  blockWrites?: string;
+  writes?: WritePolicy;
 }
 
 /** How long a submit or a click waits for the page to load and its network to go quiet, at most. */
@@ -117,12 +121,15 @@ export class BrowserSession {
   private constructor(
     private readonly browser: Browser,
     private readonly options: SessionOptions,
+    /** In Chromium, where a route makes Playwright answer CORS preflights, what sends the real ones (preflightRefused). */
+    private readonly preflights?: APIRequestContext,
   ) {}
 
   static async launch(options: SessionOptions): Promise<BrowserSession> {
     const name = options.browser ?? "chromium";
     const browser = await browserType(name).launch({ headless: !options.headed, ...launchOptions(name) });
-    return new BrowserSession(browser, options);
+    const preflights = options.writes && name === "chromium" ? await apiRequest.newContext({ ignoreHTTPSErrors: true }) : undefined;
+    return new BrowserSession(browser, options, preflights);
   }
 
   get ledger(): WriteLedger | undefined {
@@ -135,6 +142,12 @@ export class BrowserSession {
    * was not checked, so the run lists them instead of reading their silence as a pass.
    */
   readonly unreadRequests = new Set<string>();
+
+  /**
+   * With --allow-writes: the remote origins of the application's API that the run did not write to
+   * because writeOrigins does not list them, so the report can say which to add.
+   */
+  readonly unlistedOrigins = new Set<string>();
 
   async newContext(opts: { trace?: boolean; viewport?: Viewport; storageState?: StorageState } = {}): Promise<SessionContext> {
     const viewport = opts.viewport ?? this.options.viewport;
@@ -159,12 +172,13 @@ export class BrowserSession {
     }
     const page = await context.newPage();
     const session = new SessionContext(context, page, opts.trace === true, viewport, this.unreadRequests);
-    if (this.options.blockWrites) await session.blockWrites(this.options.blockWrites);
+    if (this.options.writes) await session.guardWrites(this.options.writes, this.unlistedOrigins, this.preflights);
     return session;
   }
 
   async close(): Promise<void> {
     await this.browser.close().catch(() => undefined);
+    await this.preflights?.dispose().catch(() => undefined);
   }
 }
 
@@ -376,27 +390,41 @@ export class SessionContext {
   }
 
   /**
-   * Block every write the context sends from now on: a POST, PUT, PATCH, or DELETE, to any origin,
-   * from the page or a page load, while an action runs or after it returned. A GraphQL POST whose
-   * operations are all queries reads, so it goes through (isGraphQLRead). A context route sees
-   * them all, since service workers are blocked and a SharedWorker cannot start, except in Chromium a beacon or a keepalive fetch
-   * from a page being left, which skips routing (test/browser/nowrites.test.ts pins it). Each one goes into the capture as "POST /path" on
-   * the target's origin and "POST host/path" on another. Page routes, such as the guard after a
-   * dismissed confirm, run first.
+   * Block every write the context sends from now on that the policy does not allow (writeAllowed):
+   * a POST, PUT, PATCH, or DELETE, from the page or a page load, while an action runs or after it
+   * returned. A GraphQL POST whose operations are all queries reads, so it is not one (isGraphQLRead).
+   * A context route sees them all, since service workers are blocked, except in Chromium a
+   * beacon or a keepalive fetch from a page being left, which skips routing (test/browser/nowrites.test.ts
+   * pins it), and a SharedWorker's, which is why one cannot start without --allow-writes. Each one
+   * goes into the capture as "POST /path" on the target's origin and "POST host/path" on another,
+   * and a remote origin that writeOrigins does not list goes into `unlisted`. Page routes, such as
+   * the guard after a dismissed confirm, run first.
    */
-  async blockWrites(origin: string): Promise<void> {
-    // A SharedWorker's requests skip context routing in every engine, so one cannot start: the page
-    // gets a SharedWorker that throws. Like a blocked request, the attempt goes into the capture's
-    // blocked writes, so what the page does without its worker is not read as the application's
-    // doing: no finding comes from it and no replay that meets it confirms anything.
-    await this.context.exposeBinding(BLOCKED_BINDING, (_source, what: unknown) => {
-      this.lastCaptureAt = Date.now();
-      this.blockedWrites.push(String(what));
-    });
-    await this.context.addInitScript(SHARED_WORKER_STUB);
-    await this.context.route("**/*", (route) => {
+  async guardWrites(policy: WritePolicy, unlisted: Set<string>, preflights?: APIRequestContext): Promise<void> {
+    const { origin } = policy;
+    // A SharedWorker's requests skip context routing in every engine, so without --allow-writes one
+    // cannot start: the page gets a SharedWorker that throws. Like a blocked request, the attempt goes
+    // into the capture's blocked writes, so what the page does without its worker is not read as the
+    // application's doing: no finding comes from it and no replay that meets it confirms anything.
+    // With --allow-writes it starts, and what it writes is not held to writeOrigins.
+    if (!policy.allowWrites) {
+      await this.context.exposeBinding(BLOCKED_BINDING, (_source, what: unknown) => {
+        this.lastCaptureAt = Date.now();
+        this.blockedWrites.push(String(what));
+      });
+      await this.context.addInitScript(SHARED_WORKER_STUB);
+    }
+    await this.context.route("**/*", async (route) => {
       const request = route.request();
-      if (!isWriteMethod(request.method(), { withDelete: true }) || isGraphQLRead(request)) return route.fallback();
+      const write = isWriteMethod(request.method(), { withDelete: true }) && !isGraphQLRead(request);
+      if (!write || writeAllowed(request.url(), request.resourceType(), policy)) {
+        // This route makes Playwright answer Chromium's CORS preflights, so the real one is sent here,
+        // and a request the server refuses there fails as the browser would fail it.
+        const refused = preflights ? await preflightRefused(request, preflights) : false;
+        if (refused === false) return route.fallback();
+        return route.abort(refused ? "failed" : "connectionrefused");
+      }
+      if (policy.allowWrites) unlisted.add(new URL(request.url()).origin);
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
       this.blockedWrites.push(`${request.method().toUpperCase()} ${requestName(request.url(), origin, pathOnly)}`);

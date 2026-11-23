@@ -159,10 +159,10 @@ describe("comparing with a baseline", () => {
     const seen: string[] = [];
     const comparison = await compareWithBaseline([], baseline, {
       target: "https://pr.example.com/",
-      allowWrites: false,
+      writes: { allowWrites: false, writeOrigins: [] },
       storageStatePath: "auth.json",
       verify: async (item, dir, options) => {
-        seen.push(`${item.id} ${dir} ${options.url} ${options.storageStatePath} block=${options.blockWrites}`);
+        seen.push(`${item.id} ${dir} ${options.url} ${options.storageStatePath} block=${options.writes?.allowWrites === false}`);
         // The submit's write is blocked, so verify says the steps checked nothing.
         return verifyAs({ "BMA-0002": "broken", "BMA-0003": "steps_failed", "BMA-0005": "steps_failed" })(item);
       },
@@ -184,7 +184,7 @@ describe("comparing with a baseline", () => {
 
   it("stops replaying at the cap", async () => {
     const baseline = run([finding({ id: "BMA-0001", signature: "a" }), finding({ id: "BMA-0002", signature: "b" })]);
-    const comparison = await compareWithBaseline([], baseline, { target: "http://x.test/", allowWrites: true, maxReplays: 1, verify: verifyAs({}) });
+    const comparison = await compareWithBaseline([], baseline, { target: "http://x.test/", writes: { allowWrites: true, writeOrigins: [] }, maxReplays: 1, verify: verifyAs({}) });
     expect(comparison.fixed.map((entry) => entry.id)).toEqual(["BMA-0001"]);
     expect(comparison.unchecked[0]?.note).toContain("cap of 1");
   });
@@ -197,7 +197,7 @@ describe("comparing with a baseline", () => {
       finding({ id: "BMA-0003", signature: "new-suspected", status: "suspected" }),
       finding({ id: "BMA-0004", signature: "new-ignored", ignored: "accepted" }),
     ];
-    const comparison = await compareWithBaseline(current, baseline, { target: "http://x.test/", allowWrites: true, verify: verifyAs({}) });
+    const comparison = await compareWithBaseline(current, baseline, { target: "http://x.test/", writes: { allowWrites: true, writeOrigins: [] }, verify: verifyAs({}) });
     expect(countChanges(current, comparison)).toEqual({ baseline: "2026-11-10_08-00-00", new: 1, open: 1, fixed: 1, flaky: 0, unchecked: 0 });
   });
 });

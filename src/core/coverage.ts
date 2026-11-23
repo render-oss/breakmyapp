@@ -57,24 +57,43 @@ export function describeNotRun(check: CheckCoverage): string {
 }
 
 /** Why an action, a page load, or a replay tested nothing: "its submit sent a write that was blocked …". */
-export const BLOCKED_WRITE = "sent a write that was blocked (needs --allow-writes)";
+export const BLOCKED_WRITE = "sent a write that was blocked (needs --allow-writes, and writeOrigins for a remote API)";
 
 /**
- * The actions and page loads of a run without --allow-writes during which the browser sent a write
- * that was blocked. Each tested nothing: it reported no finding, and no check read what followed it.
- * `routes` are the route patterns of the pages they were on.
+ * The actions and page loads during which the browser sent a write that the run blocked: any write
+ * without --allow-writes, and with it a write to the application's API on a remote origin that
+ * writeOrigins does not list, which are the `origins`. Each tested nothing: it reported no finding,
+ * and no check read what followed it. `routes` are the route patterns of the pages they were on.
  */
 export interface NotTested {
   count: number;
   routes: string[];
+  origins?: string[];
 }
 
-/** "Not tested: 3 actions or page loads sent a write that was blocked (/, /projects/:id). --allow-writes would test them." */
+/**
+ * "Not tested: 3 actions or page loads sent a write that was blocked (/, /projects/:id). --allow-writes would test them.",
+ * or, with --allow-writes, which origins to add to writeOrigins.
+ */
 export function describeNotTested(notTested: NotTested): string {
   const many = notTested.count === 1 ? "1 action or page load" : `${notTested.count} actions or page loads`;
   const [first, more] = [notTested.routes.slice(0, 5), notTested.routes.length - 5];
   const where = `${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
-  return `Not tested: ${many} sent a write that was blocked (${where}). --allow-writes would test ${notTested.count === 1 ? "it" : "them"}.`;
+  const them = notTested.count === 1 ? "it" : "them";
+  const origins = notTested.origins ?? [];
+  if (origins.length) {
+    return `Not tested: ${many} sent a write to ${origins.join(", ")}, which writeOrigins in breakmyapp.config.json does not list, so the run blocked it (${where}). Listing ${origins.length === 1 ? "that origin" : "those origins"} would test ${them}.`;
+  }
+  return `Not tested: ${many} sent a write that was blocked (${where}). --allow-writes would test ${them}.`;
+}
+
+/**
+ * "Not attributed: successful POSTs to 2 addresses named no record the run could tell was new (POST /api/login, …)": with
+ * --allow-deletes, what they may have created is left, and writes.json does not list it as created.
+ */
+export function describeUnattributed(writes: string[]): string {
+  const [first, more] = [writes.slice(0, 5), writes.length - 5];
+  return `Not attributed: successful POSTs to ${writes.length === 1 ? "1 address" : `${writes.length} addresses`} named no record the run could tell was new (${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}). Any record they created was left by --allow-deletes, and writes.json marks those writes "unattributed" instead of listing a created record.`;
 }
 
 /**

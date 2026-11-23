@@ -8,6 +8,7 @@ import { replayValues } from "./identity.js";
 import { LATE_ERROR_GRACE_MS } from "./reproduce.js";
 import { canonicalUrl, routePath } from "../core/scope.js";
 import { BLOCKED_WRITE } from "../core/coverage.js";
+import type { WriteFlags } from "../core/config.js";
 
 export type VerifyStatus = "fixed" | "broken" | "steps_failed" | "no_check";
 
@@ -30,10 +31,10 @@ export interface VerifyOptions {
    */
   storageStatePath?: string;
   /**
-   * Block every write the browser sends, as a run without --allow-writes does. Steps that send one
-   * check nothing: the result is steps_failed.
+   * Block the writes a run with these flags blocks (WritePolicy). Steps that send one check nothing:
+   * the result is steps_failed. Without it, every write goes through.
    */
-  blockWrites?: boolean;
+  writes?: WriteFlags;
 }
 
 /** The finding's steps with every address on the run's origin moved to `to`. */
@@ -92,7 +93,7 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     viewport: finding.viewport,
     browser: finding.browser,
     storageStatePath: stateFile && existsSync(stateFile) ? stateFile : options.storageStatePath,
-    blockWrites: options.blockWrites ? to : undefined,
+    writes: options.writes ? { origin: to, ...options.writes } : undefined,
   });
   const ctx = await session.newContext({ viewport: finding.viewport });
   // What the page did after a blocked write is what the block did to it: the check would read nothing of the application.
