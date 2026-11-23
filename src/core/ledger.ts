@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
+import { isGraphQLRead } from "./graphql.js";
 import { isWriteMethod, requestName } from "./scope.js";
 
 /** One state-changing request to the target origin or to the application's API on another origin. */
@@ -65,50 +66,6 @@ export function idFromBody(body: unknown): { id?: string; several?: true } {
   return {};
 }
 
-/**
- * The type of the operation a GraphQL request runs, "query", "mutation", or "subscription", read
- * from its JSON body's `query` document and `operationName`. Undefined when the body is not a GraphQL
- * request, or names no operation the document has, as a persisted query that sends only a hash. A
- * batch is a "mutation" when any of its operations is.
- */
-export function graphqlOperation(requestBody: string | undefined): string | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(requestBody ?? "");
-  } catch {
-    return undefined;
-  }
-  const types = (Array.isArray(parsed) ? parsed : [parsed]).map((request) => {
-    if (!request || typeof request !== "object" || typeof (request as { query?: unknown }).query !== "string") return undefined;
-    const { query, operationName } = request as { query: string; operationName?: unknown };
-    return operationType(query, typeof operationName === "string" ? operationName : undefined);
-  });
-  if (types.includes("mutation")) return "mutation";
-  return types.length === 1 ? types[0] : undefined;
-}
-
-/** The type of the named operation of a GraphQL document, or of its only one. A shorthand `{ … }` is a query. */
-function operationType(document: string, name: string | undefined): string | undefined {
-  // Without strings and comments, every brace is the document's own.
-  const text = document.replace(/"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"/g, '""').replace(/#[^\n\r]*/g, "");
-  const operations: Array<{ type: string; name?: string }> = [];
-  let depth = 0;
-  let head = "";
-  for (const char of text) {
-    if (char === "{") {
-      if (depth === 0) {
-        const [, type = "query", opName] = /^\s*(query|mutation|subscription|fragment)?\s*([_A-Za-z][_0-9A-Za-z]*)?/.exec(head) ?? [];
-        if (type !== "fragment") operations.push({ type, name: opName });
-        head = "";
-      }
-      depth += 1;
-    } else if (char === "}") depth = Math.max(0, depth - 1);
-    else if (depth === 0) head += char;
-  }
-  const chosen = name === undefined ? (operations.length === 1 ? operations[0] : undefined) : operations.find((operation) => operation.name === name);
-  return chosen?.type;
-}
-
 /** A field that names a record: `id`, `_id`, `uuid`, or one ending in `Id` or `_id`, such as `projectId`. */
 const ID_FIELD = /^(id|_id|uuid)$|[a-z0-9]Id$|_id$/;
 /** An argument of a GraphQL document that names a record, as `deleteServer(id: "a1")`. */
@@ -150,8 +107,9 @@ function recordOnPath(segments: string[]): Pick<WriteEntry, "id" | "record"> {
 /**
  * Describe a write: which record it touched and whether it created that record.
  * A POST to a collection path (the last segment is not an ID) creates a record when its response
- * names one ID the request did not: one the server made. A GraphQL request is a POST to one path, so
- * the same rule applies to it, for a mutation only; a query sent as a POST creates nothing.
+ * names one ID the request did not: one the server made. A GraphQL mutation is a POST to one path, so
+ * the same rule applies to it; a GraphQL query never gets here, since the ledger does not list it
+ * (isGraphQLRead).
  * A request to a path that names an ID changes or deletes that record. A successful POST to a
  * collection that names no new ID is `unattributed`: it may have created a record the ledger cannot name.
  */
@@ -171,8 +129,6 @@ export function describeWrite(input: {
   const ok = input.status >= 200 && input.status < 400;
   const onPath = recordOnPath(segments);
   if (input.method !== "POST" || !last || ID_LIKE.test(last)) return onPath;
-  const operation = graphqlOperation(input.requestBody);
-  if (operation !== undefined && operation !== "mutation") return {};
   const named = idFromBody(input.body);
   let id = named.id;
   let collection = last;
@@ -220,7 +176,8 @@ export class WriteLedger {
     context.on("response", (response) => {
       const request = response.request();
       const method = request.method();
-      if (!isWriteMethod(method, { withDelete: true }) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin)) return;
+      // A GraphQL query sent by POST reads: it is not a write.
+      if (!isWriteMethod(method, { withDelete: true }) || isGraphQLRead(request) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin)) return;
       const task = this.add(method, response).finally(() => this.pending.delete(task));
       this.pending.add(task);
     });

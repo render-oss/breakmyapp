@@ -7,6 +7,7 @@ import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
 import { writeAllowed, type WritePolicy } from "../core/config.js";
 import { preflightRefused } from "./cors.js";
+import { isGraphQLRead } from "../core/graphql.js";
 import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -102,7 +103,8 @@ export interface SessionOptions {
   /**
    * Which writes a context of this session may send, in the run and in every replay (WritePolicy).
    * Without --allow-writes, every POST, PUT, PATCH, and DELETE, to any origin and at any time, is
-   * blocked before it leaves the browser; with it, a write to the application's API on a remote
+   * blocked before it leaves the browser, except a GraphQL POST whose operations are all queries
+   * (isGraphQLRead), which only reads; with it, a write to the application's API on a remote
    * origin missing from writeOrigins is. The capture lists each one (`blockedWrites`): what the page
    * did after a blocked write is not what the application does, so it tests nothing. Chromium does
    * not route a beacon or a keepalive fetch from a page being left, so those still go out there;
@@ -310,7 +312,7 @@ export class SessionContext {
 
   /**
    * Run a click or a submit that may open a confirm dialog. When the confirm is dismissed under
-   * guard, the state-changing requests the page then sends to its own origin or its API (isAppTraffic) are held back and
+   * guard, the state-changing requests the page then sends to its own origin or its API (isAppTraffic), other than a GraphQL query (isGraphQLRead), are held back and
    * recorded with HELD_AFTER_DISMISS. The route is set before the action: a browser answers no
    * routing command while a dialog is open. Requests before the dismissal pass as always.
    */
@@ -325,7 +327,7 @@ export class SessionContext {
     this.confirmDismissed = false;
     const guard = (route: Route) => {
       const request = route.request();
-      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
+      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || isGraphQLRead(request) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
       this.blockedRequests.add(request);
       this.lastCaptureAt = Date.now();
       this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
@@ -390,7 +392,8 @@ export class SessionContext {
   /**
    * Block every write the context sends from now on that the policy does not allow (writeAllowed):
    * a POST, PUT, PATCH, or DELETE, from the page or a page load, while an action runs or after it
-   * returned. A context route sees them all, since service workers are blocked, except in Chromium a
+   * returned. A GraphQL POST whose operations are all queries reads, so it is not one (isGraphQLRead).
+   * A context route sees them all, since service workers are blocked, except in Chromium a
    * beacon or a keepalive fetch from a page being left, which skips routing (test/browser/nowrites.test.ts
    * pins it), and a SharedWorker's, which is why one cannot start without --allow-writes. Each one
    * goes into the capture as "POST /path" on the target's origin and "POST host/path" on another,
@@ -413,7 +416,8 @@ export class SessionContext {
     }
     await this.context.route("**/*", async (route) => {
       const request = route.request();
-      if (!isWriteMethod(request.method(), { withDelete: true }) || writeAllowed(request.url(), request.resourceType(), policy)) {
+      const write = isWriteMethod(request.method(), { withDelete: true }) && !isGraphQLRead(request);
+      if (!write || writeAllowed(request.url(), request.resourceType(), policy)) {
         // This route makes Playwright answer Chromium's CORS preflights, so the real one is sent here,
         // and a request the server refuses there fails as the browser would fail it.
         const refused = preflights ? await preflightRefused(request, preflights) : false;

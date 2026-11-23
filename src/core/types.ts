@@ -125,7 +125,7 @@ export interface Capture {
   navigations: string[];
   /**
    * Without --allow-writes: the writes the browser sent in this capture and the run blocked, as
-   * "POST /path". A capture with any tests nothing: what the page showed after a blocked write is
+   * "POST /path". A GraphQL query sent by POST is not one (isGraphQLRead). A capture with any tests nothing: what the page showed after a blocked write is
    * what the run did to it, not what the application does.
    */
   blockedWrites?: string[];

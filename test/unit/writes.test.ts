@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkClick } from "../../src/agent/policy.js";
 import { checkWriteOrigin, loadProjectConfig, writeAllowed } from "../../src/core/config.js";
-import { describeWrite, graphqlOperation, idFromBody } from "../../src/core/ledger.js";
+import { describeWrite, idFromBody } from "../../src/core/ledger.js";
 import { makeRunTag } from "../../src/core/recorder.js";
 import { VARIANTS, syntheticValue } from "../../src/explorer/forms.js";
 import { isDeleteControl, isSafeToClick, isSafeToFollow } from "../../src/explorer/priority.js";
@@ -24,19 +24,6 @@ describe("write ledger", () => {
     expect(idFromBody([{ id: 1 }])).toEqual({});
     expect(idFromBody({ results: [{ id: 1 }] })).toEqual({});
     expect(idFromBody({ ok: true })).toEqual({});
-  });
-
-  it("reads the operation type of a GraphQL request", () => {
-    const body = (query: string, operationName?: string) => JSON.stringify({ query, operationName, variables: {} });
-    expect(graphqlOperation(body("mutation CreateServer($name: String!) { createServer(name: $name) { id } }"))).toBe("mutation");
-    expect(graphqlOperation(body("{ servers { id } }"))).toBe("query");
-    expect(graphqlOperation(body('query Me { me { id name(format: "{x}") } } # mutation in a comment'))).toBe("query");
-    expect(graphqlOperation(body("query A { a { id } } mutation B { b { id } }", "B"))).toBe("mutation");
-    expect(graphqlOperation(body("query A { a { id } } mutation B { b { id } }"))).toBeUndefined();
-    expect(graphqlOperation(body("fragment F on Server { id } mutation { createServer { ...F } }"))).toBe("mutation");
-    expect(graphqlOperation(JSON.stringify([{ query: "{ a { id } }" }, { query: "mutation { b { id } }" }]))).toBe("mutation");
-    expect(graphqlOperation(JSON.stringify({ title: "x" }))).toBeUndefined();
-    expect(graphqlOperation("title=x")).toBeUndefined();
   });
 
   it("marks a successful POST to a collection as a creation", () => {
@@ -61,9 +48,6 @@ describe("write ledger", () => {
     expect(describeWrite({ method: "POST", url, status: 200, requestBody: remove, body: { data: { deleteServer: { id: "srv-1" } } } })).toEqual({ id: "srv-1", unattributed: true });
     const inline = JSON.stringify({ query: 'mutation { archiveServer(serverId: "srv-1") { id } }' });
     expect(describeWrite({ method: "POST", url, status: 200, requestBody: inline, body: { data: { archiveServer: { id: "srv-1" } } } })).toEqual({ id: "srv-1", unattributed: true });
-    // A query sent as a POST reads, whatever it answers.
-    const me = JSON.stringify({ query: "{ me { id } }" });
-    expect(describeWrite({ method: "POST", url, status: 200, requestBody: me, body: { data: { me: { id: "usr-1" } } } })).toEqual({});
     // A mutation whose answer names two records, or none, may have created one the ledger cannot name.
     expect(describeWrite({ method: "POST", url, status: 200, requestBody: create, body: { data: { a: { id: 1 }, b: { id: 2 } } } })).toEqual({ unattributed: true });
     expect(describeWrite({ method: "POST", url, status: 200, requestBody: create, body: { data: { createServer: { ok: true } } } })).toEqual({ unattributed: true });
