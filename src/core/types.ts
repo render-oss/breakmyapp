@@ -25,6 +25,8 @@ export interface TestConfig {
   a11y?: boolean;
   /** The browser engine. Chromium when not given. */
   browser?: BrowserName;
+  /** The writeOrigins of breakmyapp.config.json: with allowWrites, the remote origins of the application's API the run may write to (WritePolicy). */
+  writeOrigins?: string[];
   /** Allow delete controls on records this run created and listed in writes.json. Needs allowWrites. */
   allowDeletes?: boolean;
   /** The run ID, when the caller needs it before the run starts, for example for the setup command. */
@@ -464,10 +466,15 @@ export interface RunSummary {
    */
   unreadRequests?: string[];
   /**
-   * Without --allow-writes: the actions and page loads during which the browser sent a write that
-   * the run blocked, and the routes they were on. Each tested nothing. Absent when there were none.
+   * The actions and page loads during which the browser sent a write that the run blocked, and the
+   * routes they were on (NotTested). Each tested nothing. Absent when there were none.
    */
   notTested?: NotTested;
+  /**
+   * With --allow-deletes: the successful POSTs to a collection that named no record the ledger could
+   * tell was new (describeUnattributed), as "POST /api/login". Absent when there were none.
+   */
+  unattributedWrites?: string[];
   agent?: string;
   agentTokens?: { input: number; cachedInput: number; cacheWrite: number; output: number; total: number };
   /** Estimated spend in US dollars, when the model's price is known. */

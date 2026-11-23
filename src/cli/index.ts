@@ -168,10 +168,13 @@ export function buildProgram(): Command {
         process.exitCode = 2;
         return;
       }
+      let writeOrigins: string[] | undefined;
       if (opts.allowWrites) {
         let writeCheck: ReturnType<typeof checkWriteOrigin>;
         try {
-          writeCheck = checkWriteOrigin(check.origin, check.local, loadProjectConfig());
+          const project = loadProjectConfig();
+          writeOrigins = project.writeOrigins;
+          writeCheck = checkWriteOrigin(check.origin, check.local, project);
         } catch (error) {
           process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
           process.exitCode = 2;
@@ -267,6 +270,7 @@ export function buildProgram(): Command {
         outDir: opts.out,
         headed: opts.headed,
         allowWrites: opts.allowWrites,
+        writeOrigins,
         allowDeletes: opts.allowDeletes,
         runId,
         runTag,

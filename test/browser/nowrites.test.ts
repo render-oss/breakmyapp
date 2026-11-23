@@ -268,7 +268,7 @@ describe("without --allow-writes, the browser sends no write", () => {
 
   it("lets no SharedWorker start, so none can send a write past the route", async () => {
     received.length = 0;
-    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, blockWrites: `http://127.0.0.1:${APP_PORT}` });
+    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, writes: { origin: `http://127.0.0.1:${APP_PORT}`, allowWrites: false, writeOrigins: [] } });
     try {
       const ctx = await session.newContext();
       await navigate(ctx, `http://127.0.0.1:${APP_PORT}/shared`);
@@ -325,7 +325,7 @@ describe("without --allow-writes, the browser sends no write", () => {
   // the context route never sees them. README's Limitations says so. This pins it per engine.
   it("blocks the writes of a page being left, except Chromium's beacon and keepalive", async () => {
     received.length = 0;
-    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, blockWrites: `http://127.0.0.1:${APP_PORT}` });
+    const session = await BrowserSession.launch({ headed: false, viewport: "desktop", browser: TEST_BROWSER, writes: { origin: `http://127.0.0.1:${APP_PORT}`, allowWrites: false, writeOrigins: [] } });
     try {
       const ctx = await session.newContext();
       await navigate(ctx, `http://127.0.0.1:${APP_PORT}/leave`);

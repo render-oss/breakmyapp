@@ -62,8 +62,9 @@ export async function serveMcp(options: McpOptions): Promise<void> {
     if (!check.local && !options.yes) {
       throw new Error(`${check.origin} is not a local origin. Start the server with --url ${check.origin} --yes to confirm you own it or have permission.`);
     }
-    if (options.allowWrites) {
-      const writeCheck = checkWriteOrigin(check.origin, check.local, loadProjectConfig());
+    const project = options.allowWrites ? loadProjectConfig() : undefined;
+    if (project) {
+      const writeCheck = checkWriteOrigin(check.origin, check.local, project);
       if (!writeCheck.ok) throw new Error(writeCheck.reason);
     }
     const config: TestConfig = {
@@ -78,6 +79,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       headed: options.headed,
       allowWrites: options.allowWrites,
       allowDeletes: options.allowWrites && options.allowDeletes === true,
+      writeOrigins: project?.writeOrigins,
       runTag: makeRunTag(),
       verbose: false,
       json: false,
@@ -92,7 +94,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       viewport: "desktop",
       browser: options.browser,
       ledger,
-      blockWrites: options.allowWrites ? undefined : config.origin,
+      writes: { origin: config.origin, allowWrites: config.allowWrites, writeOrigins: config.writeOrigins ?? [] },
     });
     const recorder = new Recorder({ session: browser, config, output });
     ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });
@@ -171,7 +173,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
         if (baseline) {
           current.recorder.baseline = await compareWithBaseline(current.recorder.findings, baseline, {
             target: config.targetUrl,
-            allowWrites: config.allowWrites,
+            writes: { allowWrites: config.allowWrites, writeOrigins: config.writeOrigins ?? [] },
             storageStatePath: config.storageStatePath,
           });
         }
@@ -264,7 +266,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
             throw new Error(`${check.origin} is not a local origin. Start the server with --yes to confirm you own it or have permission.`);
           }
         }
-        const result = await verifyFinding(finding, run.dir, { url: input.url, headed: options.headed, blockWrites: !options.allowWrites });
+        const result = await verifyFinding(finding, run.dir, { url: input.url, headed: options.headed, writes: { allowWrites: options.allowWrites, writeOrigins: options.allowWrites ? loadProjectConfig().writeOrigins : [] } });
         return { content: [text({ finding_id: finding.id, status: result.status, exit_code: result.exitCode, message: result.message, screenshot: result.screenshot })] };
       } catch (error) {
         return { content: [text({ error: error instanceof Error ? error.message : String(error) })], isError: true };

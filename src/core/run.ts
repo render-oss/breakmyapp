@@ -46,8 +46,8 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
     viewport: config.viewport === "mobile" ? "mobile" : "desktop",
     browser: config.browser,
     ledger,
-    // Without --allow-writes, the browser may send no write at all.
-    blockWrites: config.allowWrites ? undefined : config.origin,
+    // Without --allow-writes, the browser may send no write at all; with it, none to an API origin missing from writeOrigins.
+    writes: { origin: config.origin, allowWrites: config.allowWrites, writeOrigins: config.writeOrigins ?? [] },
   });
   const recorder = new Recorder({ session, config, output, signal });
   ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });
@@ -115,7 +115,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
     output.info(`Comparing with the baseline run ${label}`);
     recorder.baseline = await compareWithBaseline(recorder.findings, options.baseline, {
       target: config.targetUrl,
-      allowWrites: config.allowWrites,
+      writes: { allowWrites: config.allowWrites, writeOrigins: config.writeOrigins ?? [] },
       storageStatePath: config.storageStatePath,
       signal,
       log: (message) => output.info(message),

@@ -1,7 +1,7 @@
 import pc from "picocolors";
 import type { BaselineComparison, BrowserName, Finding, PageRecord, RunSummary, Severity } from "./types.js";
 import { routePath } from "./scope.js";
-import { describeNotRun, describeNotTested, describeUnread } from "./coverage.js";
+import { describeNotRun, describeNotTested, describeUnattributed, describeUnread } from "./coverage.js";
 
 export interface Output {
   header(version: string, target: string, viewport: string, browser?: BrowserName): void;
@@ -125,6 +125,7 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
       // A call the browser gave the page no answer to, such as a CORS block, was not checked: say so rather than count it as passing.
       if (summary.unreadRequests?.length) write(paint.yellow(describeUnread(summary.unreadRequests)));
       if (summary.notTested) write(paint.yellow(describeNotTested(summary.notTested)));
+      if (summary.unattributedWrites?.length) write(paint.yellow(describeUnattributed(summary.unattributedWrites)));
       if (summary.changes) {
         const changes = summary.changes;
         write();

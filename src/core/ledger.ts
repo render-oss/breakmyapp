@@ -1,9 +1,10 @@
 import { writeFileSync } from "node:fs";
 import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
-import { isWriteMethod } from "./scope.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
+import { isWriteMethod, requestName } from "./scope.js";
 
-/** One state-changing request to the target origin. */
+/** One state-changing request to the target origin or to the application's API on another origin. */
 export interface WriteEntry {
   at: string;
   method: string;
@@ -15,6 +16,12 @@ export interface WriteEntry {
   record?: string;
   /** True when the request created the record: a successful POST to a collection. */
   created?: boolean;
+  /**
+   * True for a successful POST to a collection that named no record the ledger could tell was new:
+   * it may have created one that is not listed as created, which --allow-deletes cannot delete and
+   * teardown has to find another way.
+   */
+  unattributed?: boolean;
 }
 
 export interface WriteLedgerFile {
@@ -25,69 +32,152 @@ export interface WriteLedgerFile {
 }
 
 const ID_LIKE = /^(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{1,64}$/;
+const ID_KEYS = ["id", "_id", "uuid"];
 
 function pathSegments(pathname: string): string[] {
   return pathname.split("/").filter(Boolean).map((segment) => decodeURIComponent(segment));
 }
 
-/** Find a record ID in a JSON response body: `id`, `_id`, or `uuid`, at the top level or one level down. */
-export function idFromBody(body: unknown): string | undefined {
-  const pick = (value: unknown): string | undefined => {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
-    const record = value as Record<string, unknown>;
-    for (const key of ["id", "_id", "uuid"]) {
-      const id = record[key];
-      if (typeof id === "string" || typeof id === "number") return String(id);
-    }
-    return undefined;
-  };
-  const top = pick(body);
-  if (top) return top;
-  if (!body || typeof body !== "object" || Array.isArray(body)) return undefined;
-  for (const value of Object.values(body as Record<string, unknown>)) {
-    const nested = pick(value);
-    if (nested) return nested;
-  }
-  return undefined;
-}
-
 /**
- * Describe a write: which record it touched and whether it created that record.
- * A POST to a collection path (the last segment is not an ID) creates a record, when the
- * response names a new ID. A request to a path that ends in an ID changes or deletes that record.
+ * The ID a JSON response names: the `id`, `_id`, or `uuid` of the shallowest objects in it that
+ * carry one, such as {"id": 17}, {"item": {"id": 17}}, or a GraphQL answer's
+ * {"data": {"createServer": {"id": "a1"}}}. Objects inside those, such as the record's owner, do
+ * not count. When that level holds more than one ID, as a list or two mutations do, the response is
+ * not about one record, and `several` is true.
  */
-export function describeWrite(input: { method: string; url: string; status: number; bodyId?: string; location?: string }): Pick<WriteEntry, "id" | "record" | "created"> {
-  const url = new URL(input.url);
-  const segments = pathSegments(url.pathname);
-  const last = segments.at(-1);
-  const ok = input.status >= 200 && input.status < 400;
-  if (input.method === "POST" && last && !ID_LIKE.test(last)) {
-    let id = input.bodyId;
-    let collection = last;
-    if (!id && input.location) {
-      const located = pathSegments(new URL(input.location, url).pathname);
-      const locatedId = located.at(-1);
-      if (locatedId && ID_LIKE.test(locatedId) && located.length >= 2) {
-        id = locatedId;
-        collection = located.at(-2)!;
+export function idFromBody(body: unknown): { id?: string; several?: true } {
+  let level: unknown[] = [body];
+  while (level.length > 0) {
+    const ids = new Set<string>();
+    const next: unknown[] = [];
+    for (const value of level) {
+      if (!value || typeof value !== "object") continue;
+      if (Array.isArray(value)) {
+        next.push(...value);
+        continue;
       }
+      const record = value as Record<string, unknown>;
+      const key = ID_KEYS.find((name) => typeof record[name] === "string" || typeof record[name] === "number");
+      if (key) ids.add(String(record[key]));
+      else next.push(...Object.values(record));
     }
-    // POST /items/17/archive that answers {"id": 17} acts on record 17; it does not create one.
-    if (id && !segments.includes(id)) return { id, record: `${collection}/${id}`.toLowerCase(), created: ok };
+    if (ids.size === 1) return { id: [...ids][0] };
+    if (ids.size > 1) return { several: true };
+    level = next;
   }
-  if (last && ID_LIKE.test(last) && segments.length >= 2) {
-    return { id: last, record: `${segments.at(-2)}/${last}`.toLowerCase() };
-  }
-  // An action on a record, for example POST /items/17/archive.
-  let index = segments.length - 1;
-  while (index >= 0 && !ID_LIKE.test(segments[index]!)) index -= 1;
-  if (index >= 1) return { id: segments[index], record: `${segments[index - 1]}/${segments[index]}`.toLowerCase() };
   return {};
 }
 
 /**
+ * The type of the operation a GraphQL request runs, "query", "mutation", or "subscription", read
+ * from its JSON body's `query` document and `operationName`. Undefined when the body is not a GraphQL
+ * request, or names no operation the document has, as a persisted query that sends only a hash. A
+ * batch is a "mutation" when any of its operations is.
+ */
+export function graphqlOperation(requestBody: string | undefined): string | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(requestBody ?? "");
+  } catch {
+    return undefined;
+  }
+  const types = (Array.isArray(parsed) ? parsed : [parsed]).map((request) => {
+    if (!request || typeof request !== "object" || typeof (request as { query?: unknown }).query !== "string") return undefined;
+    const { query, operationName } = request as { query: string; operationName?: unknown };
+    return operationType(query, typeof operationName === "string" ? operationName : undefined);
+  });
+  if (types.includes("mutation")) return "mutation";
+  return types.length === 1 ? types[0] : undefined;
+}
+
+/** The type of the named operation of a GraphQL document, or of its only one. A shorthand `{ … }` is a query. */
+function operationType(document: string, name: string | undefined): string | undefined {
+  // Without strings and comments, every brace is the document's own.
+  const text = document.replace(/"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"/g, '""').replace(/#[^\n\r]*/g, "");
+  const operations: Array<{ type: string; name?: string }> = [];
+  let depth = 0;
+  let head = "";
+  for (const char of text) {
+    if (char === "{") {
+      if (depth === 0) {
+        const [, type = "query", opName] = /^\s*(query|mutation|subscription|fragment)?\s*([_A-Za-z][_0-9A-Za-z]*)?/.exec(head) ?? [];
+        if (type !== "fragment") operations.push({ type, name: opName });
+        head = "";
+      }
+      depth += 1;
+    } else if (char === "}") depth = Math.max(0, depth - 1);
+    else if (depth === 0) head += char;
+  }
+  const chosen = name === undefined ? (operations.length === 1 ? operations[0] : undefined) : operations.find((operation) => operation.name === name);
+  return chosen?.type;
+}
+
+/** Every word of a request's address and body that could be an ID: what the request already named. */
+function requestWords(url: URL, requestBody: string | undefined): Set<string> {
+  let path = url.pathname;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // keep the encoded path
+  }
+  return new Set(`${path} ${url.search} ${requestBody ?? ""}`.split(/[^A-Za-z0-9_-]+/).filter(Boolean));
+}
+
+/** The record a path names, as "items/17" for /api/items/17 or /api/items/17/archive. */
+function recordOnPath(segments: string[]): Pick<WriteEntry, "id" | "record"> {
+  let index = segments.length - 1;
+  while (index >= 0 && !ID_LIKE.test(segments[index]!)) index -= 1;
+  return index >= 1 ? { id: segments[index], record: `${segments[index - 1]}/${segments[index]}`.toLowerCase() } : {};
+}
+
+/**
+ * Describe a write: which record it touched and whether it created that record.
+ * A POST to a collection path (the last segment is not an ID) creates a record when its response
+ * names one ID the request did not: one the server made. A GraphQL request is a POST to one path, so
+ * the same rule applies to it, for a mutation only; a query sent as a POST creates nothing.
+ * A request to a path that names an ID changes or deletes that record. A successful POST to a
+ * collection that names no new ID is `unattributed`: it may have created a record the ledger cannot name.
+ */
+export function describeWrite(input: {
+  method: string;
+  url: string;
+  status: number;
+  /** The parsed JSON response, when it had one. */
+  body?: unknown;
+  /** The request's body as sent. */
+  requestBody?: string;
+  location?: string;
+}): Pick<WriteEntry, "id" | "record" | "created" | "unattributed"> {
+  const url = new URL(input.url);
+  const segments = pathSegments(url.pathname);
+  const last = segments.at(-1);
+  const ok = input.status >= 200 && input.status < 400;
+  const onPath = recordOnPath(segments);
+  if (input.method !== "POST" || !last || ID_LIKE.test(last)) return onPath;
+  const operation = graphqlOperation(input.requestBody);
+  if (operation !== undefined && operation !== "mutation") return {};
+  const named = idFromBody(input.body);
+  let id = named.id;
+  let collection = last;
+  if (!id && !named.several && input.location) {
+    const located = pathSegments(new URL(input.location, url).pathname);
+    const locatedId = located.at(-1);
+    if (locatedId && ID_LIKE.test(locatedId) && located.length >= 2) {
+      id = locatedId;
+      collection = located.at(-2)!;
+    }
+  }
+  // POST /items/17/archive or a GraphQL update that answers {"id": 17} acts on record 17, which the
+  // request named; it does not create one.
+  if (id && !requestWords(url, input.requestBody).has(id)) return { id, record: `${collection}/${id}`.toLowerCase(), created: ok };
+  if (id) return onPath.record ? onPath : { id };
+  return ok ? { ...onPath, unattributed: true } : onPath;
+}
+
+/**
  * Lists every state-changing request (POST, PUT, PATCH, DELETE) that any browser context of the
- * run sends to the target origin, and writes the list to writes.json in the run folder.
+ * run sends as the application's own traffic (isAppTraffic): to the target origin, or to its API on
+ * another origin. It writes the list to writes.json in the run folder.
  * Teardown commands and people use it to find and remove what the run created.
  */
 export class WriteLedger {
@@ -109,15 +199,9 @@ export class WriteLedger {
 
   watch(context: BrowserContext): void {
     context.on("response", (response) => {
-      const method = response.request().method();
-      if (!isWriteMethod(method, { withDelete: true })) return;
-      let origin: string;
-      try {
-        origin = new URL(response.url()).origin;
-      } catch {
-        return;
-      }
-      if (origin !== this.meta.origin) return;
+      const request = response.request();
+      const method = request.method();
+      if (!isWriteMethod(method, { withDelete: true }) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin)) return;
       const task = this.add(method, response).finally(() => this.pending.delete(task));
       this.pending.add(task);
     });
@@ -126,14 +210,15 @@ export class WriteLedger {
   private async add(method: string, response: Response): Promise<void> {
     const entry: WriteEntry = { at: new Date().toISOString(), method, url: redactString(response.url()), status: response.status() };
     this.writes.push(entry);
-    let bodyId: string | undefined;
+    let body: unknown;
     try {
-      if ((response.headers()["content-type"] ?? "").includes("json")) bodyId = idFromBody(await response.json());
+      if ((response.headers()["content-type"] ?? "").includes("json")) body = await response.json();
     } catch {
-      // The body is gone when the page navigated or the context closed. The path and Location header are enough.
+      // The body is gone when the page navigated or the context closed. The path and Location header are what is left.
     }
     try {
-      Object.assign(entry, describeWrite({ method, url: response.url(), status: entry.status, bodyId, location: response.headers().location }));
+      const requestBody = response.request().postData() ?? undefined;
+      Object.assign(entry, describeWrite({ method, url: response.url(), status: entry.status, body, requestBody, location: response.headers().location }));
     } catch {
       // An unparsable URL keeps the entry without a record.
     }
@@ -143,6 +228,11 @@ export class WriteLedger {
   /** The records this run created, as "<collection>/<id>" in lower case. */
   createdRecords(): string[] {
     return [...new Set(this.writes.filter((entry) => entry.created && entry.record).map((entry) => entry.record!))];
+  }
+
+  /** The writes that may have created a record the ledger could not name, as "POST /api/login" or "POST api.example.com/graphql". */
+  unattributed(): string[] {
+    return [...new Set(this.writes.filter((entry) => entry.unattributed).map((entry) => `${entry.method} ${requestName(entry.url, this.meta.origin)}`))];
   }
 
   /** Wait for the responses still being read, then write the file. */
