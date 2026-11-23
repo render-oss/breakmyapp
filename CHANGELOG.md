@@ -24,11 +24,11 @@
   objects in the answer that carry an `id`, `_id`, or `uuid`. A GraphQL
   create, `{"data": {"createServer": {"id": "a1"}}}`, was never listed as
   created; it is now, as `graphql/a1`, and a GraphQL query sent as a POST
-  creates nothing. An ID the request already named, in its path or its body,
-  is that record's, not a new one: before, `POST /items/archive` with
-  `{"id": 17}` was listed as creating `archive/17`. A create whose ID the
-  client sends is no longer listed as created. A successful POST to a
-  collection whose answer names no single new ID is marked
+  creates nothing. An ID the request already named, in its path, an ID field
+  of its body, or an ID argument of a GraphQL document, is not a new record:
+  before, `POST /items/archive` with `{"id": 17}` was listed as creating
+  `archive/17`. A successful POST to a collection whose answer names no
+  single new ID, or one its body named, such as an ID the client chose, is marked
   `"unattributed": true`, and with `--allow-deletes` the summary, the HTML
   report, and `summary.unattributedWrites` list those requests, since
   whatever they created was not deleted. The delete pass still deletes only

@@ -681,16 +681,18 @@ npx breakmyapp test https://staging.example.com --yes \
    status, and the record ID from the response body, the `Location` header,
    or the request path. A successful POST to a collection is marked
    `"created": true`, with the record as `"items/17"`, when its response
-   names one ID the request did not: the ID of the shallowest objects in the
+   names one ID the request did not name in its path, in an ID field of its
+   body (`id`, `_id`, `uuid`, or a name ending in `Id` or `_id`), or as an ID
+   argument of a GraphQL document: the ID of the shallowest objects in the
    JSON answer that carry an `id`, `_id`, or `uuid`, such as `{"id": 17}`,
    `{"item": {"id": 17}}`, or a GraphQL mutation's
    `{"data": {"createServer": {"id": "a1"}}}` (recorded as `"graphql/a1"`,
    after the endpoint's path). A GraphQL query sent as a POST creates
    nothing. A successful POST to a collection whose response names no such
-   ID, names several, or was unreadable is marked `"unattributed": true`: it
-   may have created a record the ledger cannot name, such as one whose ID the
-   client chose and sent, and with `--allow-deletes` the summary lists those
-   requests.
+   ID, names several, names one its body named, or was unreadable is marked
+   `"unattributed": true`: it may have created a record the ledger cannot
+   tell was new, such as one whose ID the client chose and sent, and with
+   `--allow-deletes` the summary lists those requests.
 4. **Tagged data.** Synthetic names, emails, titles, and free text carry the
    run tag, such as `Test title bma-7f3a1c` or `qa.tester+bma-7f3a1c@example.com`,
    so leftovers are easy to find. The AI agent gets the same tagged values
