@@ -6,6 +6,7 @@ import { lastAgent } from "./remember.js";
 
 export const AGENTS = ["claude", "codex", "vscode", "copy", "none"] as const;
 export type AgentTarget = (typeof AGENTS)[number];
+export type CliAgentTarget = "claude" | "codex";
 
 /** True when `command` is an executable on the PATH. */
 export function onPath(command: string, env: NodeJS.ProcessEnv = process.env): boolean {
@@ -21,14 +22,31 @@ export function available(agent: AgentTarget, env: NodeJS.ProcessEnv = process.e
   return agent === "claude" || agent === "codex" ? onPath(agent, env) : true;
 }
 
+function defaultCliAgent(env: NodeJS.ProcessEnv): CliAgentTarget | undefined {
+  if (onPath("claude", env)) return "claude";
+  if (onPath("codex", env)) return "codex";
+  return undefined;
+}
+
 /**
- * The agent `fix` uses without --agent: the one this project used last, when it is still there;
- * otherwise Claude Code when `claude` is on the PATH, otherwise the clipboard.
+ * The agent `fix` uses without --agent: the one this project used last, when it is still available;
+ * otherwise Claude Code when `claude` is on the PATH, otherwise Codex when `codex` is on the PATH,
+ * otherwise the clipboard.
  */
 export function defaultAgent(env: NodeJS.ProcessEnv = process.env, projectDir?: string): AgentTarget {
   const last = projectDir ? lastAgent(projectDir, env) : undefined;
   if (last && (AGENTS as readonly string[]).includes(last) && last !== "none" && available(last as AgentTarget, env)) return last as AgentTarget;
-  return onPath("claude", env) ? "claude" : "copy";
+  return defaultCliAgent(env) ?? "copy";
+}
+
+/**
+ * The CLI agent `fix --headless` uses without --agent: the project's last agent when it is `claude`
+ * or `codex` and still on the PATH, otherwise `claude` on the PATH, otherwise `codex` on the PATH.
+ */
+export function defaultHeadlessAgent(env: NodeJS.ProcessEnv = process.env, projectDir?: string): CliAgentTarget | undefined {
+  const last = projectDir ? lastAgent(projectDir, env) : undefined;
+  if ((last === "claude" || last === "codex") && onPath(last, env)) return last;
+  return defaultCliAgent(env);
 }
 
 /** Opens a URL with the operating system's handler, such as a browser or a registered app. */

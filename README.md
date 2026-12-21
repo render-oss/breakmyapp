@@ -212,10 +212,12 @@ Read breakmyapp-results/2026-11-07_12-00-00/fixes/BMA-0003.md, make the smallest
 terminal), `codex` (Codex CLI in this terminal), `vscode` (a Claude Code tab
 in VS Code), `copy` (the clipboard), or `none` (print the prompt only).
 Without it, `fix` uses the agent this project used last; a project's first fix
-goes to Claude Code when `claude` is on the PATH, and to the clipboard
-otherwise. The last agent is kept per project in your cache
-(`~/.cache/breakmyapp/agents.json`), not in the repository. `fix --all` hands
-over every confirmed finding in one prompt, highest severity first.
+goes to Claude Code when `claude` is on the PATH, to Codex when `codex` is on
+the PATH, and to the clipboard otherwise. The last agent is kept per project in
+your cache (`~/.cache/breakmyapp/agents.json`), not in the repository; a
+fallback to the clipboard is not saved, so installing `claude` or `codex` later
+switches to it automatically. `fix --all` hands over every confirmed finding in
+one prompt, highest severity first.
 
 ### Fix with no one at the keyboard
 
@@ -224,10 +226,12 @@ npx breakmyapp fix --all --headless             # one branch, one agent run, ver
 npx breakmyapp fix BMA-0003 --headless --agent codex
 ```
 
-`--headless` runs `claude -p` (file edits accepted, and only `npx breakmyapp
-verify` allowed in the shell) or `codex exec --full-auto`. It needs a clean
-working tree. Each confirmed finding, highest severity first, gets its own
-branch, `breakmyapp/fix-<id>`, from the branch you are on:
+`--headless` runs `claude -p` (file edits accepted, and only `breakmyapp
+verify` via `npx`, `bunx`, `pnpm dlx`, or global `breakmyapp` allowed in the
+shell) or `codex exec --full-auto`. Without `--agent`, it uses the project's
+last CLI agent (`claude` or `codex`), else `claude` or `codex` on the PATH. It
+needs a clean working tree. Each confirmed finding, highest severity first,
+gets its own branch, `breakmyapp/fix-<id>`, from the branch you are on:
 
 1. The agent fixes the finding from its brief, within 15 minutes. It is told
    not to commit or switch branches.
@@ -279,9 +283,13 @@ context and is the only path to a confirmed finding.
 No extra API key. Your coding agent calls the toolbox over MCP, finds bugs, and
 fixes them in the same session.
 
-Claude Code: install the plugin from this repository, or add the server by hand:
+Claude Code: add this repository as a plugin marketplace and install BreakMyApp,
+or add the MCP server by hand:
 
 ```bash
+claude plugin marketplace add render-oss/breakmyapp
+claude plugin install breakmyapp@breakmyapp
+# or add only the MCP server:
 claude mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
 ```
 
@@ -299,6 +307,7 @@ server by hand:
 
 ```bash
 codex plugin marketplace add render-oss/breakmyapp
+# or add only the MCP server:
 codex mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
 ```
 

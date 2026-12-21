@@ -14,7 +14,7 @@ import { writeHtml } from "../report/html.js";
 import { buildFindingsFile, writeFindingsFile } from "../report/json.js";
 import { writeTests } from "../report/tests.js";
 import type { FindingsFile } from "../findings/schema.js";
-import { writeBriefs } from "../fix/brief.js";
+import { writeBrief, writeBriefs } from "../fix/brief.js";
 import { findProjectDir, fixContext } from "../fix/prompt.js";
 import { Coverage, type NotTested } from "./coverage.js";
 import { connectionError, isConnectionError, originAnswers } from "./outage.js";
@@ -28,6 +28,14 @@ export const VERSION: string = (require("../../package.json") as { version: stri
 
 export function makeRunId(date = new Date()): string {
   return date.toISOString().replace(/[:.]/g, "-").replace("T", "_").slice(0, 19);
+}
+
+/** Pick a run ID whose directory does not exist yet under `outDir`, so two runs in the same second do not overwrite each other. */
+export function uniqueRunId(outDir: string, base = makeRunId()): string {
+  if (!existsSync(path.resolve(outDir, base))) return base;
+  let suffix = 2;
+  while (existsSync(path.resolve(outDir, `${base}-${suffix}`))) suffix += 1;
+  return `${base}-${suffix}`;
 }
 
 /** A short tag for the data a run creates, for example "bma-7f3a1c". */
@@ -153,7 +161,7 @@ export class Recorder {
       if (options.config.verbose) options.output.info(message);
     });
     this.startedAt = options.startedAt ?? new Date();
-    this.runId = options.config.runId ?? makeRunId(this.startedAt);
+    this.runId = options.config.runId ?? uniqueRunId(options.config.outDir, makeRunId(this.startedAt));
     this.dir = path.resolve(options.config.outDir, this.runId);
     this.projectDir = options.config.projectDir ?? findProjectDir();
     this.deadline = options.config.timeoutMs >= Number.MAX_SAFE_INTEGER / 2 ? Number.POSITIVE_INFINITY : this.startedAt.getTime() + options.config.timeoutMs;
@@ -310,7 +318,10 @@ export class Recorder {
     const existing = owner && this.findings.find((finding) => finding.id === owner.id);
     if (owner && existing) {
       this.deduper.forget(candidate.signature);
-      return [this.attach(existing, owner, candidate, replayed.reproduction, steps)];
+      const attachedId = this.attach(existing, owner, candidate, replayed.reproduction, steps);
+      const updated = this.findings.find((item) => item.id === attachedId);
+      if (updated?.status === "confirmed") await this.writeFindingBrief(updated);
+      return [attachedId];
     }
     const id = nextId(this.findings.length);
     const reproduction = id === replayedAs ? replayed.reproduction : moveArtifacts(replayed.reproduction, id);
@@ -320,6 +331,7 @@ export class Recorder {
     if (finding.status === "confirmed" && this.firstFindingAt === null) this.firstFindingAt = Date.now();
     this.options.output.finding(finding);
     this.persist();
+    if (finding.status === "confirmed") await this.writeFindingBrief(finding);
     return [id];
   }
 
@@ -350,6 +362,8 @@ export class Recorder {
       return false;
     }
     this.upgrade(existing, candidate, reproduction, steps, "The first context it was seen in did not reproduce; this one did.");
+    const upgraded = this.findings.find((item) => item.id === existing.id);
+    if (upgraded?.status === "confirmed") await this.writeFindingBrief(upgraded);
     return true;
   }
 
@@ -529,8 +543,17 @@ export class Recorder {
     };
   }
 
-  /** Write findings.json and the HTML report with the current state. Safe to call often. */
+  private async writeFindingBrief(finding: Finding): Promise<void> {
+    await writeBrief(finding, fixContext(this.dir, this.runId, this.projectDir));
+  }
+
+  /** Write Playwright tests, findings.json, and the HTML report with the current state. Safe to call often. */
   persist(): FindingsFile {
+    const testFiles = writeTests(this.dir, this.findings);
+    for (const finding of this.findings) {
+      const file = testFiles.get(finding.id);
+      if (file) finding.testFile = file;
+    }
     const pages = this.pages.map((page) => ({ ...page, screenshot: page.screenshot ? path.relative(this.dir, page.screenshot) : undefined }));
     const file = buildFindingsFile(this.summary(), this.findings, pages, this.accessibility, this.baseline);
     writeFindingsFile(this.dir, file);
@@ -540,11 +563,6 @@ export class Recorder {
 
   /** Write every artifact, including the Playwright tests and the fix briefs, and point `latest` at this run. */
   async finalize(): Promise<{ file: FindingsFile; paths: { report: string; findings: string; tests: string } }> {
-    const testFiles = writeTests(this.dir, this.findings);
-    for (const finding of this.findings) {
-      const file = testFiles.get(finding.id);
-      if (file) finding.testFile = file;
-    }
     const file = this.persist();
     await writeBriefs(this.findings, fixContext(this.dir, this.runId, this.projectDir));
     const outDir = path.resolve(this.options.config.outDir);

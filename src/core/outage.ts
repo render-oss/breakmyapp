@@ -47,3 +47,20 @@ export async function originAnswers(origin: string, attempts = 4, waitMs = 1000,
   }
   return false;
 }
+
+/**
+ * Checks whether `url` accepts an HTTP request. Returns `undefined` when reachable, or the failure
+ * code or message when the target cannot be reached.
+ */
+export async function reachable(url: string, timeoutMs = 10_000): Promise<string | undefined> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    await fetch(url, { method: "GET", redirect: "manual", signal: controller.signal });
+    return undefined;
+  } catch (error) {
+    return (error as { cause?: { code?: string } }).cause?.code ?? (error instanceof Error ? error.message : String(error));
+  } finally {
+    clearTimeout(timer);
+  }
+}

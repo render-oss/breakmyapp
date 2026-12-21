@@ -1,0 +1,15 @@
+{
+  "name": "breakmyapp",
+  "owner": { "name": "BreakMyApp" },
+  "metadata": {
+    "description": "Find the bugs in your web app before your users do."
+  },
+  "plugins": [
+    {
+      "name": "breakmyapp",
+      "source": "./plugins/claude-code",
+      "description": "Test a running web app with BreakMyApp, then fix every finding and prove each fix with breakmyapp verify.",
+      "category": "testing"
+    }
+  ]
+}
