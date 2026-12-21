@@ -9,7 +9,7 @@ import { replayValues } from "../findings/identity.js";
 import { createOutput } from "../core/output.js";
 import { makeRunId, makeRunTag, runTest, VERSION, type RunOptions } from "../core/run.js";
 import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
-import { createRunHooks } from "../core/hooks.js";
+import { reachable } from "../core/outage.js";
 import { createProvider, createReviewer, DEFAULT_MAX_AGENT_ACTIONS, DEFAULT_MAX_TOKENS, defaultMaxSteps, detectProvider, NO_REVIEW } from "../agent/registry.js";
 import { describeModels } from "../agent/loop.js";
 import { MCP_AGENT_ACTIONS, serveMcp } from "../mcp/server.js";
@@ -22,7 +22,8 @@ import type { Finding, RunSummary, TestConfig, ViewportChoice } from "../core/ty
 import { findFinding, loadRun, runFixContext } from "../core/runs.js";
 import { verifyFinding } from "../findings/verify.js";
 import { writeBrief, writeBriefs } from "../fix/brief.js";
-import { AGENTS, defaultAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
+import { createRunHooks } from "../core/hooks.js";
+import { AGENTS, defaultAgent, defaultHeadlessAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
 import { runHeadlessFixes, summaryLine } from "../fix/headless.js";
 import { rememberAgent } from "../fix/remember.js";
 import { fixAllPrompt, projectPath } from "../fix/prompt.js";
@@ -83,19 +84,6 @@ async function confirmAuthorization(origin: string): Promise<boolean> {
     return /^y(es)?$/i.test(answer.trim());
   } finally {
     rl.close();
-  }
-}
-
-async function reachable(url: string): Promise<string | undefined> {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10_000);
-    await fetch(url, { method: "GET", redirect: "manual", signal: controller.signal });
-    clearTimeout(timer);
-    return undefined;
-  } catch (error) {
-    const cause = (error as { cause?: { code?: string } }).cause?.code ?? (error instanceof Error ? error.message : String(error));
-    return cause;
   }
 }
 
@@ -451,7 +439,7 @@ export function buildProgram(): Command {
     .description("Write a fix brief for a confirmed finding and hand it to a coding agent with a two-line prompt.")
     .argument("[finding-id]", "finding ID, for example BMA-0001")
     .option("--all", "hand over every confirmed finding in one prompt, highest severity first", false)
-    .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: the agent this project used last, else claude when it is on the PATH, else copy`)
+    .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: the agent this project used last, else claude or codex when on the PATH, else copy`)
     .option("--headless", "fix each finding with no one at the keyboard: its own branch, the agent run headless, verify, and one pull request per verified fix (claude or codex)", false)
     .option("--url <url>", "with --headless: the app verify replays against after each fix; defaults to the run's target")
     .option("--auth <file>", "with --headless: a Playwright storage state for verify, as for breakmyapp verify --auth")
@@ -464,16 +452,23 @@ export function buildProgram(): Command {
       const run = loadRun(opts.out, opts.run);
       const { dir, data } = run;
       const ctx = runFixContext(run);
-      const agent = (opts.agent ?? defaultAgent(process.env, ctx.projectDir)) as AgentTarget;
-      if (!AGENTS.includes(agent)) {
+      if (opts.agent !== undefined && !AGENTS.includes(opts.agent as AgentTarget)) {
         process.stderr.write(`--agent must be one of ${AGENTS.join(", ")}, not "${opts.agent}".\n`);
         process.exitCode = 2;
         return;
       }
       if (opts.headless) {
-        await headlessFix(findingId, opts, agent, run, ctx);
+        const chosen = opts.agent !== undefined ? (opts.agent as AgentTarget) : defaultHeadlessAgent(process.env, ctx.projectDir);
+        if (!chosen) {
+          process.stderr.write(`Neither "claude" nor "codex" is on the PATH. Install Claude Code or Codex, or pass --agent claude or --agent codex.\n`);
+          process.exitCode = 2;
+          return;
+        }
+        if (opts.agent !== undefined && (chosen === "claude" || chosen === "codex")) rememberAgent(ctx.projectDir, chosen);
+        await headlessFix(findingId, opts, chosen, run, ctx);
         return;
       }
+      const agent = (opts.agent ?? defaultAgent(process.env, ctx.projectDir)) as AgentTarget;
       let prompt: string;
       if (opts.all) {
         const confirmed = sortFindings(data.findings.filter((finding) => finding.status === "confirmed" && finding.ignored === undefined));
@@ -505,7 +500,7 @@ export function buildProgram(): Command {
       }
       process.stdout.write(`${prompt}\n`);
       const result = await launchAgent(agent, prompt, ctx.projectDir);
-      if (agent !== "none") rememberAgent(ctx.projectDir, agent);
+      if (agent !== "none" && (opts.agent !== undefined || agent !== "copy")) rememberAgent(ctx.projectDir, agent);
       if (result.message) process.stderr.write(`${result.message}\n`);
       process.exitCode = result.exitCode;
     });

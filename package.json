@@ -1,6 +1,7 @@
 {
   "name": "breakmyapp",
   "version": "0.5.0",
+  "mcpName": "io.github.render-oss/breakmyapp",
   "description": "Find the bugs in your web app before your users do.",
   "license": "Apache-2.0",
   "type": "module",

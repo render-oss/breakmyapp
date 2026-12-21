@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- The MCP server's `run_test` tool starts a fresh run when called a second time
+  in the same session (as step 5 of the `breakmyapp-fix-loop` skill does after
+  fixing findings), when an earlier run stopped early, or when `url` changes
+  target on a server started without `--url`, keeping the earlier run on disk
+  so `baseline` can compare against it. Before, `run_test` reused the first
+  `Recorder`, so a post-fix rerun reported every fixed bug as still confirmed
+  and threw if given the first run as `baseline`. `run_test` also checks target
+  reachability before opening a run, pins the target origin when `--url` is
+  set, honors MCP request cancellation, and sends MCP progress notifications
+  per explored page.
+- `Recorder` writes exported Playwright tests on every `persist()` and writes a
+  confirmed finding's `fixes/<id>.md` brief as soon as the finding confirms, so
+  `index.html` fix links and prompts never point at a missing brief while a run
+  or MCP session is still open.
+- `breakmyapp fix` without `--agent` falls back to `codex` on the PATH when
+  `claude` is absent, does not save an automatic fallback to `copy` in
+  `~/.cache/breakmyapp/agents.json`, and in `--headless` mode picks `claude` or
+  `codex` on the PATH even when the project last used `vscode` or `copy`
+  interactively. `fix --headless` with `claude` also permits `breakmyapp
+  verify` via `bunx`, `pnpm dlx`, or a global `breakmyapp` binary alongside
+  `npx`.
+- Adds `.claude-plugin/marketplace.json` and `plugins/claude-code/README.md`
+  for `claude plugin marketplace add render-oss/breakmyapp`, adds `server.json`
+  and `package.json` `mcpName` for the MCP Registry, and quotes the `ignore`
+  glob list in `action/action.yml` so shell wildcards reach the CLI intact.
 - When the browser binary for BreakMyApp's Playwright version is not installed
   yet, `test`, `verify`, `replay`, `card`, and `mcp` download it on first use
   from BreakMyApp's own Playwright package (`--only-shell` for headless

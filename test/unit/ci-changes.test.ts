@@ -26,7 +26,7 @@ describe("CI change detection", () => {
     expect(jobsFor(["test/unit/registry.test.ts"])).toEqual({ test: true, browser: false, bench: false });
     expect(jobsFor(["test/browser/agent.test.ts"])).toEqual({ test: true, browser: true, bench: false });
     expect(jobsFor(["fixtures/broken/server.mjs"])).toEqual({ test: true, browser: true, bench: false });
-    expect(jobsFor(["telemetry/server.mjs", "action/body.mjs", "plugins/codex/plugin.json"])).toEqual({ test: true, browser: true, bench: false });
+    expect(jobsFor(["telemetry/server.mjs", "action/body.mjs", "plugins/codex/plugin.json", ".claude-plugin/marketplace.json", "server.json"])).toEqual({ test: true, browser: true, bench: false });
   });
 
   it("runs only the bench job for a change to the benchmark's records", () => {

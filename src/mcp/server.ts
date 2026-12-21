@@ -10,6 +10,7 @@ import { WriteLedger } from "../core/ledger.js";
 import { runDeletePass } from "../explorer/deletes.js";
 import path from "node:path";
 import { checkTarget, MAX_DEPTH, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
+import { reachable } from "../core/outage.js";
 import type { BrowserName, TestConfig } from "../core/types.js";
 import { explore } from "../explorer/explore.js";
 import { runMobilePass } from "../explorer/mobile.js";
@@ -42,6 +43,7 @@ interface Live {
   recorder: Recorder;
   agent: AgentSession;
   config: TestConfig;
+  crawled: boolean;
 }
 
 function text(data: unknown) {
@@ -53,12 +55,31 @@ export async function serveMcp(options: McpOptions): Promise<void> {
   let live: Live | undefined;
   let browser: BrowserSession | undefined;
 
-  const ensure = async (candidateUrl?: string): Promise<Live> => {
-    if (live) return live;
-    const raw = candidateUrl ?? options.url;
+  const closeLive = async (silent = false): Promise<void> => {
+    const prev = live;
+    const prevBrowser = browser;
+    live = undefined;
+    browser = undefined;
+    const guard = <T>(promise: Promise<T> | undefined) => (silent ? promise?.catch(() => undefined) : promise);
+    if (prev) {
+      await guard(prev.recorder.session.ledger?.flush());
+      await prev.agent.close().catch(() => undefined);
+    }
+    await guard(prevBrowser?.close());
+  };
+
+  const resolveTarget = (candidateUrl?: string) => {
+    const raw = candidateUrl ?? live?.config.targetUrl ?? options.url;
     if (!raw) throw new Error("No target yet. Start the server with --url, or call navigate_internal with a full URL such as http://localhost:3000.");
     const check = checkTarget(raw);
     if (!check.ok) throw new Error(check.reason);
+    if (options.url) {
+      const pinned = checkTarget(options.url);
+      if (!pinned.ok) throw new Error(pinned.reason);
+      if (check.origin !== pinned.origin) {
+        throw new Error(`Target origin is pinned to ${pinned.origin} by --url (got ${check.origin}).`);
+      }
+    }
     if (!check.local && !options.yes) {
       throw new Error(`${check.origin} is not a local origin. Start the server with --url ${check.origin} --yes to confirm you own it or have permission.`);
     }
@@ -67,9 +88,15 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       const writeCheck = checkWriteOrigin(check.origin, check.local, project);
       if (!writeCheck.ok) throw new Error(writeCheck.reason);
     }
+    return { targetUrl: normalizeTargetUrl(raw), origin: check.origin, project };
+  };
+
+  const ensure = async (candidateUrl?: string): Promise<Live> => {
+    if (live) return live;
+    const { targetUrl, origin, project } = resolveTarget(candidateUrl);
     const config: TestConfig = {
-      targetUrl: normalizeTargetUrl(raw),
-      origin: check.origin,
+      targetUrl,
+      origin,
       maxPages: 25,
       maxActions: 100,
       maxDepth: MAX_DEPTH,
@@ -100,7 +127,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
     ledger.open(path.join(recorder.dir, "writes.json"), { runId: recorder.runId, tag: config.runTag! });
     const agent = await AgentSession.start(recorder, MCP_AGENT_ACTIONS);
     output.header(VERSION, config.targetUrl, "desktop 1440×900 (MCP)", options.browser);
-    live = { recorder, agent, config };
+    live = { recorder, agent, config, crawled: false };
     return live;
   };
 
@@ -138,33 +165,61 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           .describe("An earlier run to compare with: a run ID under the output directory, a run folder, or a findings.json path. Each finding is labeled new, still open, or flaky, and the baseline's other findings are replayed to tell which are fixed"),
       }),
     },
-    async (input) => {
+    async (input, extra) => {
       try {
         // Read before the crawl, so a wrong path fails at once.
         const baseline = input.baseline ? resolveBaseline(input.baseline, options.outDir) : undefined;
         const ignored = loadIgnores(findProjectDir());
+        const { targetUrl: normalizedTarget } = resolveTarget(input.url);
+        const unreachable = await reachable(normalizedTarget);
+        if (unreachable) {
+          throw new Error(`Cannot reach ${normalizedTarget} (${unreachable}). Start the application and try again.`);
+        }
+        if (live && (live.crawled || live.recorder.shouldStop() || (input.url !== undefined && normalizedTarget !== live.config.targetUrl))) {
+          await closeLive();
+        }
         const current = await ensure(input.url);
         if (baseline && baseline.data.summary.runId === current.recorder.runId) throw new Error("The baseline is this session's own run. Pass the ID of an earlier run.");
+        current.crawled = true;
         const config = input.unlimited
           ? { ...current.config, maxPages: NO_LIMIT, maxActions: NO_LIMIT, maxDepth: NO_LIMIT, unlimited: true }
           : { ...current.config, maxPages: input.max_pages ?? current.config.maxPages, maxActions: input.max_actions ?? current.config.maxActions };
+        const progressToken = extra?._meta?.progressToken;
+        const shouldStop = (): string | undefined =>
+          current.recorder.shouldStop() ?? (extra?.signal?.aborted ? "cancelled by the MCP client" : undefined);
         const result = await explore(current.recorder.session, config, current.recorder.dir, {
-          onPage: (page) => current.recorder.addPage(page),
+          onPage: (page) => {
+            current.recorder.addPage(page);
+            if (progressToken !== undefined) {
+              void extra
+                .sendNotification({
+                  method: "notifications/progress",
+                  params: {
+                    progressToken,
+                    progress: current.recorder.pages.length,
+                    ...(config.unlimited ? {} : { total: config.maxPages }),
+                    message: page.url,
+                  },
+                })
+                .catch(() => undefined);
+            }
+          },
           onCandidate: (candidate, context, replay) => current.recorder.record(candidate, context, replay),
           onVerifiedCandidate: (candidate, verify, replay) => current.recorder.recordWith(candidate, verify, replay),
           signups: current.recorder.signups,
           coverage: current.recorder.coverage,
           onAccessibility: (violations) => current.recorder.addAccessibility(violations),
-          shouldStop: () => current.recorder.shouldStop(),
+          shouldStop,
           log: () => undefined,
         });
         current.recorder.interactions += result.interactions;
+        if (extra?.signal?.aborted) current.recorder.stoppedEarly ??= "cancelled by the MCP client";
         // The coverage summary says which checks the stop cut short, as the CLI run does.
         current.recorder.stoppedEarly ??= result.stopped;
-        await runMobilePass(current.recorder, current.recorder.pages, () => undefined);
+        if (!shouldStop()) await runMobilePass(current.recorder, current.recorder.pages, () => undefined);
         current.recorder.interactions += await runDeletePass(current.recorder.session, config, current.recorder.pages, {
           onCandidate: (candidate, context) => current.recorder.record(candidate, context),
-          shouldStop: () => current.recorder.shouldStop(),
+          shouldStop,
           log: () => undefined,
           cover: (url, skipped) => current.recorder.coverage.record("delete-records", url, skipped),
         });
@@ -287,12 +342,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
   );
 
   const shutdown = async () => {
-    if (live) {
-      await live.recorder.session.ledger?.flush();
-      await live.recorder.finalize().catch(() => undefined);
-      await live.agent.close().catch(() => undefined);
-    }
-    await browser?.close();
+    await closeLive(true);
   };
   process.on("SIGINT", () => void shutdown().then(() => process.exit(0)));
   process.on("SIGTERM", () => void shutdown().then(() => process.exit(0)));

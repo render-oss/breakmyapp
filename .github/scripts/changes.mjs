@@ -35,7 +35,7 @@ export const IGNORED = {
   // The browser tests in Firefox and WebKit.
   browser: [...DOCS, BENCH_RECORDS, /^test\/unit\//],
   // The crawler pass of bugbench: the CLI against benchmark/bugbench.
-  bench: [...DOCS, /^test\//, /^fixtures\//, /^plugins\//, /^\.agents\//, /^telemetry\//, /^action\//],
+  bench: [...DOCS, /^test\//, /^fixtures\//, /^plugins\//, /^\.agents\//, /^\.claude-plugin\//, /^server\.json$/, /^telemetry\//, /^action\//],
 };
 
 /** Which jobs the changed files need. Undefined files (unknown change) need every job. */

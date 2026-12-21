@@ -128,8 +128,8 @@ runs:
         set -o pipefail
         writes=""
         if [ "$BMA_ALLOW_WRITES" = "true" ]; then writes="--allow-writes"; fi
-        ignore=""
-        if [ -n "$BMA_IGNORE" ]; then ignore="--ignore $BMA_IGNORE"; fi
+        ignore=()
+        if [ -n "$BMA_IGNORE" ]; then ignore=(--ignore "$BMA_IGNORE"); fi
         a11y=""
         if [ "$BMA_A11Y" = "true" ]; then a11y="--a11y"; fi
         # Commands go in an array, so their quotes and spaces reach the CLI unchanged.
@@ -148,7 +148,7 @@ runs:
           if "${bma[@]}" test --help | grep -q -- "--baseline"; then baseline=(--baseline "$BMA_BASELINE")
           else echo "breakmyapp@$BMA_VERSION has no --baseline; the run is not compared with the base branch." >&2; fi
         fi
-        "${bma[@]}" test "$BMA_URL" --yes --ai "$BMA_AI" --ai-max-cost "$BMA_AI_MAX_COST" $writes $ignore $a11y "${hooks[@]}" "${browser[@]}" "${baseline[@]}" \
+        "${bma[@]}" test "$BMA_URL" --yes --ai "$BMA_AI" --ai-max-cost "$BMA_AI_MAX_COST" $writes "${ignore[@]}" $a11y "${hooks[@]}" "${browser[@]}" "${baseline[@]}" \
           --max-pages "$BMA_MAX_PAGES" --max-actions "$BMA_MAX_ACTIONS" --timeout "$BMA_TIMEOUT" \
           --out ./breakmyapp-results
         node "$GITHUB_ACTION_PATH/summary.mjs" ./breakmyapp-results/latest/findings.json >> "$GITHUB_OUTPUT"
