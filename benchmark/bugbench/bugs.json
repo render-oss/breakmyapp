@@ -169,7 +169,7 @@
       "category": "validation",
       "interaction": "form",
       "route": "/signup",
-      "expect": "agent",
+      "expect": "crawler",
       "probe": [
         { "goto": "/signup" },
         { "fill": "#name", "value": "Probe User" },
@@ -186,7 +186,7 @@
       "category": "data",
       "interaction": "form",
       "route": "/projects/:id",
-      "expect": "agent",
+      "expect": "crawler",
       "probe": [
         { "goto": "/projects/{project}" },
         { "fill": "#task-title", "value": "Probe date" },
@@ -203,7 +203,7 @@
       "category": "data",
       "interaction": "form",
       "route": "/settings",
-      "expect": "agent",
+      "expect": "crawler",
       "probe": [{ "goto": "/settings" }, { "fill": "#display-name", "value": "Ada O'Brien" }, { "click": "#save-settings" }, { "wait": 500 }],
       "assertion": { "kind": "visible_text", "selector": "#greeting", "value": "&#39;" },
       "match": { "routes": ["/settings", "/dashboard"], "evidence": ["&#39;|&amp;|&#x27;|escap|html entit"] }
@@ -214,7 +214,7 @@
       "category": "data",
       "interaction": "form",
       "route": "/dashboard",
-      "expect": "agent",
+      "expect": "crawler",
       "probe": [{ "goto": "/dashboard" }, { "fill": "#new-project-name", "value": "Probe project" }, { "click": "#create-project" }, { "wait": 500 }],
       "assertion": { "kind": "visible_text", "selector": "#projects", "value": "NaN tasks" },
       "match": { "evidence": ["NaN"] }
@@ -315,7 +315,7 @@
       "category": "crash",
       "interaction": "keyboard",
       "route": "/dashboard",
-      "expect": "phase3",
+      "expect": "crawler",
       "probe": [{ "goto": "/dashboard" }, { "press": "/" }, { "wait": 200 }],
       "assertion": { "kind": "page_error", "value": "reading 'focus'" },
       "match": { "evidence": ["reading .focus.|shortcut|slash"] }
@@ -337,7 +337,7 @@
       "category": "validation",
       "interaction": "upload",
       "route": "/settings",
-      "expect": "phase3",
+      "expect": "crawler",
       "probe": [{ "goto": "/settings" }, { "upload": "#avatar-file", "name": "avatar.png", "mimeType": "image/png" }, { "click": "#upload-avatar" }, { "wait": 300 }],
       "assertion": { "kind": "visible_text", "selector": "#avatar-result", "value": "Only JPG and PNG images are allowed" },
       "match": { "evidence": ["avatar|upload", "png|jpg|image|reject"] }
@@ -359,7 +359,7 @@
       "category": "data",
       "interaction": "dialog",
       "route": "/projects/:id",
-      "expect": "phase3",
+      "expect": "crawler",
       "probe": [{ "goto": "/projects/{project}" }, { "dialog": "accept" }, { "click": "#tasks li:nth-child(1) .delete" }, { "wait": 800 }, { "reload": true }],
       "assertion": { "kind": "visible_text", "selector": "#tasks", "value": "Draft homepage copy" },
       "match": { "evidence": ["delet|remov", "wrong|other|next|different|below"] }

@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "summary": {
     "schemaVersion": 1,
-    "version": "0.1.3",
-    "runId": "2026-11-07_22-27-11",
+    "version": "0.6.0",
+    "runId": "2026-12-21_11-46-53",
     "target": "http://127.0.0.1:4318/",
-    "startedAt": "2026-11-07T22:27:11.287Z",
-    "finishedAt": "2026-11-07T22:28:17.205Z",
-    "durationMs": 65918,
+    "startedAt": "2026-12-21T11:46:53.368Z",
+    "finishedAt": "2026-12-21T11:48:47.960Z",
+    "durationMs": 114592,
     "pages": 12,
-    "interactions": 36,
+    "interactions": 74,
     "viewports": [
       "desktop",
       "mobile"
@@ -22,21 +22,141 @@
     },
     "accessibilityChecked": false,
     "counts": {
-      "critical": 0,
-      "high": 5,
+      "critical": 1,
+      "high": 10,
       "medium": 5,
       "low": 2,
       "informational": 0,
-      "confirmed": 12,
+      "confirmed": 18,
       "suspected": 0,
       "accessibility": 0
     },
     "score": {
-      "value": 13,
+      "value": 0,
       "pages": 12,
-      "interactions": 36
+      "interactions": 74
     },
-    "timeToFirstFindingMs": 3340,
+    "timeToFirstFindingMs": 3320,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form that adds a row, shown as the page loads"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "needs --allow-deletes"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "needs --allow-deletes"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no date field that takes typed text, by its type or its English name or label"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "the application failed on o'brien+bma-09cd6e@example.com rather than refused it (POST /api/signup → 500; that failure is not reported from this check)"
+          },
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no page that listens for keys"
+          }
+        ]
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "\"?\" could not be clicked"
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "\"?\" could not be clicked"
+          }
+        ]
+      }
+    ],
+    "unreadRequests": [
+      "GET 127.0.0.1:5318/badge"
+    ],
     "projectDir": "/private/tmp/acme-app"
   },
   "findings": [
@@ -75,7 +195,7 @@
         ],
         "summary": "GET /seg/cdn/v1/projects/abc123def456/settings → 500"
       },
-      "timestamp": "2026-11-07T22:27:14.627Z",
+      "timestamp": "2026-12-21T11:46:56.687Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -100,7 +220,20 @@
         "/settings?tab=billing",
         "/crash",
         "/pricing?ref=hidden-menu"
-      ]
+      ],
+      "proof": {
+        "line": "Expected: Third-party scripts load, or the application works without them. After the steps, GET /seg/cdn/v1/projects/abc123def456/settings got 500.",
+        "observed": [
+          "GET /seg/cdn/v1/projects/abc123def456/settings got 500"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A script, style, or image the page loads should load, or the page should work without it."
+      },
+      "impact": "cosmetic"
     },
     {
       "id": "BMA-0002",
@@ -137,7 +270,7 @@
         ],
         "summary": "GET /vendor/flags.js → 500"
       },
-      "timestamp": "2026-11-07T22:27:17.014Z",
+      "timestamp": "2026-12-21T11:46:59.123Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -162,7 +295,20 @@
         "/settings?tab=billing",
         "/crash",
         "/pricing?ref=hidden-menu"
-      ]
+      ],
+      "proof": {
+        "line": "Expected: The request succeeds, or the application handles the failure and tells the user. After the steps, GET /vendor/flags.js got 500.",
+        "observed": [
+          "GET /vendor/flags.js got 500"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A script, style, or image the page loads should load, or the page should work without it."
+      },
+      "impact": "cosmetic"
     },
     {
       "id": "BMA-0003",
@@ -189,16 +335,16 @@
           "locator": {
             "label": "Name"
           },
-          "value": "O'Brien",
-          "description": "fill Name \"O'Brien\""
+          "value": "O'Brien bma-09cd6e",
+          "description": "fill Name \"O'Brien bma-09cd6e\""
         },
         {
           "kind": "fill",
           "locator": {
             "label": "Email"
           },
-          "value": "o'brien@example.com",
-          "description": "fill Email \"o'brien@example.com\""
+          "value": "o'brien+bma-09cd6e@example.com",
+          "description": "fill Email \"o'brien+bma-09cd6e@example.com\""
         },
         {
           "kind": "fill",
@@ -220,6 +366,7 @@
       ],
       "evidence": {
         "screenshot": "screenshots/BMA-0003.png",
+        "marked": "screenshots/BMA-0003-marked.png",
         "trace": "traces/BMA-0003.zip",
         "console": [],
         "network": [
@@ -232,7 +379,7 @@
         ],
         "summary": "POST /api/signup → 500"
       },
-      "timestamp": "2026-11-07T22:27:27.134Z",
+      "timestamp": "2026-12-21T11:47:09.391Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -245,7 +392,23 @@
         "method": "POST",
         "url": "http://127.0.0.1:4318/api/signup"
       },
-      "signature": "net:POST:/api/signup:500"
+      "signature": "net:POST:/api/signup:500",
+      "proof": {
+        "line": "Expected: The request succeeds, or the application handles the failure and tells the user. After the steps, POST /api/signup got 500, and right before the last step, the page sent no POST /api/signup.",
+        "observed": [
+          "POST /api/signup got 500"
+        ],
+        "before": [
+          "the page sent no POST /api/signup"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The page sends this request itself, and a server error or a dropped connection is never the answer it is meant to get."
+      },
+      "impact": "blocked_task"
     },
     {
       "id": "BMA-0004",
@@ -272,8 +435,8 @@
           "locator": {
             "label": "Name"
           },
-          "value": "Test User",
-          "description": "fill Name \"Test User\""
+          "value": "Test User bma-09cd6e",
+          "description": "fill Name \"Test User bma-09cd6e\""
         },
         {
           "kind": "fill",
@@ -303,6 +466,7 @@
       ],
       "evidence": {
         "screenshot": "screenshots/BMA-0004.png",
+        "marked": "screenshots/BMA-0004-marked.png",
         "trace": "traces/BMA-0004.zip",
         "console": [],
         "network": [
@@ -315,7 +479,7 @@
         ],
         "summary": "POST /api/signup → 201 with email \"not-an-email\""
       },
-      "timestamp": "2026-11-07T22:27:31.061Z",
+      "timestamp": "2026-12-21T11:47:13.403Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -328,7 +492,23 @@
         "method": "POST",
         "url": "http://127.0.0.1:4318/api/signup"
       },
-      "signature": "form:/signup:invalid-email:0"
+      "signature": "form:/signup:invalid-email:0",
+      "proof": {
+        "line": "Expected: The form rejects an invalid email address before or after submission. After the steps, POST /api/signup got 201, and right before the last step, the page sent no POST /api/signup.",
+        "observed": [
+          "POST /api/signup got 201"
+        ],
+        "before": [
+          "the page sent no POST /api/signup"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "An email field should refuse an address that is not one, as the browser's own email validation does."
+      },
+      "impact": "wrong_information"
     },
     {
       "id": "BMA-0005",
@@ -358,7 +538,7 @@
           {
             "type": "pageerror",
             "text": "TypeError: reports.map is not a function",
-            "stack": "TypeError: reports.map is not a function\n    at http://127.0.0.1:4318/reports:18:58"
+            "stack": "TypeError: reports.map is not a function\n    at http://127.0.0.1:4318/reports:19:58"
           }
         ],
         "network": [
@@ -371,7 +551,7 @@
         ],
         "summary": "GET /api/reports → 500"
       },
-      "timestamp": "2026-11-07T22:27:37.761Z",
+      "timestamp": "2026-12-21T11:47:21.797Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -384,10 +564,303 @@
         "method": "GET",
         "url": "http://127.0.0.1:4318/api/reports"
       },
-      "signature": "net:GET:/api/reports:500"
+      "signature": "net:GET:/api/reports:500",
+      "proof": {
+        "line": "Expected: The request succeeds, or the application handles the failure and tells the user. After the steps, GET /api/reports got 500.",
+        "observed": [
+          "GET /api/reports got 500"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The page sends this request itself, and a server error or a dropped connection is never the answer it is meant to get."
+      },
+      "impact": "blocked_task"
     },
     {
       "id": "BMA-0006",
+      "title": "Loading /pricing fails: GET 127.0.0.1:6318/status → net::ERR_CONNECTION_REFUSED",
+      "category": "resource-failure",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4318/pricing",
+      "route": "/pricing",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "A request the application made to 127.0.0.1:6318 failed.",
+      "expected": "The request succeeds, or the application handles the failure and tells the user.",
+      "actual": "GET 127.0.0.1:6318/status → net::ERR_CONNECTION_REFUSED",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4318/pricing",
+          "description": "/pricing"
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0006.png",
+        "trace": "traces/BMA-0006.zip",
+        "console": [],
+        "network": [
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:6318/status",
+            "failure": "net::ERR_CONNECTION_REFUSED",
+            "resourceType": "fetch"
+          }
+        ],
+        "summary": "GET 127.0.0.1:6318/status → net::ERR_CONNECTION_REFUSED"
+      },
+      "timestamp": "2026-12-21T11:47:25.075Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "testFile": "tests/BMA-0006.spec.ts",
+      "assertion": {
+        "kind": "http_status",
+        "value": "net::ERR_CONNECTION_REFUSED",
+        "method": "GET",
+        "url": "http://127.0.0.1:6318/status"
+      },
+      "signature": "net:GET:127.0.0.1:6318/status:net::ERR_CONNECTION_REFUSED",
+      "occurrences": [
+        "/pricing?ref=hidden-menu"
+      ],
+      "proof": {
+        "line": "Expected: The request succeeds, or the application handles the failure and tells the user. After the steps, GET 127.0.0.1:6318/status got net::ERR_CONNECTION_REFUSED.",
+        "observed": [
+          "GET 127.0.0.1:6318/status got net::ERR_CONNECTION_REFUSED"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A script, style, or image the page loads should load, or the page should work without it."
+      },
+      "impact": "blocked_task"
+    },
+    {
+      "id": "BMA-0007",
+      "title": "Loading /pricing fails: GET 127.0.0.1:5318/prices → 500",
+      "category": "http-failure",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4318/pricing",
+      "route": "/pricing",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "A request the application made to 127.0.0.1:5318 failed.",
+      "expected": "The request succeeds, or the application handles the failure and tells the user.",
+      "actual": "GET 127.0.0.1:5318/prices → 500",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4318/pricing",
+          "description": "/pricing"
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0007.png",
+        "trace": "traces/BMA-0007.zip",
+        "console": [],
+        "network": [
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:5318/prices",
+            "status": 500,
+            "resourceType": "fetch"
+          }
+        ],
+        "summary": "GET 127.0.0.1:5318/prices → 500"
+      },
+      "timestamp": "2026-12-21T11:47:27.488Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "testFile": "tests/BMA-0007.spec.ts",
+      "assertion": {
+        "kind": "http_status",
+        "value": "500",
+        "method": "GET",
+        "url": "http://127.0.0.1:5318/prices"
+      },
+      "signature": "net:GET:127.0.0.1:5318/prices:500",
+      "occurrences": [
+        "/pricing?ref=hidden-menu"
+      ],
+      "proof": {
+        "line": "Expected: The request succeeds, or the application handles the failure and tells the user. After the steps, GET 127.0.0.1:5318/prices got 500.",
+        "observed": [
+          "GET 127.0.0.1:5318/prices got 500"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The page sends this request itself, and a server error or a dropped connection is never the answer it is meant to get."
+      },
+      "impact": "blocked_task"
+    },
+    {
+      "id": "BMA-0008",
+      "title": "Loading /pricing fails: GET 127.0.0.1:5318/ping → 500",
+      "category": "http-failure",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4318/pricing",
+      "route": "/pricing",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "A request the application made to 127.0.0.1:5318 failed.",
+      "expected": "The request succeeds, or the application handles the failure and tells the user.",
+      "actual": "GET 127.0.0.1:5318/ping → 500",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4318/pricing",
+          "description": "/pricing"
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0008.png",
+        "trace": "traces/BMA-0008.zip",
+        "console": [],
+        "network": [
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:5318/ping",
+            "status": 500,
+            "resourceType": "fetch"
+          }
+        ],
+        "summary": "GET 127.0.0.1:5318/ping → 500"
+      },
+      "timestamp": "2026-12-21T11:47:29.906Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "testFile": "tests/BMA-0008.spec.ts",
+      "assertion": {
+        "kind": "http_status",
+        "value": "500",
+        "method": "GET",
+        "url": "http://127.0.0.1:5318/ping"
+      },
+      "signature": "net:GET:127.0.0.1:5318/ping:500",
+      "occurrences": [
+        "/pricing?ref=hidden-menu"
+      ],
+      "proof": {
+        "line": "Expected: The request succeeds, or the application handles the failure and tells the user. After the steps, GET 127.0.0.1:5318/ping got 500.",
+        "observed": [
+          "GET 127.0.0.1:5318/ping got 500"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The page sends this request itself, and a server error or a dropped connection is never the answer it is meant to get."
+      },
+      "impact": "blocked_task"
+    },
+    {
+      "id": "BMA-0009",
+      "title": "Loading /pricing throws Error: Access-Control-Allow-Origin is not set for the price feed",
+      "category": "javascript-error",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4318/pricing",
+      "route": "/pricing",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "An unhandled JavaScript exception occurred. Loading /pricing left the page in an error state.",
+      "expected": "No unhandled exceptions.",
+      "actual": "Error: Access-Control-Allow-Origin is not set for the price feed",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4318/pricing",
+          "description": "/pricing"
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0009.png",
+        "trace": "traces/BMA-0009.zip",
+        "console": [
+          {
+            "type": "pageerror",
+            "text": "Error: Access-Control-Allow-Origin is not set for the price feed",
+            "stack": "Error: Access-Control-Allow-Origin is not set for the price feed\n    at http://127.0.0.1:4318/pricing:26:26"
+          }
+        ],
+        "network": [
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:5318/prices",
+            "status": 500,
+            "resourceType": "fetch"
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:5318/ping",
+            "status": 500,
+            "resourceType": "fetch"
+          },
+          {
+            "method": "GET",
+            "url": "http://127.0.0.1:4318/seg/cdn/v1/projects/abc123def456/settings",
+            "status": 500,
+            "resourceType": "fetch"
+          }
+        ],
+        "summary": "Error: Access-Control-Allow-Origin is not set for the price feed"
+      },
+      "timestamp": "2026-12-21T11:47:32.325Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "testFile": "tests/BMA-0009.spec.ts",
+      "assertion": {
+        "kind": "no_page_error",
+        "value": "Error: Access-Control-Allow-Origin is not set for the price feed"
+      },
+      "signature": "js:load:error: access-control-allow-origin is not set for the price feed",
+      "occurrences": [
+        "/pricing?ref=hidden-menu"
+      ],
+      "proof": {
+        "line": "Expected: No unhandled exceptions. After the steps, the page logged \"Error: Access-Control-Allow-Origin is not set for the price feed\".",
+        "observed": [
+          "the page logged \"Error: Access-Control-Allow-Origin is not set for the price feed\""
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A working page throws no uncaught exception and logs no console error: each one is code that failed."
+      },
+      "impact": "blocked_task"
+    },
+    {
+      "id": "BMA-0010",
       "title": "Link \"Docs\" on / points to a missing page (/docs → 404)",
       "category": "navigation",
       "severity": "medium",
@@ -408,8 +881,8 @@
         }
       ],
       "evidence": {
-        "screenshot": "screenshots/BMA-0006.png",
-        "trace": "traces/BMA-0006.zip",
+        "screenshot": "screenshots/BMA-0010.png",
+        "trace": "traces/BMA-0010.zip",
         "console": [],
         "network": [
           {
@@ -421,23 +894,36 @@
         ],
         "summary": "GET /docs → 404"
       },
-      "timestamp": "2026-11-07T22:27:43.839Z",
+      "timestamp": "2026-12-21T11:47:37.595Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
         "note": "Reproduced in a fresh browser context."
       },
-      "testFile": "tests/BMA-0006.spec.ts",
+      "testFile": "tests/BMA-0010.spec.ts",
       "assertion": {
         "kind": "http_status",
         "value": "404",
         "method": "GET",
         "url": "http://127.0.0.1:4318/docs"
       },
-      "signature": "http:/docs:404"
+      "signature": "http:/docs:404",
+      "proof": {
+        "line": "Expected: The page loads with a 2xx status. After the steps, GET /docs got 404.",
+        "observed": [
+          "GET /docs got 404"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A page the site links to, or the application itself, should load."
+      },
+      "impact": "wrong_information"
     },
     {
-      "id": "BMA-0007",
+      "id": "BMA-0011",
       "title": "Selecting \"Archived\" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')",
       "category": "javascript-error",
       "severity": "high",
@@ -466,33 +952,50 @@
         }
       ],
       "evidence": {
-        "screenshot": "screenshots/BMA-0007.png",
-        "trace": "traces/BMA-0007.zip",
+        "screenshot": "screenshots/BMA-0011.png",
+        "marked": "screenshots/BMA-0011-marked.png",
+        "trace": "traces/BMA-0011.zip",
         "console": [
           {
             "type": "pageerror",
             "text": "TypeError: Cannot read properties of undefined (reading 'length')",
-            "stack": "TypeError: Cannot read properties of undefined (reading 'length')\n    at render (http://127.0.0.1:4318/dashboard:25:12)\n    at HTMLSelectElement.<anonymous> (http://127.0.0.1:4318/dashboard:28:73)"
+            "stack": "TypeError: Cannot read properties of undefined (reading 'length')\n    at render (http://127.0.0.1:4318/dashboard:26:12)\n    at HTMLSelectElement.<anonymous> (http://127.0.0.1:4318/dashboard:29:73)"
           }
         ],
         "network": [],
         "summary": "TypeError: Cannot read properties of undefined (reading 'length')"
       },
-      "timestamp": "2026-11-07T22:27:47.954Z",
+      "timestamp": "2026-12-21T11:47:41.771Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
         "note": "Reproduced in a fresh browser context."
       },
-      "testFile": "tests/BMA-0007.spec.ts",
+      "testFile": "tests/BMA-0011.spec.ts",
       "assertion": {
         "kind": "no_page_error",
         "value": "TypeError: Cannot read properties of undefined (reading 'length')"
       },
-      "signature": "js:/dashboard:select:typeerror: cannot read properties of undefined (reading <str>)"
+      "signature": "js:/dashboard:select:typeerror: cannot access properties of undefined",
+      "proof": {
+        "line": "Expected: No unhandled exceptions. After the steps, the page logged \"TypeError: Cannot read properties of undefined (reading 'length')\", and right before the last step, the page logged no error.",
+        "observed": [
+          "the page logged \"TypeError: Cannot read properties of undefined (reading 'length')\""
+        ],
+        "before": [
+          "the page logged no error"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A working page throws no uncaught exception and logs no console error: each one is code that failed."
+      },
+      "impact": "blocked_task"
     },
     {
-      "id": "BMA-0008",
+      "id": "BMA-0012",
       "title": "/old-dashboard redirects in a loop",
       "category": "navigation",
       "severity": "high",
@@ -513,29 +1016,158 @@
         }
       ],
       "evidence": {
-        "screenshot": "screenshots/BMA-0008.png",
-        "trace": "traces/BMA-0008.zip",
+        "screenshot": "screenshots/BMA-0012.png",
+        "trace": "traces/BMA-0012.zip",
         "console": [],
         "network": [],
         "summary": "net::ERR_TOO_MANY_REDIRECTS"
       },
-      "timestamp": "2026-11-07T22:27:49.632Z",
+      "timestamp": "2026-12-21T11:47:43.448Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
         "note": "Reproduced in a fresh browser context."
       },
-      "testFile": "tests/BMA-0008.spec.ts",
+      "testFile": "tests/BMA-0012.spec.ts",
       "assertion": {
         "kind": "http_status",
         "value": "net::ERR_TOO_MANY_REDIRECTS",
         "method": "GET",
         "url": "http://127.0.0.1:4318/old-dashboard"
       },
-      "signature": "nav:/old-dashboard:net::ERR_TOO_MANY_REDIRECTS"
+      "signature": "nav:/old-dashboard:net::ERR_TOO_MANY_REDIRECTS",
+      "proof": {
+        "line": "Expected: The page loads. After the steps, loading /old-dashboard failed with net::ERR_TOO_MANY_REDIRECTS.",
+        "observed": [
+          "loading /old-dashboard failed with net::ERR_TOO_MANY_REDIRECTS"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A page the site links to, or the application itself, should load."
+      },
+      "impact": "blocked_task"
     },
     {
-      "id": "BMA-0009",
+      "id": "BMA-0013",
+      "title": "The \"Save\" form does not save Display name and Timezone: the old value is back after a reload",
+      "category": "form",
+      "severity": "critical",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4318/settings",
+      "route": "/settings",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "The form was submitted with a new value and the application accepted it (POST /api/settings → 200), without showing an error. After a reload of the page the field holds the value it had before, so the change was lost.",
+      "expected": "After a reload, Display name holds \"Test User bma-09cd6e\" and Timezone holds \"Europe/Berlin\".",
+      "actual": "Display name was saved as \"Test User bma-09cd6e\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4318/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Display name"
+          },
+          "value": "Test User bma-09cd6e",
+          "description": "fill Display name \"Test User bma-09cd6e\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "Europe/Berlin",
+          "description": "select Timezone \"Europe/Berlin\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save",
+            "css": "main > form > button"
+          },
+          "description": "click \"Save\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4318/settings",
+          "description": "reload /settings"
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0013.png",
+        "marked": "screenshots/BMA-0013-marked.png",
+        "trace": "traces/BMA-0013.zip",
+        "console": [],
+        "network": [
+          {
+            "method": "POST",
+            "url": "http://127.0.0.1:4318/api/settings",
+            "status": 200,
+            "resourceType": "fetch"
+          }
+        ],
+        "summary": "Display name was saved as \"Test User bma-09cd6e\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload."
+      },
+      "timestamp": "2026-12-21T11:47:49.185Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "testFile": "tests/BMA-0013.spec.ts",
+      "assertion": {
+        "kind": "all",
+        "value": "",
+        "all": [
+          {
+            "kind": "field_value",
+            "value": "Ada",
+            "element": {
+              "label": "Display name"
+            }
+          },
+          {
+            "kind": "field_value",
+            "value": "UTC",
+            "element": {
+              "label": "Timezone"
+            }
+          }
+        ]
+      },
+      "signature": "state:/settings:not-saved:0:display,tz",
+      "occurrences": [
+        "/settings?tab=billing"
+      ],
+      "proof": {
+        "line": "Expected: After a reload, Display name holds \"Test User bma-09cd6e\" and Timezone holds \"Europe/Berlin\". After the steps, the field \"Display name\" held \"Ada\"; the field \"Timezone\" held \"UTC\", and right before the last step, the field \"Display name\" held \"Test User bma-09cd6e\"; the field \"Timezone\" held \"Europe/Berlin\".",
+        "observed": [
+          "the field \"Display name\" held \"Ada\"",
+          "the field \"Timezone\" held \"UTC\""
+        ],
+        "before": [
+          "the field \"Display name\" held \"Test User bma-09cd6e\"",
+          "the field \"Timezone\" held \"Europe/Berlin\""
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "page_text",
+        "text": "The application accepted the form without an error, so the saved values are what a reload should show."
+      },
+      "impact": "data_loss"
+    },
+    {
+      "id": "BMA-0014",
       "title": "/crash returns 500",
       "category": "http-failure",
       "severity": "high",
@@ -556,8 +1188,8 @@
         }
       ],
       "evidence": {
-        "screenshot": "screenshots/BMA-0009.png",
-        "trace": "traces/BMA-0009.zip",
+        "screenshot": "screenshots/BMA-0014.png",
+        "trace": "traces/BMA-0014.zip",
         "console": [],
         "network": [
           {
@@ -569,23 +1201,36 @@
         ],
         "summary": "GET /crash → 500"
       },
-      "timestamp": "2026-11-07T22:27:57.510Z",
+      "timestamp": "2026-12-21T11:47:56.717Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
         "note": "Reproduced in a fresh browser context."
       },
-      "testFile": "tests/BMA-0009.spec.ts",
+      "testFile": "tests/BMA-0014.spec.ts",
       "assertion": {
         "kind": "http_status",
         "value": "500",
         "method": "GET",
         "url": "http://127.0.0.1:4318/crash"
       },
-      "signature": "http:/crash:500"
+      "signature": "http:/crash:500",
+      "proof": {
+        "line": "Expected: The page loads with a 2xx status. After the steps, GET /crash got 500.",
+        "observed": [
+          "GET /crash got 500"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The page sends this request itself, and a server error or a dropped connection is never the answer it is meant to get."
+      },
+      "impact": "blocked_task"
     },
     {
-      "id": "BMA-0010",
+      "id": "BMA-0015",
       "title": "Mobile navigation button \"Menu\" does not open the menu",
       "category": "responsive",
       "severity": "medium",
@@ -614,19 +1259,20 @@
         }
       ],
       "evidence": {
-        "screenshot": "screenshots/BMA-0010.png",
-        "trace": "traces/BMA-0010.zip",
+        "screenshot": "screenshots/BMA-0015.png",
+        "marked": "screenshots/BMA-0015-marked.png",
+        "trace": "traces/BMA-0015.zip",
         "console": [],
         "network": [],
         "summary": "10 hidden links stay hidden after tapping \"Menu\""
       },
-      "timestamp": "2026-11-07T22:28:04.807Z",
+      "timestamp": "2026-12-21T11:48:04.547Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
         "note": "Reproduced in a fresh browser context."
       },
-      "testFile": "tests/BMA-0010.spec.ts",
+      "testFile": "tests/BMA-0015.spec.ts",
       "assertion": {
         "kind": "layout",
         "value": "menu:Menu"
@@ -636,12 +1282,97 @@
         "/signup",
         "/login",
         "/settings",
-        "/settings?tab=billing",
-        "/pricing"
-      ]
+        "/pricing",
+        "/dashboard"
+      ],
+      "proof": {
+        "line": "Expected: Tapping the menu button shows the navigation links. After the steps, no navigation link becomes visible.",
+        "observed": [
+          "no navigation link becomes visible"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A page should fit and work on a phone-sized screen, as it does on a desktop."
+      },
+      "impact": "wrong_information"
     },
     {
-      "id": "BMA-0011",
+      "id": "BMA-0016",
+      "title": "Clicking \"Search\" on / throws TypeError: Cannot read properties of null (reading 'focus')",
+      "category": "javascript-error",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4318/",
+      "route": "/",
+      "browser": "chromium",
+      "viewport": "mobile",
+      "description": "An unhandled JavaScript exception occurred. Clicking \"Search\" on / left the page in an error state.",
+      "expected": "No unhandled exceptions.",
+      "actual": "TypeError: Cannot read properties of null (reading 'focus')",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4318/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Search"
+          },
+          "description": "click \"Search\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0016.png",
+        "marked": "screenshots/BMA-0016-marked.png",
+        "trace": "traces/BMA-0016.zip",
+        "console": [
+          {
+            "type": "pageerror",
+            "text": "TypeError: Cannot read properties of null (reading 'focus')",
+            "stack": "TypeError: Cannot read properties of null (reading 'focus')\n    at HTMLButtonElement.<anonymous> (http://127.0.0.1:4318/:18:122)"
+          }
+        ],
+        "network": [],
+        "summary": "TypeError: Cannot read properties of null (reading 'focus')"
+      },
+      "timestamp": "2026-12-21T11:48:13.745Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "testFile": "tests/BMA-0016.spec.ts",
+      "assertion": {
+        "kind": "no_page_error",
+        "value": "TypeError: Cannot read properties of null (reading 'focus')"
+      },
+      "signature": "js:/:click:typeerror: cannot access properties of null",
+      "proof": {
+        "line": "Expected: No unhandled exceptions. After the steps, the page logged \"TypeError: Cannot read properties of null (reading 'focus')\", and right before the last step, the page logged no error.",
+        "observed": [
+          "the page logged \"TypeError: Cannot read properties of null (reading 'focus')\""
+        ],
+        "before": [
+          "the page logged no error"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A working page throws no uncaught exception and logs no console error: each one is code that failed."
+      },
+      "impact": "blocked_task"
+    },
+    {
+      "id": "BMA-0017",
       "title": "/pricing overflows horizontally on mobile by 1230px",
       "category": "responsive",
       "severity": "medium",
@@ -662,27 +1393,40 @@
         }
       ],
       "evidence": {
-        "screenshot": "screenshots/BMA-0011.png",
-        "trace": "traces/BMA-0011.zip",
+        "screenshot": "screenshots/BMA-0017.png",
+        "trace": "traces/BMA-0017.zip",
         "console": [],
         "network": [],
         "summary": "horizontal overflow 1230px from div.wide (1600px wide)"
       },
-      "timestamp": "2026-11-07T22:28:14.307Z",
+      "timestamp": "2026-12-21T11:48:34.945Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
         "note": "Reproduced in a fresh browser context."
       },
-      "testFile": "tests/BMA-0011.spec.ts",
+      "testFile": "tests/BMA-0017.spec.ts",
       "assertion": {
         "kind": "layout",
         "value": "overflow"
       },
-      "signature": "responsive:/pricing:overflow"
+      "signature": "responsive:/pricing:overflow",
+      "proof": {
+        "line": "Expected: The page fits the viewport width without horizontal scrolling. After the steps, scrollWidth exceeds the viewport by 1230px.",
+        "observed": [
+          "scrollWidth exceeds the viewport by 1230px"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A page should fit and work on a phone-sized screen, as it does on a desktop."
+      },
+      "impact": "wrong_information"
     },
     {
-      "id": "BMA-0012",
+      "id": "BMA-0018",
       "title": "\"Start free trial\" on /pricing cannot be tapped on mobile because div.banner covers it",
       "category": "responsive",
       "severity": "medium",
@@ -703,24 +1447,37 @@
         }
       ],
       "evidence": {
-        "screenshot": "screenshots/BMA-0012.png",
-        "trace": "traces/BMA-0012.zip",
+        "screenshot": "screenshots/BMA-0018.png",
+        "trace": "traces/BMA-0018.zip",
         "console": [],
         "network": [],
         "summary": "\"Start free trial\" is covered by div.banner"
       },
-      "timestamp": "2026-11-07T22:28:17.182Z",
+      "timestamp": "2026-12-21T11:48:38.263Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
         "note": "Reproduced in a fresh browser context."
       },
-      "testFile": "tests/BMA-0012.spec.ts",
+      "testFile": "tests/BMA-0018.spec.ts",
       "assertion": {
         "kind": "layout",
         "value": "covered:Start free trial"
       },
-      "signature": "responsive:/pricing:blocked:start free trial"
+      "signature": "responsive:/pricing:blocked:start free trial",
+      "proof": {
+        "line": "Expected: Primary controls are reachable on a phone-sized screen. After the steps, div.banner receives the tap.",
+        "observed": [
+          "div.banner receives the tap"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A page should fit and work on a phone-sized screen, as it does on a desktop."
+      },
+      "impact": "wrong_information"
     }
   ],
   "pages": [
@@ -763,7 +1520,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 822
+      "loadMs": 824
     },
     {
       "url": "http://127.0.0.1:4318/signup",
@@ -837,7 +1594,7 @@
         "BMA-0003",
         "BMA-0004"
       ],
-      "loadMs": 827
+      "loadMs": 834
     },
     {
       "url": "http://127.0.0.1:4318/login",
@@ -900,7 +1657,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 811
+      "loadMs": 823
     },
     {
       "url": "http://127.0.0.1:4318/reports",
@@ -932,7 +1689,7 @@
         "BMA-0002",
         "BMA-0005"
       ],
-      "loadMs": 815
+      "loadMs": 831
     },
     {
       "url": "http://127.0.0.1:4318/pricing",
@@ -979,10 +1736,14 @@
       "findingIds": [
         "BMA-0001",
         "BMA-0002",
+        "BMA-0006",
+        "BMA-0007",
+        "BMA-0008",
+        "BMA-0009",
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 814
+      "loadMs": 823
     },
     {
       "url": "http://127.0.0.1:4318/docs",
@@ -999,7 +1760,7 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [
-        "BMA-0006",
+        "BMA-0010",
         "BMA-0001",
         "BMA-0002"
       ],
@@ -1053,9 +1814,9 @@
       "findingIds": [
         "BMA-0001",
         "BMA-0002",
-        "BMA-0007"
+        "BMA-0011"
       ],
-      "loadMs": 815
+      "loadMs": 824
     },
     {
       "url": "http://127.0.0.1:4318/old-dashboard",
@@ -1071,9 +1832,9 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [
-        "BMA-0008"
+        "BMA-0012"
       ],
-      "loadMs": 9
+      "loadMs": 13
     },
     {
       "url": "http://127.0.0.1:4318/settings",
@@ -1131,12 +1892,13 @@
         }
       ],
       "selects": [],
-      "interactions": 4,
+      "interactions": 5,
       "findingIds": [
         "BMA-0001",
-        "BMA-0002"
+        "BMA-0002",
+        "BMA-0013"
       ],
-      "loadMs": 863
+      "loadMs": 844
     },
     {
       "url": "http://127.0.0.1:4318/settings?tab=billing",
@@ -1194,12 +1956,13 @@
         }
       ],
       "selects": [],
-      "interactions": 4,
+      "interactions": 5,
       "findingIds": [
         "BMA-0001",
-        "BMA-0002"
+        "BMA-0002",
+        "BMA-0013"
       ],
-      "loadMs": 819
+      "loadMs": 825
     },
     {
       "url": "http://127.0.0.1:4318/crash",
@@ -1216,11 +1979,11 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [
-        "BMA-0009",
+        "BMA-0014",
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 812
+      "loadMs": 822
     },
     {
       "url": "http://127.0.0.1:4318/pricing?ref=hidden-menu",
@@ -1267,10 +2030,14 @@
       "findingIds": [
         "BMA-0001",
         "BMA-0002",
+        "BMA-0006",
+        "BMA-0007",
+        "BMA-0008",
+        "BMA-0009",
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 814
+      "loadMs": 815
     },
     {
       "url": "http://127.0.0.1:4318/",
@@ -1280,15 +2047,54 @@
       "depth": 0,
       "viewport": "mobile",
       "screenshot": "screenshots/mobile-1.png",
-      "links": [],
-      "buttons": [],
+      "links": [
+        "http://127.0.0.1:4318/",
+        "http://127.0.0.1:4318/signup",
+        "http://127.0.0.1:4318/login",
+        "http://127.0.0.1:4318/dashboard",
+        "http://127.0.0.1:4318/reports",
+        "http://127.0.0.1:4318/pricing",
+        "http://127.0.0.1:4318/settings",
+        "http://127.0.0.1:4318/docs",
+        "http://127.0.0.1:4318/old-dashboard",
+        "http://127.0.0.1:4318/crash",
+        "http://127.0.0.1:4318/settings?tab=billing",
+        "http://127.0.0.1:4318/pricing?ref=hidden-menu"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "?",
+          "locator": {
+            "role": "button",
+            "name": "?"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Search",
+          "locator": {
+            "role": "button",
+            "name": "Search"
+          }
+        }
+      ],
       "forms": [],
       "selects": [],
-      "interactions": 0,
+      "interactions": 2,
       "findingIds": [
-        "BMA-0010"
+        "BMA-0015",
+        "BMA-0016"
       ],
-      "loadMs": 821
+      "loadMs": 818
     },
     {
       "url": "http://127.0.0.1:4318/signup",
@@ -1299,15 +2105,78 @@
       "source": "http://127.0.0.1:4318/",
       "viewport": "mobile",
       "screenshot": "screenshots/mobile-2.png",
-      "links": [],
-      "buttons": [],
-      "forms": [],
-      "selects": [],
-      "interactions": 0,
-      "findingIds": [
-        "BMA-0010"
+      "links": [
+        "http://127.0.0.1:4318/",
+        "http://127.0.0.1:4318/signup",
+        "http://127.0.0.1:4318/login",
+        "http://127.0.0.1:4318/dashboard",
+        "http://127.0.0.1:4318/reports",
+        "http://127.0.0.1:4318/pricing",
+        "http://127.0.0.1:4318/settings",
+        "http://127.0.0.1:4318/docs",
+        "http://127.0.0.1:4318/old-dashboard",
+        "http://127.0.0.1:4318/crash"
       ],
-      "loadMs": 815
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4318/api/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": true,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "text",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Sign up"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 13,
+      "findingIds": [
+        "BMA-0015",
+        "BMA-0003",
+        "BMA-0004"
+      ],
+      "loadMs": 817
     },
     {
       "url": "http://127.0.0.1:4318/login",
@@ -1318,15 +2187,67 @@
       "source": "http://127.0.0.1:4318/",
       "viewport": "mobile",
       "screenshot": "screenshots/mobile-3.png",
-      "links": [],
-      "buttons": [],
-      "forms": [],
-      "selects": [],
-      "interactions": 0,
-      "findingIds": [
-        "BMA-0010"
+      "links": [
+        "http://127.0.0.1:4318/",
+        "http://127.0.0.1:4318/signup",
+        "http://127.0.0.1:4318/login",
+        "http://127.0.0.1:4318/dashboard",
+        "http://127.0.0.1:4318/reports",
+        "http://127.0.0.1:4318/pricing",
+        "http://127.0.0.1:4318/settings",
+        "http://127.0.0.1:4318/docs",
+        "http://127.0.0.1:4318/old-dashboard",
+        "http://127.0.0.1:4318/crash"
       ],
-      "loadMs": 817
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4318/api/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [
+        "BMA-0015"
+      ],
+      "loadMs": 829
     },
     {
       "url": "http://127.0.0.1:4318/settings",
@@ -1337,34 +2258,67 @@
       "source": "http://127.0.0.1:4318/",
       "viewport": "mobile",
       "screenshot": "screenshots/mobile-4.png",
-      "links": [],
-      "buttons": [],
-      "forms": [],
-      "selects": [],
-      "interactions": 0,
-      "findingIds": [
-        "BMA-0010"
+      "links": [
+        "http://127.0.0.1:4318/",
+        "http://127.0.0.1:4318/signup",
+        "http://127.0.0.1:4318/login",
+        "http://127.0.0.1:4318/dashboard",
+        "http://127.0.0.1:4318/reports",
+        "http://127.0.0.1:4318/pricing",
+        "http://127.0.0.1:4318/settings",
+        "http://127.0.0.1:4318/docs",
+        "http://127.0.0.1:4318/old-dashboard",
+        "http://127.0.0.1:4318/crash"
       ],
-      "loadMs": 812
-    },
-    {
-      "url": "http://127.0.0.1:4318/settings?tab=billing",
-      "route": "/settings",
-      "title": "Settings · Acme Tasks",
-      "status": 200,
-      "depth": 1,
-      "source": "http://127.0.0.1:4318/",
-      "viewport": "mobile",
-      "screenshot": "screenshots/mobile-5.png",
-      "links": [],
-      "buttons": [],
-      "forms": [],
-      "selects": [],
-      "interactions": 0,
-      "findingIds": [
-        "BMA-0010"
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        }
       ],
-      "loadMs": 819
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4318/api/settings",
+          "fields": [
+            {
+              "name": "display",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "tz",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Save"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [
+        "BMA-0015"
+      ],
+      "loadMs": 829
     },
     {
       "url": "http://127.0.0.1:4318/pricing",
@@ -1374,19 +2328,114 @@
       "depth": 1,
       "source": "http://127.0.0.1:4318/",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-6.png",
-      "links": [],
-      "buttons": [],
+      "screenshot": "screenshots/mobile-5.png",
+      "links": [
+        "http://127.0.0.1:4318/",
+        "http://127.0.0.1:4318/signup",
+        "http://127.0.0.1:4318/login",
+        "http://127.0.0.1:4318/dashboard",
+        "http://127.0.0.1:4318/reports",
+        "http://127.0.0.1:4318/pricing",
+        "http://127.0.0.1:4318/settings",
+        "http://127.0.0.1:4318/docs",
+        "http://127.0.0.1:4318/old-dashboard",
+        "http://127.0.0.1:4318/crash"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Start free trial",
+          "locator": {
+            "role": "button",
+            "name": "Start free trial"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Accept",
+          "locator": {
+            "role": "button",
+            "name": "Accept"
+          }
+        }
+      ],
       "forms": [],
       "selects": [],
-      "interactions": 0,
+      "interactions": 2,
       "findingIds": [
-        "BMA-0011",
-        "BMA-0012",
-        "BMA-0012",
-        "BMA-0010"
+        "BMA-0017",
+        "BMA-0018",
+        "BMA-0018",
+        "BMA-0015"
       ],
-      "loadMs": 819
+      "loadMs": 818
+    },
+    {
+      "url": "http://127.0.0.1:4318/dashboard",
+      "route": "/dashboard",
+      "title": "Dashboard · Acme Tasks",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4318/",
+      "viewport": "mobile",
+      "screenshot": "screenshots/mobile-6.png",
+      "links": [
+        "http://127.0.0.1:4318/",
+        "http://127.0.0.1:4318/signup",
+        "http://127.0.0.1:4318/login",
+        "http://127.0.0.1:4318/dashboard",
+        "http://127.0.0.1:4318/reports",
+        "http://127.0.0.1:4318/pricing",
+        "http://127.0.0.1:4318/settings",
+        "http://127.0.0.1:4318/docs",
+        "http://127.0.0.1:4318/old-dashboard",
+        "http://127.0.0.1:4318/crash"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Refresh",
+          "locator": {
+            "role": "button",
+            "name": "Refresh"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Show",
+          "locator": {
+            "label": "Show"
+          },
+          "options": [
+            "Active",
+            "Archived"
+          ]
+        }
+      ],
+      "interactions": 4,
+      "findingIds": [
+        "BMA-0015",
+        "BMA-0011"
+      ],
+      "loadMs": 818
     }
   ],
   "accessibility": []

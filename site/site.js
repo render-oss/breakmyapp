@@ -19,7 +19,7 @@
       el.appendChild(ts);
       if (finding) {
         const mark = document.createElement("span");
-        mark.className = /HIGH|CRIT/.test(finding[1]) ? "high" : "med";
+        mark.className = /HIGH|CRIT/.test(finding[1]) ? "high" : /MED/.test(finding[1]) ? "med" : "dim";
         mark.textContent = "✗ " + finding[1] + "  ";
         const title = document.createElement("span");
         title.className = "bold";
@@ -40,13 +40,13 @@
         detail.textContent = m ? m[3] : "";
         el.append(path, detail);
       }
-    } else if (/^(Results|Score|Report|Findings|Tests)\b/.test(line)) {
-      const m = line.match(/^(\S+)(\s+)(.*)$/);
+    } else if (/^(Results|Checks|Not run|Not checked:|Not tested:|Not attributed:|Score|Report|Findings|Tests)\b/.test(line)) {
+      const m = line.match(/^(Not (?:run|checked:|tested:|attributed:)|\S+)(\s+)(.*)$/);
       const k = document.createElement("span");
       k.className = "bold";
       k.textContent = m[1] + m[2];
       const v = document.createElement("span");
-      v.className = /^Score/.test(line) ? "ok" : "path";
+      v.className = /^Score/.test(line) ? "ok" : /^Not /.test(line) ? "dim" : "path";
       v.textContent = m[3];
       el.append(k, v);
     } else if (/^No confirmed bugs/.test(line)) {

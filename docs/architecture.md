@@ -7,13 +7,14 @@ One npm package, TypeScript, Node 22, Playwright. No services, no database.
 ```
 cli/test
   └─ core/scope        validate the target, decide local vs remote, authorization
-  └─ core/run          launch Chromium, create the Recorder
+  └─ core/run          launch the browser (Chromium, Firefox, or WebKit, installed on first use), create the Recorder
        ├─ explorer/explore      breadth-first discovery and interaction (desktop)
        │     ├─ explorer/discover   links, buttons, forms, selects with semantic locators
        │     ├─ explorer/forms      synthetic input variants
        │     ├─ explorer/statechecks  what the app keeps: a reload after a save, Enter, a drag
        │     └─ detectors/*         console, network, navigation, form, a11y
        ├─ explorer/mobile       revisit a subset at 390×844: responsive checks, a11y
+       ├─ explorer/deletes      with --allow-deletes: delete only records this run created and listed in writes.json
        ├─ agent/loop            optional: the standalone planning loop
        └─ core/recorder         for every candidate:
              ├─ findings/dedup        one finding per signature
@@ -108,9 +109,12 @@ occurrence, and confirms the finding if it was suspected (`Recorder.holder`,
 the `belongsTo` option of `recordWith`).
 
 **The policy gate** sits between any driver and the browser: exact-origin
-navigation, no destructive clicks, state-changing submits only with
-`--allow-writes`, synthetic values only, and an action budget. The MCP server
-and the standalone loop both go through it.
+navigation, label-based blocking (`priority.ts`) of purchase/transfer,
+sign-out, and `delete`/`destroy` clicks (with `--allow-deletes` permitting
+single-record delete controls only on records the run created in `writes.json`),
+state-changing submits only with `--allow-writes` (and `writeOrigins` for
+remote origins and remote APIs), synthetic values only, and an action budget.
+The MCP server and the standalone loop both go through it.
 
 **Blocked writes.** Without `--allow-writes`, every context the session opens
 has a route that aborts every POST, PUT, PATCH, and DELETE, to any origin

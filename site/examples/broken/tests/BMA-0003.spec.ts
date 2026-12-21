@@ -3,10 +3,12 @@
 // It runs the same check that confirmed the bug. `npx breakmyapp verify BMA-0003` runs it without a Playwright install.
 import { test, expect } from "@playwright/test";
 
+test.use({ browserName: "chromium" });
+
 test("BMA-0003 Submitting the \"Sign up\" form on /signup with an apostrophe fails: POST /api/signup → 500", async ({ page }) => {
   const outcomes: string[] = [];
   const matches = (request: { method(): string; url(): string }) =>
-    request.method() === "POST" && new URL(request.url()).pathname === "/api/signup";
+    request.method() === "POST" && new URL(request.url()).pathname === "/api/signup" && new URL(request.url()).host === "127.0.0.1:4318";
   page.on("response", (response) => {
     if (matches(response.request())) outcomes.push(String(response.status()));
   });
@@ -15,12 +17,14 @@ test("BMA-0003 Submitting the \"Sign up\" form on /signup with an apostrophe fai
     if (matches(request) && !failure.includes("ERR_ABORTED")) outcomes.push(failure);
   });
   await page.goto("http://127.0.0.1:4318/signup");
-  await page.getByLabel("Name", { exact: true }).first().fill("O'Brien");
-  await page.getByLabel("Email", { exact: true }).first().fill("o'brien@example.com");
+  await page.getByLabel("Name", { exact: true }).first().fill("O'Brien bma-09cd6e");
+  await page.getByLabel("Email", { exact: true }).first().fill("o'brien+bma-09cd6e@example.com");
   await page.getByLabel("Password", { exact: true }).first().fill("O'Brien1!");
   await page.locator("main > form > button").filter({ visible: true }).first().click();
   await page.waitForLoadState("networkidle").catch(() => undefined);
 
   // Bug: POST /api/signup fails with 500.
+  // The network-idle wait ends at once when the page was idle before the steps, so wait for the request itself.
+  for (let poll = 0; poll < 6 && outcomes.length === 0; poll += 1) await page.waitForTimeout(500);
   expect(outcomes.filter((outcome) => !/^[123]\d\d$/.test(outcome)), "the request should not fail").toEqual([]);
 });
