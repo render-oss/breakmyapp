@@ -28,6 +28,7 @@ describe("form and dialog checks against the application's API on another origin
     let settingsName = "Ada";
     let nextTaskId = 1;
     let tasks: Array<{ id: number; title: string; due: string }> = [];
+    let lockedItems: Array<{ id: number; label: string }> = [];
 
     const layout = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>
 <nav><a href="/">Home</a> <a href="/signup">Sign up</a> <a href="/tasks">Tasks</a> <a href="/settings">Settings</a> <a href="/gql">GraphQL</a> <a href="/cors-blocked">Locked</a></nav>
@@ -202,10 +203,30 @@ document.getElementById("gql-form").addEventListener("submit", async (e) => {
   <label for="locked-date">Reminder date</label><input id="locked-date" name="due_date" type="text" value="2026-04-01">
   <button type="submit">Save</button>
 </form>
+<form id="locked-item-form" aria-label="Add note">
+  <label for="locked-item">Note</label><input id="locked-item" name="note" type="text" required>
+  <button type="submit">Add note</button>
+</form>
+<ul id="locked-list">${lockedItems.map((item) => `<li class="note-row"><span>${esc(item.label)}</span> <button type="button" data-id="${item.id}">Delete</button></li>`).join("")}</ul>
 <script>
 document.getElementById("locked-form").addEventListener("submit", (e) => {
   e.preventDefault();
   fetch("${apiOrigin}/locked-settings", { method: "POST", headers: { "content-type": "text/plain" }, body: "x" }).catch(() => {});
+});
+function renderLocked(list) {
+  document.getElementById("locked-list").innerHTML = list.map((item) => '<li class="note-row"><span>' + item.label.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</span> <button type="button" data-id="' + item.id + '">Delete</button></li>').join("");
+}
+document.getElementById("locked-item-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const label = document.getElementById("locked-item").value;
+  if (!label) return;
+  const r = await fetch("${apiOrigin}/locked-items", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label }) });
+  if (r.ok) renderLocked((await r.json()).items);
+});
+document.getElementById("locked-list").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-id]");
+  if (!btn) return;
+  fetch("${apiOrigin}/locked-items-delete", { method: "POST", headers: { "content-type": "text/plain" }, body: btn.getAttribute("data-id") }).catch(() => {});
 });
 </script>`,
           ),
@@ -221,8 +242,8 @@ document.getElementById("locked-form").addEventListener("submit", (e) => {
         "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
         "access-control-allow-headers": "content-type",
       };
-      // /locked-settings omits CORS headers on purpose, so the browser keeps its answer from the page.
-      if (url.pathname === "/locked-settings") {
+      // /locked-settings and /locked-items-delete omit CORS headers on purpose, so the browser keeps their answers from the page.
+      if (url.pathname === "/locked-settings" || url.pathname === "/locked-items-delete") {
         await readBody(req);
         res.writeHead(200, { "content-type": "application/json" });
         return res.end(JSON.stringify({ ok: true }));
@@ -272,6 +293,12 @@ document.getElementById("locked-form").addEventListener("submit", (e) => {
         else if (tasks.length > 0) tasks = tasks.slice(0, -1);
         return json(200, { tasks });
       }
+      if (url.pathname === "/locked-items" && req.method === "POST") {
+        const body = JSON.parse(raw || "{}") as { label?: string };
+        const item = { id: nextTaskId++, label: String(body.label ?? "") };
+        lockedItems.push(item);
+        return json(201, { id: item.id, items: lockedItems });
+      }
       if (url.pathname === "/settings" && req.method === "POST") {
         const body = JSON.parse(raw || "{}") as { display?: string };
         if (fixed && body.display) settingsName = String(body.display);
@@ -296,7 +323,7 @@ document.getElementById("locked-form").addEventListener("submit", (e) => {
     apiHost = `127.0.0.1:${apiPort}`;
     apiOrigin = `http://${apiHost}`;
 
-    result = await runAgainst(`${appOrigin}/`, { allowWrites: true, allowDeletes: true, viewport: "desktop", maxPages: 10, maxActions: 80 });
+    result = await runAgainst(`${appOrigin}/`, { allowWrites: true, allowDeletes: true, viewport: "desktop", maxPages: 10, maxActions: 100 });
   }, 180_000);
 
   afterAll(async () => {
@@ -340,6 +367,17 @@ document.getElementById("locked-form").addEventListener("submit", (e) => {
     expect(impossibleDate?.skipped).toContainEqual({
       route: "/cors-blocked",
       reason: "CORS kept the API's answer from the page, so whether it accepted the save is unknown",
+    });
+    const deleteRow = result.summary.checks?.find((check) => check.id === "delete-row");
+    expect(deleteRow?.skipped).toContainEqual({
+      route: "/cors-blocked",
+      reason: "CORS kept the API's answer from the page, so whether it accepted the delete is unknown",
+    });
+    const apostropheEmail = result.summary.checks?.find((check) => check.id === "apostrophe-email");
+    expect(apostropheEmail?.ran).not.toContain("/gql");
+    expect(apostropheEmail?.skipped).toContainEqual({
+      route: "/gql",
+      reason: "the form submits through GraphQL, where HTTP 200 does not say whether the server accepted the address",
     });
   });
 

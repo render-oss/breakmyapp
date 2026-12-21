@@ -921,7 +921,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
               .join(", ") || "no write";
           return events.some(reportedFailure) ? `${answers}; that failure is not reported from this check` : answers;
         };
-        if (!validSteps) skip("the plain address it compares with was not accepted here");
+        if (writes.some((event) => event.graphql)) skip("the form submits through GraphQL, where HTTP 200 does not say whether the server accepted the address");
+        else if (!validSteps) skip("the plain address it compares with was not accepted here");
         else if (accepted) cover("apostrophe-email");
         // A form whose valid values registered a new address makes accounts. One that accepted an
         // address the run had registered already signs in to it, and rightly refuses one it does not know.
