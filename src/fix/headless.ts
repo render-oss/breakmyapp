@@ -61,9 +61,16 @@ export function branchName(id: string): string {
   return `breakmyapp/fix-${id.toLowerCase().replace(/[^a-z0-9-]+/g, "-")}`;
 }
 
+const ALLOWED_VERIFY_TOOLS = [
+  "Bash(npx breakmyapp verify:*)",
+  "Bash(breakmyapp verify:*)",
+  "Bash(bunx breakmyapp verify:*)",
+  "Bash(pnpm dlx breakmyapp verify:*)",
+].join(",");
+
 /** The command line that runs an agent with no one at the keyboard, in the project folder. */
 export function headlessArgs(agent: HeadlessAgent, prompt: string): { file: string; args: string[] } {
-  if (agent === "claude") return { file: "claude", args: ["-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", "Bash(npx breakmyapp verify:*)"] };
+  if (agent === "claude") return { file: "claude", args: ["-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", ALLOWED_VERIFY_TOOLS] };
   return { file: "codex", args: ["exec", "--full-auto", prompt] };
 }
 

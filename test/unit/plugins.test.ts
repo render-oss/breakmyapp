@@ -1,16 +1,29 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const json = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 const pkg = json("package.json");
+const mcpRegistry = json("server.json");
 const claude = { manifest: json("plugins/claude-code/.claude-plugin/plugin.json"), mcp: json("plugins/claude-code/.mcp.json"), skill: "plugins/claude-code/skills/breakmyapp-fix-loop/SKILL.md" };
 const codex = { manifest: json("plugins/codex/plugin.json"), mcp: json("plugins/codex/mcp.json"), skill: "plugins/codex/skills/breakmyapp-fix-loop/SKILL.md" };
 
 // Every Claude integration has an OpenAI counterpart. These checks keep the two plugins in step.
 describe("agent plugins", () => {
-  it("carry the package version", () => {
+  it("carry the package version across plugins and the MCP registry manifest", () => {
     expect(claude.manifest.version).toBe(pkg.version);
     expect(codex.manifest.version).toBe(pkg.version);
+    expect(mcpRegistry.version).toBe(pkg.version);
+    expect(mcpRegistry.packages[0].version).toBe(pkg.version);
+    expect(mcpRegistry.name).toBe(pkg.mcpName);
+    expect(mcpRegistry.packages[0].packageArguments).toEqual([
+      { type: "positional", value: "mcp" },
+      { type: "named", name: "--allow-writes" },
+    ]);
+  });
+
+  it("ship READMEs for both plugins", () => {
+    expect(existsSync("plugins/claude-code/README.md")).toBe(true);
+    expect(existsSync("plugins/codex/README.md")).toBe(true);
   });
 
   it("ship the same fix-loop skill", () => {
@@ -38,8 +51,10 @@ describe("agent plugins", () => {
     expect(codex.mcp.mcpServers.breakmyapp).toEqual({ type: "stdio", command, args });
   });
 
-  it("are listed in the Codex marketplace of this repository", () => {
-    const marketplace = json(".agents/plugins/marketplace.json");
-    expect(marketplace.plugins.map((plugin: { source: { path: string } }) => plugin.source.path)).toContain("./plugins/codex");
+  it("are listed in the Claude Code and Codex marketplaces of this repository", () => {
+    const codexMarketplace = json(".agents/plugins/marketplace.json");
+    expect(codexMarketplace.plugins.map((plugin: { source: { path: string } }) => plugin.source.path)).toContain("./plugins/codex");
+    const claudeMarketplace = json(".claude-plugin/marketplace.json");
+    expect(claudeMarketplace.plugins.map((plugin: { source: string }) => plugin.source)).toContain("./plugins/claude-code");
   });
 });

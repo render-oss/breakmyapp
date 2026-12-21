@@ -159,9 +159,11 @@ describe("the fix prompt", () => {
     expect(codexLink(prompt, "/work/app").startsWith("codex://new?path=%2Fwork%2Fapp&prompt=")).toBe(true);
   });
 
-  it("defaults to Claude Code only when claude is on the PATH", () => {
+  it("defaults to claude, then codex, then copy depending on PATH", () => {
     const bin = mkdtempSync(path.join(os.tmpdir(), "bma-bin-"));
     expect(defaultAgent({ PATH: bin })).toBe("copy");
+    writeFileSync(path.join(bin, "codex"), "#!/bin/sh\n", { mode: 0o755 });
+    if (process.platform !== "win32") expect(defaultAgent({ PATH: bin })).toBe("codex");
     writeFileSync(path.join(bin, "claude"), "#!/bin/sh\n", { mode: 0o755 });
     if (process.platform !== "win32") expect(defaultAgent({ PATH: bin })).toBe("claude");
   });

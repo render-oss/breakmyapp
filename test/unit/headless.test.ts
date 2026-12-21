@@ -7,7 +7,7 @@ import type { Finding } from "../../src/core/types.js";
 import { findingSchema } from "../../src/findings/schema.js";
 import type { VerifyResult } from "../../src/findings/verify.js";
 import { branchName, compareLink, headlessArgs, headlessPrompt, runHeadlessFixes, summaryLine, treeProblem, type HeadlessOptions } from "../../src/fix/headless.js";
-import { defaultAgent } from "../../src/fix/launch.js";
+import { defaultAgent, defaultHeadlessAgent } from "../../src/fix/launch.js";
 import type { FixContext } from "../../src/fix/prompt.js";
 import { lastAgent, rememberAgent } from "../../src/fix/remember.js";
 
@@ -81,7 +81,17 @@ describe("headless pieces", () => {
   });
 
   it("runs claude with edits accepted and only verify in the shell, and codex in full auto", () => {
-    expect(headlessArgs("claude", "p")).toEqual({ file: "claude", args: ["-p", "p", "--permission-mode", "acceptEdits", "--allowedTools", "Bash(npx breakmyapp verify:*)"] });
+    expect(headlessArgs("claude", "p")).toEqual({
+      file: "claude",
+      args: [
+        "-p",
+        "p",
+        "--permission-mode",
+        "acceptEdits",
+        "--allowedTools",
+        "Bash(npx breakmyapp verify:*),Bash(breakmyapp verify:*),Bash(bunx breakmyapp verify:*),Bash(pnpm dlx breakmyapp verify:*)",
+      ],
+    });
     expect(headlessArgs("codex", "p")).toEqual({ file: "codex", args: ["exec", "--full-auto", "p"] });
   });
 
@@ -123,6 +133,8 @@ describe("the remembered agent", () => {
   });
 
   it("is the default while it is still there, and the usual default otherwise", () => {
+    const bin = mkdtempSync(path.join(os.tmpdir(), "bma-headless-bin-"));
+    writeFileSync(path.join(bin, "codex"), "#!/bin/sh\n", { mode: 0o755 });
     const env = { XDG_CACHE_HOME: mkdtempSync(path.join(os.tmpdir(), "bma-cache-")), PATH: "" };
     rememberAgent("/work/a", "vscode", env);
     rememberAgent("/work/b", "codex", env);
@@ -130,6 +142,11 @@ describe("the remembered agent", () => {
     // codex is not on this PATH, and neither is claude.
     expect(defaultAgent(env, "/work/b")).toBe("copy");
     expect(defaultAgent(env, "/work/c")).toBe("copy");
+    // In headless mode, a remembered vscode/copy target does not block picking codex on the PATH.
+    if (process.platform !== "win32") {
+      expect(defaultHeadlessAgent({ ...env, PATH: bin }, "/work/a")).toBe("codex");
+      expect(defaultHeadlessAgent(env, "/work/a")).toBeUndefined();
+    }
   });
 });
 

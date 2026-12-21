@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { mkdtempSync, existsSync } from "node:fs";
 import os from "node:os";
@@ -73,6 +75,10 @@ describe("MCP server", () => {
     const result = await client.callTool({ name: "navigate_internal", arguments: { path: "https://example.com/" } });
     expect(result.isError).toBe(true);
     expect(textOf(result).error).toMatch(/outside the target origin/);
+
+    const otherOrigin = await client.callTool({ name: "run_test", arguments: { url: "http://127.0.0.1:9999" } });
+    expect(otherOrigin.isError).toBe(true);
+    expect(String(textOf(otherOrigin).error)).toContain("pinned to");
   });
 
   it("runs the deterministic pass through run_test and writes the report", async () => {
@@ -108,4 +114,76 @@ describe("MCP server", () => {
     const message = prompt.messages[0]!.content as { type: string; text: string };
     expect(message.text).toContain(`Fix BreakMyApp finding ${archived.id}`);
   }, 120_000);
+
+  it("checks reachability before run_test, emits progress, and starts a fresh run when run_test is called again after a fix", async () => {
+    let broken = true;
+    const app = createServer((_req, res) => {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(
+        broken
+          ? '<!doctype html><html><head><title>App</title></head><body><h1>Home</h1><script>throw new Error("boom on home");</script></body></html>'
+          : "<!doctype html><html><head><title>App</title></head><body><h1>Home</h1><p>Clean</p></body></html>",
+      );
+    });
+    await new Promise<void>((resolve) => app.listen(0, "127.0.0.1", resolve));
+    const appUrl = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+
+    const loopOut = mkdtempSync(path.join(os.tmpdir(), "bma-mcp-loop-"));
+    const loopClient = new Client({ name: "fix-loop-client", version: "1.0.0" });
+    const loopTransport = new StdioClientTransport({
+      command: process.execPath,
+      args: [path.join(root, "node_modules", "tsx", "dist", "cli.mjs"), path.join(root, "src", "cli", "index.ts"), "mcp", "--allow-writes", "--out", loopOut],
+      stderr: "pipe",
+    });
+    await loopClient.connect(loopTransport);
+
+    try {
+      // Closed port: fails cleanly without opening or wedging a run.
+      const closedServer = createServer();
+      await new Promise<void>((resolve) => closedServer.listen(0, "127.0.0.1", resolve));
+      const closedPort = (closedServer.address() as AddressInfo).port;
+      await new Promise<void>((resolve) => closedServer.close(() => resolve()));
+
+      const down = await loopClient.callTool({ name: "run_test", arguments: { url: `http://127.0.0.1:${closedPort}` } });
+      expect(down.isError).toBe(true);
+      expect(String(textOf(down).error)).toContain("Cannot reach");
+
+      const progressEvents: number[] = [];
+      const first = textOf(
+        await loopClient.callTool(
+          { name: "run_test", arguments: { url: appUrl, max_pages: 2 } },
+          undefined,
+          {
+            timeout: 120_000,
+            onprogress: (progress) => progressEvents.push(progress.progress),
+          },
+        ),
+      );
+      expect(progressEvents.length).toBeGreaterThan(0);
+      const firstSummary = first.summary as { runId: string };
+      const firstFindings = first.findings as Array<{ id: string; status: string }>;
+      expect(firstFindings.filter((item) => item.status === "confirmed")).toHaveLength(1);
+      const findingId = firstFindings[0]!.id;
+      expect(existsSync(path.join(loopOut, firstSummary.runId, "fixes", `${findingId}.md`))).toBe(true);
+      expect(existsSync(path.join(loopOut, firstSummary.runId, "tests", `${findingId}.spec.ts`))).toBe(true);
+
+      // Fix the app and rerun run_test in the same MCP session with baseline pointing at the first run.
+      broken = false;
+      const second = textOf(
+        await loopClient.callTool(
+          { name: "run_test", arguments: { url: appUrl, max_pages: 2, baseline: firstSummary.runId } },
+          undefined,
+          { timeout: 120_000 },
+        ),
+      );
+      const secondSummary = second.summary as { runId: string };
+      expect(secondSummary.runId).not.toBe(firstSummary.runId);
+      expect(second.findings).toEqual([]);
+      const baseline = second.baseline as { fixed: Array<{ id: string }> };
+      expect(baseline.fixed.map((entry) => entry.id)).toEqual([findingId]);
+    } finally {
+      await loopClient.close();
+      await new Promise<void>((resolve) => app.close(() => resolve()));
+    }
+  }, 180_000);
 });

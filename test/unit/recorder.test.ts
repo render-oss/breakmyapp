@@ -434,4 +434,36 @@ describe("Recorder.record when the application stops answering", () => {
     expect(run.findings[0]).toMatchObject({ status: "suspected" });
     expect(run.shouldStop()).toBeUndefined();
   });
+
+  it("writes the Playwright test and fix brief as soon as a finding confirms, and avoids run-ID collisions in the same second", async () => {
+    reproducesWhen = () => true;
+    const sameMoment = new Date(Date.now() - 1_000);
+    const expectedBase = sameMoment.toISOString().slice(0, 19).replace("T", "_").replaceAll(":", "-");
+    const cfg: TestConfig = {
+      targetUrl: "http://app.test/",
+      origin: "http://app.test",
+      maxPages: 10,
+      maxActions: 10,
+      maxDepth: 3,
+      timeoutMs: 60_000,
+      viewport: "desktop",
+      outDir,
+      headed: false,
+      allowWrites: true,
+      verbose: false,
+      json: false,
+      footer: false,
+      ignore: [],
+      a11y: false,
+    };
+    const first = new Recorder({ session: {} as BrowserSession, config: cfg, output: silent, startedAt: sameMoment });
+    const second = new Recorder({ session: {} as BrowserSession, config: cfg, output: silent, startedAt: sameMoment });
+    expect(first.runId).toBe(expectedBase);
+    expect(second.runId).toBe(`${expectedBase}-2`);
+
+    const [id] = await first.record(statsCandidate("/dashboard", ["open dashboard"]), load);
+    expect(first.findings[0]!.testFile).toBe(`tests/${id}.spec.ts`);
+    expect(existsSync(path.join(first.dir, "tests", `${id}.spec.ts`))).toBe(true);
+    expect(existsSync(path.join(first.dir, "fixes", `${id}.md`))).toBe(true);
+  });
 });
