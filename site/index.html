@@ -138,7 +138,7 @@ npx breakmyapp badge</pre>
         <h3 style="margin-bottom:12px">Stays in bounds</h3>
         <ul>
           <li>Tests only the origin you name. Never follows links elsewhere.</li>
-          <li>Never clicks pay or financial controls; clicks delete only with <code>--allow-deletes</code> on records this run created. Never submits a real form unless you pass <code>--allow-writes</code>.</li>
+          <li>Without <code>--allow-writes</code>, blocks state-changing requests and skips controls labeled as destructive or payment actions; with <code>--allow-deletes</code>, deletes only records this run created in <code>writes.json</code>.</li>
           <li>Not a security scanner, and does not claim to find every bug.</li>
         </ul>
       </div>

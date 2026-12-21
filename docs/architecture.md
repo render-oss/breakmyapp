@@ -109,11 +109,12 @@ occurrence, and confirms the finding if it was suspected (`Recorder.holder`,
 the `belongsTo` option of `recordWith`).
 
 **The policy gate** sits between any driver and the browser: exact-origin
-navigation, no financial clicks, delete clicks only with `--allow-deletes` on
-records the run created (`writes.json`), state-changing submits only with
-`--allow-writes` (and `writeOrigins` for remote origins and remote APIs),
-synthetic values only, and an action budget. The MCP server and the standalone
-loop both go through it.
+navigation, label-based blocking (`priority.ts`) of purchase/transfer,
+sign-out, and `delete`/`destroy` clicks (with `--allow-deletes` permitting
+single-record delete controls only on records the run created in `writes.json`),
+state-changing submits only with `--allow-writes` (and `writeOrigins` for
+remote origins and remote APIs), synthetic values only, and an action budget.
+The MCP server and the standalone loop both go through it.
 
 **Blocked writes.** Without `--allow-writes`, every context the session opens
 has a route that aborts every POST, PUT, PATCH, and DELETE, to any origin

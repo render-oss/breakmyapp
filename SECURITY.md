@@ -12,18 +12,26 @@ What it protects:
   content, and redirects to other origins are not followed. Private-network
   addresses other than localhost are refused.
 - **Authorization.** Remote origins require a confirmation, or `--yes` in CI.
-- **Actions.** Financial controls are never clicked, and delete controls are
-  clicked only with `--allow-deletes` on records this run created and recorded in
-  `writes.json`. Without `--allow-writes`, POST, PUT, PATCH, and DELETE requests
-  (other than GraphQL read queries) are blocked before leaving the browser; with
-  `--allow-writes`, writes to a remote origin or a remote API require an entry in
-  `writeOrigins` in `breakmyapp.config.json`.
+- **Actions.** Controls matching `pay`, `purchase`, `buy`, `checkout`, or
+  `transfer`, session-ending sign-out controls, and `wipe` or `drop` controls
+  are never clicked; without `--allow-writes`, broader destructive labels (such
+  as `delete`, `remove`, `destroy`, `archive`, `cancel`, `reset`, and `clear`)
+  are not clicked either, and POST, PUT, PATCH, and DELETE requests (other than
+  GraphQL read queries) are blocked before leaving the browser (except Chromium
+  `sendBeacon` and `keepalive` page-exit requests; see `README.md`). With
+  `--allow-writes`, `delete` and `destroy` controls stay blocked unless
+  `--allow-deletes` is also set and the control is proven to belong to a single
+  record this run created in `writes.json` (other labels not in the
+  `--allow-writes` blocklist, such as `remove` or `trash`, are not blocked by
+  label alone), and writes to a remote origin or a remote API require an entry
+  in `writeOrigins` in `breakmyapp.config.json`.
 - **Data.** Reports stay local. Authorization headers, cookies, bearer tokens, URL
   credentials, and secret-bearing query parameters are redacted before anything
   is written or sent to a model. Telemetry is opt-in and never includes the target
-  URL or finding content; the only other network connection outside the target
-  application is a first-run Playwright browser download if the required browser
-  binary is missing.
+  URL or finding content. Outside requests the target page itself makes, the only
+  other network connections are configured AI provider calls (and GitHub Actions
+  OIDC token exchange when configured) when AI exploration runs, and a first-run
+  Playwright browser download when the required browser binary is missing.
 - **Models.** In AI modes the model receives redacted, structured page summaries
   and can act only through the toolbox. It cannot run JavaScript or shell
   commands, leave the origin, or exceed the action budget.
