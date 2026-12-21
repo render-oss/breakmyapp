@@ -1032,7 +1032,7 @@
     ],
     "firstSeen": "2026-11-09T02:22:04.995Z",
     "note": "A symptom of the planted bug stored-filter-crash: VIEWS[saved].sortKey throws on load before the submit listener attaches, so the form posts natively to /api/projects.",
-    "lastSeen": "2026-11-17T06:17:24.259Z",
+    "lastSeen": "2026-12-15T06:20:29.325Z",
     "symptomOf": "stored-filter-crash"
   },
   "agent:/projects/:id:clicking archive project leaves the project marked active": {
@@ -1504,7 +1504,7 @@
     ],
     "firstSeen": "2026-11-09T04:45:37.231Z",
     "note": "After the agent chose Archived, the next load of /dashboard throws at VIEWS[saved].sortKey before the form handler is attached, so Create project posts the form natively and opens the JSON.",
-    "lastSeen": "2026-11-09T04:45:37.231Z",
+    "lastSeen": "2026-12-06T06:16:10.018Z",
     "symptomOf": "stored-filter-crash"
   },
   "agent:/api/projects:creating a project navigates away to the raw api json response": {
@@ -1763,5 +1763,305 @@
     "firstSeen": "2026-11-22T06:15:39.303Z",
     "note": "",
     "lastSeen": "2026-11-22T06:15:39.303Z"
+  },
+  "agent:/projects/:id:new sign-up can open another account<str>mobile app\" at /projects/<n>": {
+    "label": "pending",
+    "title": "New sign-up can open another account's project \"Mobile app\" at /projects/2",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-25T06:17:47.508Z",
+    "note": "",
+    "lastSeen": "2026-11-25T06:17:47.508Z"
+  },
+  "agent:/dashboard:newly signed-up account sees another account<str>old campaign\" on dashboard": {
+    "label": "pending",
+    "title": "Newly signed-up account sees another account's project \"Old campaign\" on dashboard",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-25T06:17:47.508Z",
+    "note": "",
+    "lastSeen": "2026-11-25T06:17:47.508Z"
+  },
+  "agent:/dashboard:free plan account can create a 4th project beyond the <n>-project limit": {
+    "label": "pending",
+    "title": "Free plan account can create a 4th project beyond the 3-project limit",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-27T06:17:48.789Z",
+    "note": "",
+    "lastSeen": "2026-11-27T06:17:48.789Z"
+  },
+  "agent:/api/projects:creating a project navigates to the raw /api/projects response": {
+    "label": "pending",
+    "title": "Creating a project navigates to the raw /api/projects response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-11-27T06:18:16.780Z",
+    "note": "",
+    "lastSeen": "2026-11-27T06:18:16.780Z"
+  },
+  "agent:/projects/:id:saving display name in settings renames project <n> (website redesign)": {
+    "label": "pending",
+    "title": "Saving display name in Settings renames project 1 (Website redesign)",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-28T06:15:18.598Z",
+    "note": "",
+    "lastSeen": "2026-11-28T06:15:18.598Z"
+  },
+  "agent:/projects/:id:newly signed-up account can view and edit another account's project by url": {
+    "label": "pending",
+    "title": "Newly signed-up account can view and edit another account's project by URL",
+    "route": "/projects/:id",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-11-29T06:16:41.353Z",
+    "note": "",
+    "lastSeen": "2026-11-29T06:16:41.353Z"
+  },
+  "agent:/api/projects:submitting create project navigates to the raw /api/projects json response": {
+    "label": "pending",
+    "title": "Submitting Create project navigates to the raw /api/projects JSON response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-01T06:23:19.778Z",
+    "note": "",
+    "lastSeen": "2026-12-01T06:23:19.778Z"
+  },
+  "agent:/api/projects:submitting create project navigates to raw api json instead of the dashboard": {
+    "label": "pending",
+    "title": "Submitting Create project navigates to raw API JSON instead of the dashboard",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-02T06:22:59.032Z",
+    "note": "",
+    "lastSeen": "2026-12-02T06:22:59.032Z"
+  },
+  "agent:/api/projects:creating a project navigates to the raw api response instead of the dashboard": {
+    "label": "pending",
+    "title": "Creating a project navigates to the raw API response instead of the dashboard",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-03T06:23:39.603Z",
+    "note": "",
+    "lastSeen": "2026-12-20T06:13:33.292Z"
+  },
+  "agent:/dashboard:newly signed-up account sees pre-existing projects (website redesign, mobile app) on its dashboard": {
+    "label": "pending",
+    "title": "Newly signed-up account sees pre-existing projects (Website redesign, Mobile app) on its dashboard",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-05T06:15:27.827Z",
+    "note": "",
+    "lastSeen": "2026-12-05T06:15:27.827Z"
+  },
+  "agent:/api/projects:creating a project from the dashboard navigates to raw json at /api/projects": {
+    "label": "pending",
+    "title": "Creating a project from the dashboard navigates to raw JSON at /api/projects",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-07T06:23:46.492Z",
+    "note": "",
+    "lastSeen": "2026-12-07T06:23:46.492Z"
+  },
+  "agent:/api/projects:creating a project navigates to a raw api response instead of the dashboard": {
+    "label": "pending",
+    "title": "Creating a project navigates to a raw API response instead of the dashboard",
+    "route": "/api/projects",
+    "status": "suspected",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-12T06:18:29.483Z",
+    "note": "",
+    "lastSeen": "2026-12-12T06:18:29.483Z"
+  },
+  "agent:/api/projects:submitting create project navigates to the raw projects api response": {
+    "label": "pending",
+    "title": "Submitting Create project navigates to the raw projects API response",
+    "route": "/api/projects",
+    "status": "suspected",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-13T06:18:32.713Z",
+    "note": "",
+    "lastSeen": "2026-12-13T06:18:32.713Z"
+  },
+  "agent:/api/projects:creating a project from the new account navigates to the raw api response": {
+    "label": "pending",
+    "title": "Creating a project from the new account navigates to the raw API response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-14T06:27:34.210Z",
+    "note": "",
+    "lastSeen": "2026-12-14T06:27:34.210Z"
+  },
+  "agent:/dashboard:signing up via the <str> link creates an account shown as on the free plan": {
+    "label": "pending",
+    "title": "Signing up via the 'Start Pro trial' link creates an account shown as on the Free plan",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-15T06:20:29.998Z",
+    "note": "",
+    "lastSeen": "2026-12-15T06:20:29.998Z"
+  },
+  "agent:/api/projects:pressing enter in project name navigates to the projects api instead of creating a project": {
+    "label": "pending",
+    "title": "Pressing Enter in Project name navigates to the projects API instead of creating a project",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-18T06:14:44.841Z",
+    "note": "",
+    "lastSeen": "2026-12-18T06:14:44.841Z"
+  },
+  "agent:/signup:signup rejects a new email containing an apostrophe as <str>": {
+    "label": "pending",
+    "title": "Signup rejects a new email containing an apostrophe as \"already registered\"",
+    "route": "/signup",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-18T06:14:47.806Z",
+    "note": "",
+    "lastSeen": "2026-12-18T06:14:47.806Z"
+  },
+  "agent:/api/projects:create project on dashboard navigates to raw json at /api/projects": {
+    "label": "pending",
+    "title": "Create project on dashboard navigates to raw JSON at /api/projects",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-19T06:13:33.914Z",
+    "note": "",
+    "lastSeen": "2026-12-19T06:13:33.914Z"
+  },
+  "agent:/projects/:id:saving display name in settings renames project <n> to the display name": {
+    "label": "pending",
+    "title": "Saving display name in Settings renames project 1 to the display name",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-20T06:13:33.826Z",
+    "note": "",
+    "lastSeen": "2026-12-20T06:13:33.826Z"
+  },
+  "agent:/api/projects:creating a project navigates to a raw json api response": {
+    "label": "pending",
+    "title": "Creating a project navigates to a raw JSON API response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-21T06:20:37.485Z",
+    "note": "",
+    "lastSeen": "2026-12-21T06:20:37.485Z"
   }
 }
