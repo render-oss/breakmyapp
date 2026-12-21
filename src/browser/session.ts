@@ -2,7 +2,7 @@ import { request as apiRequest, type APIRequestContext, type Browser, type Brows
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
 import { canonicalUrl, inScope, isWriteMethod, originOf, requestName } from "../core/scope.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
-import { browserType, clipboardPermissions, corsBlockedAddress, launchOptions, netErrorCode, stripRejectionPrefix } from "./engines.js";
+import { clipboardPermissions, corsBlockedAddress, launchBrowser, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
 import { writeAllowed, type WritePolicy } from "../core/config.js";
@@ -127,7 +127,7 @@ export class BrowserSession {
 
   static async launch(options: SessionOptions): Promise<BrowserSession> {
     const name = options.browser ?? "chromium";
-    const browser = await browserType(name).launch({ headless: !options.headed, ...launchOptions(name) });
+    const browser = await launchBrowser(name, { headed: options.headed });
     const preflights = options.writes && name === "chromium" ? await apiRequest.newContext({ ignoreHTTPSErrors: true }) : undefined;
     return new BrowserSession(browser, options, preflights);
   }

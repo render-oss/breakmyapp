@@ -1,4 +1,7 @@
-import { chromium, firefox, webkit, type BrowserType, type LaunchOptions } from "playwright";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { chromium, firefox, webkit, type Browser, type BrowserType, type LaunchOptions } from "playwright";
 import type { BrowserName } from "../core/types.js";
 
 export const BROWSER_NAMES: readonly BrowserName[] = ["chromium", "firefox", "webkit"];
@@ -21,6 +24,91 @@ export const FIREFOX_PREFS: Record<string, string | number | boolean> = { "brows
 /** What an engine is launched with, besides headless or headed. */
 export function launchOptions(name: BrowserName): LaunchOptions {
   return name === "firefox" ? { firefoxUserPrefs: { ...FIREFOX_PREFS } } : {};
+}
+
+/** Path to the Playwright CLI of the Playwright package that BreakMyApp resolved. */
+export function playwrightCliPath(): string {
+  const require = createRequire(import.meta.url);
+  return path.join(path.dirname(require.resolve("playwright/package.json")), "cli.js");
+}
+
+/** Arguments passed to Node to download a missing Playwright browser binary. */
+export function installArgs(name: BrowserName, headless: boolean, isTTY = Boolean(process.stderr.isTTY)): string[] {
+  const args = [playwrightCliPath(), "install"];
+  if (!isTTY) args.push("--no-progress");
+  if (name === "chromium" && headless) args.push("--only-shell");
+  args.push(name);
+  return args;
+}
+
+// Playwright attaches no error code when a browser binary is missing; both BrowserType.launch paths
+// in playwright-core put this exact text before the missing binary path.
+function isMissingBrowserError(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("Executable doesn't exist");
+}
+
+const inFlightInstalls = new Map<string, Promise<void>>();
+
+function installBrowser(name: BrowserName, headless: boolean, launchError: unknown): Promise<void> {
+  const key = `${name}:${headless ? "headless" : "headed"}`;
+  const running = inFlightInstalls.get(key);
+  if (running) return running;
+  const task = new Promise<void>((resolve, reject) => {
+    process.stderr.write(`Downloading ${name} for Playwright (first run)...\n`);
+    const child = spawn(process.execPath, installArgs(name, headless), {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stderrText = "";
+    child.stdout?.on("data", (chunk: Buffer) => {
+      process.stderr.write(chunk);
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      stderrText += chunk.toString();
+      process.stderr.write(chunk);
+    });
+    child.on("error", (err) => {
+      reject(new Error(`Failed to run Playwright browser installer for ${name}: ${err.message}`, { cause: launchError }));
+    });
+    child.on("close", (code, signal) => {
+      if (code === 0) {
+        resolve();
+        return;
+      }
+      const detail = stderrText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .at(-1);
+      const why = signal ? `signal ${signal}` : `exit code ${code ?? "unknown"}`;
+      reject(
+        new Error(
+          `Failed to download ${name} for Playwright (${why})${detail ? `: ${detail}` : ""}`,
+          { cause: launchError },
+        ),
+      );
+    });
+  }).finally(() => {
+    inFlightInstalls.delete(key);
+  });
+  inFlightInstalls.set(key, task);
+  return task;
+}
+
+/**
+ * Launch the requested Playwright browser. When the binary for BreakMyApp's Playwright version is
+ * not installed yet, download it once (writing progress only to stderr so JSON and MCP stdout stay
+ * clean) and retry the launch.
+ */
+export async function launchBrowser(name: BrowserName, options: { headed?: boolean } = {}): Promise<Browser> {
+  const headless = !options.headed;
+  const launchOpts: LaunchOptions = { headless, ...launchOptions(name) };
+  try {
+    return await browserType(name).launch(launchOpts);
+  } catch (error) {
+    if (!isMissingBrowserError(error)) throw error;
+    await installBrowser(name, headless, error);
+  }
+  return browserType(name).launch(launchOpts);
 }
 
 /**

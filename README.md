@@ -515,7 +515,7 @@ Flags for `test`:
 | `--a11y` | off | Run axe-core accessibility checks and list the violations in the report |
 | `--unlimited` | off | No cap on pages, actions, link depth (4 otherwise), or time. `--timeout` still applies when you pass it; AI exploration keeps `--ai-max-cost` and its fixed limits |
 | `--viewport <name>` | both | `both` runs the desktop pass, then revisits a subset at 390×844; or `desktop`, or `mobile` |
-| `--browser <name>` | chromium | Browser engine: `chromium`, `firefox`, or `webkit`. Install the engine first with `npx playwright install <name>` |
+| `--browser <name>` | chromium | Browser engine: `chromium`, `firefox`, or `webkit`. Downloaded automatically on first use if missing |
 | `--auth <file>` | | Playwright storage state for an authenticated session |
 | `--ai <provider>` | auto | `auto`, `anthropic`, `openai`, or `none` |
 | `--ai-model <id>` | claude-haiku-5-5 or gpt-6-luna | Exploring model that drives the browser |
@@ -775,8 +775,10 @@ A ledger entry:
 ## Privacy
 
 Reports, screenshots, traces, and findings stay on your machine. The CLI makes
-no network request except to the target you name and, with `--ai anthropic`
-or `--ai openai`, to that provider.
+no network request except to the target you name, to Playwright's CDN when the
+requested browser binary is not installed yet, to the chosen provider with
+`--ai anthropic` or `--ai openai`, and to the telemetry endpoint if you opted
+in below.
 
 Telemetry is off until you say yes. After the first run, once the report path
 has printed, the CLI asks one question. It never sends the target URL, finding
