@@ -1,9 +1,12 @@
 import path from "node:path";
 import type { Request } from "playwright";
-import { SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
+import { fromForeignFrame, SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
-import { detect, isAppRequest, isServerFailure, refusesInput, type DetectContext } from "../detectors/index.js";
-import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, routePath, routePattern } from "../core/scope.js";
+import { detect, failedApiCall, isAppRequest, isServerFailure, refusesInput, type DetectContext } from "../detectors/index.js";
+import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routePath, routePattern } from "../core/scope.js";
+import { isGraphQLRead } from "../core/graphql.js";
+import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
+import { isUnreadApiCall } from "../findings/assertion.js";
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type NetworkEvent, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
@@ -591,7 +594,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     }
     cover("enter");
     const enterAdded = (await countText(ctx.page, probe.text)) - before;
-    const writes = submitWrites(capture, (url) => inScope(url, config.origin));
+    const writes = submitWrites(capture, config.origin);
     // Both must say so: more requests than the button sent, and more rows than it added. Rows alone
     // can differ because the page shows another view now, such as a filter the run chose meanwhile.
     if (writes.length <= button.writes || enterAdded <= button.added) return undefined;
@@ -652,7 +655,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       const sent: Request[] = [];
       const done = new Set<Request>();
       const onRequest = (request: Request) => {
-        if (isAppRequest({ resourceType: request.resourceType() }) && inScope(request.url(), config.origin)) sent.push(request);
+        const url = request.url();
+        const type = request.resourceType();
+        if (!fromForeignFrame(request) && isAppRequest({ resourceType: type }) && isAppTraffic(url, type, config.origin) && !thirdPartyVendor(url)) {
+          sent.push(request);
+        }
       };
       ctx.page.on("request", onRequest);
       try {
@@ -696,16 +703,17 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         ctx.page.off("request", onRequest);
       }
       const capture = ctx.flushCapture();
+      const isPendingWrite = (request: Request) => isWriteMethod(request.method()) && !isGraphQLRead(request) && !done.has(request);
       // A write still unanswered is not in the capture yet. Requests the next page sends as it loads do not count.
-      const unansweredWrites = sent.filter((request) => isWriteMethod(request.method()) && !done.has(request)).length;
+      const unansweredWrites = sent.filter(isPendingWrite).length;
       // The writes the application answered, then the ones still waiting for an answer, which the
       // capture does not hold yet: each with no status, so the log says "no answer".
-      const pending = sent.filter((request) => isWriteMethod(request.method()) && !done.has(request));
+      const pending = sent.filter(isPendingWrite);
       const writes: NetworkEvent[] = [
-        ...submitWrites(capture, (url) => inScope(url, config.origin)),
+        ...submitWrites(capture, config.origin),
         ...pending.map((request) => ({ method: request.method(), url: request.url(), resourceType: request.resourceType() })),
       ];
-      const accepted = unansweredWrites === 0 && submitAccepted(capture, (url) => inScope(url, config.origin));
+      const accepted = unansweredWrites === 0 && submitAccepted(capture, config.origin);
       await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
       const stayed = canonicalUrl(ctx.page.url()) === pageUrl;
       return {
@@ -839,8 +847,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         return undefined;
       }
       submitted = true;
-      const writes = submitWrites(submitCapture, (url) => inScope(url, config.origin));
-      const accepted = submitAccepted(submitCapture, (url) => inScope(url, config.origin));
+      const writes = submitWrites(submitCapture, config.origin);
+      const accepted = submitAccepted(submitCapture, config.origin);
+      const unreadSave = writes.length > 0 && writes.every((event) => isUnreadApiCall(event, config.origin));
       submits.push({ steps, accepted });
       await recordSignup(steps, accepted, before);
       const submitContext: DetectContext = { kind: "submit", formLabel: formLabel(form, pageUrl), variant: variant.label, variantName: variant.name, formIndex: form.index };
@@ -858,7 +867,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           await reportChecked(escapedCandidate({ formLabel: label, pageUrl: shownUrl, steps: [...(variant.name === "valid" ? [] : (validSteps ?? [])), ...steps], escaped: entry }));
         }
         await reportBroken(content.broken, [...steps], `submitting the ${label}`, "form", escaped.length > 0);
-        if (variant.name === "impossible-date") cover("impossible-date", writes.length > 0 ? undefined : "the form sent nothing to save");
+        if (variant.name === "impossible-date") {
+          cover(
+            "impossible-date",
+            writes.length === 0
+              ? "the form sent nothing to save"
+              : unreadSave
+                ? "CORS kept the API's answer from the page, so whether it accepted the save is unknown"
+                : undefined,
+          );
+        }
         if (variant.name === "impossible-date" && accepted && !(await rejectionShown(ctx.page))) {
           const rolled = await rolledDate(ctx.page, content.rolled);
           const field = form.fields.find((candidate) => fills.some((fill) => fill.locator === candidate.locator && fill.value === IMPOSSIBLE_DATE));
@@ -889,20 +907,28 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         const label = formLabel(form, pageUrl);
         const where = `the ${label} on ${routePath(pageUrl)}`;
         const tag = config.runTag ? `${config.runTag}2` : undefined;
-        const inApp = (url: string) => inScope(url, config.origin);
+        const reportedFailure = (event: NetworkEvent) => (inScope(event.url, config.origin) && isServerFailure(event)) || failedApiCall(event, config.origin);
         /** The check could not decide here, for this reason. */
         const skip = (reason: string) => cover("apostrophe-email", reason);
         /** How the application answered a submit's writes, for the log, and whether it failed on one. */
-        const answersOf = (writes: NetworkEvent[]) => {
-          const answers = writes.map((event) => `${event.method} ${routePath(event.url)} → ${event.status ?? event.failure ?? "no answer"}`).join(", ") || "no write";
-          return writes.some(isServerFailure) ? `${answers}; that failure is not reported from this check` : answers;
+        const answersOf = (events: NetworkEvent[]) => {
+          const answers =
+            events
+              .map((event) => {
+                const outcome = isUnreadApiCall(event, config.origin) ? "CORS kept the answer from the page" : (event.status ?? event.failure ?? "no answer");
+                return `${event.method} ${requestName(event.url, config.origin)} → ${outcome}`;
+              })
+              .join(", ") || "no write";
+          return events.some(reportedFailure) ? `${answers}; that failure is not reported from this check` : answers;
         };
-        if (!validSteps) skip("the plain address it compares with was not accepted here");
+        if (writes.some((event) => event.graphql)) skip("the form submits through GraphQL, where HTTP 200 does not say whether the server accepted the address");
+        else if (!validSteps) skip("the plain address it compares with was not accepted here");
         else if (accepted) cover("apostrophe-email");
         // A form whose valid values registered a new address makes accounts. One that accepted an
         // address the run had registered already signs in to it, and rightly refuses one it does not know.
         else if (!validSteps.some((step) => step.kind === "fill" && step.unique)) skip(`it refused ${address}, but its valid values registered no new address, as a sign-in form's do`);
-        else if (submitWrites(submitCapture, inApp).some(isServerFailure)) skip(`the application failed on ${address} rather than refused it (${answersOf(submitWrites(submitCapture, inApp))})`);
+        else if (unreadSave) skip(`CORS kept the API's answer for ${address} from the page`);
+        else if (writes.some(reportedFailure)) skip(`the application failed on ${address} rather than refused it (${answersOf(writes)})`);
         else {
           const apostropheFills = fillActions(form, APOSTROPHE_ADDRESS_ONLY, tag);
           const alone = emailOf(apostropheFills);
@@ -943,7 +969,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       needsReload = true;
       // A form that edits a record: what it saved must be there on the next visit.
       const saved = edit && accepted ? savedFields(form, fills, edit) : [];
-      if (edit && !accepted) cover("lost-save", "the application did not accept the save");
+      if (edit && !accepted) {
+        cover("lost-save", unreadSave ? "CORS kept the API's answer from the page, so whether it accepted the save is unknown" : "the application did not accept the save");
+      }
       else if (edit && saved.length === 0) cover("lost-save", "the values the run typed are the ones the form held");
       if (saved.length > 0 && (await rejectionShown(ctx.page))) cover("lost-save", "the page showed an error after the save");
       else if (saved.length > 0) {
@@ -957,7 +985,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         }
       }
       // A form that adds a row: one Enter must add as many as one click on its button did.
-      if (enter && !accepted) skipRows("the application did not accept the form's values");
+      if (enter && !accepted) {
+        skipRows(unreadSave ? "CORS kept the API's answer from the page, so whether it accepted the form's values is unknown" : "the application did not accept the form's values");
+      }
       else if (enter && canonicalUrl(now) !== pageUrl) skipRows(`the form's submit leaves the page for ${routePattern(now)}`);
       if (enter && accepted && canonicalUrl(now) === pageUrl) {
         const buttonAdded = (await countText(ctx.page, enter.text)) - shownBefore;

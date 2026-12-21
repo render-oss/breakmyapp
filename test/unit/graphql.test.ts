@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isGraphQLRead } from "../../src/core/graphql.js";
+import { isGraphQLRead, isGraphQLRequest } from "../../src/core/graphql.js";
 
 const request = (body: unknown, type = "application/json", method = "POST") => ({
   method: () => method,
@@ -50,5 +50,11 @@ describe("isGraphQLRead", () => {
     expect(isGraphQLRead(request({ query: "fragment F on T { a }" }))).toBe(false);
     expect(isGraphQLRead(request(null))).toBe(false);
     expect(isGraphQLRead(request({ query: "{ a }" }, "application/json", "PUT"))).toBe(false);
+
+    expect(isGraphQLRequest(request({ query: "mutation { rename }" }))).toBe(true);
+    expect(isGraphQLRequest(request({ query: "{ a }" }))).toBe(true);
+    expect(isGraphQLRequest(request("mutation { rename }", "application/graphql"))).toBe(true);
+    expect(isGraphQLRequest(request({ email: "a@b.c" }))).toBe(false);
+    expect(isGraphQLRequest(request({ extensions: { persistedQuery: { version: 1, sha256Hash: "a".repeat(64) } } }))).toBe(false);
   });
 });

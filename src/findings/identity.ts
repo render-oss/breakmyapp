@@ -1,5 +1,6 @@
 import { isWriteMethod } from "../core/scope.js";
 import type { Assertion, BrowserAction, Capture, NetworkEvent } from "../core/types.js";
+import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
 import { mapStrings, RecordAddresses } from "./records.js";
 
 /**
@@ -159,23 +160,36 @@ export class Signups {
 }
 
 /**
- * Whether the application accepted what a submit sent: it sent at least one state-changing request
- * to the application, and none was refused or failed.
+ * Whether a captured request is a state-changing request to the application itself or its API on
+ * another origin (isAppTraffic), excluding GraphQL read queries and known third-party vendors.
  */
-export function submitAccepted(capture: Capture, inScope: (url: string) => boolean): boolean {
-  return writesAccepted(capture, inScope);
+export function isAppWrite(event: NetworkEvent, origin: string, options: { withDelete?: boolean } = {}): boolean {
+  if (!isWriteMethod(event.method, options) || event.graphqlRead) return false;
+  if (!isAppTraffic(event.url, event.resourceType, origin) || thirdPartyVendor(event.url)) return false;
+  return ["fetch", "xhr", "document"].includes(event.resourceType);
+}
+
+/**
+ * Whether the application accepted what a submit sent: it sent at least one state-changing request
+ * to the application or its API, and none was refused or failed.
+ */
+export function submitAccepted(capture: Capture, origin: string): boolean {
+  return writesAccepted(capture, origin);
 }
 
 /**
  * Whether the application accepted every state-changing request it was sent, and there were at
  * least `atLeast`. `withDelete` counts DELETE requests too, as a delete control sends.
  */
-export function writesAccepted(capture: Capture, inScope: (url: string) => boolean, options: { withDelete?: boolean; atLeast?: number } = {}): boolean {
-  const writes = submitWrites(capture, inScope, options);
+export function writesAccepted(capture: Capture, origin: string, options: { withDelete?: boolean; atLeast?: number } = {}): boolean {
+  const writes = submitWrites(capture, origin, options);
   return writes.length >= (options.atLeast ?? 1) && writes.every((event) => event.failure === undefined && (event.status ?? 0) < 400);
 }
 
-/** The state-changing requests a capture holds to the URLs `inScope` accepts. `withDelete` counts DELETE requests too, as a delete control sends. */
-export function submitWrites(capture: Capture, inScope: (url: string) => boolean, options: { withDelete?: boolean } = {}): NetworkEvent[] {
-  return capture.network.filter((event) => isWriteMethod(event.method, options) && inScope(event.url));
+/**
+ * The state-changing requests a capture holds to the application or its API on another origin.
+ * `withDelete` counts DELETE requests too, as a delete control sends.
+ */
+export function submitWrites(capture: Capture, origin: string, options: { withDelete?: boolean } = {}): NetworkEvent[] {
+  return capture.network.filter((event) => isAppWrite(event, origin, options));
 }

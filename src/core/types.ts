@@ -85,8 +85,8 @@ export interface BrowserAction {
   via?: Locator;
   /**
    * dialog only, with "dismiss": the state-changing requests that the page sends to its own
-   * origin after the dismissal are held back, in the run and in every replay, so the check does
-   * not carry out what the user declined. What was held back is the finding.
+   * origin or its API after the dismissal are held back, in the run and in every replay, so the
+   * check does not carry out what the user declined. What was held back is the finding.
    */
   guard?: boolean;
   /**
@@ -116,6 +116,10 @@ export interface NetworkEvent {
   status?: number;
   failure?: string;
   resourceType: string;
+  /** True when the request is a GraphQL POST whose operations are all queries (not a write). */
+  graphqlRead?: true;
+  /** True when the request is a GraphQL operation POST (HTTP 200 can still hold GraphQL errors). */
+  graphql?: true;
 }
 
 export interface Capture {
