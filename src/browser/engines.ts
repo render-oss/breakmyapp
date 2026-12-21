@@ -47,6 +47,16 @@ function isMissingBrowserError(error: unknown): boolean {
   return error instanceof Error && error.message.includes("Executable doesn't exist");
 }
 
+function installerErrorDetail(output: string): string | undefined {
+  const lines = output
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const errorLine = lines.find((line) => line.startsWith("Error:") || line.includes("Error: "));
+  if (errorLine) return errorLine;
+  return [...lines].reverse().find((line) => !line.startsWith("at ") && line !== "}" && line !== "};");
+}
+
 const inFlightInstalls = new Map<string, Promise<void>>();
 
 function installBrowser(name: BrowserName, headless: boolean, launchError: unknown): Promise<void> {
@@ -58,8 +68,10 @@ function installBrowser(name: BrowserName, headless: boolean, launchError: unkno
     const child = spawn(process.execPath, installArgs(name, headless), {
       stdio: ["ignore", "pipe", "pipe"],
     });
+    let stdoutText = "";
     let stderrText = "";
     child.stdout?.on("data", (chunk: Buffer) => {
+      stdoutText += chunk.toString();
       process.stderr.write(chunk);
     });
     child.stderr?.on("data", (chunk: Buffer) => {
@@ -74,11 +86,7 @@ function installBrowser(name: BrowserName, headless: boolean, launchError: unkno
         resolve();
         return;
       }
-      const detail = stderrText
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .at(-1);
+      const detail = installerErrorDetail(`${stderrText}\n${stdoutText}`);
       const why = signal ? `signal ${signal}` : `exit code ${code ?? "unknown"}`;
       reject(
         new Error(

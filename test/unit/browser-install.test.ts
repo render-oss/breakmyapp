@@ -140,10 +140,20 @@ describe("first-run Playwright browser installation", () => {
     }
   });
 
-  it("preserves both the installer failure and the original launch error when download fails", async () => {
+  it("preserves multi-line stderr and stdout installer errors alongside the original launch error", async () => {
     const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     try {
-      spawnPlan = () => ({ code: 1, stderr: "Error: getaddrinfo ENOTFOUND cdn.playwright.dev\n" });
+      spawnPlan = () => ({
+        code: 1,
+        stderr: [
+          "Downloading Chrome Headless Shell...",
+          "Error: getaddrinfo ENOTFOUND cdn.playwright.dev",
+          "    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:120:26) {",
+          "  errno: -3008,",
+          "  code: 'ENOTFOUND'",
+          "}",
+        ].join("\n"),
+      });
       let caught: unknown;
       try {
         await launchBrowser("chromium");
@@ -155,6 +165,23 @@ describe("first-run Playwright browser installation", () => {
       expect(err.message).toBe("Failed to download chromium for Playwright (exit code 1): Error: getaddrinfo ENOTFOUND cdn.playwright.dev");
       expect(err.cause).toBeInstanceOf(Error);
       expect((err.cause as Error).message).toContain("Executable doesn't exist");
+
+      spawnPlan = () => ({
+        code: 1,
+        stdout: "Failed to install browsers\nError: ENOTDIR: not a directory, mkdir '/dev/null/bma-readonly-probe'\n",
+        stderr: "",
+      });
+      let stdoutFailure: unknown;
+      try {
+        await launchBrowser("chromium");
+      } catch (error) {
+        stdoutFailure = error;
+      }
+      expect(stdoutFailure).toBeInstanceOf(Error);
+      expect((stdoutFailure as Error).message).toBe(
+        "Failed to download chromium for Playwright (exit code 1): Error: ENOTDIR: not a directory, mkdir '/dev/null/bma-readonly-probe'",
+      );
+      expect((stdoutFailure as Error).cause).toBeInstanceOf(Error);
     } finally {
       stderrSpy.mockRestore();
     }
