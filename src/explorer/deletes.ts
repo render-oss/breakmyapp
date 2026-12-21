@@ -168,7 +168,7 @@ function afterVerifier(candidate: Candidate, origin: string): Verifier {
     const assertion = candidate.assertion;
     if (!assertion) return false;
     // Two adds and a delete: at least three writes, and the application refused none.
-    if (!writesAccepted(capture, (url) => inScope(url, origin), { withDelete: true, atLeast: 3 })) return false;
+    if (!writesAccepted(capture, origin, { withDelete: true, atLeast: 3 })) return false;
     return (await bugShows(values.fresh(assertion), { capture, navigation, page, steps: values.steps(candidate.steps) })) ? assertion : false;
   };
 }

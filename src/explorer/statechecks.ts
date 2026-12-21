@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 import { resolveLocator, type NavigationResult } from "../browser/actions.js";
-import { inScope, requestName, routePath, routePattern } from "../core/scope.js";
+import { originOf, requestName, routePath, routePattern } from "../core/scope.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type FormField, type FormRecord, type InputTarget, type NetworkEvent } from "../core/types.js";
 import { allOf, baselineOf, bugShows, collapseSpace, elementLocator, pageText, type Baseline } from "../findings/assertion.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
@@ -62,7 +62,7 @@ export function checkVerifier(candidate: Candidate): Verifier {
 export function savedVerifier(candidate: Candidate, origin: string): Verifier {
   return async (capture, navigation, page, values) => {
     const assertion = candidate.assertion;
-    if (!assertion || !submitAccepted(capture, (url) => inScope(url, origin))) return false;
+    if (!assertion || !submitAccepted(capture, origin)) return false;
     return (await bugShows(values.fresh(assertion), { capture, navigation, page, steps: values.steps(candidate.steps) })) ? assertion : false;
   };
 }
@@ -213,7 +213,8 @@ export function reloadStep(pageUrl: string): BrowserAction {
 export function notSavedCandidate(input: { form: FormRecord; formLabel: string; pageUrl: string; steps: BrowserAction[]; reverted: SavedField[]; writes: NetworkEvent[] }): Candidate {
   const { form, formLabel, pageUrl, reverted, writes } = input;
   const names = reverted.map((entry) => entry.field.label || entry.field.name || "a field");
-  const answered = writes.map((event) => `${event.method} ${routePath(event.url)} → ${event.status ?? event.failure ?? "no answer"}`).join(", ");
+  const origin = originOf(pageUrl) ?? "";
+  const answered = writes.map((event) => `${event.method} ${requestName(event.url, origin)} → ${event.status ?? event.failure ?? "no answer"}`).join(", ");
   const each = reverted.map((entry, index) => `${names[index]} was saved as "${entry.saved}" and holds "${entry.before}" after a reload`);
   return {
     title: `The ${formLabel} does not save ${names.join(" and ")}: the old value is back after a reload`,
@@ -292,7 +293,8 @@ export function enterCandidate(input: {
   const { form, formLabel, pageUrl, probe, enterAdded, buttonAdded, writes } = input;
   const name = probe.field.label || probe.field.name || "the field";
   const times = enterAdded === 2 * buttonAdded ? "twice" : `${enterAdded} times`;
-  const sent = writes.length > 0 ? ` The Enter sent ${writes.length} request${writes.length === 1 ? "" : "s"}: ${writes.map((event) => `${event.method} ${routePath(event.url)}`).join(", ")}.` : "";
+  const origin = originOf(pageUrl) ?? "";
+  const sent = writes.length > 0 ? ` The Enter sent ${writes.length} request${writes.length === 1 ? "" : "s"}: ${writes.map((event) => `${event.method} ${requestName(event.url, origin)}`).join(", ")}.` : "";
   const summary = `One Enter in ${name} added ${enterAdded} elements that show "${probe.text}"; the form's button adds ${buttonAdded}.`;
   return {
     title: `Pressing Enter in ${name} submits the ${formLabel} ${times}`,

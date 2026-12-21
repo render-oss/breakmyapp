@@ -144,6 +144,14 @@ export function movedRequest(assertion: Assertion, network: Array<{ method: stri
 }
 
 /**
+ * True when a request to another origin than `origin` failed without a readable status, without being
+ * held after a dismissed dialog, and without a connection error: CORS kept the answer from the page.
+ */
+export function isUnreadApiCall(event: NetworkEvent, origin: string): boolean {
+  return originOf(event.url) !== origin && event.status === undefined && event.failure !== HELD_AFTER_DISMISS && !isConnectionError(event.failure);
+}
+
+/**
  * The request an http_status check on another origin than `origin` names, when the page sent it and
  * every time got no answer it could read and no connection error: a CORS block. Its status is
  * unknown, so the check can say neither that the bug still shows nor that it is gone.
@@ -152,8 +160,9 @@ export function unreadRequest(assertion: Assertion, network: NetworkEvent[], ori
   for (const check of checksOf(assertion)) {
     if (check.kind !== "http_status") continue;
     const sent = network.filter((event) => namesRequest(check, event));
-    const unread = (event: NetworkEvent) => event.status === undefined && event.failure !== HELD_AFTER_DISMISS && !isConnectionError(event.failure);
-    if (sent.length > 0 && originOf(sent[0]!.url) !== origin && sent.every(unread)) return `${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)}`;
+    if (sent.length > 0 && originOf(sent[0]!.url) !== origin && sent.every((event) => isUnreadApiCall(event, origin))) {
+      return `${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)}`;
+    }
   }
   return undefined;
 }
@@ -176,6 +185,7 @@ function outcomeOf(event: { status?: number; failure?: string }): string {
  */
 export function requestShows(check: Assertion, event: NetworkEvent, origin?: string): boolean {
   if (!namesRequest(check, event)) return false;
+  if (check.value === HELD_AFTER_DISMISS) return event.failure === HELD_AFTER_DISMISS;
   // On another origin than the page's, a failure is what the run counts there (failedApiCall): a 5xx or no
   // connection. That service's 4xx, or an answer CORS kept from the page, does not show the bug.
   if (origin !== undefined && originOf(event.url) !== origin && isFailure(check.value)) return failedApiCall(event, origin);

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Form and state checks (`invalid-email`, `apostrophe-email`, `impossible-date`,
+  `lost-save`, `enter`, `delete-row`, and signup tracking) now inspect `fetch`
+  and XHR writes to your API on another origin (`isAppTraffic`) alongside writes
+  to the target's own origin, naming the API host in findings and skipping
+  checks explicitly when CORS keeps the API's answer from the page. GraphQL
+  read queries (`isGraphQLRead`) and known third-party vendors are excluded
+  from form writes, GraphQL HTTP 200 responses do not report false
+  `invalid-email` acceptances, and `dismissed-confirm` findings on another
+  origin now confirm in `reproduce` and `verify`.
 - The MCP server's `run_test` tool starts a fresh run when called a second time
   in the same session (as step 5 of the `breakmyapp-fix-loop` skill does after
   fixing findings), when an earlier run stopped early, or when `url` changes

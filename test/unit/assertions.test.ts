@@ -15,7 +15,7 @@ import {
 import { assertionSchema } from "../../src/findings/schema.js";
 import { elementCheckError } from "../../src/agent/session.js";
 import { renderTest } from "../../src/report/tests.js";
-import type { Assertion, BrowserAction, Finding } from "../../src/core/types.js";
+import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Finding } from "../../src/core/types.js";
 
 const step = (kind: BrowserAction["kind"], extra: Partial<BrowserAction> = {}): BrowserAction => ({ kind, description: kind, ...extra });
 
@@ -132,6 +132,11 @@ describe("assertion test code", () => {
     expect(requestShows(check, call({ status: 429 }), at)).toBe(false);
     // On the page's own origin, any failure still shows a failing check.
     expect(requestShows({ ...check, url: "http://app.test/prices" }, { ...call({ status: 429 }), url: "http://app.test/prices" }, at)).toBe(true);
+    // A write held back after a dismissed confirm on another origin shows its own HELD_AFTER_DISMISS check, and not a CORS block.
+    const dismissed: Assertion = { kind: "http_status", method: "POST", url: "http://api.test/archive", value: HELD_AFTER_DISMISS };
+    expect(requestShows(dismissed, { method: "POST", url: "http://api.test/archive", resourceType: "fetch", failure: HELD_AFTER_DISMISS }, at)).toBe(true);
+    expect(requestShows(dismissed, { method: "POST", url: "http://api.test/archive", resourceType: "fetch", failure: "net::ERR_FAILED" }, at)).toBe(false);
+    expect(requestShows(dismissed, { method: "POST", url: "http://api.test/archive", resourceType: "fetch", status: 500 }, at)).toBe(false);
   });
 
   it("names a request on another origin with its host, as the finding's title does", () => {

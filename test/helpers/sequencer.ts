@@ -15,6 +15,7 @@ export const SECONDS: Record<string, number> = {
   "test/browser/agent-budget.test.ts": 125,
   "test/browser/safety.test.ts": 107,
   "test/browser/bugbench.test.ts": 75,
+  "test/browser/apiforms.test.ts": 67,
   "test/browser/inputs.test.ts": 67,
   "test/browser/mcp.test.ts": 63,
   "test/browser/broken.test.ts": 57,

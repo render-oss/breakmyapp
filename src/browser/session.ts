@@ -7,7 +7,7 @@ import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
 import { writeAllowed, type WritePolicy } from "../core/config.js";
 import { preflightRefused } from "./cors.js";
-import { isGraphQLRead } from "../core/graphql.js";
+import { isGraphQLRead, isGraphQLRequest } from "../core/graphql.js";
 import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -23,7 +23,7 @@ const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a 
  * video: its traffic is the embed's, not the application's. A request with no frame, such as a
  * service worker's, is not.
  */
-function fromForeignFrame(request: Request): boolean {
+export function fromForeignFrame(request: Request): boolean {
   try {
     const frame = request.frame();
     const top = frame.page().mainFrame();
@@ -246,7 +246,14 @@ export class SessionContext {
       const failure = netErrorCode(errorText) ?? errorText;
       if (failure === "net::ERR_ABORTED") return;
       this.lastCaptureAt = Date.now();
-      const event = { method: request.method(), url: request.url(), failure, resourceType: request.resourceType() };
+      const event: NetworkEvent = {
+        method: request.method(),
+        url: request.url(),
+        failure,
+        resourceType: request.resourceType(),
+        ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
+        ...(isGraphQLRequest(request) ? { graphql: true } : {}),
+      };
       this.network.push(event);
       this.noteUnread(event, errorText);
     });
@@ -260,6 +267,8 @@ export class SessionContext {
         url: response.url(),
         status: response.status(),
         resourceType: request.resourceType(),
+        ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
+        ...(isGraphQLRequest(request) ? { graphql: true } : {}),
       });
     });
     page.on("framenavigated", (frame) => {

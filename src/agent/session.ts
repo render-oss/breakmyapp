@@ -18,7 +18,7 @@ import { redactString } from "../findings/redact.js";
 import { inScope } from "../core/scope.js";
 import { checkBudget, checkClick, checkDialog, checkFill, checkKey, checkNavigation } from "./policy.js";
 import { toolByName } from "./tools.js";
-import { failedVendor, isIgnored } from "../detectors/thirdparty.js";
+import { failedVendor, isAppTraffic, isIgnored, thirdPartyVendor } from "../detectors/thirdparty.js";
 import type { ReviewRequest, ReviewVerdict, SurveyRequest } from "./review.js";
 import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
 import { ownedDeleteLocator } from "../explorer/deletes.js";
@@ -659,7 +659,7 @@ export class AgentSession {
    * address of its own, and with a password in the form the context is signed in to that account.
    */
   private async noteSignup(capture: Capture): Promise<void> {
-    if (!submitAccepted(capture, (url) => inScope(url, this.origin))) return;
+    if (!submitAccepted(capture, this.origin)) return;
     const sinceLoad = reproductionSequences(this.steps)[0] ?? this.steps;
     const signedIn = this.beforePassword !== undefined && (await this.ctx.storedState()) !== this.beforePassword;
     const signedUp = this.recorder.signups.submitted(sinceLoad, { accepted: true, signedIn });
@@ -1084,7 +1084,9 @@ export class AgentSession {
     if (input.console_error) checks.push({ kind: "console_error", value: input.console_error });
     if (input.request) {
       const url = new URL(input.request.path, this.origin);
-      if (!inScope(url.toString(), this.origin)) throw new Error(`request.path ${input.request.path} is not on the target origin.`);
+      if (!isAppTraffic(url.toString(), "fetch", this.origin) || thirdPartyVendor(url.toString())) {
+        throw new Error(`request.path ${input.request.path} is not on the target origin or its API.`);
+      }
       checks.push({ kind: "http_status", method: input.request.method.toUpperCase(), url: url.toString(), value: String(input.request.status) });
     }
     return checks;
