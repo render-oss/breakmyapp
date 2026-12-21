@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, suggestedVariants } from "../../src/agent/edgecases.js";
+import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, freshEmail, suggestedVariants } from "../../src/agent/edgecases.js";
 import { anchorOf, matchEchoes, watchValue, type WatchedValue } from "../../src/agent/echoes.js";
 import { checkFill } from "../../src/agent/policy.js";
 import { toolByName } from "../../src/agent/tools.js";
@@ -123,6 +123,9 @@ describe("edge-case values", () => {
     expect(edgeValue("apostrophe", "email", { tag: TAG, usedEmails: new Set([first, `o'brien+${TAG}.2@example.com`]) })).toBe(`o'brien+${TAG}.3@example.com`);
     // duplicate repeats on purpose.
     expect(edgeValue("duplicate", "email", { tag: TAG, lastEmail: first, usedEmails: new Set([first]) })).toBe(first);
+    // freshEmail also avoids colliding with qa.tester addresses registered earlier in the run.
+    const defaultEmail = `qa.tester+${TAG}@example.com`;
+    expect(freshEmail("qa.tester", TAG, new Set([defaultEmail]))).toBe(`qa.tester+${TAG}.2@example.com`);
   });
 
   it("reuses an address or value the run already typed for duplicate, else the default", () => {

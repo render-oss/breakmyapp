@@ -139,6 +139,11 @@ export class Signups {
     return this.registered.has(address);
   }
 
+  /** Every address the application has accepted in this run, in registration order. */
+  addresses(): string[] {
+    return [...this.registered.keys()];
+  }
+
   /**
    * Call after a submit. `steps` are the steps since the page loaded, the submit last. When the
    * application accepted it, the fills that typed a new address are marked `unique`, in place.

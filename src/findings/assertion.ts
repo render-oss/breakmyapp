@@ -1,7 +1,7 @@
 import type { Locator as PwLocator, Page } from "playwright";
 import type { NavigationResult } from "../browser/actions.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget, type NetworkEvent } from "../core/types.js";
-import { failedApiCall, normalizeMessage } from "../detectors/index.js";
+import { failedApiCall, normalizeMessage, QUOTED_STRING_PATTERN } from "../detectors/index.js";
 import { originOf, requestName } from "../core/scope.js";
 import { isConnectionError } from "../core/outage.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
@@ -541,7 +541,7 @@ const NORMALIZE_CODE = [
   `      .trim()`,
   `      .replace(/https?:\\/\\/[^\\s)]+/g, "<url>")`,
   `      .replace(/\\b\\d+\\b/g, "<n>")`,
-  `      .replace(/["'\`][^"'\`]{0,60}["'\`]/g, "<str>")`,
+  `      .replace(/${QUOTED_STRING_PATTERN.source}/g, "<str>")`,
   `      .replace(/\\s+/g, " ")`,
   `      .trim()`,
   `      .toLowerCase()`,

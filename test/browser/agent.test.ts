@@ -292,4 +292,23 @@ describe("AI exploration with a scripted provider", () => {
     expect(finding?.status).toBe("confirmed");
     expect(finding?.steps.map((step) => step.description)).toEqual(["/reports"]);
   });
+
+  it("picks a fresh email when the crawler already registered the default address, and reuses the registered one for duplicate", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      { calls: [{ name: "fill_input", input: { ref: "f1.email", variant: "duplicate" } }] },
+      { calls: [{ name: "fill_input", input: { ref: "f1.email" } }] },
+      { calls: [{ name: "fill_input", input: { ref: "f1.email", variant: "duplicate" } }] },
+    ]);
+    await runAgainst(`${fixture.url}/signup`, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+    });
+    // Step 2 reuses the address the crawler registered on /signup.
+    expect(String(provider.resultData(2, 0).typed)).toMatch(/^qa\.tester\+bma-[a-z0-9]+@example\.com$/);
+    // Step 3 fills without value or variant: since qa.tester+<tag>@example.com was already registered, it picks .2@example.com.
+    expect(provider.resultData(3, 0).note).toBeUndefined();
+    expect(String(provider.resultData(4, 0).typed)).toMatch(/^qa\.tester\+bma-[a-z0-9]+\.2@example\.com$/);
+  });
 });

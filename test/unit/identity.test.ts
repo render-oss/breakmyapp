@@ -90,6 +90,15 @@ describe("addresses a run registers", () => {
     expect(signups.submitted(steps, { accepted: true, signedIn: true })).toBeUndefined();
     expect(steps.some((step) => step.unique)).toBe(false);
   });
+
+  it("lists every accepted run address in registration order without duplicates", () => {
+    const signups = new Signups(TAG);
+    const second = `o'brien+${TAG}@example.com`;
+    signups.submitted(signup(EMAIL), { accepted: true, signedIn: true });
+    signups.submitted(signup(EMAIL), { accepted: true, signedIn: true });
+    signups.submitted(signup(second), { accepted: true, signedIn: false });
+    expect(signups.addresses()).toEqual([EMAIL, second]);
+  });
 });
 
 describe("the values of a replay", () => {
