@@ -772,8 +772,8 @@ A ledger entry:
   `<a href="/items/17/delete">` is never followed, with or without
   `--allow-deletes`.
 - The crawler dismisses every confirm dialog. If the page sends a
-  state-changing request to its own origin after that, the request is held
-  back before it reaches the server, and reported.
+  state-changing request to its own origin or its API after that, the request
+  is held back before it reaches the server, and reported.
 - `--allow-writes` against a remote origin needs that origin in
   `writeOrigins` in `breakmyapp.config.json`, and so does a write to your
   API on another remote origin: without the entry it is blocked.
@@ -825,12 +825,15 @@ application under test. Treat the results directory as private.
   and form interactions as the desktop pass, within the same `--max-actions`
   budget. When the desktop pass spends the budget, the mobile pass only runs
   the checks.
-- A call to your API on another origin is reported only for a 5xx answer that
-  CORS does not keep from the page, or a connection that never reached the
-  server. A 5xx sent without the CORS headers the request needs is not: the
-  browser keeps it from the page, and Chromium does not show its status. Nor
-  is a 4xx from that API, or a write it accepted that it should have rejected:
-  the form checks look only at your own origin.
+- A call to your API on another origin is reported as a failed request only for
+  a 5xx answer that CORS does not keep from the page, or a connection that
+  never reached the server. An answer sent without the CORS headers the
+  request needs is kept from the page by the browser, and Chromium does not
+  show its status: it is listed as not checked, and the form checks skip a save
+  whose answer CORS kept from the page. A 4xx from that API is not reported as
+  a failed request, though the form checks read a CORS-visible 4xx refusal of
+  form input. On a GraphQL endpoint, HTTP 200 alone does not report an accepted
+  invalid email, since GraphQL answers validation errors with HTTP 200.
 - Without `--allow-writes`, Chromium sends a beacon (`navigator.sendBeacon`)
   or a `keepalive` fetch from a page that is being left without routing it,
   so BreakMyApp cannot block it, and the application receives it. Firefox and

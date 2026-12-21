@@ -6,8 +6,8 @@ import type { SessionContext } from "../browser/session.js";
 import { routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Locator, PageRecord, RowAdder, TestConfig } from "../core/types.js";
 import { detect, type DetectContext } from "../detectors/index.js";
-import { bugShows } from "../findings/assertion.js";
-import { writesAccepted } from "../findings/identity.js";
+import { bugShows, isUnreadApiCall } from "../findings/assertion.js";
+import { submitWrites, writesAccepted } from "../findings/identity.js";
 import type { Verifier } from "../findings/reproduce.js";
 import { countText } from "./statechecks.js";
 import { discover } from "./discover.js";
@@ -168,7 +168,7 @@ function afterVerifier(candidate: Candidate, origin: string): Verifier {
     const assertion = candidate.assertion;
     if (!assertion) return false;
     // Two adds and a delete: at least three writes, and the application refused none.
-    if (!writesAccepted(capture, (url) => inScope(url, origin), { withDelete: true, atLeast: 3 })) return false;
+    if (!writesAccepted(capture, origin, { withDelete: true, atLeast: 3 })) return false;
     return (await bugShows(values.fresh(assertion), { capture, navigation, page, steps: values.steps(candidate.steps) })) ? assertion : false;
   };
 }
@@ -270,11 +270,24 @@ export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig,
   hooks.count();
   const confirmed = ctx.takeDialogs().find((dialog) => dialog.answer === "accept" && dialog.type === "confirm");
   await ctx.waitForQuietCapture(300, 1_500);
-  ctx.flushCapture();
+  const deleteCapture = ctx.flushCapture();
+  const deleteWrites = submitWrites(deleteCapture, config.origin, { withDelete: true });
   const reload: BrowserAction = { kind: "navigate", url: pageUrl, description: `reload ${routePath(pageUrl)}` };
   const reloaded = await navigate(ctx, pageUrl);
   ctx.flushCapture();
   steps.push(action, ...(confirmed ? [{ kind: "dialog" as const, value: "accept", description: `accept the dialog "${confirmed.message}"` }] : []), reload);
+  if (deleteCapture.blockedWrites?.length) {
+    skip("a write the delete sent was blocked");
+    return true;
+  }
+  if (deleteWrites.length > 0 && deleteWrites.every((event) => isUnreadApiCall(event, config.origin))) {
+    skip("CORS kept the API's answer from the page, so whether it accepted the delete is unknown");
+    return true;
+  }
+  if (!writesAccepted(deleteCapture, config.origin, { withDelete: true })) {
+    skip(deleteWrites.length === 0 ? `"${name}" sent nothing to delete` : "the application did not accept the delete");
+    return true;
+  }
   // The delete was clicked: true either way, but a reload that fails or lands elsewhere checks nothing.
   if (reloaded.error || canonicalUrl(ctx.page.url()) !== pageUrl) {
     skip(reloaded.error ? `the reload after the delete failed (${reloaded.error})` : `the reload after the delete landed on ${routePath(ctx.page.url())}`);

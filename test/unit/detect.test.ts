@@ -103,13 +103,29 @@ describe("detect", () => {
     expect(finding?.title).toBe('Submitting the "Sign up" form on /dashboard fails: POST /api/signup → 500');
   });
 
-  it("flags a form that accepts an invalid email", () => {
+  it("flags a form that accepts an invalid email on the target origin or its API, and ignores GraphQL 200s and vendors", () => {
+    const context = { kind: "submit", formLabel: '"Sign up" form', variant: "an invalid email address", variantName: "invalid-email", formIndex: 0 } as const;
     const capture = empty();
     capture.network.push({ method: "POST", url: `${origin}/api/signup`, status: 201, resourceType: "fetch" });
-    const context = { kind: "submit", formLabel: '"Sign up" form', variant: "an invalid email address", variantName: "invalid-email", formIndex: 0 } as const;
     const [finding] = detect(base({ capture, context }));
-    expect(finding).toMatchObject({ category: "form", severity: "medium" });
+    expect(finding).toMatchObject({ category: "form", severity: "medium", actual: "POST /api/signup → 201" });
     expect(finding?.signature).toBe("form:/dashboard:invalid-email:0");
+
+    const apiCapture = empty();
+    apiCapture.network.push({ method: "POST", url: "https://api.example.com/signup", status: 200, resourceType: "fetch" });
+    const [apiFinding] = detect(base({ capture: apiCapture, context }));
+    expect(apiFinding).toMatchObject({
+      category: "form",
+      severity: "medium",
+      actual: "POST api.example.com/signup → 200",
+      assertion: { kind: "http_status", method: "POST", url: "https://api.example.com/signup", value: "200" },
+    });
+
+    const ignoredCapture = empty();
+    ignoredCapture.network.push({ method: "POST", url: "https://api.example.com/graphql", status: 200, resourceType: "fetch", graphql: true });
+    ignoredCapture.network.push({ method: "POST", url: "https://api.segment.io/v1/t", status: 200, resourceType: "fetch" });
+    ignoredCapture.network.push({ method: "POST", url: "https://api.example.com/signup", failure: "net::ERR_FAILED", resourceType: "fetch" });
+    expect(detect(base({ capture: ignoredCapture, context }))).toEqual([]);
   });
 
   it("reports a redirect loop and a 404 linked page", () => {

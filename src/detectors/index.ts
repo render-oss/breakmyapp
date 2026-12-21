@@ -2,6 +2,7 @@ import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate,
 import { inScope, isWriteMethod, requestName, routePath, routePattern } from "../core/scope.js";
 import { isConnectionError } from "../core/outage.js";
 import type { NavigationResult } from "../browser/actions.js";
+import { submitWrites } from "../findings/identity.js";
 import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
 
 export type DetectContext =
@@ -256,10 +257,12 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
 function formCandidates(input: DetectInput): Candidate[] {
   const { context, capture, origin, pageUrl, steps } = input;
   if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
-  const accepted = capture.network.find(
-    (event) => inScope(event.url, origin) && isWriteMethod(event.method, { withDelete: true }) && event.status !== undefined && event.status < 400 && isAppRequest(event),
+  // GraphQL answers validation errors with HTTP 200, so HTTP status alone proves acceptance only for non-GraphQL writes.
+  const accepted = submitWrites(capture, origin, { withDelete: true }).find(
+    (event) => event.status !== undefined && event.status < 400 && !event.graphql,
   );
   if (!accepted) return [];
+  const target = requestName(accepted.url, origin);
   return [
     {
       title: `The ${context.formLabel} on ${routePath(pageUrl)} accepts an invalid email address`,
@@ -268,12 +271,12 @@ function formCandidates(input: DetectInput): Candidate[] {
       url: pageUrl,
       description: `The form submitted "not-an-email" as the email address and the server accepted it with HTTP ${accepted.status}. Neither the browser nor the application rejected the value.`,
       expected: "The form rejects an invalid email address before or after submission.",
-      actual: `${accepted.method} ${routePath(accepted.url)} → ${accepted.status}`,
+      actual: `${accepted.method} ${target} → ${accepted.status}`,
       steps,
       evidence: {
         console: capture.consoleErrors,
         network: [accepted],
-        summary: `${accepted.method} ${routePath(accepted.url)} → ${accepted.status} with email "not-an-email"`,
+        summary: `${accepted.method} ${target} → ${accepted.status} with email "not-an-email"`,
       },
       signature: `form:${routePattern(pageUrl)}:invalid-email:${context.formIndex}`,
       assertion: { kind: "http_status", method: accepted.method, url: accepted.url, value: String(accepted.status) },
