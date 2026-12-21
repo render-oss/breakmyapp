@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- When the browser binary for BreakMyApp's Playwright version is not installed
+  yet, `test`, `verify`, `replay`, `card`, and `mcp` download it on first use
+  from BreakMyApp's own Playwright package (`--only-shell` for headless
+  Chromium, full Chromium when headed, or Firefox or WebKit for `--browser`),
+  writing installer output to stderr so `--json` and MCP stdio stay clean.
+  Before, a first run on a machine without that exact Playwright revision
+  stopped immediately with `Executable doesn't exist`, and running
+  `npx playwright install` in a project with another Playwright version
+  installed the wrong revision.
 - With `--allow-writes`, a write to your API on another origin is listed in
   `writes.json` and held to `writeOrigins`, as a write to the target is. The
   ledger listed only writes to the target's origin, and the browser let any
