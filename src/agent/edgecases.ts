@@ -107,17 +107,19 @@ const LONG_LENGTH = 300;
 
 const withTag = (value: string, tag: string | undefined) => (tag ? `${value} ${tag}` : value);
 
+/** An unused run-tagged address for `local`, skipping addresses already used in this run. */
+export function freshEmail(local: string, tag: string | undefined, usedEmails?: ReadonlySet<string>): string {
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? "" : `.${n}`;
+    const address = `${tag ? `${local}+${tag}${suffix}` : `${local}${suffix}`}@example.com`;
+    if (!usedEmails?.has(address) || n >= 50) return address;
+  }
+}
+
 /** The concrete value a variant types into a field of this kind. */
 export function edgeValue(variant: EdgeVariant, kind: FieldKind, ctx: EdgeContext): string {
   const tag = ctx.tag;
-  const email = (local: string) => {
-    // A second apostrophe signup would otherwise meet the account the first one created and read as a bug.
-    for (let n = 1; ; n++) {
-      const suffix = n === 1 ? "" : `.${n}`;
-      const address = `${tag ? `${local}+${tag}${suffix}` : `${local}${suffix}`}@example.com`;
-      if (!ctx.usedEmails?.has(address) || n >= 50) return address;
-    }
-  };
+  const email = (local: string) => freshEmail(local, tag, ctx.usedEmails);
   switch (variant) {
     case "apostrophe":
       return kind === "email" ? email(APOSTROPHE_LOCAL) : withTag("O'Brien", tag);

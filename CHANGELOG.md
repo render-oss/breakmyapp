@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The AI exploration reviewer and session now validate sharpened `visible_text`
+  and `url_contains` checks independently against `assertionError` and the
+  captured page text, title, field values, and address, clear stale unselected
+  page checks when `proof` is `"address"` or `"text"`, exclude 4xx/429 write
+  refusals and third-party vendor failures from the reviewer's server-failure
+  list, and avoid retyping email addresses that the crawler already registered
+  in `recorder.signups`. `normalizeMessage` and exported `no_page_error` tests
+  also share `QUOTED_STRING_PATTERN` so apostrophes in contractions and names
+  are not collapsed across words as quoted strings.
 - Form and state checks (`invalid-email`, `apostrophe-email`, `impossible-date`,
   `lost-save`, `enter`, `delete-row`, and signup tracking) now inspect `fetch`
   and XHR writes to your API on another origin (`isAppTraffic`) alongside writes
