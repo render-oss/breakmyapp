@@ -126,7 +126,7 @@ blocked write stays in the capture across `resetCapture` until a flush, so a
 late one counts against the next action rather than vanishing.
 
 **Reporting consumes typed artifacts.** `src/report` reads `FindingsFile` and
-never imports Playwright, except `cards.ts`, which uses it as a renderer.
+never imports Playwright directly (`cards.ts` uses `browser/engines` to render PNGs).
 
 ## Budgets and interruption
 

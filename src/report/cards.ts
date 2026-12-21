@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { chromium } from "playwright";
+import { launchBrowser } from "../browser/engines.js";
 import { routePath } from "../core/scope.js";
 import { describeSteps } from "../core/output.js";
 import type { Finding, RunSummary } from "../core/types.js";
@@ -61,7 +61,7 @@ ${screenshotDataUri ? `<div class="shot"><img src="${screenshotDataUri}" alt="">
 export async function renderCards(runDir: string, findings: Finding[], summary: RunSummary, options: CardOptions): Promise<string[]> {
   const cardsDir = path.join(runDir, "cards");
   mkdirSync(cardsDir, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await launchBrowser("chromium");
   const written: string[] = [];
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 675 }, deviceScaleFactor: 2 });

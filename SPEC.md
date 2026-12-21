@@ -398,7 +398,7 @@ Low concurrency, reasonable delays, strict request budgets. No flooding, rate-li
 
 ## 12. Privacy and telemetry
 
-Reports, screenshots, traces, and findings stay on the machine. The CLI makes no network request except to the target and, in standalone AI mode, to the chosen provider.
+Reports, screenshots, traces, and findings stay on the machine. The CLI makes no network request except to the target, to Playwright's CDN on a first run when the requested browser binary is missing, to the chosen provider in standalone AI mode, and to the telemetry endpoint when enabled.
 
 Telemetry is off by default. After the first run completes and the report path has printed, ask once: "Send anonymous usage stats to help improve BreakMyApp? (y/N)". Record the answer. Collect only: version, OS, run duration, pages and interactions counts, findings by category and severity, time to first finding, whether AI mode ran and in which mode. Never the target URL, never finding content, never screenshots. Publish the exact payload in the documentation. `BREAKMYAPP_TELEMETRY=0` disables it in CI.
 
