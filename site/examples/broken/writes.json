@@ -1,0 +1,133 @@
+{
+  "runId": "2026-12-21_11-46-53",
+  "tag": "bma-09cd6e",
+  "origin": "http://127.0.0.1:4318",
+  "writes": [
+    {
+      "at": "2026-12-21T11:47:05.136Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:47:06.296Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 500
+    },
+    {
+      "at": "2026-12-21T11:47:07.525Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 500
+    },
+    {
+      "at": "2026-12-21T11:47:10.318Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:47:11.542Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:47:15.171Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-21T11:47:16.340Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-21T11:47:44.414Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/settings",
+      "status": 200,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:47:46.453Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/settings",
+      "status": 200,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:47:49.254Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/settings",
+      "status": 200,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:47:51.258Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/settings",
+      "status": 200,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:47:52.395Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/settings",
+      "status": 200,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:48:16.312Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:48:17.464Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 500
+    },
+    {
+      "at": "2026-12-21T11:48:18.622Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/signup",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:48:22.207Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-21T11:48:23.360Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-21T11:48:28.111Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/settings",
+      "status": 200,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-21T11:48:29.242Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4318/api/settings",
+      "status": 200,
+      "unattributed": true
+    }
+  ]
+}

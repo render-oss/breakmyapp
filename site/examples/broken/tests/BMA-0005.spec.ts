@@ -3,10 +3,12 @@
 // It runs the same check that confirmed the bug. `npx breakmyapp verify BMA-0005` runs it without a Playwright install.
 import { test, expect } from "@playwright/test";
 
+test.use({ browserName: "chromium" });
+
 test("BMA-0005 Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function", async ({ page }) => {
   const outcomes: string[] = [];
   const matches = (request: { method(): string; url(): string }) =>
-    request.method() === "GET" && new URL(request.url()).pathname === "/api/reports";
+    request.method() === "GET" && new URL(request.url()).pathname === "/api/reports" && new URL(request.url()).host === "127.0.0.1:4318";
   page.on("response", (response) => {
     if (matches(response.request())) outcomes.push(String(response.status()));
   });
@@ -18,5 +20,7 @@ test("BMA-0005 Loading /reports fails: GET /api/reports → 500, then throws Typ
   await page.waitForLoadState("networkidle").catch(() => undefined);
 
   // Bug: GET /api/reports fails with 500.
+  // The network-idle wait ends at once when the page was idle before the steps, so wait for the request itself.
+  for (let poll = 0; poll < 6 && outcomes.length === 0; poll += 1) await page.waitForTimeout(500);
   expect(outcomes.filter((outcome) => !/^[123]\d\d$/.test(outcome)), "the request should not fail").toEqual([]);
 });
