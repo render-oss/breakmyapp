@@ -6,8 +6,9 @@
   `benchmark/bugbench/bugs.json` that the deterministic crawler confirms
   (`signup-apostrophe-email`, `task-date-rollover`, `settings-name-escaped`,
   `new-project-nan-count`, `slash-shortcut-crash`, `avatar-png-rejected`, and
-  `delete-removes-wrong-task`, crawler history line at `7459712`), so CI's
-  `--check` gate pins all 25 crawler-confirmed planted bugs. `benchmark/run.sh`
+  `delete-removes-wrong-task`, crawler history lines at `7459712` and
+  `4ec30e8`), so CI's `--check` gate pins all 25 crawler-confirmed planted bugs.
+  `benchmark/run.sh`
   also builds the CLI upfront, stops each app server's process group on
   teardown, fails if an app does not become reachable within 60 seconds, and
   sets `BREAKMYAPP_TELEMETRY=0`. Refreshes the committed `fixtures/broken`
