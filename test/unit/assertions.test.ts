@@ -184,6 +184,19 @@ describe("assertion test code", () => {
     expect(lines[before + 1]).toContain('page.once("dialog"');
     expect(lines[before + 2]).toContain('getByRole("button", { name: "Archive", exact: true })');
   });
+
+  it("shares quoted-string normalization with normalizeMessage in exported no_page_error tests", () => {
+    const code = assertionCheckCode({ kind: "no_page_error", value: "TypeError: can't read user's profile" }).join("\n");
+    const fnBody = code
+      .split("\n")
+      .slice(code.split("\n").findIndex((line) => line.includes("const normalize =")))
+      .filter((line) => !line.includes("expect("))
+      .join("\n")
+      .replace("(text: string)", "(text)");
+    const normalize = new Function(`${fnBody}\n  return normalize;`)() as (text: string) => string;
+    expect(normalize("TypeError: can't read user's profile")).not.toBe(normalize("TypeError: can't delete team's profile"));
+    expect(normalize("TypeError: 'alpha' is not a function")).toBe(normalize("TypeError: 'beta' is not a function"));
+  });
 });
 
 describe("element check guards", () => {

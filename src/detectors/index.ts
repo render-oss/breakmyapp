@@ -51,11 +51,14 @@ export function engineNeutral(text: string): string {
   return ENGINE_MESSAGES.reduce((message, [pattern, replacement]) => message.replace(pattern, replacement), text);
 }
 
+/** Short double-, backtick-, or non-contraction single-quoted string literals, normalized to `<str>`. */
+export const QUOTED_STRING_PATTERN = /(?:"[^"\n]{0,60}"|`[^`\n]{0,60}`|(?<!\w)'[^'\n]{0,60}'(?!\w))/g;
+
 export function normalizeMessage(text: string): string {
   return engineNeutral(text)
     .replace(/https?:\/\/[^\s)]+/g, "<url>")
     .replace(/\b\d+\b/g, "<n>")
-    .replace(/["'`][^"'`]{0,60}["'`]/g, "<str>")
+    .replace(QUOTED_STRING_PATTERN, "<str>")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase()

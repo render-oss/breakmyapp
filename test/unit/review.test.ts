@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseLeads, parseVerdict, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM } from "../../src/agent/review.js";
-import { assertionError, sharpen } from "../../src/agent/session.js";
+import { evidenceContainsText, parseLeads, parseVerdict, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM } from "../../src/agent/review.js";
+import { assertionError, reviewFailures, sharpen } from "../../src/agent/session.js";
 import type { BrowserAction } from "../../src/core/types.js";
 
 const steps: BrowserAction[] = [
@@ -41,30 +41,66 @@ describe("review", () => {
     expect(sharpen(proposal, verdict({ visible_text: "Something went wrong." , impact: "wrong_information" }), steps)).toMatchObject({ visible_text: "Something went wrong.", impact: "wrong_information" });
   });
 
-  it("drops a sharpened assertion that proves nothing", () => {
+  it("drops a sharpened assertion that proves nothing, independently per field and against page evidence", () => {
     // The steps type this text, so its showing on the page proves nothing.
     expect(assertionError(steps, "o'brien", undefined)).toMatch(/type into a field/);
     expect(sharpen(proposal, verdict({ visible_text: "o'brien@example.com" }), steps).visible_text).toBe("Something went wrong");
     expect(sharpen(proposal, verdict({ url_contains: "/signup" }), steps).url_contains).toBeUndefined();
+    // An invalid url_contains does not discard a valid sharpened visible_text.
+    const independent = sharpen(proposal, verdict({ visible_text: "Invalid email", url_contains: "/signup" }), steps);
+    expect(independent.visible_text).toBe("Invalid email");
+    expect(independent.url_contains).toBeUndefined();
+    // Sharpened text or URL not present in the captured evidence falls back to the proposal's own check.
+    const evidence = { pageTitle: "Sign up", pageText: "Something went wrong", fieldValues: [], url: "http://app.test/login" };
+    expect(sharpen(proposal, verdict({ proof: "text", visible_text: "Paraphrased text" }), steps, evidence).visible_text).toBe("Something went wrong");
+    const addressFallback = sharpen({ ...proposal, url_contains: "/login" }, verdict({ proof: "address", url_contains: "/404" }), steps, evidence);
+    expect(addressFallback.visible_text).toBeUndefined();
+    expect(addressFallback.url_contains).toBe("/login");
   });
 
-  it("removes text and address checks when the reviewer says an error proves the bug", () => {
+  it("removes text and address checks when the reviewer selects another proof", () => {
     // A heading that a working page also shows would confirm a hydration error forever.
     const hydration = { ...proposal, title: "Loading Workflows throws a hydration error", visible_text: "Long-running jobs", url_contains: "/workflows" };
     const sharpened = sharpen(hydration, verdict({ proof: "error", visible_text: "Long-running jobs" }), steps);
     expect(sharpened.visible_text).toBeUndefined();
     expect(sharpened.url_contains).toBeUndefined();
-    expect(sharpen(proposal, verdict({ proof: "text" }), steps).visible_text).toBe("Something went wrong");
+    expect(sharpen({ ...proposal, url_contains: "/login" }, verdict({ proof: "text" }), steps)).toMatchObject({ visible_text: "Something went wrong", url_contains: undefined });
+    expect(sharpen({ ...proposal, url_contains: "/login" }, verdict({ proof: "address", url_contains: "/login" }), steps)).toMatchObject({
+      visible_text: undefined,
+      url_contains: "/login",
+    });
     expect(verdict({ proof: "maybe" }).proof).toBe("");
   });
 
-  it("tells the reviewer whether the proposed text is on the page", () => {
+  it("tells the reviewer whether the proposed text is in the page text, title, or field values, and filters 4xx write refusals from reviewFailures", () => {
     const base = { ...proposal, visibleText: proposal.visible_text, steps: ["/signup"], url: "http://app.test/signup", pageTitle: "Sign up", fieldValues: [], consoleErrors: [], networkFailures: ["POST /api/signup → 500"] };
     expect(reviewMessage({ ...base, pageText: "Create your account Something went wrong." })).toContain("contain the proposed visible_text");
     expect(reviewMessage({ ...base, pageText: "Create your account" })).toContain("do NOT contain the proposed visible_text");
+    expect(evidenceContainsText({ pageTitle: "500 Internal Error", pageText: "", fieldValues: [] }, "500 Internal Error")).toBe(true);
     // Two options of one select are on two lines; the check counts any white space as one space.
     const range = { ...base, visibleText: "$5,001-$10,000 $10,000+" };
     expect(reviewMessage({ ...range, pageText: "", fieldValues: ["$5,001-$10,000\n$10,000+"] })).toContain("contain the proposed visible_text");
+
+    const failures = reviewFailures(
+      {
+        pageErrors: [],
+        consoleErrors: [
+          { type: "console", text: "App error", url: "http://app.test/app.js" },
+          { type: "console", text: "Segment error", url: "https://cdn.segment.com/analytics.js" },
+        ],
+        network: [
+          { method: "POST", url: "http://app.test/api/signup", status: 400, resourceType: "fetch" },
+          { method: "POST", url: "http://app.test/api/signup", status: 429, resourceType: "fetch" },
+          { method: "POST", url: "https://api.segment.io/v1/t", status: 500, resourceType: "fetch" },
+          { method: "POST", url: "http://app.test/api/signup", status: 500, resourceType: "fetch" },
+          { method: "GET", url: "http://app.test/api/stats", status: 500, resourceType: "fetch" },
+        ],
+        navigations: [],
+      },
+      "http://app.test",
+    );
+    expect(failures.console_errors).toEqual(["App error"]);
+    expect(failures.network_failures).toEqual(["POST /api/signup → 500", "GET /api/stats → 500"]);
   });
 
   it("shows the earlier steps of the session with a hypothesis that comes back with fewer steps", () => {

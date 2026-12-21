@@ -19,11 +19,11 @@ import { inScope } from "../core/scope.js";
 import { checkBudget, checkClick, checkDialog, checkFill, checkKey, checkNavigation } from "./policy.js";
 import { toolByName } from "./tools.js";
 import { failedVendor, isAppTraffic, isIgnored, thirdPartyVendor } from "../detectors/thirdparty.js";
-import type { ReviewRequest, ReviewVerdict, SurveyRequest } from "./review.js";
+import { evidenceContainsText, type ReviewRequest, type ReviewVerdict, type SurveyRequest } from "./review.js";
 import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
 import { ownedDeleteLocator } from "../explorer/deletes.js";
 import { syntheticValue } from "../explorer/forms.js";
-import { edgeValue, fieldKind, type EdgeVariant } from "./edgecases.js";
+import { edgeValue, fieldKind, freshEmail, type EdgeVariant } from "./edgecases.js";
 import { collectSightings, matchEchoes, watchValue, type Echo, type WatchedValue } from "./echoes.js";
 import { isDeleteControl, isSafeToFollow } from "../explorer/priority.js";
 import type { ScrollDirection } from "../browser/actions.js";
@@ -92,6 +92,30 @@ function summarizeCapture(capture: Capture, origin: string, ignore: readonly str
     console_errors: [...capture.pageErrors, ...capture.consoleErrors].map((event) => redactString(event.text.split("\n")[0] ?? "")).slice(0, 10),
     network_failures: capture.network
       .filter((event) => !isIgnored(event.url, ignore) && (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || event.failure : failedApiCall(event, origin)))
+      .map((event) => redactString(`${event.method} ${requestName(event.url, origin)} → ${event.status ?? event.failure}`))
+      .slice(0, 10),
+  };
+}
+
+/**
+ * Console errors and server failures that `requestReproduction` can confirm with `proof: "error"`
+ * (excluding ignored URLs, known third-party vendors, and 4xx/429 write refusals).
+ */
+export function reviewFailures(capture: Capture, origin: string, ignore: readonly string[] = []) {
+  return {
+    console_errors: [...capture.pageErrors, ...capture.consoleErrors]
+      .filter((event) => !(event.url && (isIgnored(event.url, ignore) || thirdPartyVendor(event.url))))
+      .map((event) => redactString(event.text.split("\n")[0] ?? ""))
+      .slice(0, 10),
+    network_failures: capture.network
+      .filter(
+        (event) =>
+          !isIgnored(event.url, ignore) &&
+          !thirdPartyVendor(event.url) &&
+          !refusesInput(event) &&
+          !rateLimited(event) &&
+          (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || Boolean(event.failure) : failedApiCall(event, origin)),
+      )
       .map((event) => redactString(`${event.method} ${requestName(event.url, origin)} → ${event.status ?? event.failure}`))
       .slice(0, 10),
   };
@@ -266,7 +290,12 @@ export function assertionError(steps: BrowserAction[], visibleText: string | und
 }
 
 /** The hypothesis with the reviewer's corrections. A sharpened assertion that proves nothing is dropped for the agent's own. */
-export function sharpen(input: ProposeInput, verdict: ReviewVerdict, steps: BrowserAction[]): ProposeInput {
+export function sharpen(
+  input: ProposeInput,
+  verdict: ReviewVerdict,
+  steps: BrowserAction[],
+  evidence?: Pick<ReviewRequest, "pageTitle" | "pageText" | "fieldValues" | "url">,
+): ProposeInput {
   const out: ProposeInput = {
     ...input,
     title: verdict.title.length >= 8 ? verdict.title.slice(0, 160) : input.title,
@@ -276,12 +305,16 @@ export function sharpen(input: ProposeInput, verdict: ReviewVerdict, steps: Brow
   };
   // An error proves itself in the replay. Text that a working page also shows, such as the heading, would confirm the bug forever.
   if (verdict.proof === "error") return { ...out, visible_text: undefined, url_contains: undefined };
-  const visible = verdict.visible_text ? verdict.visible_text.slice(0, 300) : input.visible_text;
-  const url = verdict.url_contains ? verdict.url_contains.slice(0, 200) : input.url_contains;
-  if (!assertionError(steps, visible, url)) {
-    out.visible_text = visible;
-    out.url_contains = url;
+  if (verdict.visible_text) {
+    const candidate = verdict.visible_text.slice(0, 300);
+    if (!assertionError(steps, candidate, undefined) && (!evidence || evidenceContainsText(evidence, candidate))) out.visible_text = candidate;
   }
+  if (verdict.url_contains) {
+    const candidate = verdict.url_contains.slice(0, 200);
+    if (!assertionError(steps, undefined, candidate) && (!evidence || evidence.url.includes(candidate))) out.url_contains = candidate;
+  }
+  if (verdict.proof === "address" && !verdict.visible_text && out.url_contains) out.visible_text = undefined;
+  if (verdict.proof === "text" && !verdict.url_contains && out.visible_text) out.url_contains = undefined;
   return out;
 }
 
@@ -744,13 +777,15 @@ export class AgentSession {
     if (!budget.allowed) return { ok: false, data: { error: budget.reason } };
     const tag = this.recorder.config.runTag;
     const kind = element.fieldKind ?? fieldKind({ label: element.name, type: element.type });
-    // Without a value, type the same tagged synthetic value the crawler would.
-    const fallback = syntheticValue({ name: element.name, label: element.name, type: element.type ?? "text", required: true }, tag);
+    const knownEmails = new Set([...this.recorder.signups.addresses(), ...this.usedEmails]);
+    const lastEmail = this.lastEmail ?? this.recorder.signups.addresses().at(-1);
+    // Without a value, type the same tagged synthetic value the crawler would, with a fresh email when one was already used.
+    const fallback = kind === "email" ? freshEmail("qa.tester", tag, knownEmails) : syntheticValue({ name: element.name, label: element.name, type: element.type ?? "text", required: true }, tag);
     // A variant makes a concrete value, so the step replays and exports like any other fill.
     // Today is the browser's day, which is the day the application's user is in.
     const today = variant === "today" ? await browserToday(this.ctx.page).catch(() => undefined) : undefined;
     const value = variant
-      ? edgeValue(variant, kind, { tag, lastEmail: this.lastEmail, lastValue: this.lastValues.get(element.name), fallback, usedEmails: this.usedEmails, today })
+      ? edgeValue(variant, kind, { tag, lastEmail, lastValue: this.lastValues.get(element.name), fallback, usedEmails: knownEmails, today })
       : (given ?? fallback);
     if (!value) return { ok: false, data: { error: `Give a value for "${element.name}"; there is no synthetic default for a ${element.type ?? "field"}.` } };
     const decision = checkFill(value);
@@ -1000,7 +1035,8 @@ export class AgentSession {
     let proposal = input;
     let review: { reason: string; changed: string[] } | undefined;
     if (this.options.review) {
-      const verdict = await this.options.review({ ...(await this.reviewRequest(input, steps)), ...this.retryContext(input.title, steps) });
+      const request = { ...(await this.reviewRequest(input, steps)), ...this.retryContext(input.title, steps) };
+      const verdict = await this.options.review(request);
       if (verdict?.verdict === "reject") {
         this.reviews.rejected += 1;
         const route = routePattern(this.currentUrl);
@@ -1009,7 +1045,7 @@ export class AgentSession {
       }
       if (verdict) {
         this.reviews.accepted += 1;
-        proposal = sharpen(input, verdict, steps);
+        proposal = sharpen(input, verdict, steps, { ...request, url: this.ctx.page.url() });
         if (verdict.proof === "error") stated = stated.filter(namesFailure);
         review = { reason: verdict.reason, changed: changedFields(input, proposal) };
       }
@@ -1142,7 +1178,7 @@ export class AgentSession {
       }))
       .catch(() => ({ title: "", values: [] as string[] }));
     const text = await this.readableText(4000);
-    const failures = summarizeCapture(this.sinceNavigate, this.origin, this.recorder.config.ignore);
+    const failures = reviewFailures(this.sinceNavigate, this.origin, this.recorder.config.ignore);
     return {
       title: input.title,
       impact: input.impact,

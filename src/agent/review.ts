@@ -58,15 +58,15 @@ The replay confirms a finding only when, after the steps, one of these holds:
 Accept a hypothesis when it describes behavior or content that is wrong for a user and one of the checks can prove it. A minor but real error is a bug: overlapping or contradictory ranges, a wrong value or total, a malformed identifier, a duplicated option. Accept it as cosmetic or wrong_information; impact, not rejection, says how much it matters.
 The agent says why the expected behavior is right in why_expected, resting on text on the page, a convention users rely on, or another page of the same app. When the page text in the evidence contradicts it, or it rests on none of these, the expected behavior is a guess.
 Reject it when the expected behavior is a guess or an opinion, the issue is only visual style such as spacing, colors, or fonts, the evidence shows that the application behaved correctly, or no check can prove it.
-Judge from the evidence, not from the agent's account. When the hypothesis depends on state that the evidence does not show and the steps do not create, such as which tasks are done on another page or what an earlier action saved, it is a guess: reject it. A value that is wrong on its face, such as a negative count, needs no such state.
+Judge from the evidence, not from the agent's account. When the hypothesis depends on state that the evidence does not show and the steps do not create, such as which tasks are done on another page or what an earlier action saved, it is a guess: reject it. Records that appear in a newly created account may be starter data unless the steps created them in another account first. A value that is wrong on its face, such as a negative count, needs no such state.
 
 When you accept, say what proves the bug in proof:
-- error: the bug is a console error, an uncaught exception such as a hydration error, or a failed request. The replay detects these by itself, so visible_text, url_contains, and the other checks about the page are removed.
+- error: the bug itself is an uncaught exception, a console error, or a failed server request listed above. The replay detects these by itself, so visible_text, url_contains, and the other checks about the page are removed. Use text or address instead when the bug is wrong page content, a wrong redirect, or a form refusal.
 - text: the page shows wrong text or a wrong value. Give visible_text.
 - address: a click or a submit opens the wrong page. Give url_contains.
 
 Then sharpen the hypothesis:
-- visible_text must be an exact, short substring (under 80 characters) of the page text or a field value in the evidence. The application must produce it, and it must show only when the bug occurs. A heading, a label, or other content that a working page also shows proves nothing. Never use text that the steps type.
+- visible_text must be an exact, short substring (under 80 characters) of the page text, the title, or a field value in the evidence. The application must produce it, the last step must make it appear (the replay rejects a check that already held right before the last step), and a working page must not show it. Never use a heading, a label, or text that the steps type.
 - url_contains must be part of the address that a click or a submit opened, not an address that the steps go to directly.
 - Correct the title, impact, expected, or actual when they are wrong or vague. Impact, by the severity rubric: data_loss when ${RUBRIC.data_loss}; blocked_task when ${RUBRIC.blocked_task}; wrong_information when ${RUBRIC.wrong_information}; cosmetic for ${RUBRIC.cosmetic}.
 Give an empty string for each field that you keep as it is.
@@ -96,11 +96,12 @@ export const REVIEW_SCHEMA: Record<string, unknown> = {
   },
 };
 
-/** True when the page text or a field value shows the proposed text, with white space counted as one space. */
-function containsText(request: ReviewRequest): boolean {
-  const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
-  const wanted = collapse(request.visibleText ?? "");
-  return [request.pageText, ...request.fieldValues].some((text) => collapse(text).includes(wanted));
+/** True when the page text, title, or a field value shows `text`, with white space counted as one space. */
+export function evidenceContainsText(evidence: Pick<ReviewRequest, "pageTitle" | "pageText" | "fieldValues">, text: string): boolean {
+  const collapse = (value: string) => value.replace(/\s+/g, " ").trim();
+  const wanted = collapse(text);
+  if (!wanted) return false;
+  return [evidence.pageTitle, evidence.pageText, ...evidence.fieldValues].some((item) => collapse(item).includes(wanted));
 }
 
 export function reviewMessage(request: ReviewRequest): string {
@@ -130,7 +131,7 @@ export function reviewMessage(request: ReviewRequest): string {
     "",
     `Page now: ${request.url}`,
     `Title: ${request.pageTitle}`,
-    request.visibleText ? `The page text and field values ${containsText(request) ? "contain" : "do NOT contain"} the proposed visible_text.` : "",
+    request.visibleText ? `The page text, title, and field values ${evidenceContainsText(request, request.visibleText) ? "contain" : "do NOT contain"} the proposed visible_text.` : "",
     "",
     "Console errors since the last navigation:",
     list(request.consoleErrors),

@@ -151,7 +151,12 @@ describe("detect", () => {
 });
 
 describe("normalizeMessage", () => {
-  it("strips numbers, urls, and quoted strings so similar errors share a key", () => {
+  it("strips numbers, urls, and matching quoted strings while keeping contractions distinct", () => {
     expect(normalizeMessage('Cannot read "foo" at http://a.test/x line 12')).toBe(normalizeMessage('Cannot read "bar" at http://b.test/y line 99'));
+    expect(normalizeMessage("TypeError: 'alpha' is not a function")).toBe("typeerror: <str> is not a function");
+    expect(normalizeMessage("Error: `gamma` failed")).toBe("error: <str> failed");
+    expect(normalizeMessage("TypeError: can't read user's profile")).toBe("typeerror: can't read user's profile");
+    expect(normalizeMessage("TypeError: can't read user's profile")).not.toBe(normalizeMessage("TypeError: can't delete team's profile"));
+    expect(normalizeMessage(`Unmatched 'quote and "other`)).toBe(`unmatched 'quote and "other`);
   });
 });
