@@ -3,10 +3,12 @@
 // It runs the same check that confirmed the bug. `npx breakmyapp verify BMA-0004` runs it without a Playwright install.
 import { test, expect } from "@playwright/test";
 
+test.use({ browserName: "chromium" });
+
 test("BMA-0004 The \"Sign up\" form on /signup accepts an invalid email address", async ({ page }) => {
   const outcomes: string[] = [];
   const matches = (request: { method(): string; url(): string }) =>
-    request.method() === "POST" && new URL(request.url()).pathname === "/api/signup";
+    request.method() === "POST" && new URL(request.url()).pathname === "/api/signup" && new URL(request.url()).host === "127.0.0.1:4318";
   page.on("response", (response) => {
     if (matches(response.request())) outcomes.push(String(response.status()));
   });
@@ -15,12 +17,14 @@ test("BMA-0004 The \"Sign up\" form on /signup accepts an invalid email address"
     if (matches(request) && !failure.includes("ERR_ABORTED")) outcomes.push(failure);
   });
   await page.goto("http://127.0.0.1:4318/signup");
-  await page.getByLabel("Name", { exact: true }).first().fill("Test User");
+  await page.getByLabel("Name", { exact: true }).first().fill("Test User bma-09cd6e");
   await page.getByLabel("Email", { exact: true }).first().fill("not-an-email");
   await page.getByLabel("Password", { exact: true }).first().fill("Passw0rd!Test");
   await page.locator("main > form > button").filter({ visible: true }).first().click();
   await page.waitForLoadState("networkidle").catch(() => undefined);
 
-  // Bug: POST /api/signup succeeds with 201, but it should be rejected.
+  // Bug: POST /api/signup succeeds with 201, but it should be rejected or not sent.
+  // The network-idle wait ends at once when the page was idle before the steps, so wait for the request itself.
+  for (let poll = 0; poll < 6 && outcomes.length === 0; poll += 1) await page.waitForTimeout(500);
   expect(outcomes.filter((outcome) => /^[123]\d\d$/.test(outcome)), "the request should be rejected").toEqual([]);
 });
