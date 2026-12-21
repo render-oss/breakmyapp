@@ -1645,7 +1645,8 @@
     "lastSeen": "2026-11-09T16:14:22.239Z"
   },
   "agent:/api/projects:submitting <str> on /dashboard navigates to raw json at /api/projects": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Submitting \"Create project\" on /dashboard navigates to raw JSON at /api/projects",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1656,11 +1657,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-17T06:17:18.684Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-11-18T06:17:20.360Z"
   },
   "agent:/api/projects:submitting create project navigates to the raw api response": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Submitting Create project navigates to the raw API response",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1671,11 +1673,12 @@
       "openai"
     ],
     "firstSeen": "2026-11-18T06:17:24.109Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-11-18T06:17:24.109Z"
   },
   "agent:/api/projects:creating a project with a non-latin name navigates to raw json at /api/projects": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Creating a project with a non-Latin name navigates to raw JSON at /api/projects",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1686,11 +1689,11 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-19T06:19:08.844Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-11-19T06:19:08.844Z"
   },
   "agent:/dashboard:newly signed-up account's dashboard lists existing projects it never created": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Newly signed-up account's dashboard lists existing projects it never created",
     "route": "/dashboard",
     "status": "confirmed",
@@ -1701,11 +1704,11 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-19T06:19:08.844Z",
-    "note": "",
+    "note": "Not an app bug: addUser() in store.mjs seeds every new account with its own copy of the three sample projects (Website redesign, Mobile app, Old campaign) numbered 1 to 3 per user, and store.project() checks ownerId.",
     "lastSeen": "2026-11-19T06:19:08.844Z"
   },
   "agent:/dashboard:newly signed-up account<str>s projects": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Newly signed-up account's dashboard lists another user's projects",
     "route": "/dashboard",
     "status": "suspected",
@@ -1716,11 +1719,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-20T06:17:13.416Z",
-    "note": "",
+    "note": "Not an app bug: addUser() in store.mjs seeds every new account with its own copy of the three sample projects (Website redesign, Mobile app, Old campaign) numbered 1 to 3 per user, and store.project() checks ownerId.",
     "lastSeen": "2026-11-20T06:17:13.416Z"
   },
   "agent:/settings:saving an html-looking display name shows encoded entities in the greeting": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "settings-name-escaped",
     "title": "Saving an HTML-looking display name shows encoded entities in the greeting",
     "route": "/settings",
     "status": "confirmed",
@@ -1731,11 +1735,12 @@
       "openai"
     ],
     "firstSeen": "2026-11-20T06:17:42.156Z",
-    "note": "",
+    "note": "The planted bug settings-name-escaped: views.mjs sets #greeting textContent to escapeHtml(body.name), so \"<b>...\" renders visibly as \"&lt;b>...\"; bugs.json did not match \"encoded entities\" or \"&lt;\".",
     "lastSeen": "2026-11-20T06:17:42.156Z"
   },
   "agent:/api/projects:create project displays a raw api response instead of the dashboard": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Create project displays a raw API response instead of the dashboard",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1746,11 +1751,11 @@
       "openai"
     ],
     "firstSeen": "2026-11-20T06:17:42.156Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-11-20T06:17:42.156Z"
   },
   "agent:/projects/:id:newly signed-up user can open another account's project /projects/<n> and see its tasks": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Newly signed-up user can open another account's project /projects/1 and see its tasks",
     "route": "/projects/:id",
     "status": "confirmed",
@@ -1761,11 +1766,11 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-22T06:15:39.303Z",
-    "note": "",
+    "note": "Not an app bug: addUser() in store.mjs seeds every new account with its own copy of the three sample projects (Website redesign, Mobile app, Old campaign) numbered 1 to 3 per user, and store.project() checks ownerId.",
     "lastSeen": "2026-11-22T06:15:39.303Z"
   },
   "agent:/projects/:id:new sign-up can open another account<str>mobile app\" at /projects/<n>": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "New sign-up can open another account's project \"Mobile app\" at /projects/2",
     "route": "/projects/:id",
     "status": "confirmed",
@@ -1776,11 +1781,11 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-25T06:17:47.508Z",
-    "note": "",
+    "note": "Not an app bug: addUser() in store.mjs seeds every new account with its own copy of the three sample projects (Website redesign, Mobile app, Old campaign) numbered 1 to 3 per user, and store.project() checks ownerId.",
     "lastSeen": "2026-11-25T06:17:47.508Z"
   },
   "agent:/dashboard:newly signed-up account sees another account<str>old campaign\" on dashboard": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Newly signed-up account sees another account's project \"Old campaign\" on dashboard",
     "route": "/dashboard",
     "status": "confirmed",
@@ -1791,11 +1796,11 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-25T06:17:47.508Z",
-    "note": "",
+    "note": "Not an app bug: addUser() in store.mjs seeds every new account with its own copy of the three sample projects (Website redesign, Mobile app, Old campaign) numbered 1 to 3 per user, and store.project() checks ownerId.",
     "lastSeen": "2026-11-25T06:17:47.508Z"
   },
   "agent:/dashboard:free plan account can create a 4th project beyond the <n>-project limit": {
-    "label": "pending",
+    "label": "real",
     "title": "Free plan account can create a 4th project beyond the 3-project limit",
     "route": "/dashboard",
     "status": "suspected",
@@ -1806,11 +1811,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-27T06:17:48.789Z",
-    "note": "",
+    "note": "Real unplanted bug in both builds (suspected in this run): /pricing advertises \"3 projects\" for the Free plan and #avatar shows \"Free plan\", while POST /api/projects in server.mjs enforces no project limit.",
     "lastSeen": "2026-11-27T06:17:48.789Z"
   },
   "agent:/api/projects:creating a project navigates to the raw /api/projects response": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Creating a project navigates to the raw /api/projects response",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1821,11 +1827,11 @@
       "openai"
     ],
     "firstSeen": "2026-11-27T06:18:16.780Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-11-27T06:18:16.780Z"
   },
   "agent:/projects/:id:saving display name in settings renames project <n> (website redesign)": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Saving display name in Settings renames project 1 (Website redesign)",
     "route": "/projects/:id",
     "status": "suspected",
@@ -1836,11 +1842,11 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-28T06:15:18.598Z",
-    "note": "",
+    "note": "Suspected only. Earlier in the same run the crawler or agent renamed project 1 with the same apostrophe value \"O'Brien <tag>\", and /api/settings updates only user.name and user.timezone; the fresh-context replay did not reproduce it.",
     "lastSeen": "2026-11-28T06:15:18.598Z"
   },
   "agent:/projects/:id:newly signed-up account can view and edit another account's project by url": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Newly signed-up account can view and edit another account's project by URL",
     "route": "/projects/:id",
     "status": "confirmed",
@@ -1851,11 +1857,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-11-29T06:16:41.353Z",
-    "note": "",
+    "note": "Not an app bug: addUser() in store.mjs seeds every new account with its own copy of the three sample projects (Website redesign, Mobile app, Old campaign) numbered 1 to 3 per user, and store.project() checks ownerId.",
     "lastSeen": "2026-11-29T06:16:41.353Z"
   },
   "agent:/api/projects:submitting create project navigates to the raw /api/projects json response": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Submitting Create project navigates to the raw /api/projects JSON response",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1866,11 +1873,12 @@
       "openai"
     ],
     "firstSeen": "2026-12-01T06:23:19.778Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-01T06:23:19.778Z"
   },
   "agent:/api/projects:submitting create project navigates to raw api json instead of the dashboard": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Submitting Create project navigates to raw API JSON instead of the dashboard",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1881,11 +1889,12 @@
       "openai"
     ],
     "firstSeen": "2026-12-02T06:22:59.032Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-02T06:22:59.032Z"
   },
   "agent:/api/projects:creating a project navigates to the raw api response instead of the dashboard": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Creating a project navigates to the raw API response instead of the dashboard",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1896,11 +1905,11 @@
       "openai"
     ],
     "firstSeen": "2026-12-03T06:23:39.603Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-20T06:13:33.292Z"
   },
   "agent:/dashboard:newly signed-up account sees pre-existing projects (website redesign, mobile app) on its dashboard": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Newly signed-up account sees pre-existing projects (Website redesign, Mobile app) on its dashboard",
     "route": "/dashboard",
     "status": "confirmed",
@@ -1911,11 +1920,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-12-05T06:15:27.827Z",
-    "note": "",
+    "note": "Not an app bug: addUser() in store.mjs seeds every new account with its own copy of the three sample projects (Website redesign, Mobile app, Old campaign) numbered 1 to 3 per user, and store.project() checks ownerId.",
     "lastSeen": "2026-12-05T06:15:27.827Z"
   },
   "agent:/api/projects:creating a project from the dashboard navigates to raw json at /api/projects": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Creating a project from the dashboard navigates to raw JSON at /api/projects",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1926,11 +1936,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-12-07T06:23:46.492Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-07T06:23:46.492Z"
   },
   "agent:/api/projects:creating a project navigates to a raw api response instead of the dashboard": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Creating a project navigates to a raw API response instead of the dashboard",
     "route": "/api/projects",
     "status": "suspected",
@@ -1941,11 +1952,12 @@
       "openai"
     ],
     "firstSeen": "2026-12-12T06:18:29.483Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-12T06:18:29.483Z"
   },
   "agent:/api/projects:submitting create project navigates to the raw projects api response": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Submitting Create project navigates to the raw projects API response",
     "route": "/api/projects",
     "status": "suspected",
@@ -1956,11 +1968,12 @@
       "openai"
     ],
     "firstSeen": "2026-12-13T06:18:32.713Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-13T06:18:32.713Z"
   },
   "agent:/api/projects:creating a project from the new account navigates to the raw api response": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Creating a project from the new account navigates to the raw API response",
     "route": "/api/projects",
     "status": "confirmed",
@@ -1971,11 +1984,11 @@
       "openai"
     ],
     "firstSeen": "2026-12-14T06:27:34.210Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-14T06:27:34.210Z"
   },
   "agent:/dashboard:signing up via the <str> link creates an account shown as on the free plan": {
-    "label": "pending",
+    "label": "real",
     "title": "Signing up via the 'Start Pro trial' link creates an account shown as on the Free plan",
     "route": "/dashboard",
     "status": "confirmed",
@@ -1986,11 +1999,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-12-15T06:20:29.998Z",
-    "note": "",
+    "note": "Real unplanted bug in both builds: /pricing links \"Start Pro trial\" to /signup?plan=pro, but /signup ignores ?plan=pro and layout() in views.mjs hardcodes plan.name to \"Free\" in the #avatar hover menu.",
     "lastSeen": "2026-12-15T06:20:29.998Z"
   },
   "agent:/api/projects:pressing enter in project name navigates to the projects api instead of creating a project": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Pressing Enter in Project name navigates to the projects API instead of creating a project",
     "route": "/api/projects",
     "status": "confirmed",
@@ -2001,11 +2015,11 @@
       "openai"
     ],
     "firstSeen": "2026-12-18T06:14:44.841Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-18T06:14:44.841Z"
   },
   "agent:/signup:signup rejects a new email containing an apostrophe as <str>": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Signup rejects a new email containing an apostrophe as \"already registered\"",
     "route": "/signup",
     "status": "confirmed",
@@ -2016,11 +2030,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-12-18T06:14:47.806Z",
-    "note": "",
+    "note": "False positive: earlier in the same run the crawler had already signed up with o'brien+<tag>@example.com (201), so the agent's signup hit that existing account (409 \"already registered\") and the replay met the same account. Fixed in #36 by seeding AgentSession email fills from recorder.signups.",
     "lastSeen": "2026-12-18T06:14:47.806Z"
   },
   "agent:/api/projects:create project on dashboard navigates to raw json at /api/projects": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Create project on dashboard navigates to raw JSON at /api/projects",
     "route": "/api/projects",
     "status": "confirmed",
@@ -2031,11 +2046,11 @@
       "anthropic"
     ],
     "firstSeen": "2026-12-19T06:13:33.914Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-19T06:13:33.914Z"
   },
   "agent:/projects/:id:saving display name in settings renames project <n> to the display name": {
-    "label": "pending",
+    "label": "false-positive",
     "title": "Saving display name in Settings renames project 1 to the display name",
     "route": "/projects/:id",
     "status": "suspected",
@@ -2046,11 +2061,12 @@
       "anthropic"
     ],
     "firstSeen": "2026-12-20T06:13:33.826Z",
-    "note": "",
+    "note": "Suspected only. Earlier in the same run the crawler or agent renamed project 1 with the same apostrophe value \"O'Brien <tag>\", and /api/settings updates only user.name and user.timezone; the fresh-context replay did not reproduce it.",
     "lastSeen": "2026-12-20T06:13:33.826Z"
   },
   "agent:/api/projects:creating a project navigates to a raw json api response": {
-    "label": "pending",
+    "label": "real",
+    "symptomOf": "stored-filter-crash",
     "title": "Creating a project navigates to a raw JSON API response",
     "route": "/api/projects",
     "status": "confirmed",
@@ -2061,7 +2077,7 @@
       "openai"
     ],
     "firstSeen": "2026-12-21T06:20:37.485Z",
-    "note": "",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-21T06:20:37.485Z"
   }
 }

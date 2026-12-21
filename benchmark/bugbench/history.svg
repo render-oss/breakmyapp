@@ -11,7 +11,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <rect class="surface" width="960" height="770" rx="8"/>
 <line class="s0" x1="20" y1="30" x2="38" y2="30" stroke-width="2" stroke-linecap="round"/><text class="ink" x="44" y="34" font-size="13">crawler  recall 25/30 · precision 100%</text>
 <line class="s1" x1="327.6" y1="30" x2="345.6" y2="30" stroke-width="2" stroke-linecap="round"/><text class="ink" x="351.6" y="34" font-size="13">anthropic  recall 26/30 · precision 100%</text>
-<line class="s2" x1="649.6" y1="30" x2="667.6" y2="30" stroke-width="2" stroke-linecap="round"/><text class="ink" x="673.6" y="34" font-size="13">openai  recall 26/30 · precision 96%</text>
+<line class="s2" x1="649.6" y1="30" x2="667.6" y2="30" stroke-width="2" stroke-linecap="round"/><text class="ink" x="673.6" y="34" font-size="13">openai  recall 26/30 · precision 100%</text>
 <text class="ink2" x="20" y="756" font-size="12">197 runs, 2026-11-07 to 2026-12-21, latest run in the legend. Lines on top of each other have the same value. history.jsonl has every number.</text>
 <text class="ink" x="20" y="80" font-size="13" font-weight="600">Recall: planted bugs confirmed</text>
 <line class="grid" x1="64" y1="244" x2="454" y2="244"/><text class="ink2" x="58" y="248" font-size="11" text-anchor="end">0</text>
@@ -335,7 +335,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f0 dot" cx="920.0" cy="98.0" r="4"><title>crawler 2026-12-21T10:31: 100%</title></circle>
 <circle class="f0 dot" cx="922.0" cy="98.0" r="4"><title>crawler 2026-12-21T10:58: 100%</title></circle>
 <circle class="f0 dot" cx="924.0" cy="98.0" r="4"><title>crawler 2026-12-21T12:06: 100%</title></circle>
-<path class="s1" d="M542.0,106.6 L543.9,107.8 L545.9,106.6 L553.9,108.4 L557.9,123.7 L561.9,134.5 L567.8,98.0 L573.8,98.0 L577.8,98.0 L587.7,98.0 L589.7,98.0 L593.7,98.0 L587.7,98.0 L591.7,98.0 L595.7,98.0 L609.6,98.0 L615.6,98.0 L619.6,98.0 L609.6,98.0 L613.6,98.0 L617.6,98.0 L597.7,98.0 L601.7,98.0 L605.6,98.0 L611.6,105.3 L599.7,98.0 L603.6,98.0 L607.6,98.0 L621.6,98.0 L623.5,98.0 L625.5,98.0 L635.5,98.0 L641.4,98.0 L645.4,98.0 L639.5,98.0 L643.4,98.0 L647.4,98.0 L629.5,98.0 L631.5,98.0 L633.5,98.0 L649.4,98.0 L651.4,98.0 L653.4,105.3 L655.4,98.0 L657.4,98.0 L661.3,98.0 L659.4,106.2 L663.3,98.0 L665.3,98.0 L667.3,98.0 L669.3,98.0 L671.3,98.0 L687.2,98.0 L691.2,98.0 L695.2,98.0 L703.1,98.0 L709.1,98.0 L713.1,98.0 L717.1,103.0 L725.0,103.0 L731.0,107.5 L733.0,98.0 L738.9,98.0 L744.9,102.8 L754.9,98.0 L758.8,98.0 L766.8,107.5 L770.8,98.0 L778.7,98.0 L786.7,98.0 L790.7,103.0 L794.7,98.0 L798.6,98.0 L804.6,98.0 L808.6,98.0 L818.5,98.0 L822.5,103.3 L826.5,98.0 L836.4,102.7 L840.4,98.0 L846.4,98.0 L850.4,98.0 L856.3,98.0 L860.3,98.0 L868.3,98.0 L876.2,98.0 L882.2,102.8 L884.2,98.0 L894.2,98.0 L900.1,103.3 L906.1,103.0 L912.1,98.0 L918.0,98.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path class="s1" d="M542.0,106.6 L543.9,107.8 L545.9,106.6 L553.9,108.4 L557.9,123.7 L561.9,134.5 L567.8,98.0 L573.8,98.0 L577.8,98.0 L587.7,98.0 L589.7,98.0 L593.7,98.0 L587.7,98.0 L591.7,98.0 L595.7,98.0 L609.6,98.0 L615.6,98.0 L619.6,98.0 L609.6,98.0 L613.6,98.0 L617.6,98.0 L597.7,98.0 L601.7,98.0 L605.6,98.0 L611.6,105.3 L599.7,98.0 L603.6,98.0 L607.6,98.0 L621.6,98.0 L623.5,98.0 L625.5,98.0 L635.5,98.0 L641.4,98.0 L645.4,98.0 L639.5,98.0 L643.4,98.0 L647.4,98.0 L629.5,98.0 L631.5,98.0 L633.5,98.0 L649.4,98.0 L651.4,98.0 L653.4,105.3 L655.4,98.0 L657.4,98.0 L661.3,98.0 L659.4,106.2 L663.3,98.0 L665.3,98.0 L667.3,98.0 L669.3,98.0 L671.3,98.0 L687.2,98.0 L691.2,98.0 L695.2,98.0 L703.1,98.0 L709.1,98.0 L713.1,98.0 L717.1,98.0 L725.0,98.0 L731.0,102.7 L733.0,98.0 L738.9,98.0 L744.9,102.8 L754.9,98.0 L758.8,98.0 L766.8,107.5 L770.8,98.0 L778.7,98.0 L786.7,98.0 L790.7,103.0 L794.7,98.0 L798.6,98.0 L804.6,98.0 L808.6,98.0 L818.5,98.0 L822.5,103.3 L826.5,98.0 L836.4,98.0 L840.4,98.0 L846.4,98.0 L850.4,98.0 L856.3,98.0 L860.3,98.0 L868.3,98.0 L876.2,98.0 L882.2,98.0 L884.2,98.0 L894.2,98.0 L900.1,103.3 L906.1,98.0 L912.1,98.0 L918.0,98.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle class="f1 dot" cx="542.0" cy="106.6" r="4"><title>anthropic 2026-11-08T00:26: 94%</title></circle>
 <circle class="f1 dot" cx="543.9" cy="107.8" r="4"><title>anthropic 2026-11-08T00:32: 93%</title></circle>
 <circle class="f1 dot" cx="545.9" cy="106.6" r="4"><title>anthropic 2026-11-08T00:38: 94%</title></circle>
@@ -394,9 +394,9 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f1 dot" cx="703.1" cy="98.0" r="4"><title>anthropic 2026-11-14T06:15: 100%</title></circle>
 <circle class="f1 dot" cx="709.1" cy="98.0" r="4"><title>anthropic 2026-11-15T06:15: 100%</title></circle>
 <circle class="f1 dot" cx="713.1" cy="98.0" r="4"><title>anthropic 2026-11-16T06:25: 100%</title></circle>
-<circle class="f1 dot" cx="717.1" cy="103.0" r="4"><title>anthropic 2026-11-17T06:17: 97%</title></circle>
-<circle class="f1 dot" cx="725.0" cy="103.0" r="4"><title>anthropic 2026-11-18T06:17: 97%</title></circle>
-<circle class="f1 dot" cx="731.0" cy="107.5" r="4"><title>anthropic 2026-11-19T06:19: 94%</title></circle>
+<circle class="f1 dot" cx="717.1" cy="98.0" r="4"><title>anthropic 2026-11-17T06:17: 100%</title></circle>
+<circle class="f1 dot" cx="725.0" cy="98.0" r="4"><title>anthropic 2026-11-18T06:17: 100%</title></circle>
+<circle class="f1 dot" cx="731.0" cy="102.7" r="4"><title>anthropic 2026-11-19T06:19: 97%</title></circle>
 <circle class="f1 dot" cx="733.0" cy="98.0" r="4"><title>anthropic 2026-11-20T06:17: 100%</title></circle>
 <circle class="f1 dot" cx="738.9" cy="98.0" r="4"><title>anthropic 2026-11-21T06:15: 100%</title></circle>
 <circle class="f1 dot" cx="744.9" cy="102.8" r="4"><title>anthropic 2026-11-22T06:15: 97%</title></circle>
@@ -414,7 +414,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f1 dot" cx="818.5" cy="98.0" r="4"><title>anthropic 2026-12-04T06:16: 100%</title></circle>
 <circle class="f1 dot" cx="822.5" cy="103.3" r="4"><title>anthropic 2026-12-05T06:15: 96%</title></circle>
 <circle class="f1 dot" cx="826.5" cy="98.0" r="4"><title>anthropic 2026-12-06T06:16: 100%</title></circle>
-<circle class="f1 dot" cx="836.4" cy="102.7" r="4"><title>anthropic 2026-12-07T06:23: 97%</title></circle>
+<circle class="f1 dot" cx="836.4" cy="98.0" r="4"><title>anthropic 2026-12-07T06:23: 100%</title></circle>
 <circle class="f1 dot" cx="840.4" cy="98.0" r="4"><title>anthropic 2026-12-08T06:16: 100%</title></circle>
 <circle class="f1 dot" cx="846.4" cy="98.0" r="4"><title>anthropic 2026-12-09T06:20: 100%</title></circle>
 <circle class="f1 dot" cx="850.4" cy="98.0" r="4"><title>anthropic 2026-12-10T06:20: 100%</title></circle>
@@ -422,14 +422,14 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f1 dot" cx="860.3" cy="98.0" r="4"><title>anthropic 2026-12-12T06:18: 100%</title></circle>
 <circle class="f1 dot" cx="868.3" cy="98.0" r="4"><title>anthropic 2026-12-13T06:18: 100%</title></circle>
 <circle class="f1 dot" cx="876.2" cy="98.0" r="4"><title>anthropic 2026-12-14T06:27: 100%</title></circle>
-<circle class="f1 dot" cx="882.2" cy="102.8" r="4"><title>anthropic 2026-12-15T06:20: 97%</title></circle>
+<circle class="f1 dot" cx="882.2" cy="98.0" r="4"><title>anthropic 2026-12-15T06:20: 100%</title></circle>
 <circle class="f1 dot" cx="884.2" cy="98.0" r="4"><title>anthropic 2026-12-16T06:14: 100%</title></circle>
 <circle class="f1 dot" cx="894.2" cy="98.0" r="4"><title>anthropic 2026-12-17T06:15: 100%</title></circle>
 <circle class="f1 dot" cx="900.1" cy="103.3" r="4"><title>anthropic 2026-12-18T06:14: 96%</title></circle>
-<circle class="f1 dot" cx="906.1" cy="103.0" r="4"><title>anthropic 2026-12-19T06:13: 97%</title></circle>
+<circle class="f1 dot" cx="906.1" cy="98.0" r="4"><title>anthropic 2026-12-19T06:13: 100%</title></circle>
 <circle class="f1 dot" cx="912.1" cy="98.0" r="4"><title>anthropic 2026-12-20T06:13: 100%</title></circle>
 <circle class="f1 dot" cx="918.0" cy="98.0" r="4"><title>anthropic 2026-12-21T06:20: 100%</title></circle>
-<path class="s2" d="M534.0,118.9 L536.0,98.0 L538.0,98.0 L540.0,109.2 L547.9,98.0 L549.9,98.0 L551.9,98.0 L569.8,108.4 L571.8,98.0 L575.8,109.2 L559.9,98.0 L563.8,98.0 L565.8,98.0 L579.8,98.0 L581.8,108.4 L583.7,98.0 L587.7,98.0 L589.7,98.0 L593.7,98.0 L587.7,98.0 L591.7,98.0 L595.7,98.0 L609.6,98.0 L615.6,98.0 L619.6,98.0 L609.6,98.0 L613.6,98.0 L617.6,98.0 L597.7,98.0 L601.7,98.0 L605.6,98.0 L611.6,98.0 L599.7,98.0 L603.6,98.0 L607.6,98.0 L621.6,98.0 L623.5,98.0 L625.5,98.0 L635.5,98.0 L641.4,98.0 L645.4,98.0 L639.5,98.0 L643.4,98.0 L647.4,98.0 L629.5,98.0 L631.5,98.0 L633.5,98.0 L649.4,98.0 L651.4,98.0 L653.4,98.0 L655.4,98.0 L657.4,98.0 L661.3,98.0 L659.4,98.0 L663.3,98.0 L665.3,98.0 L667.3,98.0 L669.3,98.0 L671.3,98.0 L673.3,98.0 L675.3,98.0 L677.3,98.0 L685.2,98.0 L693.2,98.0 L699.2,98.0 L701.1,98.0 L707.1,98.0 L721.0,98.0 L727.0,102.8 L737.0,107.8 L740.9,98.0 L748.9,98.0 L756.9,98.0 L760.8,98.0 L764.8,98.0 L772.8,98.0 L780.7,103.4 L782.7,98.0 L796.7,103.4 L806.6,103.4 L810.6,103.4 L816.6,98.0 L820.5,98.0 L828.5,98.0 L834.5,98.0 L838.4,98.0 L848.4,98.0 L854.4,98.0 L862.3,98.0 L870.3,98.0 L874.3,103.0 L880.2,98.0 L888.2,98.0 L892.2,98.0 L896.1,103.4 L902.1,98.0 L910.1,103.3 L916.0,103.3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path class="s2" d="M534.0,118.9 L536.0,98.0 L538.0,98.0 L540.0,109.2 L547.9,98.0 L549.9,98.0 L551.9,98.0 L569.8,108.4 L571.8,98.0 L575.8,109.2 L559.9,98.0 L563.8,98.0 L565.8,98.0 L579.8,98.0 L581.8,108.4 L583.7,98.0 L587.7,98.0 L589.7,98.0 L593.7,98.0 L587.7,98.0 L591.7,98.0 L595.7,98.0 L609.6,98.0 L615.6,98.0 L619.6,98.0 L609.6,98.0 L613.6,98.0 L617.6,98.0 L597.7,98.0 L601.7,98.0 L605.6,98.0 L611.6,98.0 L599.7,98.0 L603.6,98.0 L607.6,98.0 L621.6,98.0 L623.5,98.0 L625.5,98.0 L635.5,98.0 L641.4,98.0 L645.4,98.0 L639.5,98.0 L643.4,98.0 L647.4,98.0 L629.5,98.0 L631.5,98.0 L633.5,98.0 L649.4,98.0 L651.4,98.0 L653.4,98.0 L655.4,98.0 L657.4,98.0 L661.3,98.0 L659.4,98.0 L663.3,98.0 L665.3,98.0 L667.3,98.0 L669.3,98.0 L671.3,98.0 L673.3,98.0 L675.3,98.0 L677.3,98.0 L685.2,98.0 L693.2,98.0 L699.2,98.0 L701.1,98.0 L707.1,98.0 L721.0,98.0 L727.0,98.0 L737.0,98.0 L740.9,98.0 L748.9,98.0 L756.9,98.0 L760.8,98.0 L764.8,98.0 L772.8,98.0 L780.7,98.0 L782.7,98.0 L796.7,98.0 L806.6,98.0 L810.6,98.0 L816.6,98.0 L820.5,98.0 L828.5,98.0 L834.5,98.0 L838.4,98.0 L848.4,98.0 L854.4,98.0 L862.3,98.0 L870.3,98.0 L874.3,98.0 L880.2,98.0 L888.2,98.0 L892.2,98.0 L896.1,98.0 L902.1,98.0 L910.1,98.0 L916.0,98.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle class="f2 dot" cx="534.0" cy="118.9" r="4"><title>openai 2026-11-07T20:33: 86%</title></circle>
 <circle class="f2 dot" cx="536.0" cy="98.0" r="4"><title>openai 2026-11-07T22:36: 100%</title></circle>
 <circle class="f2 dot" cx="538.0" cy="98.0" r="4"><title>openai 2026-11-07T22:43: 100%</title></circle>
@@ -498,19 +498,19 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f2 dot" cx="701.1" cy="98.0" r="4"><title>openai 2026-11-14T06:15: 100%</title></circle>
 <circle class="f2 dot" cx="707.1" cy="98.0" r="4"><title>openai 2026-11-15T06:15: 100%</title></circle>
 <circle class="f2 dot" cx="721.0" cy="98.0" r="4"><title>openai 2026-11-17T06:17: 100%</title></circle>
-<circle class="f2 dot" cx="727.0" cy="102.8" r="4"><title>openai 2026-11-18T06:17: 97%</title></circle>
-<circle class="f2 dot" cx="737.0" cy="107.8" r="4"><title>openai 2026-11-20T06:17: 93%</title></circle>
+<circle class="f2 dot" cx="727.0" cy="98.0" r="4"><title>openai 2026-11-18T06:17: 100%</title></circle>
+<circle class="f2 dot" cx="737.0" cy="98.0" r="4"><title>openai 2026-11-20T06:17: 100%</title></circle>
 <circle class="f2 dot" cx="740.9" cy="98.0" r="4"><title>openai 2026-11-21T06:15: 100%</title></circle>
 <circle class="f2 dot" cx="748.9" cy="98.0" r="4"><title>openai 2026-11-22T06:15: 100%</title></circle>
 <circle class="f2 dot" cx="756.9" cy="98.0" r="4"><title>openai 2026-11-23T06:23: 100%</title></circle>
 <circle class="f2 dot" cx="760.8" cy="98.0" r="4"><title>openai 2026-11-24T06:17: 100%</title></circle>
 <circle class="f2 dot" cx="764.8" cy="98.0" r="4"><title>openai 2026-11-25T06:17: 100%</title></circle>
 <circle class="f2 dot" cx="772.8" cy="98.0" r="4"><title>openai 2026-11-26T06:17: 100%</title></circle>
-<circle class="f2 dot" cx="780.7" cy="103.4" r="4"><title>openai 2026-11-27T06:18: 96%</title></circle>
+<circle class="f2 dot" cx="780.7" cy="98.0" r="4"><title>openai 2026-11-27T06:18: 100%</title></circle>
 <circle class="f2 dot" cx="782.7" cy="98.0" r="4"><title>openai 2026-11-28T06:15: 100%</title></circle>
-<circle class="f2 dot" cx="796.7" cy="103.4" r="4"><title>openai 2026-12-01T06:23: 96%</title></circle>
-<circle class="f2 dot" cx="806.6" cy="103.4" r="4"><title>openai 2026-12-02T06:22: 96%</title></circle>
-<circle class="f2 dot" cx="810.6" cy="103.4" r="4"><title>openai 2026-12-03T06:23: 96%</title></circle>
+<circle class="f2 dot" cx="796.7" cy="98.0" r="4"><title>openai 2026-12-01T06:23: 100%</title></circle>
+<circle class="f2 dot" cx="806.6" cy="98.0" r="4"><title>openai 2026-12-02T06:22: 100%</title></circle>
+<circle class="f2 dot" cx="810.6" cy="98.0" r="4"><title>openai 2026-12-03T06:23: 100%</title></circle>
 <circle class="f2 dot" cx="816.6" cy="98.0" r="4"><title>openai 2026-12-04T06:16: 100%</title></circle>
 <circle class="f2 dot" cx="820.5" cy="98.0" r="4"><title>openai 2026-12-05T06:15: 100%</title></circle>
 <circle class="f2 dot" cx="828.5" cy="98.0" r="4"><title>openai 2026-12-06T06:16: 100%</title></circle>
@@ -520,14 +520,14 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f2 dot" cx="854.4" cy="98.0" r="4"><title>openai 2026-12-10T06:20: 100%</title></circle>
 <circle class="f2 dot" cx="862.3" cy="98.0" r="4"><title>openai 2026-12-12T06:18: 100%</title></circle>
 <circle class="f2 dot" cx="870.3" cy="98.0" r="4"><title>openai 2026-12-13T06:18: 100%</title></circle>
-<circle class="f2 dot" cx="874.3" cy="103.0" r="4"><title>openai 2026-12-14T06:27: 97%</title></circle>
+<circle class="f2 dot" cx="874.3" cy="98.0" r="4"><title>openai 2026-12-14T06:27: 100%</title></circle>
 <circle class="f2 dot" cx="880.2" cy="98.0" r="4"><title>openai 2026-12-15T06:20: 100%</title></circle>
 <circle class="f2 dot" cx="888.2" cy="98.0" r="4"><title>openai 2026-12-16T06:14: 100%</title></circle>
 <circle class="f2 dot" cx="892.2" cy="98.0" r="4"><title>openai 2026-12-17T06:15: 100%</title></circle>
-<circle class="f2 dot" cx="896.1" cy="103.4" r="4"><title>openai 2026-12-18T06:14: 96%</title></circle>
+<circle class="f2 dot" cx="896.1" cy="98.0" r="4"><title>openai 2026-12-18T06:14: 100%</title></circle>
 <circle class="f2 dot" cx="902.1" cy="98.0" r="4"><title>openai 2026-12-19T06:13: 100%</title></circle>
-<circle class="f2 dot" cx="910.1" cy="103.3" r="4"><title>openai 2026-12-20T06:13: 96%</title></circle>
-<circle class="f2 dot" cx="916.0" cy="103.3" r="4"><title>openai 2026-12-21T06:20: 96%</title></circle>
+<circle class="f2 dot" cx="910.1" cy="98.0" r="4"><title>openai 2026-12-20T06:13: 100%</title></circle>
+<circle class="f2 dot" cx="916.0" cy="98.0" r="4"><title>openai 2026-12-21T06:20: 100%</title></circle>
 <text class="ink" x="20" y="310" font-size="13" font-weight="600">False positives on the clean build</text>
 <line class="grid" x1="64" y1="474" x2="454" y2="474"/><text class="ink2" x="58" y="478" font-size="11" text-anchor="end">0</text>
 <line class="grid" x1="64" y1="401" x2="454" y2="401"/><text class="ink2" x="58" y="405" font-size="11" text-anchor="end">1</text>
@@ -591,7 +591,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f0 dot" cx="450.0" cy="474.0" r="4"><title>crawler 2026-12-21T10:31: 0</title></circle>
 <circle class="f0 dot" cx="452.0" cy="474.0" r="4"><title>crawler 2026-12-21T10:58: 0</title></circle>
 <circle class="f0 dot" cx="454.0" cy="474.0" r="4"><title>crawler 2026-12-21T12:06: 0</title></circle>
-<path class="s1" d="M72.0,474.0 L73.9,474.0 L75.9,474.0 L83.9,474.0 L87.9,474.0 L91.9,474.0 L97.8,474.0 L103.8,474.0 L107.8,474.0 L117.7,474.0 L119.7,474.0 L123.7,474.0 L117.7,474.0 L121.7,474.0 L125.7,474.0 L139.6,474.0 L145.6,474.0 L149.6,474.0 L139.6,474.0 L143.6,474.0 L147.6,474.0 L127.7,474.0 L131.7,474.0 L135.6,474.0 L141.6,474.0 L129.7,474.0 L133.6,474.0 L137.6,474.0 L151.6,474.0 L153.5,474.0 L155.5,474.0 L165.5,474.0 L171.4,474.0 L175.4,474.0 L169.5,474.0 L173.4,474.0 L177.4,474.0 L159.5,474.0 L161.5,474.0 L163.5,474.0 L179.4,474.0 L181.4,474.0 L183.4,401.0 L185.4,474.0 L187.4,474.0 L191.3,474.0 L189.4,401.0 L193.3,474.0 L195.3,474.0 L197.3,474.0 L199.3,474.0 L201.3,474.0 L217.2,474.0 L221.2,474.0 L225.2,474.0 L233.1,474.0 L239.1,474.0 L243.1,474.0 L247.1,474.0 L255.0,474.0 L261.0,401.0 L263.0,474.0 L268.9,474.0 L274.9,474.0 L284.9,474.0 L288.8,474.0 L296.8,401.0 L300.8,474.0 L308.7,474.0 L316.7,474.0 L320.7,401.0 L324.7,474.0 L328.6,474.0 L334.6,474.0 L338.6,474.0 L348.5,474.0 L352.5,401.0 L356.5,474.0 L366.4,474.0 L370.4,474.0 L376.4,474.0 L380.4,474.0 L386.3,474.0 L390.3,474.0 L398.3,474.0 L406.2,474.0 L412.2,401.0 L414.2,474.0 L424.2,474.0 L430.1,401.0 L436.1,474.0 L442.1,474.0 L448.0,474.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path class="s1" d="M72.0,474.0 L73.9,474.0 L75.9,474.0 L83.9,474.0 L87.9,474.0 L91.9,474.0 L97.8,474.0 L103.8,474.0 L107.8,474.0 L117.7,474.0 L119.7,474.0 L123.7,474.0 L117.7,474.0 L121.7,474.0 L125.7,474.0 L139.6,474.0 L145.6,474.0 L149.6,474.0 L139.6,474.0 L143.6,474.0 L147.6,474.0 L127.7,474.0 L131.7,474.0 L135.6,474.0 L141.6,474.0 L129.7,474.0 L133.6,474.0 L137.6,474.0 L151.6,474.0 L153.5,474.0 L155.5,474.0 L165.5,474.0 L171.4,474.0 L175.4,474.0 L169.5,474.0 L173.4,474.0 L177.4,474.0 L159.5,474.0 L161.5,474.0 L163.5,474.0 L179.4,474.0 L181.4,474.0 L183.4,401.0 L185.4,474.0 L187.4,474.0 L191.3,474.0 L189.4,401.0 L193.3,474.0 L195.3,474.0 L197.3,474.0 L199.3,474.0 L201.3,474.0 L217.2,474.0 L221.2,474.0 L225.2,474.0 L233.1,474.0 L239.1,474.0 L243.1,474.0 L247.1,474.0 L255.0,474.0 L261.0,401.0 L263.0,474.0 L268.9,474.0 L274.9,474.0 L284.9,474.0 L288.8,474.0 L296.8,401.0 L300.8,474.0 L308.7,474.0 L316.7,474.0 L320.7,401.0 L324.7,474.0 L328.6,474.0 L334.6,474.0 L338.6,474.0 L348.5,474.0 L352.5,401.0 L356.5,474.0 L366.4,474.0 L370.4,474.0 L376.4,474.0 L380.4,474.0 L386.3,474.0 L390.3,474.0 L398.3,474.0 L406.2,474.0 L412.2,474.0 L414.2,474.0 L424.2,474.0 L430.1,401.0 L436.1,474.0 L442.1,474.0 L448.0,474.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
 <circle class="f1 dot" cx="72.0" cy="474.0" r="4"><title>anthropic 2026-11-08T00:26: 0</title></circle>
 <circle class="f1 dot" cx="73.9" cy="474.0" r="4"><title>anthropic 2026-11-08T00:32: 0</title></circle>
 <circle class="f1 dot" cx="75.9" cy="474.0" r="4"><title>anthropic 2026-11-08T00:38: 0</title></circle>
@@ -678,7 +678,7 @@ text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 <circle class="f1 dot" cx="390.3" cy="474.0" r="4"><title>anthropic 2026-12-12T06:18: 0</title></circle>
 <circle class="f1 dot" cx="398.3" cy="474.0" r="4"><title>anthropic 2026-12-13T06:18: 0</title></circle>
 <circle class="f1 dot" cx="406.2" cy="474.0" r="4"><title>anthropic 2026-12-14T06:27: 0</title></circle>
-<circle class="f1 dot" cx="412.2" cy="401.0" r="4"><title>anthropic 2026-12-15T06:20: 1</title></circle>
+<circle class="f1 dot" cx="412.2" cy="474.0" r="4"><title>anthropic 2026-12-15T06:20: 0</title></circle>
 <circle class="f1 dot" cx="414.2" cy="474.0" r="4"><title>anthropic 2026-12-16T06:14: 0</title></circle>
 <circle class="f1 dot" cx="424.2" cy="474.0" r="4"><title>anthropic 2026-12-17T06:15: 0</title></circle>
 <circle class="f1 dot" cx="430.1" cy="401.0" r="4"><title>anthropic 2026-12-18T06:14: 1</title></circle>
