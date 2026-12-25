@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkBudget, checkClick, checkFill, checkNavigation } from "../../src/agent/policy.js";
+import { checkBudget, checkClick, checkDialog, checkFill, checkNavigation } from "../../src/agent/policy.js";
 import { TOOLS, toolJsonSchema } from "../../src/agent/tools.js";
 
 describe("agent policy", () => {
@@ -10,11 +10,16 @@ describe("agent policy", () => {
     expect(checkNavigation("http://app.test:81/", "http://app.test").allowed).toBe(false);
   });
 
-  it("refuses destructive clicks and state-changing submits without --allow-writes", () => {
+  it("refuses destructive clicks, session-ending or payment dialogs, and state-changing submits without --allow-writes", () => {
     expect(checkClick("Delete account", { allowWrites: true, submitsStateChangingForm: false }).allowed).toBe(false);
+    expect(checkClick("Remove item", { allowWrites: true, submitsStateChangingForm: false }).allowed).toBe(false);
+    expect(checkClick("Refund", { allowWrites: true, submitsStateChangingForm: false }).allowed).toBe(false);
     expect(checkClick("Sign up", { allowWrites: false, submitsStateChangingForm: true }).allowed).toBe(false);
     expect(checkClick("Sign up", { allowWrites: true, submitsStateChangingForm: true }).allowed).toBe(true);
     expect(checkClick("Open menu", { allowWrites: false, submitsStateChangingForm: false }).allowed).toBe(true);
+    expect(checkDialog(true, { type: "confirm", message: "Sign off now?" }, true)).toMatchObject({ allowed: false, reason: expect.stringMatching(/ends the session/) });
+    expect(checkDialog(true, { type: "confirm", message: "Refund this order?" }, true)).toMatchObject({ allowed: false, reason: expect.stringMatching(/destructive or financial/) });
+    expect(checkDialog(true, { type: "confirm", message: "Archive this project?" }, true).allowed).toBe(true);
   });
 
   it("refuses secrets and oversized values", () => {

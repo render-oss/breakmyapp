@@ -25,11 +25,13 @@ for (const button of document.querySelectorAll("button[data-field]")) {
 }
 </script>`;
 
-// Controls the action policy leaves alone: a one-button form that deletes, one that removes a tag, and
-// a Delete item in a menu. A check on clicks must say it left them alone, not that it found no such click.
+// Controls the action policy leaves alone: a one-button form that deletes, one that removes a tag,
+// one that archives, and a Delete item in a menu. A check on clicks must say it left them alone,
+// not that it found no such click.
 const actions = `<!doctype html><title>Actions</title><a href="/">Forms</a>
 <form method="post" action="/delete" onsubmit="return confirm('Delete this?')"><button>Delete</button></form>
 <form method="post" action="/tags/remove"><button>Remove tag</button></form>
+<form method="post" action="/archive"><button>Archive</button></form>
 <button type="button" aria-haspopup="menu" id="open">Actions</button>
 <div id="menu" hidden><button type="button" onclick="confirm('Delete this item?')">Delete item</button></div>
 <script>document.getElementById("open").addEventListener("click", () => { document.getElementById("menu").hidden = false; });</script>`;
@@ -69,7 +71,8 @@ describe("coverage past the crawler's form caps", () => {
     expect(dismissed?.skipped).toEqual(
       expect.arrayContaining([
         { route: "/actions", reason: 'does not click "Delete"' },
-        { route: "/actions", reason: 'does not click "Remove tag" without --allow-writes' },
+        { route: "/actions", reason: 'does not click "Remove tag"' },
+        { route: "/actions", reason: 'does not click "Archive" without --allow-writes' },
         { route: "/actions", reason: 'does not click "Delete item"' },
       ]),
     );

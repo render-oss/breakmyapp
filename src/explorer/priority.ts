@@ -17,20 +17,29 @@ export function priorityOf(url: string, depth: number, fromNav: boolean): number
   return fromNav ? 2 : 6;
 }
 
-export const DESTRUCTIVE = /\b(delete|remove|destroy|log ?out|sign ?out|pay|purchase|buy|checkout|unsubscribe|cancel|deactivate|archive|reset|clear|wipe|drop|send|publish|transfer)\b/i;
-
 /** Controls that end the session. They stay blocked whatever the flags. */
 export const ENDS_SESSION = /\b(log ?out|sign ?out|log ?off|sign ?off)\b/i;
 
 /** Controls that move money. They stay blocked whatever the flags. */
-export const FINANCIAL = /\b(pay|payment|purchase|buy|checkout|transfer|refund|charge|billing|invoice|card)\b/i;
+export const PAYMENT_ACTIONS = /\b(pay|payment|purchase|buy|checkout|transfer|refund|charge)\b/i;
+
+/** Payment controls and billing records ("Remove card", "Delete invoice") that --allow-deletes must never touch. */
+export const FINANCIAL = new RegExp(`${PAYMENT_ACTIONS.source}|\\b(billing|invoice|card)\\b`, "i");
 
 /** The words of a control that deletes. */
 export const DELETE_WORDS = /\b(delete|remove|destroy|trash)\b/i;
 
+/** Controls never clicked unless ownedRecord proves single-record ownership under --allow-deletes. */
+const ALWAYS_BLOCKED = new RegExp(`${DELETE_WORDS.source}|${ENDS_SESSION.source}|${PAYMENT_ACTIONS.source}|\\b(wipe|drop)\\b`, "i");
+
+export const DESTRUCTIVE = new RegExp(
+  `${ALWAYS_BLOCKED.source}|\\b(unsubscribe|cancel|deactivate|archive|reset|clear|send|publish)\\b`,
+  "i",
+);
+
 /** Controls that delete one record. "Delete all" and "Delete account" are not one record. */
 export function isDeleteControl(name: string): boolean {
-  return DELETE_WORDS.test(name) && !/\b(all|everything|account|wipe|drop)\b/i.test(name) && !FINANCIAL.test(name);
+  return DELETE_WORDS.test(name) && !/\b(all|everything|account|wipe|drop)\b/i.test(name) && !FINANCIAL.test(name) && !ENDS_SESSION.test(name);
 }
 
 /**
@@ -39,9 +48,7 @@ export function isDeleteControl(name: string): boolean {
  */
 export function isSafeToClick(name: string, allowWrites: boolean, ownedRecord = false): boolean {
   if (ownedRecord && allowWrites && isDeleteControl(name)) return true;
-  if (!allowWrites) return !DESTRUCTIVE.test(name);
-  // Logging out ends the session that the rest of the run, and every replay, needs.
-  return !/\b(delete|destroy|pay|purchase|buy|checkout|transfer|wipe|drop)\b/i.test(name) && !ENDS_SESSION.test(name);
+  return allowWrites ? !ALWAYS_BLOCKED.test(name) : !DESTRUCTIVE.test(name);
 }
 
 /**
@@ -65,7 +72,5 @@ export function isSafeToFollow(href: string, text: string, allowWrites: boolean)
     .filter((parts) => parts.length > 0 && parts.length <= 2)
     .map((parts) => parts.join(" ").replace(/\b(log|sign)(out)\b/gi, "$1 $2"))
     .join(" ");
-  const label = `${text} ${words}`;
-  if (DELETE_WORDS.test(label)) return false;
-  return isSafeToClick(label, allowWrites);
+  return isSafeToClick(`${text} ${words}`, allowWrites);
 }
