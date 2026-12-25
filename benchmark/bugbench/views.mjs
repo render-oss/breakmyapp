@@ -22,7 +22,7 @@ const STYLE = `
 a{color:#2563eb}header.top{display:flex;gap:16px;align-items:center;padding:10px 20px;background:#fff;border-bottom:1px solid #e5e7eb;min-height:52px}
 header.top .brand{font-weight:700;color:#111;text-decoration:none}#site-nav{display:flex;gap:14px;align-items:center;flex:1}
 #site-nav a{text-decoration:none}#menu-btn{display:none}.spacer{flex:1}
-#avatar{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:default;position:relative}
+#avatar{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#2563eb;color:#fff;align-items:center;justify-content:center;cursor:default;position:relative;overflow:hidden}#avatar img{width:100%;height:100%;object-fit:cover;display:block}
 #user-menu{position:absolute;right:20px;top:48px;background:#fff;border:1px solid #e5e7eb;padding:10px;display:none}#user-menu.open{display:block}
 main{padding:20px;max-width:960px;margin:0 auto}footer{padding:20px;text-align:center;color:#6b7280}footer a{margin:0 8px}
 label{display:block;margin:10px 0 4px;font-weight:500}input,select{padding:7px 9px;font:inherit;border:1px solid #d1d5db;border-radius:6px;max-width:100%}
@@ -50,16 +50,17 @@ export function layout({ on, user, title, body, script = "" }) {
     .filter(([id]) => on(id))
     .map(([, css]) => css)
     .join("\n");
+  const avatarBody = user ? (user.avatar ? `<img src="${esc(user.avatar)}" alt="">` : esc(user.name.slice(0, 1).toUpperCase())) : "";
   const nav = user
     ? `<a href="/dashboard">Dashboard</a><a href="/settings">Settings</a><a href="/account">Account</a><a href="/pricing">Pricing</a>
-<span class="spacer"></span><span id="greeting">Hi, ${esc(user.name)}</span><span id="avatar" aria-hidden="true">${esc(user.name.slice(0, 1).toUpperCase())}</span>
+<span class="spacer"></span><span id="greeting">Hi, ${esc(user.name)}</span><span id="avatar" aria-hidden="true">${avatarBody}</span>
 <button type="button" id="logout">Log out</button>`
     : `<a href="/pricing">Pricing</a><span class="spacer"></span><a href="/login">Log in</a><a href="/signup">Sign up</a>`;
   const menuToggleClass = on("mobile-menu-broken") ? "opened" : "open";
   const userScript = user
     ? `<div id="user-menu"></div>
 <script>
-window.__USER__ = ${json({ name: user.name, email: user.email, plan: { name: "Free" } })};
+window.__USER__ = ${json({ name: user.name, email: user.email, plan: { name: user.plan } })};
 document.getElementById('avatar').addEventListener('mouseenter', () => {
   const menu = document.getElementById('user-menu');
   const plan = ${on("user-menu-hover-crash") ? "window.__USER__.subscription.planName" : "window.__USER__.plan.name"};
@@ -110,20 +111,22 @@ export function pricingPage(ctx) {
     ...ctx,
     title: "Pricing",
     body: `<h1>Pricing</h1><div class="plans">
-${plan("free", "Free", "$0", ["3 projects", "Unlimited tasks"], "Start free", "/signup?plan=free")}
-${plan("pro", "Pro", "$9 per user per month", ["Unlimited projects", "Due date reminders"], "Start Pro trial", "/signup?plan=pro")}
+${plan("free", "Free", "$0", ["Personal workspace", "Unlimited tasks"], "Start free", "/signup?plan=free")}
+${plan("pro", "Pro", "$9 per user per month", ["Priority support", "Due date reminders"], "Start Pro trial", "/signup?plan=pro")}
 ${plan("team", "Team", "$19 per user per month", ["Everything in Pro", "Shared projects"], "Start Team trial", on("pricing-cta-wrong-page") ? "/login" : "/signup?plan=team")}
 </div>`,
   });
 }
 
-export function signupPage(ctx) {
+export function signupPage(ctx, requestedPlan) {
   const { on } = ctx;
+  const normalizedPlan = String(requestedPlan ?? "").toLowerCase();
+  const planField = ["free", "pro", "team"].includes(normalizedPlan) ? `<input type="hidden" name="plan" value="${esc(normalizedPlan)}">` : "";
   return layout({
     ...ctx,
     title: "Sign up",
     body: `<h1>Create your account</h1>
-<form id="signup" method="post" action="/api/signup" novalidate>
+<form id="signup" method="post" action="/api/signup" novalidate>${planField}
 <label for="name">Name</label><input id="name" name="name" type="text" required>
 <label for="email">Email</label><input id="email" name="email" type="text" required>
 <label for="password">Password</label><input id="password" name="password" type="password" required>
@@ -198,8 +201,9 @@ export function dashboardPage(ctx, projects) {
     script: `<script>
 const projects = ${json(rows)};
 const VIEWS = ${on("stored-filter-crash") ? "{ active: { sortKey: 'name' } }" : "{ active: { sortKey: 'name' }, archived: { sortKey: 'name' } }"};
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function row(project) {
-  return '<li data-project="' + project.name.replace(/"/g, '&quot;') + '"><a href="/projects/' + project.id + '">' + project.name.replace(/</g, '&lt;') + '</a><span>' + project.count + (project.count === 1 ? ' task' : ' tasks') + '</span></li>';
+  return '<li data-project="' + escapeHtml(project.name) + '"><a href="/projects/' + project.id + '">' + escapeHtml(project.name) + '</a><span>' + project.count + (project.count === 1 ? ' task' : ' tasks') + '</span></li>';
 }
 let sortKey = 'name';
 function render(kind) {
@@ -356,6 +360,7 @@ document.getElementById('rename').addEventListener('submit', async (event) => {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) { result.textContent = body.error || 'Could not rename.'; result.className = 'error'; return; }
   document.getElementById('project-name').textContent = name;
+  document.title = name + ' · Bugbench Tasks';
   result.textContent = 'Saved.';
   result.className = 'ok';
 });
@@ -412,8 +417,25 @@ document.getElementById('avatar-form').addEventListener('submit', async (event) 
   if (!file) { result.textContent = 'Choose an image first.'; result.className = 'error'; return; }
   const allowed = ${on("avatar-png-rejected") ? "['image/jpg', 'image/jpeg']" : "['image/jpeg', 'image/png']"};
   if (!allowed.includes(file.type)) { result.textContent = 'Only JPG and PNG images are allowed.'; result.className = 'error'; return; }
-  const response = await fetch('/api/avatar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: file.type, size: file.size }) });
-  result.textContent = response.ok ? 'Avatar updated.' : 'Could not upload.';
+  if (file.size === 0 || file.size > 5 * 1024 * 1024) { result.textContent = 'Images must be 5 MB or smaller.'; result.className = 'error'; return; }
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  }).catch(() => '');
+  if (!dataUrl) { result.textContent = 'Could not upload.'; result.className = 'error'; return; }
+  const response = await fetch('/api/avatar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type: file.type, size: file.size, dataUrl }) });
+  const body = await response.json().catch(() => ({}));
+  if (response.ok && body.avatar) {
+    const avatar = document.getElementById('avatar');
+    avatar.textContent = '';
+    const img = document.createElement('img');
+    img.src = body.avatar;
+    img.alt = '';
+    avatar.appendChild(img);
+  }
+  result.textContent = response.ok ? 'Avatar updated.' : (body.error || 'Could not upload.');
   result.className = response.ok ? 'ok' : 'error';
 });
 </script>`,

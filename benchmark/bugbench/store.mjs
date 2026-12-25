@@ -30,6 +30,8 @@ const SAMPLE_PROJECTS = [
   },
 ];
 
+const PLANS = { free: "Free", pro: "Pro", team: "Team" };
+
 export function createStore() {
   let nextUser = 1;
   let nextTask = 1;
@@ -40,8 +42,9 @@ export function createStore() {
   const nextNumber = (user) => projects.filter((project) => project.ownerId === user.id).length + 1;
   const newTask = (task) => ({ id: nextTask++, title: task.title, due: task.due ?? null, priority: task.priority ?? "Medium", done: task.done ?? false });
 
-  function addUser({ name, email, password }) {
-    const user = { id: nextUser++, name, email, password, timezone: "America/New_York" };
+  function addUser({ name, email, password, plan }) {
+    const normalizedPlan = PLANS[String(plan ?? "").toLowerCase()] ?? "Free";
+    const user = { id: nextUser++, name, email, password, plan: normalizedPlan, avatar: null, timezone: "America/New_York" };
     users.set(email, user);
     for (const sample of SAMPLE_PROJECTS) {
       projects.push({ id: nextNumber(user), ownerId: user.id, name: sample.name, archived: sample.archived, tasks: sample.tasks.map(newTask) });
