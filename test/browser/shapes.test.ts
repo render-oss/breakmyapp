@@ -76,8 +76,17 @@ describe("shapes fixture", () => {
     expect(ariaForm?.fields?.q).toBeTruthy();
     expect(ariaForm?.fields?.dup1).toBeTruthy();
     expect(ariaForm?.fields?.dup2).toBeTruthy();
+    expect(ariaForm?.fields?.multi_email).toBeTruthy();
+    expect(ariaForm?.fields?.shared_a).toBeTruthy();
+    expect(ariaForm?.fields?.shared_b).toBeTruthy();
     expect(submitted.some((entry) => entry.path === "/labels/sort" && entry.sort === "oldest")).toBe(true);
     const labelPage = labelRun.pages.find((page) => page.route === "/labels");
-    expect(labelPage?.forms[2]?.fields.find((field) => field.name === "cat")?.label).toBe("Category");
+    const formFields = labelPage?.forms[2]?.fields ?? [];
+    expect(formFields.find((field) => field.name === "cat")?.label).toBe("Category");
+    expect(formFields.find((field) => field.name === "cat")?.locator).toEqual({ css: expect.any(String) });
+    expect(formFields.find((field) => field.name === "notes")?.locator).toEqual({ css: expect.any(String) });
+    expect(formFields.find((field) => field.name === "multi_email")?.locator).toEqual({ css: "#multi-em" });
+    expect(formFields.find((field) => field.name === "shared_a")?.locator).toEqual({ css: "#blank-a" });
+    expect(formFields.find((field) => field.name === "shared_b")?.locator).toEqual({ css: "#blank-b" });
   });
 });

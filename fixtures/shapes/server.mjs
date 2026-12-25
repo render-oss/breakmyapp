@@ -126,6 +126,8 @@ const labelsPage = () =>
   layout(
     "Labels",
     `<h1>Field label shapes</h1>
+<span id="sec-a">Account</span><span id="sec-b">Email</span>
+<section aria-labelledby="sec-a sec-b"></section>
 <select id="standalone-sort" name="sort"><option value="newest">Newest</option><option value="oldest">Oldest</option></select>
 <form method="post" action="/labels/placeholder"><input type="email" name="email" placeholder="Work email" required><button>Subscribe</button></form>
 <form method="post" action="/labels/broken-for"><label for="user[name]">Name: <input type="text" name="user[name]" value="TJ" required></label><button>Update user</button></form>
@@ -135,6 +137,9 @@ const labelsPage = () =>
   <label>Notes <textarea name="notes">Initial note</textarea></label>
   <input name="dup1" aria-label="Tag">
   <input name="dup2" aria-label="Tag">
+  <label for="multi-em">Email</label><input id="multi-em" name="multi_email">
+  <label for="blank-a">Shared</label><input id="blank-a" name="shared_a" aria-label="">
+  <label for="blank-b">Shared</label><input id="blank-b" name="shared_b">
   <button>Apply filters</button>
 </form>
 <script>document.getElementById('standalone-sort').addEventListener('change', (e) => fetch('/labels/sort?v=' + encodeURIComponent(e.target.value), { method: 'POST' }));</script>`,

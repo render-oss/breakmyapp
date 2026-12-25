@@ -30,7 +30,7 @@ interface RawField {
   label: string;
   required: boolean;
   css: string;
-  byLabel: string;
+  labelStable: boolean;
 }
 
 interface RawForm {
@@ -47,7 +47,7 @@ interface RawSelect {
   label: string;
   css: string;
   options: string[];
-  byLabel: string;
+  labelStable: boolean;
 }
 
 interface RawPage {
@@ -241,37 +241,24 @@ function scrapePage(probe?: Element | null): RawPage {
     }
     return parts.join(" ").slice(0, 80);
   };
-  /**
-   * The exact string Playwright's getByLabel(…, { exact: true }) matches on `control`, when stable
-   * across fills and selects; "" when getByLabel cannot find it (placeholder, name, broken `for`,
-   * `aria-labelledby`, multiple labels, or a wrapping <label> around <select>/<textarea>).
-   */
-  const addressableLabel = (control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): string => {
-    if (control.hasAttribute("aria-labelledby")) return "";
-    const aria = normLabel(control.getAttribute("aria-label"));
-    if (aria) return aria.length <= 80 ? aria : "";
-    const labels = control.labels ? Array.from(control.labels) : [];
-    if (labels.length !== 1) return "";
-    const labelEl = labels[0]!;
-    if (labelEl.contains(control) && control.tagName !== "INPUT") return "";
-    const value = normLabel(labelEl.textContent);
-    return value.length <= 80 ? value : "";
+  const labelledByElements = (control: Element): HTMLElement[] =>
+    (control.getAttribute("aria-labelledby") ?? "")
+      .split(/\s+/)
+      .map((id) => (id ? document.getElementById(id) : null))
+      .filter((el): el is HTMLElement => el !== null);
+  /** False when filling or changing `control` mutates the text of its own label (<select> or <textarea> inside its label). */
+  const isLabelStable = (control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement): boolean => {
+    if (control.tagName === "INPUT") return true;
+    const refs = labelledByElements(control);
+    if (refs.length > 0) return !refs.some((ref) => ref.contains(control));
+    if (normLabel(control.getAttribute("aria-label"))) return true;
+    return !Array.from(control.labels ?? []).some((labelEl) => labelEl.contains(control));
   };
-  const labelCounts = new Map<string, number>();
-  const countLabel = (value: string) => {
-    if (value) labelCounts.set(value, (labelCounts.get(value) ?? 0) + 1);
-  };
-  for (const el of Array.from(document.querySelectorAll("[aria-label]"))) countLabel(normLabel(el.getAttribute("aria-label")));
-  for (const el of Array.from(document.querySelectorAll("[aria-labelledby]"))) {
-    const ids = (el.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean);
-    countLabel(normLabel(ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ")));
-  }
-  for (const labelEl of Array.from(document.querySelectorAll("label"))) {
-    const target = labelEl.control;
-    if (target && (target.hasAttribute("aria-label") || target.hasAttribute("aria-labelledby"))) continue;
-    countLabel(normLabel(labelEl.textContent));
-  }
   const displayLabel = (control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, fallback: string): string => {
+    for (const ref of labelledByElements(control)) {
+      const textValue = ownLabelText(ref, control);
+      if (textValue) return textValue;
+    }
     const aria = normLabel(control.getAttribute("aria-label")).slice(0, 80);
     if (aria) return aria;
     const associated = control.labels?.[0];
@@ -378,8 +365,6 @@ function scrapePage(probe?: Element | null): RawPage {
       // A disabled or read-only field takes no input: the rest of the form is still worth filling.
       if (control.disabled || (control as HTMLInputElement).readOnly === true) continue;
       const label = displayLabel(control, type);
-      const addr = addressableLabel(control);
-      const byLabel = addr && labelCounts.get(addr) === 1 ? addr : "";
       if (control === probe) listed.push({ kind: "field", name: label });
       fields.push({
         name: control.getAttribute("name") || control.id || label || type,
@@ -387,7 +372,7 @@ function scrapePage(probe?: Element | null): RawPage {
         label,
         required: control.hasAttribute("required"),
         css: cssPath(control),
-        byLabel,
+        labelStable: isLabelStable(control),
       });
     }
     const submitEl =
@@ -412,12 +397,10 @@ function scrapePage(probe?: Element | null): RawPage {
   for (const select of Array.from(document.querySelectorAll<HTMLSelectElement>("select"))) {
     if (select.closest("form") || !visible(select) || select.disabled) continue;
     const label = displayLabel(select, "select");
-    const addr = addressableLabel(select);
-    const byLabel = addr && labelCounts.get(addr) === 1 ? addr : "";
     const options = Array.from(select.options).filter((o) => !o.disabled && o.value !== "").map((o) => (o.textContent ?? "").replace(/\s+/g, " ").trim() || o.value);
     if (options.length < 2) continue;
     if (select === probe) listed.push({ kind: "select", name: label });
-    selects.push({ label, css: cssPath(select), options: options.slice(0, 5), byLabel });
+    selects.push({ label, css: cssPath(select), options: options.slice(0, 5), labelStable: isLabelStable(select) });
   }
 
   const target = probe ? targets.get(probe) : undefined;
@@ -465,29 +448,43 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
     ...(button.hover ? { hover: true } : {}),
   }));
   const targets: InputTarget[] = raw.targets.slice(0, MAX_TARGETS).map(({ css, ...marks }) => ({ ...marks, locator: { css } }));
-  const forms: FormRecord[] = raw.forms.map((form, index) => ({
-    index,
-    method: form.method,
-    action: form.action,
-    fields: form.fields.map(
-      (field): FormField => ({
-        name: field.name,
-        type: field.type,
-        label: field.label,
-        required: field.required,
-        locator: field.byLabel && field.type !== "checkbox" && field.type !== "radio" ? { label: field.byLabel } : { css: field.css },
-      }),
-    ),
-    submitLocator: form.submit ? { css: form.submit.css, role: "button", name: form.submit.name } : undefined,
-    ...(form.opener ? { opener: { css: form.opener.css, role: "button", name: form.opener.name } } : {}),
-    stateChanging: form.method === "post" && !form.search,
-  }));
+  const resolveFieldLocator = async (css: string, label: string, stable: boolean): Promise<Locator> => {
+    if (!label || !stable) return { css };
+    const matches = await page
+      .getByLabel(label, { exact: true })
+      .evaluateAll((els, selector) => els.length === 1 && els[0] === document.querySelector(selector), css)
+      .catch(() => false);
+    return matches ? { label } : { css };
+  };
+  const forms: FormRecord[] = await Promise.all(
+    raw.forms.map(async (form, index): Promise<FormRecord> => ({
+      index,
+      method: form.method,
+      action: form.action,
+      fields: await Promise.all(
+        form.fields.map(
+          async (field): Promise<FormField> => ({
+            name: field.name,
+            type: field.type,
+            label: field.label,
+            required: field.required,
+            locator: await resolveFieldLocator(field.css, field.type !== "checkbox" && field.type !== "radio" ? field.label : "", field.labelStable),
+          }),
+        ),
+      ),
+      submitLocator: form.submit ? { css: form.submit.css, role: "button", name: form.submit.name } : undefined,
+      ...(form.opener ? { opener: { css: form.opener.css, role: "button", name: form.opener.name } } : {}),
+      stateChanging: form.method === "post" && !form.search,
+    })),
+  );
 
-  const selects: SelectControl[] = raw.selects.map((select) => ({
-    label: select.label,
-    locator: select.byLabel ? { label: select.byLabel } : { css: select.css },
-    options: select.options,
-  }));
+  const selects: SelectControl[] = await Promise.all(
+    raw.selects.map(async (select): Promise<SelectControl> => ({
+      label: select.label,
+      locator: await resolveFieldLocator(select.css, select.label, select.labelStable),
+      options: select.options,
+    })),
+  );
 
   const linkText = new Map<string, string>();
   for (const [href, label] of Object.entries(raw.linkText)) {
