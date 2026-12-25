@@ -423,10 +423,12 @@ with either a deployed `url` or a `start` command that serves it on `http://127.
 ./benchmark/run.sh lovable bolt    # a subset
 ```
 
-`run.sh` passes `--allow-writes` because every benchmark app is disposable. It
-runs with `--ai anthropic` when `ANTHROPIC_API_KEY` is set, with `--ai openai`
-when only `OPENAI_API_KEY` is set, and otherwise the deterministic pass only.
-Both are reported.
+`run.sh` passes `--allow-writes` because every benchmark app is disposable. By
+default (`--ai auto`), `breakmyapp test` runs with Anthropic when Anthropic
+credentials are configured, with OpenAI when only OpenAI credentials are
+configured, and otherwise runs the deterministic pass only. Both are reported in
+`summary.json`, along with check coverage, blocked or unread requests, early
+stops, and any CLI or agent errors.
 
 Builder runs are slow and are not part of CI. Expected findings are reviewed by
 a human before publication; the tool's output is evidence, not the verdict.
