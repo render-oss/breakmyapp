@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 - The deterministic crawler (`src/explorer/discover.ts`,
   `src/explorer/explore.ts`, `src/explorer/statechecks.ts`,
