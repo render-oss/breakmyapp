@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- HTML reports (`src/report/html.ts`), terminal summaries
+  (`src/core/output.ts`), and shields.io badges (`src/report/badge.ts`) now
+  share `untestedCount` (`src/core/coverage.ts`) so runs with blocked writes or
+  unreadable cross-origin responses omit green clean-run styling and note `N not
+  tested` in the HTML score block, `site/site.js` styles `Score` lines bold
+  instead of green in the hero replay, and `Recorder.addAccessibility`
+  (`src/core/recorder.ts`) deduplicates violations by `(rule, node.target)`
+  across routes while merging newly discovered elements on the same `(rule,
+  route, viewport)` up to `MAX_A11Y_NODES`.
 - Terminal summaries, HTML reports, PNG cards, shields.io badges, GitHub Action
   pull-request comments, CLI write/brief notices, and budget stop reasons now
   share `plural` (`src/core/output.ts`, `action/body.mjs`) so singular runs use

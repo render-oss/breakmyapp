@@ -107,4 +107,58 @@ describe("terminal summary", () => {
     expect(commentBody(file, {})).toContain("No confirmed bugs in 1 page and 1 interaction");
     expect(commentBody(file, {})).toContain("Not enough coverage for a score (1 page, 1 interaction)");
   });
+
+  it("withholds green clean-run styling when actions were blocked or cross-origin responses could not be read", () => {
+    const clean: RunSummary = {
+      schemaVersion: 1,
+      version: "0.6.0",
+      runId: "run-2",
+      target: "http://app.test/",
+      startedAt: "2026-12-25T00:00:00.000Z",
+      finishedAt: "2026-12-25T00:00:05.000Z",
+      durationMs: 5_000,
+      pages: 3,
+      interactions: 14,
+      viewports: ["desktop"],
+      limits: { maxPages: 10, maxActions: 50, maxDepth: 4, timeoutMs: 60_000 },
+      counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0, confirmed: 0, suspected: 0, accessibility: 0 },
+      score: { value: 100, pages: 3, interactions: 14 },
+      timeToFirstFindingMs: null,
+    };
+    const cleanHtml = renderHtml({ schemaVersion: 1, summary: clean, findings: [], pages: [], accessibility: [] }, { footer: false });
+    expect(cleanHtml).toContain('<div class="stat score ok"><b>100 / 100</b><span>score · 3 pages, 14 interactions</span></div>');
+
+    const withBlockedWrite: RunSummary = { ...clean, notTested: { count: 2, routes: ["/"] } };
+    const blockedHtml = renderHtml({ schemaVersion: 1, summary: withBlockedWrite, findings: [], pages: [], accessibility: [] }, { footer: false });
+    expect(blockedHtml).toContain('<div class="stat score"><b>100 / 100</b><span>score · 3 pages, 14 interactions · 2 not tested</span></div>');
+    expect(buildBadge(withBlockedWrite)).toMatchObject({ color: "yellowgreen", message: "0 bugs · 2 not tested · 3 pages" });
+
+    const withUnread: RunSummary = { ...clean, unreadRequests: ["GET https://api.other.test/items"] };
+    const unreadHtml = renderHtml({ schemaVersion: 1, summary: withUnread, findings: [], pages: [], accessibility: [] }, { footer: false });
+    expect(unreadHtml).toContain('<div class="stat score"><b>100 / 100</b><span>score · 3 pages, 14 interactions · 1 not tested</span></div>');
+    expect(buildBadge(withUnread)).toMatchObject({ color: "yellowgreen", message: "0 bugs · 1 not tested · 3 pages" });
+
+    const ttyText = (summary: RunSummary) => {
+      let out = "";
+      const stream = new Writable({
+        write(chunk, _encoding, done) {
+          out += String(chunk);
+          done();
+        },
+      }) as unknown as NodeJS.WriteStream;
+      stream.isTTY = true;
+      const saved = process.env.NO_COLOR;
+      delete process.env.NO_COLOR;
+      try {
+        createOutput(stream).summary(summary, [], { report: "index.html", findings: "findings.json", tests: "tests" });
+      } finally {
+        if (saved !== undefined) process.env.NO_COLOR = saved;
+      }
+      return out;
+    };
+    // ANSI 32m = green, 33m = yellow.
+    expect(ttyText(clean)).toContain("\x1b[32mNo confirmed bugs in 3 pages and 14 interactions\x1b[39m");
+    expect(ttyText(withBlockedWrite)).toContain("\x1b[33mNo confirmed bugs in 3 pages and 14 interactions\x1b[39m");
+    expect(ttyText(withUnread)).toContain("\x1b[33mNo confirmed bugs in 3 pages and 14 interactions\x1b[39m");
+  });
 });
