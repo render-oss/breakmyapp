@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { launchBrowser } from "../browser/engines.js";
 import { routePath } from "../core/scope.js";
-import { describeSteps } from "../core/output.js";
+import { describeSteps, plural } from "../core/output.js";
 import type { Finding, RunSummary } from "../core/types.js";
 
 export interface CardOptions {
@@ -23,10 +23,11 @@ const SEVERITY_COLOR: Record<string, string> = {
 };
 
 export function renderCardHtml(finding: Finding, summary: RunSummary, screenshotDataUri: string | undefined, options: CardOptions): string {
+  const coverage = `${plural(summary.score.pages, "page")}, ${plural(summary.score.interactions, "interaction")}`;
   const scoreText =
     summary.score.value === null
-      ? `No score yet · ${summary.score.pages} pages, ${summary.score.interactions} interactions`
-      : `Score ${summary.score.value} / 100 · ${summary.score.pages} pages, ${summary.score.interactions} interactions`;
+      ? `No score yet · ${coverage}`
+      : `Score ${summary.score.value} / 100 · ${coverage}`;
   const where = options.showUrl ? finding.url : routePath(finding.url);
   const repro = describeSteps(finding).replace(new RegExp(finding.url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"), routePath(finding.url));
   return `<!doctype html><html><head><meta charset="utf-8"><style>

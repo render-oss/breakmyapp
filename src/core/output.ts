@@ -29,6 +29,10 @@ function formatElapsed(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
 
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 export function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000);
   const minutes = Math.floor(total / 60);
@@ -38,8 +42,8 @@ export function formatDuration(ms: number): string {
 
 export function describePage(page: PageRecord): string {
   const parts: string[] = [];
-  if (page.links.length) parts.push(`${page.links.length} link${page.links.length === 1 ? "" : "s"}`);
-  if (page.buttons.length) parts.push(`${page.buttons.length} button${page.buttons.length === 1 ? "" : "s"}`);
+  if (page.links.length) parts.push(plural(page.links.length, "link"));
+  if (page.buttons.length) parts.push(plural(page.buttons.length, "button"));
   for (const form of page.forms) {
     const fields = form.fields.map((field) => field.label || field.name).filter(Boolean).slice(0, 4);
     parts.push(fields.length ? `form: ${fields.join(", ")}` : "form");
@@ -103,11 +107,11 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
     summary(summary, findings, paths, baseline) {
       const confirmed = findings.filter((f) => f.status === "confirmed" && f.ignored === undefined);
       const counts = summary.counts;
-      const coverage = `${summary.pages} page${summary.pages === 1 ? "" : "s"}  ·  ${summary.interactions} interaction${summary.interactions === 1 ? "" : "s"}  ·  ${formatDuration(summary.durationMs)}`;
+      const coverage = `${plural(summary.pages, "page")}  ·  ${plural(summary.interactions, "interaction")}  ·  ${formatDuration(summary.durationMs)}`;
       // A finding the replay could not confirm is not deducted, but a run that has one is not a clean run.
-      const unconfirmed = counts.suspected ? `${counts.suspected} suspected finding${counts.suspected === 1 ? "" : "s"}` : "";
+      const unconfirmed = counts.suspected ? plural(counts.suspected, "suspected finding") : "";
       if (confirmed.length === 0) {
-        const headline = `No confirmed bugs in ${summary.pages} pages and ${summary.interactions} interactions`;
+        const headline = `No confirmed bugs in ${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")}`;
         write(paint.bold(unconfirmed ? paint.yellow(`${headline}, and ${unconfirmed} to check by hand`) : paint.green(headline)));
         write(`Results   ${coverage}`);
       } else {
@@ -138,9 +142,9 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
       }
       write();
       if (summary.score.value === null) {
-        write(`Score     Not enough coverage for a score (${summary.score.pages} pages, ${summary.score.interactions} interactions)`);
+        write(`Score     Not enough coverage for a score (${plural(summary.score.pages, "page")}, ${plural(summary.score.interactions, "interaction")})`);
       } else {
-        write(`Score     ${paint.bold(`${summary.score.value} / 100`)}   (coverage: ${summary.score.pages} pages, ${summary.score.interactions} interactions)`);
+        write(`Score     ${paint.bold(`${summary.score.value} / 100`)}   (coverage: ${plural(summary.score.pages, "page")}, ${plural(summary.score.interactions, "interaction")})`);
         if (unconfirmed) write(paint.yellow(`          ${unconfirmed} not counted: the replay did not confirm ${counts.suspected === 1 ? "it" : "them"}`));
       }
       write();

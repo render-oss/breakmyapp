@@ -1,3 +1,4 @@
+import { plural } from "../core/output.js";
 import type { Assertion, Candidate, ConsoleEvent, Finding, Impact, NetworkEvent, Proof, Rationale, Severity } from "../core/types.js";
 import { checksOf, collapseSpace, namesError, namesFailure, namesRequest } from "./assertion.js";
 import type { ReplayAttempt } from "./reproduce.js";
@@ -70,10 +71,6 @@ export function defaultRationale(candidate: Pick<Candidate, "category" | "assert
 function sentence(text: string): string {
   const one = collapseSpace(text);
   return /[.!?]$/.test(one) ? one : `${one}.`;
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 /** The checks before the last step that read otherwise than after it: the change the last step made. */

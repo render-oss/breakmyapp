@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { Recorder } from "../core/recorder.js";
+import { plural } from "../core/output.js";
 import { routePath } from "../core/scope.js";
 import type { Candidate, PageRecord } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
@@ -94,7 +95,7 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
         log: (message) => {
           if (recorder.config.verbose) log(message);
         },
-        budget: () => recorder.shouldStop() ?? (recorder.interactions >= recorder.config.maxActions ? `reached the limit of ${recorder.config.maxActions} actions` : undefined),
+        budget: () => recorder.shouldStop() ?? (recorder.interactions >= recorder.config.maxActions ? `reached the limit of ${plural(recorder.config.maxActions, "action")}` : undefined),
         countInteraction: () => {
           recorder.interactions += 1;
         },
