@@ -13,14 +13,14 @@ import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
 import { Signups, submitAccepted, submitWrites } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
-import { discover } from "./discover.js";
+import { discover, listedAs } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
-import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, VARIANTS, type FormVariant } from "./forms.js";
+import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, syntheticValue, VARIANTS, type FormVariant } from "./forms.js";
 import { brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
 import { BLOCKED_WRITE, CHECKS, checkOff, type CheckId, type Coverage } from "../core/coverage.js";
-import { checkVerifier, countText, dismissedCandidate, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
+import { checkVerifier, countText, dismissedCandidate, ENTER_TYPES, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
 /** The account a context is signed in to, when the run signed up for it: the steps of that signup. */
 export interface Account {
@@ -114,6 +114,8 @@ interface QueueItem {
 const MAX_BUTTONS_PER_PAGE = 12;
 /** Forms with fields, filled and submitted per page. */
 const MAX_FORMS_PER_PAGE = 3;
+/** Standalone single-line <input> controls outside a <form>, filled and submitted with Enter per page. */
+const MAX_STANDALONE_INPUTS_PER_PAGE = 3;
 /** One-click controls tried per page after its forms: one-button forms such as Archive, and the controls of a new row. */
 const MAX_ROW_CONTROLS_PER_PAGE = 4;
 /** Forms that a button click shows, such as the form in a New project dialog, filled per page. */
@@ -519,24 +521,26 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
    * the page again, as the next visit does, and report what fails now that did not fail before.
    * A filter kept in local storage that the page cannot read back shows only this way.
    */
-  const reloadCheck = async (action: BrowserAction, before: StorageSnapshot | undefined): Promise<void> => {
+  const reloadCheck = async (actions: BrowserAction | BrowserAction[], before: StorageSnapshot | undefined): Promise<void> => {
     if (!before || (await ctx.storedState()) === before.key) return;
+    const list = Array.isArray(actions) ? actions : [actions];
+    const description = list.map((action) => action.description).join(" then ");
     stateReloads += 1;
     ctx.resetCapture();
     const navigation = await navigate(ctx, pageUrl);
     const capture = ctx.flushCapture();
     needsReload = false;
-    if (untested(capture, `reloading the page after ${action.description}`)) {
+    if (untested(capture, `reloading the page after ${description}`)) {
       cover("reload", `the reload ${BLOCKED_WRITE}`);
       return;
     }
     cover("reload");
     const loadContext: DetectContext = { kind: "load" };
-    const found = detect({ capture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), action, reloadStep(pageUrl)], context: loadContext, navigation, isLanding: false, ignore: config.ignore })
+    const found = detect({ capture, pageUrl, origin: config.origin, steps: [...navigateSteps(pageUrl), ...list, reloadStep(pageUrl)], context: loadContext, navigation, isLanding: false, ignore: config.ignore })
       .filter((candidate) => !input.loadSignatures?.has(candidate.signature))
-      .map((candidate) => ({ ...candidate, description: `${candidate.description} It shows only on a visit after "${action.description}": the page loads without it before.` }));
+      .map((candidate) => ({ ...candidate, description: `${candidate.description} It shows only on a visit after "${description}": the page loads without it before.` }));
     if (found.length === 0) return;
-    input.log(`a reload of ${routePath(pageUrl)} after ${action.description} shows ${found.length} new failure${found.length === 1 ? "" : "s"}`);
+    input.log(`a reload of ${routePath(pageUrl)} after ${description} shows ${found.length} new failure${found.length === 1 ? "" : "s"}`);
     await report(found, loadContext);
     // Go on with the page as it was, so the rest of its controls are tried on a page that works.
     await ctx.restoreStorage(before);
@@ -1336,6 +1340,85 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     if (stopped) return stopped;
   }
 
+  // Single-line <input> controls outside a <form>, such as a search box or a quick-add field submitted with Enter.
+  const standaloneInputs = (input.targets ?? []).filter((target) => target.editable && target.inputType && ENTER_TYPES.has(target.inputType));
+  for (const target of standaloneInputs.slice(0, MAX_STANDALONE_INPUTS_PER_PAGE)) {
+    const blockedKey = `standalone:${target.inputType}:${target.name}`;
+    if (input.coverage.blockedForms.has(blockedKey)) {
+      input.log(`skipped "${target.name}" on ${routePath(pageUrl)}: pressing Enter in it ${BLOCKED_WRITE} earlier in the run`);
+      continue;
+    }
+    stopped = budget();
+    if (stopped) return stopped;
+    if (!isSafeToClick(target.name, config.allowWrites)) {
+      unclicked(leftAlone(target.name));
+      continue;
+    }
+    const value = syntheticValue({ name: target.name, label: target.name, type: target.inputType!, required: false }, config.runTag);
+    if (value === undefined) continue;
+    if (needsReload) await reload();
+    const fill: BrowserAction = { kind: "fill", locator: target.locator, value, description: `fill ${target.name} "${value}"` };
+    const press = enterStep({ locator: target.locator, label: target.name, name: target.name });
+    const stored = await storedBefore();
+    const brokenBefore = checks && brokenReported < MAX_BROKEN_TEXT_PER_PAGE ? await brokenText(ctx.page) : undefined;
+    ctx.resetCapture();
+    try {
+      await performAction(ctx, fill);
+      count();
+      stopped = budget();
+      if (stopped) {
+        untested(ctx.flushCapture(), "an action that did not complete");
+        return stopped;
+      }
+      await performAction(ctx, press);
+      count();
+      await ctx.waitForQuietCapture(300, 1_500);
+    } catch {
+      untested(ctx.flushCapture(), "an action that did not complete");
+      needsReload = true;
+      continue;
+    }
+    const enterCapture = ctx.flushCapture();
+    if (untested(enterCapture, press.description)) {
+      input.coverage.blockedForms.add(blockedKey);
+      continue;
+    }
+    const steps = [...navigateSteps(pageUrl), fill, press];
+    if (await reportHeld(enterCapture, steps, target.name)) continue;
+    const now = ctx.page.url();
+    const navigatedAway = canonicalUrl(now) !== pageUrl && inScope(now, config.origin);
+    const enterContext: DetectContext = navigatedAway
+      ? { kind: "load", linkText: target.name, sourceUrl: pageUrl }
+      : { kind: "input", action: `Pressing Enter in "${target.name}"` };
+    await report(
+      detect({
+        capture: enterCapture,
+        pageUrl: navigatedAway ? canonicalUrl(now) : pageUrl,
+        origin: config.origin,
+        steps,
+        context: enterContext,
+        isLanding: false,
+        ignore: config.ignore,
+      }),
+      enterContext,
+    );
+    if (brokenBefore && canonicalUrl(now) === pageUrl) {
+      await reportBroken(brokenBefore, steps, `pressing Enter in "${target.name}"`, "form");
+    }
+    submitted = true;
+    submits.push({ steps, accepted: submitAccepted(enterCapture, config.origin) });
+    if (canonicalUrl(now) !== pageUrl) {
+      if (inScope(now, config.origin)) {
+        const arrival: Arrival | undefined = namesRecord(now) ? { steps: [...steps.slice(0, -1), { ...press, lands: canonicalUrl(now) }] } : undefined;
+        followed(enterCapture, now, press.description, true, arrival);
+      }
+      needsReload = true;
+      continue;
+    }
+    await reloadCheck([fill, press], stored);
+    needsReload = true;
+  }
+
   // Controls that are one click: the forms a server-rendered app uses to archive a project or mark a
   // task done, and the buttons and boxes of a row that a form above added. Read the page again first.
   if (record.forms.some((form) => form.fields.length === 0) || submitted) {
@@ -1495,10 +1578,9 @@ async function detailsOpen(ctx: SessionContext, opener: Locator): Promise<boolea
  */
 async function currentLocator(ctx: SessionContext, locator: Locator): Promise<Locator | undefined> {
   const name = locator.name ?? "";
-  const label = (el: Element) => (el.getAttribute("aria-label") || (el as HTMLInputElement).value || el.textContent || el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 80);
   if (locator.css) {
-    const atSelector = await ctx.page.locator(locator.css).filter({ visible: true }).first().evaluate(label, undefined, { timeout: 1_000 }).catch(() => undefined);
-    if (atSelector === name) return locator;
+    const listed = await listedAs(ctx.page.locator(locator.css).filter({ visible: true }).first());
+    if (listed?.some((item) => (item.kind === "button" || item.kind === "submit") && item.name === name)) return locator;
   }
   if (!locator.role || !name) return undefined;
   const byName: Locator = { role: locator.role, name };

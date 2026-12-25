@@ -89,4 +89,33 @@ describe("shapes fixture", () => {
     expect(formFields.find((field) => field.name === "shared_a")?.locator).toEqual({ css: "#blank-a" });
     expect(formFields.find((field) => field.name === "shared_b")?.locator).toEqual({ css: "#blank-b" });
   });
+
+  it("submits standalone non-form text inputs with Enter, discovers added row checkboxes, and respects action policy", async () => {
+    const readOnly = await runAgainst(`${fixture.url}standalone`, { allowWrites: false, maxPages: 1, viewport: "desktop" });
+    const beforeWrites = (await (await fetch(new URL("/__standalone", fixture.url))).json()) as {
+      items: Array<{ id: number; title: string; done: boolean }>;
+      notified: boolean;
+      deletedAccount: boolean;
+    };
+    expect(beforeWrites).toEqual({ items: [], notified: false, deletedAccount: false });
+    expect(readOnly.summary.notTested?.count).toBeGreaterThanOrEqual(2);
+
+    const writeRun = await runAgainst(`${fixture.url}standalone`, { allowWrites: true, maxPages: 1, viewport: "desktop" });
+    const afterWrites = (await (await fetch(new URL("/__standalone", fixture.url))).json()) as {
+      items: Array<{ id: number; title: string; done: boolean }>;
+      notified: boolean;
+      deletedAccount: boolean;
+    };
+    expect(afterWrites.deletedAccount).toBe(false);
+    expect(afterWrites.notified).toBe(true);
+    expect(afterWrites.items).toHaveLength(1);
+    expect(afterWrites.items[0]?.title).toContain("bma-");
+    expect(afterWrites.items[0]?.done).toBe(true);
+    const page = writeRun.pages.find((entry) => entry.route === "/standalone");
+    expect(page?.buttons.find((button) => button.name === "Notify team")?.locator).toEqual({
+      css: "#notify-team",
+      role: "checkbox",
+      name: "Notify team",
+    });
+  });
 });

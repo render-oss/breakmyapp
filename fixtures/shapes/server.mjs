@@ -16,6 +16,7 @@ const tasks = [
   { id: 2, title: "Book flights", done: true },
 ];
 const submittedLabels = [];
+const standaloneState = { items: [], notified: false, deletedAccount: false };
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
@@ -145,6 +146,39 @@ const labelsPage = () =>
 <script>document.getElementById('standalone-sort').addEventListener('change', (e) => fetch('/labels/sort?v=' + encodeURIComponent(e.target.value), { method: 'POST' }));</script>`,
   );
 
+// Unlinked page (/standalone) with single-line <input> controls and checkboxes outside any <form>:
+// a placeholder-only quick-add input submitted on Enter, a destructive input the policy must skip,
+// a newly created row checkbox associated via <label for>, and a checkbox with blank aria-label="".
+const standalonePage = () =>
+  layout(
+    "Standalone",
+    `<h1>Standalone controls</h1>
+<input id="quick-add" placeholder="What needs to be done?">
+<input id="danger-add" aria-label="Delete account">
+<div><label for="notify-team">Notify team <select aria-label="Cadence"><option>Daily</option></select></label><input id="notify-team" type="checkbox" aria-label=""></div>
+<ul id="standalone-list">${standaloneState.items
+      .map(
+        (entry) =>
+          `<li><input id="done-${entry.id}" class="item-done" data-id="${entry.id}" type="checkbox"${entry.done ? " checked" : ""}><label for="done-${entry.id}">${esc(entry.title)}</label></li>`,
+      )
+      .join("")}</ul>
+<script>
+document.getElementById('quick-add').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  await fetch('/standalone/items', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: e.target.value.trim() }) });
+  e.target.value = '';
+});
+document.getElementById('danger-add').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  await fetch('/standalone/delete-account', { method: 'POST' });
+});
+document.getElementById('notify-team').addEventListener('change', () => fetch('/standalone/notify', { method: 'POST' }));
+for (const box of document.querySelectorAll('.item-done')) {
+  box.addEventListener('change', () => fetch('/standalone/items/' + box.dataset.id + '/toggle', { method: 'POST' }));
+}
+</script>`,
+  );
+
 function readBody(request) {
   return new Promise((resolve) => {
     let body = "";
@@ -165,6 +199,7 @@ const server = createServer(async (request, response) => {
   };
   if (url.pathname === "/__log") return send(200, JSON.stringify(log), "application/json");
   if (url.pathname === "/__labels") return send(200, JSON.stringify(submittedLabels), "application/json");
+  if (url.pathname === "/__standalone") return send(200, JSON.stringify(standaloneState), "application/json");
   if (url.pathname !== "/favicon.ico") log.push(`${request.method} ${url.pathname}`);
 
   if (request.method === "GET") {
@@ -173,6 +208,7 @@ const server = createServer(async (request, response) => {
     if (url.pathname === "/board") return send(200, boardPage());
     if (url.pathname === "/tasks") return send(200, tasksPage());
     if (url.pathname === "/labels") return send(200, labelsPage());
+    if (url.pathname === "/standalone") return send(200, standalonePage());
     if (url.pathname === "/spa") return send(200, spa());
     if (url.pathname === "/spa/notes") return send(200, JSON.stringify(notes), "application/json");
     const itemId = /^\/items\/([1-5])$/.exec(url.pathname)?.[1];
@@ -240,8 +276,26 @@ const server = createServer(async (request, response) => {
       case "/labels/sort":
         submittedLabels.push({ path: url.pathname, sort: url.searchParams.get("v") });
         return send(204, "");
-      default:
+      case "/standalone/items": {
+        const title = String(JSON.parse(raw || "{}").title ?? "").trim();
+        if (title) standaloneState.items.push({ id: standaloneState.items.length + 1, title, done: false });
+        return send(201, JSON.stringify({ ok: true }), "application/json");
+      }
+      case "/standalone/notify":
+        standaloneState.notified = true;
+        return send(204, "");
+      case "/standalone/delete-account":
+        standaloneState.deletedAccount = true;
+        return send(204, "");
+      default: {
+        const standaloneToggle = /^\/standalone\/items\/(\d+)\/toggle$/.exec(url.pathname);
+        if (standaloneToggle) {
+          const entry = standaloneState.items.find((candidate) => candidate.id === Number(standaloneToggle[1]));
+          if (entry) entry.done = !entry.done;
+          return send(204, "");
+        }
         return send(404, "Not found");
+      }
     }
   }
   send(405, "Method not allowed");

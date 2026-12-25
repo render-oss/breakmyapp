@@ -21,6 +21,7 @@ interface RawTarget {
   draggable?: boolean;
   acceptsDrop?: boolean;
   editable?: boolean;
+  inputType?: string;
   file?: boolean;
 }
 
@@ -228,12 +229,12 @@ function scrapePage(probe?: Element | null): RawPage {
     if (listens(el, DROP) && visible(el) && !el.matches("input[type=file]")) addTarget(el, { acceptsDrop: true });
   }
   const normLabel = (raw: string | null | undefined): string => (raw ?? "").replace(/\s+/g, " ").trim();
-  /** Text of a <label> without the text of `control` itself (such as <select> options or <textarea> content). */
+  /** Text of a <label> without the text of `control` itself or any nested <select> or <textarea>. */
   const ownLabelText = (labelEl: Element, control: Element): string => {
-    if (!labelEl.contains(control)) return normLabel(labelEl.textContent).slice(0, 80);
     const parts: string[] = [];
     const walker = document.createTreeWalker(labelEl, NodeFilter.SHOW_TEXT, {
-      acceptNode: (node) => (control.contains(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (node) =>
+        control.contains(node) || node.parentElement?.closest("select, textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
     });
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const part = normLabel(node.textContent);
@@ -280,7 +281,12 @@ function scrapePage(probe?: Element | null): RawPage {
   const textInputs = "input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=url], input[type=tel], textarea";
   for (const el of Array.from(document.querySelectorAll(textInputs)).slice(0, 10)) {
     if (!el.closest("form") && visible(el) && !(el as HTMLInputElement).disabled && !(el as HTMLInputElement).readOnly) {
-      addTarget(el, { editable: true, name: displayLabel(el as HTMLInputElement | HTMLTextAreaElement, "text field") });
+      const inputType = el.tagName === "INPUT" ? ((el as HTMLInputElement).getAttribute("type") || "text").toLowerCase() : undefined;
+      addTarget(el, {
+        editable: true,
+        name: displayLabel(el as HTMLInputElement | HTMLTextAreaElement, "text field"),
+        ...(inputType ? { inputType } : {}),
+      });
     }
   }
   for (const el of Array.from(document.querySelectorAll("[contenteditable]:not([contenteditable=false])")).slice(0, 5)) {
@@ -340,12 +346,15 @@ function scrapePage(probe?: Element | null): RawPage {
   for (const el of Array.from(document.querySelectorAll<HTMLElement>("input[type=checkbox], [role=checkbox], [role=switch]"))) {
     if (toggles >= 3) break;
     if (el.closest("form") || !visible(el) || (el as HTMLInputElement).disabled || el.getAttribute("aria-disabled") === "true") continue;
-    const labelEl = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : el.closest("label");
-    const name = (el.getAttribute("aria-label") || (labelEl ? labelEl.textContent : "") || (el.tagName === "INPUT" ? "" : el.textContent) || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const labelled = labelledByElements(el).map((ref) => ownLabelText(ref, el)).filter(Boolean).join(" ").slice(0, 80);
+    const labelEl = el instanceof HTMLInputElement ? el.labels?.[0] ?? el.closest("label") : el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : el.closest("label");
+    const aria = normLabel(el.getAttribute("aria-label")).slice(0, 80);
+    const name = normLabel(labelled || aria || (labelEl ? ownLabelText(labelEl, el) : "") || (el.tagName === "INPUT" ? "" : el.textContent)).slice(0, 80);
     if (!name) continue;
+    const blankAria = !labelled && el.hasAttribute("aria-label") && !aria;
     toggles += 1;
     if (el === probe) listed.push({ kind: "button", name });
-    buttons.push({ role: el.getAttribute("role") || "checkbox", name, css: cssPath(el) });
+    buttons.push({ role: el.getAttribute("role") || "checkbox", name, css: cssPath(el), ...(blankAria ? { byCss: true } : {}) });
   }
 
   const forms: RawForm[] = [];

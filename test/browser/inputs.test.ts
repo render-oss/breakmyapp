@@ -181,11 +181,12 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
     expect(broken.failed, broken.output).toBe(specs.length);
   });
 
-  it("finds the bugs behind a hover card and a declared menu without the agent", async () => {
+  it("finds the bugs behind a hover card, a declared menu, and a standalone search input without the agent", async () => {
     const result = await runAgainst(fixture.url, { maxPages: 1, viewport: "desktop" });
     const titles = result.findings.filter((finding) => finding.status === "confirmed").map((finding) => finding.title);
     expect(titles).toContainEqual(expect.stringMatching(/^Hovering "A" on \/ throws TypeError: .*planName/));
     expect(titles).toContainEqual(expect.stringMatching(/^Clicking "Show plan" on \/ throws/));
+    expect(titles).toContainEqual(expect.stringMatching(/^Pressing Enter in "Search" on \/ throws TypeError/));
     const menu = result.findings.find((finding) => /Show plan/.test(finding.title))!;
     expect(menu.steps.map((step) => step.description)).toEqual(["/", 'click "Account"', 'click "Show plan"']);
   });

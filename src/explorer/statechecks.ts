@@ -20,7 +20,7 @@ const TEXT_TYPES = new Set(["text", "textarea", "tel", "url"]);
  */
 const SAVES = /\b(save|update|rename|apply|change|edit|set)\b/i;
 /** Single-line fields, where Enter submits the form. */
-const ENTER_TYPES = new Set(["text", "search", "tel", "url", "number", "email"]);
+export const ENTER_TYPES = new Set(["text", "search", "tel", "url", "number", "email"]);
 /** Selects the reload check leaves alone: another language, role, or plan changes more than one value. */
 const RISKY_SELECT = /lang|locale|role|permission|plan|billing|owner|visib|privacy|access|status|currency|country/i;
 
@@ -275,7 +275,7 @@ export async function enterProbe(page: Page, form: FormRecord, fills: BrowserAct
   return { field, text: typed.value };
 }
 
-export function enterStep(field: FormField): BrowserAction {
+export function enterStep(field: Pick<FormField, "locator" | "label" | "name">): BrowserAction {
   return { kind: "press", locator: field.locator, value: "Enter", description: `press Enter in ${field.label || field.name || "the field"}` };
 }
 
