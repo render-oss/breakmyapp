@@ -26,12 +26,13 @@ for (const button of document.querySelectorAll("button[data-field]")) {
 </script>`;
 
 // Controls the action policy leaves alone: a one-button form that deletes, one that removes a tag,
-// one that archives, and a Delete item in a menu. A check on clicks must say it left them alone,
-// not that it found no such click.
+// one that archives, a multi-field payment form, and a Delete item in a menu. A check on clicks or
+// form submits must say it left them alone, not that it found no such control.
 const actions = `<!doctype html><title>Actions</title><a href="/">Forms</a>
 <form method="post" action="/delete" onsubmit="return confirm('Delete this?')"><button>Delete</button></form>
 <form method="post" action="/tags/remove"><button>Remove tag</button></form>
 <form method="post" action="/archive"><button>Archive</button></form>
+<form method="post" action="/pay"><label>Amount <input name="amount"></label><button>Pay now</button></form>
 <button type="button" aria-haspopup="menu" id="open">Actions</button>
 <div id="menu" hidden><button type="button" onclick="confirm('Delete this item?')">Delete item</button></div>
 <script>document.getElementById("open").addEventListener("click", () => { document.getElementById("menu").hidden = false; });</script>`;
@@ -39,10 +40,18 @@ const actions = `<!doctype html><title>Actions</title><a href="/">Forms</a>
 describe("coverage past the crawler's form caps", () => {
   let server: Server;
   let url: string;
+  let posts: string[];
   let result: RunResult & { log: string };
 
   beforeAll(async () => {
+    posts = [];
     server = createServer((req, res) => {
+      if (req.method === "POST" && req.url) {
+        posts.push(req.url);
+        res.writeHead(200, { "content-type": "text/html" });
+        res.end(actions);
+        return;
+      }
       const page = req.url === "/opens" ? opens : req.url === "/actions" ? actions : req.url === "/" ? forms : undefined;
       res.writeHead(page ? 200 : 404, { "content-type": page ? "text/html" : "text/plain" });
       res.end(page ?? "");
@@ -76,5 +85,16 @@ describe("coverage past the crawler's form caps", () => {
         { route: "/actions", reason: 'does not click "Delete item"' },
       ]),
     );
+  });
+
+  it("blocks multi-field payment forms and unowned remove controls even with --allow-writes", async () => {
+    posts = [];
+    const writeRun = await runAgainst(`${url}actions`, { allowWrites: true });
+    expect(posts).toContain("/archive");
+    expect(posts).not.toContain("/pay");
+    expect(posts).not.toContain("/delete");
+    expect(posts).not.toContain("/tags/remove");
+    const enter = writeRun.summary.checks?.find((check) => check.id === "enter");
+    expect(enter?.skipped).toContainEqual({ route: "/actions", reason: 'does not click "Pay now"' });
   });
 });
