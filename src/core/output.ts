@@ -1,7 +1,7 @@
 import pc from "picocolors";
 import type { BaselineComparison, BrowserName, Finding, PageRecord, RunSummary, Severity } from "./types.js";
 import { routePath } from "./scope.js";
-import { describeNotRun, describeNotTested, describeUnattributed, describeUnread } from "./coverage.js";
+import { describeNotRun, describeNotTested, describeUnattributed, describeUnread, untestedCount } from "./coverage.js";
 
 export interface Output {
   header(version: string, target: string, viewport: string, browser?: BrowserName): void;
@@ -54,15 +54,8 @@ export function describePage(page: PageRecord): string {
 }
 
 export function createOutput(stream: NodeJS.WriteStream = process.stderr, startedAt = Date.now()): Output {
-  const color = stream.isTTY && !process.env.NO_COLOR;
-  const paint = {
-    dim: (s: string) => (color ? pc.dim(s) : s),
-    bold: (s: string) => (color ? pc.bold(s) : s),
-    red: (s: string) => (color ? pc.red(s) : s),
-    yellow: (s: string) => (color ? pc.yellow(s) : s),
-    green: (s: string) => (color ? pc.green(s) : s),
-    cyan: (s: string) => (color ? pc.cyan(s) : s),
-  };
+  const color = Boolean(stream.isTTY && !process.env.NO_COLOR);
+  const paint = pc.createColors(color);
   const mark = color ? "✗" : "x";
   const write = (line = "") => stream.write(`${line}\n`);
   const stamp = () => paint.dim(formatElapsed(Date.now() - startedAt).padStart(6));
@@ -108,11 +101,13 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
       const confirmed = findings.filter((f) => f.status === "confirmed" && f.ignored === undefined);
       const counts = summary.counts;
       const coverage = `${plural(summary.pages, "page")}  ·  ${plural(summary.interactions, "interaction")}  ·  ${formatDuration(summary.durationMs)}`;
-      // A finding the replay could not confirm is not deducted, but a run that has one is not a clean run.
+      // A finding the replay could not confirm is not deducted, and a blocked write or unread cross-origin
+      // call tested nothing: a run with any of those is not a clean run.
       const unconfirmed = counts.suspected ? plural(counts.suspected, "suspected finding") : "";
       if (confirmed.length === 0) {
         const headline = `No confirmed bugs in ${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")}`;
-        write(paint.bold(unconfirmed ? paint.yellow(`${headline}, and ${unconfirmed} to check by hand`) : paint.green(headline)));
+        const full = unconfirmed ? `${headline}, and ${unconfirmed} to check by hand` : headline;
+        write(paint.bold(unconfirmed || untestedCount(summary) > 0 ? paint.yellow(full) : paint.green(full)));
         write(`Results   ${coverage}`);
       } else {
         write(`${paint.bold("Results")}   ${coverage}`);

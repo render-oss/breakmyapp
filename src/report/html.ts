@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FindingsFile } from "../findings/schema.js";
 import { claudeLink, codexLink, fixAllPrompt, fixContext, fixPrompt, type FixContext } from "../fix/prompt.js";
-import { describeNotRun, describeNotTested, describeUnattributed, describeUnread } from "../core/coverage.js";
+import { describeNotRun, describeNotTested, describeUnattributed, describeUnread, untestedCount } from "../core/coverage.js";
 import { plural } from "../core/output.js";
 import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 
@@ -139,10 +139,12 @@ export function renderHtml(file: FindingsFile, options: HtmlOptions): string {
     ctx && confirmed.length > 1
       ? `<div class="fixall"><div class="block" style="margin:0"><h4>Fix all ${confirmed.length} confirmed findings, highest severity first</h4><div class="actions">${fixActions(fixAllPrompt(confirmed, ctx), summary.projectDir)}</div></div></div>`
       : "";
+  const untested = untestedCount(summary);
+  const cleanScore = confirmed.length === 0 && summary.counts.suspected === 0 && untested === 0;
   const score =
     summary.score.value === null
       ? `<div class="stat score"><b>—</b><span>Not enough coverage for a score</span></div>`
-      : `<div class="stat score${confirmed.length === 0 && summary.counts.suspected === 0 ? " ok" : ""}"><b>${summary.score.value} / 100</b><span>score · ${plural(summary.score.pages, "page")}, ${plural(summary.score.interactions, "interaction")}${summary.counts.suspected ? ` · ${summary.counts.suspected} suspected not counted` : ""}</span></div>`;
+      : `<div class="stat score${cleanScore ? " ok" : ""}"><b>${summary.score.value} / 100</b><span>score · ${plural(summary.score.pages, "page")}, ${plural(summary.score.interactions, "interaction")}${summary.counts.suspected ? ` · ${summary.counts.suspected} suspected not counted` : ""}${untested ? ` · ${untested} not tested` : ""}</span></div>`;
   const counts = summary.counts;
   const headline =
     confirmed.length === 0

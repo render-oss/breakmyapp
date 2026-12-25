@@ -7,6 +7,9 @@ import type { A11yViolation, Viewport } from "../core/types.js";
 const require = createRequire(import.meta.url);
 let axeSource: string | undefined;
 
+/** Sampled elements kept per rule entry in `accessibility`. */
+export const MAX_A11Y_NODES = 5;
+
 function source(): string {
   if (!axeSource) axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
   return axeSource;
@@ -47,7 +50,7 @@ export async function detectA11y(page: Page, pageUrl: string, viewport: Viewport
       url: pageUrl,
       route: routePattern(pageUrl),
       viewport,
-      nodes: violation.nodes.slice(0, 5).map((node) => ({
+      nodes: violation.nodes.slice(0, MAX_A11Y_NODES).map((node) => ({
         target: node.target.join(" "),
         html: node.html.slice(0, 300),
         failure: (node.failureSummary ?? "").replace(/\s+/g, " ").trim().slice(0, 300),

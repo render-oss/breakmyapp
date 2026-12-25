@@ -1,5 +1,5 @@
 import { canonicalUrl, routePattern } from "./scope.js";
-import type { TestConfig } from "./types.js";
+import type { RunSummary, TestConfig } from "./types.js";
 
 /**
  * The crawler's checks that test only what a page gives them: a form that adds a row, a signup, a
@@ -69,6 +69,11 @@ export interface NotTested {
   count: number;
   routes: string[];
   origins?: string[];
+}
+
+/** Actions/page loads whose write was blocked plus cross-origin calls whose answer could not be read. */
+export function untestedCount(summary: Pick<RunSummary, "notTested" | "unreadRequests">): number {
+  return (summary.notTested?.count ?? 0) + (summary.unreadRequests?.length ?? 0);
 }
 
 /**

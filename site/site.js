@@ -47,7 +47,7 @@
       k.className = "bold";
       k.textContent = summary[1] + summary[2];
       const v = document.createElement("span");
-      v.className = /^Score/.test(line) ? "ok" : /^(Not |Stopped early:)/.test(line) ? "dim" : "path";
+      v.className = /^Score/.test(line) ? "bold" : /^(Not |Stopped early:)/.test(line) ? "dim" : "path";
       v.textContent = summary[3];
       el.append(k, v);
     } else if (/^No confirmed bugs/.test(line)) {
