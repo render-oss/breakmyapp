@@ -15,6 +15,7 @@ const tasks = [
   { id: 1, title: "Write report", done: false },
   { id: 2, title: "Book flights", done: true },
 ];
+const submittedLabels = [];
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
@@ -117,6 +118,33 @@ render();
 </script>`,
   );
 
+// Unlinked page (/labels) with field shapes that Playwright's getByLabel cannot find:
+// placeholder-only inputs, a wrapping <label for="missing"> whose for attribute has no matching id,
+// aria-label precedence over <label for>, a wrapping <label> around <select> and <textarea>,
+// duplicate aria-labels, and an unlabeled standalone <select>.
+const labelsPage = () =>
+  layout(
+    "Labels",
+    `<h1>Field label shapes</h1>
+<span id="sec-a">Account</span><span id="sec-b">Email</span>
+<section aria-labelledby="sec-a sec-b"></section>
+<select id="standalone-sort" name="sort"><option value="newest">Newest</option><option value="oldest">Oldest</option></select>
+<form method="post" action="/labels/placeholder"><input type="email" name="email" placeholder="Work email" required><button>Subscribe</button></form>
+<form method="post" action="/labels/broken-for"><label for="user[name]">Name: <input type="text" name="user[name]" value="TJ" required></label><button>Update user</button></form>
+<form method="post" action="/labels/aria-and-wrapped">
+  <label for="q-field">Visible query</label><input id="q-field" name="q" aria-label="Search query" required>
+  <label>Category <select name="cat"><option value="alpha">Alpha</option><option value="beta">Beta</option></select></label>
+  <label>Notes <textarea name="notes">Initial note</textarea></label>
+  <input name="dup1" aria-label="Tag">
+  <input name="dup2" aria-label="Tag">
+  <label for="multi-em">Email</label><input id="multi-em" name="multi_email">
+  <label for="blank-a">Shared</label><input id="blank-a" name="shared_a" aria-label="">
+  <label for="blank-b">Shared</label><input id="blank-b" name="shared_b">
+  <button>Apply filters</button>
+</form>
+<script>document.getElementById('standalone-sort').addEventListener('change', (e) => fetch('/labels/sort?v=' + encodeURIComponent(e.target.value), { method: 'POST' }));</script>`,
+  );
+
 function readBody(request) {
   return new Promise((resolve) => {
     let body = "";
@@ -136,6 +164,7 @@ const server = createServer(async (request, response) => {
     response.end();
   };
   if (url.pathname === "/__log") return send(200, JSON.stringify(log), "application/json");
+  if (url.pathname === "/__labels") return send(200, JSON.stringify(submittedLabels), "application/json");
   if (url.pathname !== "/favicon.ico") log.push(`${request.method} ${url.pathname}`);
 
   if (request.method === "GET") {
@@ -143,6 +172,7 @@ const server = createServer(async (request, response) => {
     if (url.pathname === "/") return send(200, home());
     if (url.pathname === "/board") return send(200, boardPage());
     if (url.pathname === "/tasks") return send(200, tasksPage());
+    if (url.pathname === "/labels") return send(200, labelsPage());
     if (url.pathname === "/spa") return send(200, spa());
     if (url.pathname === "/spa/notes") return send(200, JSON.stringify(notes), "application/json");
     const itemId = /^\/items\/([1-5])$/.exec(url.pathname)?.[1];
@@ -201,6 +231,15 @@ const server = createServer(async (request, response) => {
         notes.push({ title: title.trim() });
         return send(201, JSON.stringify({ ok: true }), "application/json");
       }
+      case "/labels/placeholder":
+      case "/labels/broken-for":
+      case "/labels/aria-and-wrapped":
+        submittedLabels.push({ path: url.pathname, fields });
+        response.writeHead(303, { location: "/labels" });
+        return response.end();
+      case "/labels/sort":
+        submittedLabels.push({ path: url.pathname, sort: url.searchParams.get("v") });
+        return send(204, "");
       default:
         return send(404, "Not found");
     }
