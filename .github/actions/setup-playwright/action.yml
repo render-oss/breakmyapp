@@ -1,0 +1,38 @@
+name: Setup Playwright
+description: Cache Playwright browser binaries and install system dependencies.
+
+inputs:
+  browsers:
+    description: Space-separated Playwright browser names to install.
+    required: false
+    default: chromium
+
+runs:
+  using: composite
+  steps:
+    - name: Compute Playwright cache key
+      id: pw
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        version=$(node -p "require('./node_modules/playwright/package.json').version")
+        slug=$(printf '%s' "$BROWSERS" | tr -s ' ' '+')
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "slug=$slug" >> "$GITHUB_OUTPUT"
+    - name: Cache Playwright browsers
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.pw.outputs.slug }}-${{ steps.pw.outputs.version }}
+        restore-keys: |
+          playwright-${{ runner.os }}-chromium-${{ steps.pw.outputs.version }}
+    - name: Install Playwright browsers and system dependencies
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install --with-deps ${{ inputs.browsers }}
+    - name: Install Playwright system dependencies
+      if: steps.cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: npx playwright install-deps ${{ inputs.browsers }}
