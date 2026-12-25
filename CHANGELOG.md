@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Form field and standalone `<select>` discovery (`src/explorer/discover.ts`)
+  now emits `{ label }` locators only when `page.getByLabel(..., { exact: true })`
+  uniquely and stably addresses the control (`aria-label` precedence over
+  `<label>`, native `control.labels` validation so `<label for="...">` without a
+  matching `id` falls back to CSS, CSS fallback for `<label>` elements wrapping
+  `<select>` or `<textarea>`, CSS fallback for `placeholder`-only inputs and
+  unlabeled `<select>`s, and uniqueness checks across `aria-label` and
+  `aria-labelledby`), while stripping child `<select>` option text from
+  human-readable field labels.
 - `benchmark/run.sh` now relies on `breakmyapp test`'s default `--ai auto`
   provider detection (including OIDC workload identity), clears `latest/`
   before each app run so failed runs never read stale `findings.json` files,
