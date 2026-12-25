@@ -96,10 +96,11 @@ export function commentBody(file, env = {}) {
   confirmed.sort((a, b) => ORDER[a.severity] - ORDER[b.severity]);
   const changes = summary.changes;
 
+  const scoreCoverage = `${plural(summary.score.pages, "page")}, ${plural(summary.score.interactions, "interaction")}`;
   const score =
     summary.score.value === null
-      ? `Not enough coverage for a score (${summary.score.pages} pages, ${summary.score.interactions} interactions)`
-      : `**${summary.score.value} / 100** (coverage: ${summary.score.pages} pages, ${summary.score.interactions} interactions)`;
+      ? `Not enough coverage for a score (${scoreCoverage})`
+      : `**${summary.score.value} / 100** (coverage: ${scoreCoverage})`;
   const counts = `${summary.counts.critical} critical · ${summary.counts.high} high · ${summary.counts.medium} medium · ${summary.counts.low} low · ${summary.counts.suspected} suspected · ${summary.counts.accessibility} accessibility${summary.counts.ignored ? ` · ${summary.counts.ignored} ignored` : ""}`;
   const footer = [
     env.ARTIFACT_URL ? `[Full report, screenshots, and Playwright tests](${env.ARTIFACT_URL}) · ` : "",
@@ -143,10 +144,11 @@ export function commentBody(file, env = {}) {
     ].join("\n");
   }
 
+  const coverage = `${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")}`;
   const headline =
     confirmed.length === 0
-      ? `No confirmed bugs in ${summary.pages} pages and ${summary.interactions} interactions`
-      : `${confirmed.length} confirmed bug${confirmed.length === 1 ? "" : "s"} in ${summary.pages} pages and ${summary.interactions} interactions`;
+      ? `No confirmed bugs in ${coverage}`
+      : `${plural(confirmed.length, "confirmed bug")} in ${coverage}`;
   const shown = confirmed.slice(0, MAX_ROWS);
 
   return [

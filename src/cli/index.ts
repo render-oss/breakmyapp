@@ -6,7 +6,7 @@ import { BrowserSession } from "../browser/session.js";
 import { isBrowserName } from "../browser/engines.js";
 import { performSteps } from "../browser/actions.js";
 import { replayValues } from "../findings/identity.js";
-import { createOutput } from "../core/output.js";
+import { createOutput, plural } from "../core/output.js";
 import { makeRunId, makeRunTag, runTest, VERSION, type RunOptions } from "../core/run.js";
 import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
 import { reachable } from "../core/outage.js";
@@ -298,7 +298,7 @@ export function buildProgram(): Command {
           process.stdout.write(`${readFileSync(path.join(result.dir, "findings.json"), "utf8")}`);
         }
         if (result.ledger.writes.length > 0) {
-          process.stderr.write(`${result.ledger.writes.length} state-changing requests, data tagged ${runTag}: ${path.join(result.dir, "writes.json")}\n`);
+          process.stderr.write(`${plural(result.ledger.writes.length, "state-changing request")}, data tagged ${runTag}: ${path.join(result.dir, "writes.json")}\n`);
         }
         await maybeSendTelemetry(result.summary, result.findings, agent ? { ran: true, mode: "standalone" } : { ran: false });
       } finally {
@@ -478,7 +478,7 @@ export function buildProgram(): Command {
         }
         await writeBriefs(confirmed, ctx);
         prompt = fixAllPrompt(confirmed, ctx);
-        process.stderr.write(`Wrote ${confirmed.length} briefs in ${projectPath(ctx, `${dir}/fixes`)}\n`);
+        process.stderr.write(`Wrote ${plural(confirmed.length, "brief")} in ${projectPath(ctx, `${dir}/fixes`)}\n`);
       } else {
         if (!findingId) {
           process.stderr.write("Pass a finding ID such as BMA-0001, or --all.\n");
