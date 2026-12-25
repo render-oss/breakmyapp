@@ -11,6 +11,10 @@ import * as views from "./views.mjs";
 
 const SESSION_COOKIE = "bb_session";
 const DUPLICATE_CHECK_MS = 2_500;
+// Avatars are capped at 5 MB (below BreakMyApp's 12 MB too_large probe file).
+// 8 MB covers a base64-encoded 5 MB image (~6.7 MB) plus JSON framing.
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 export function createApp(enabled) {
   const on = (id) => enabled.has(id);
@@ -23,7 +27,12 @@ export function createApp(enabled) {
 
   async function readJson(request) {
     let raw = "";
-    for await (const chunk of request) raw += chunk;
+    let bytes = 0;
+    for await (const chunk of request) {
+      bytes += Buffer.byteLength(chunk);
+      if (bytes > MAX_BODY_BYTES) return { __tooLarge: true };
+      raw += chunk;
+    }
     try {
       return request.headers["content-type"]?.includes("json") ? JSON.parse(raw || "{}") : Object.fromEntries(new URLSearchParams(raw));
     } catch {
@@ -67,7 +76,7 @@ export function createApp(enabled) {
       if (path === "/favicon.ico") return html(204, "");
       if (path === "/") return html(200, views.homePage(ctx));
       if (path === "/pricing") return html(200, views.pricingPage(ctx));
-      if (path === "/signup") return html(200, views.signupPage(ctx));
+      if (path === "/signup") return html(200, views.signupPage(ctx, url.searchParams.get("plan")));
       if (path === "/login") return html(200, views.loginPage(ctx));
       if (path === "/terms") return html(200, views.staticPage(ctx, "Terms", "Use Bugbench Tasks for lawful work. We may update these terms."));
       if (path === "/privacy") return html(200, views.staticPage(ctx, "Privacy", "We store your account and your projects. We do not sell data."));
@@ -105,6 +114,7 @@ export function createApp(enabled) {
 
     if (request.method === "POST") {
       const body = await readJson(request);
+      if (body.__tooLarge) return sendJson(413, { error: "Images must be 5 MB or smaller." });
       if (path === "/api/signup") {
         const name = String(body.name ?? "").trim();
         const email = String(body.email ?? "").trim();
@@ -117,8 +127,8 @@ export function createApp(enabled) {
           await new Promise((resolve) => setTimeout(resolve, DUPLICATE_CHECK_MS));
           return sendJson(409, { error: "That email is already registered." });
         }
-        const created = store.addUser({ name, email, password });
-        return sendJson(201, { id: created.id, name }, { "set-cookie": sessionCookie(store.login(created)) });
+        const created = store.addUser({ name, email, password, plan: body.plan });
+        return sendJson(201, { id: created.id, name, plan: created.plan }, { "set-cookie": sessionCookie(store.login(created)) });
       }
       if (path === "/api/login") {
         const found = store.findUser(String(body.email ?? "").trim());
@@ -143,7 +153,18 @@ export function createApp(enabled) {
         user.timezone = body.timezone;
         return sendJson(200, { name: user.name, timezone: user.timezone });
       }
-      if (path === "/api/avatar") return sendJson(200, { ok: true });
+      if (path === "/api/avatar") {
+        const allowed = on("avatar-png-rejected") ? ["image/jpg", "image/jpeg"] : ["image/jpeg", "image/png"];
+        const dataUrl = typeof body.dataUrl === "string" ? body.dataUrl : "";
+        if (!allowed.includes(body.type) || !dataUrl.startsWith(`data:${body.type};base64,`)) {
+          return sendJson(400, { error: "Only JPG and PNG images are allowed." });
+        }
+        if (typeof body.size !== "number" || body.size <= 0 || body.size > MAX_AVATAR_BYTES) {
+          return sendJson(400, { error: "Images must be 5 MB or smaller." });
+        }
+        user.avatar = dataUrl;
+        return sendJson(200, { ok: true, avatar: user.avatar });
+      }
 
       const projectMatch = path.match(/^\/api\/projects\/(\d+)(?:\/(tasks|archive|reorder))?$/);
       if (projectMatch) {
