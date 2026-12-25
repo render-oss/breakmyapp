@@ -42,11 +42,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/setup-playwright
       - run: npm run typecheck
       - run: npm run test:unit
 
-  # The browser tests, four shards per engine (see browser-tests.yml). A file runs serially within
+  # The browser tests, six shards per engine (see browser-tests.yml). A file runs serially within
   # its shard, as before. Chromium runs whenever the tests do; Firefox and WebKit skip unit-test-only changes.
   chromium:
     needs: changes
@@ -175,7 +175,7 @@ jobs:
       - if: env.RUN == 'true'
         run: npm ci
       - if: env.RUN == 'true'
-        run: npx playwright install --with-deps chromium
+        uses: ./.github/actions/setup-playwright
       - if: env.RUN == 'true'
         run: npm run bench -- --crawler-only --check --no-history
         env:
