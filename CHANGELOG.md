@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Terminal summaries, HTML reports, PNG cards, shields.io badges, GitHub Action
+  pull-request comments, CLI write/brief notices, and budget stop reasons now
+  share `plural` (`src/core/output.ts`, `action/body.mjs`) so singular runs use
+  `1 page`, `1 interaction`, `1 action`, `1 step`, `1 brief`, and `1
+  state-changing request` instead of plural nouns.
 - Form field and standalone `<select>` discovery (`src/explorer/discover.ts`)
   now checks each candidate label directly with Playwright's
   `page.getByLabel(..., { exact: true })` and emits `{ label }` only when

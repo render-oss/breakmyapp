@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Recorder } from "../core/recorder.js";
+import { plural } from "../core/output.js";
 import { canonicalUrl, routePath } from "../core/scope.js";
 import { AgentSession } from "./session.js";
 import { reviewHypothesis, surveyPage, type ReviewRequest, type ReviewVerdict, type SurveyRequest } from "./review.js";
@@ -203,7 +204,7 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
         // A model that stops with most of the budget left usually ran out of ideas, not of pages.
         if (nudges < MAX_NUDGES && budgetMostlyLeft(session.actionsUsed, options.maxActions)) {
           nudges += 1;
-          log(`agent stopped after ${session.actionsUsed} of ${options.maxActions} actions; asking it to go on`);
+          log(`agent stopped after ${session.actionsUsed} of ${plural(options.maxActions, "action")}; asking it to go on`);
           const nudge = nudgeMessage(recorder, session, options.maxActions);
           turn = explored(await options.provider.prompt(nudge), [["nudge", nudge.length]]);
           continue;
@@ -223,7 +224,7 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
         break;
       }
       if (steps >= options.maxSteps) {
-        stoppedBecause = `reached the limit of ${options.maxSteps} model steps`;
+        stoppedBecause = `reached the limit of ${plural(options.maxSteps, "model step")}`;
         break;
       }
       // Cache reads are cheap and are most of a long run, so the cap counts the tokens processed in full.
@@ -245,8 +246,8 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
   const costUsd = spent();
   const confirmed = recorder.findings.filter((finding) => !before.has(finding.id) && finding.status === "confirmed").length;
   const total = addUsage(usage, reviewUsage);
-  const reviews = reviewer ? ` · ${session.reviews.accepted + session.reviews.rejected} reviews (${session.reviews.rejected} rejected) · ${session.reviews.surveyed} page${session.reviews.surveyed === 1 ? "" : "s"} surveyed` : "";
-  const summary = `${describeModels(options)} · ${steps} steps · ${session.actionsUsed} actions${reviews} · ${formatUsage(total)} · ${formatRunCost(costUsd, confirmed)} · stopped: ${stoppedBecause}`;
+  const reviews = reviewer ? ` · ${plural(session.reviews.accepted + session.reviews.rejected, "review")} (${session.reviews.rejected} rejected) · ${plural(session.reviews.surveyed, "page")} surveyed` : "";
+  const summary = `${describeModels(options)} · ${plural(steps, "step")} · ${plural(session.actionsUsed, "action")}${reviews} · ${formatUsage(total)} · ${formatRunCost(costUsd, confirmed)} · stopped: ${stoppedBecause}`;
   return { steps, tokens: totalTokens(total), usage: total, costUsd, confirmed, actions: session.actionsUsed, stoppedBecause, summary };
 }
 

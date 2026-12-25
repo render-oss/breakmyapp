@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { plural } from "../core/output.js";
 import type { RunSummary } from "../core/types.js";
 
 export interface BadgeData {
@@ -21,20 +22,21 @@ export function buildBadge(summary: RunSummary): BadgeData {
   // browser kept from the page: a run with some is not a clean run.
   const untested = (summary.notTested?.count ?? 0) + (summary.unreadRequests?.length ?? 0);
   const notTested = untested ? ` · ${untested} not tested` : "";
+  const pageCount = plural(pages, "page");
   let message: string;
   let color: string;
   if (summary.score.value === null) {
-    message = `not enough coverage${notTested} · ${pages} pages`;
+    message = `not enough coverage${notTested} · ${pageCount}`;
     color = "lightgrey";
   } else if (bugs === 0 && (summary.counts.suspected > 0 || untested > 0)) {
     // Nothing was confirmed, but the run is not clean: it saw something the replay could not confirm, or left something untested.
-    message = `0 bugs${summary.counts.suspected ? ` · ${summary.counts.suspected} suspected` : ""}${notTested} · ${pages} pages`;
+    message = `0 bugs${summary.counts.suspected ? ` · ${summary.counts.suspected} suspected` : ""}${notTested} · ${pageCount}`;
     color = "yellowgreen";
   } else if (bugs === 0) {
-    message = `0 bugs · ${pages} pages`;
+    message = `0 bugs · ${pageCount}`;
     color = "brightgreen";
   } else {
-    message = `${summary.score.value} / 100${notTested} · ${pages} pages`;
+    message = `${summary.score.value} / 100${notTested} · ${pageCount}`;
     color = summary.score.value >= 90 ? "green" : summary.score.value >= 70 ? "yellow" : summary.score.value >= 40 ? "orange" : "red";
   }
   return { schemaVersion: 1, label: "BreakMyApp", message, color, score: summary.score.value, pages, interactions: summary.score.interactions, bugs, runId: summary.runId };

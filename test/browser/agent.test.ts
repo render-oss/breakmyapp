@@ -262,7 +262,7 @@ describe("AI exploration with a scripted provider", () => {
     expect(provider.resultData(4, 0).error).toMatch(/action budget/);
     expect(provider.resultData(5, 0).error).toMatch(/Unknown ref/);
     expect(provider.resultData(6, 0).error).toMatch(/Invalid input/);
-    expect(result.summary.agent).toContain("1 actions");
+    expect(result.summary.agent).toContain("1 action ·");
   });
 
   it("does not record a 404 for a path the agent typed, and says why", async () => {

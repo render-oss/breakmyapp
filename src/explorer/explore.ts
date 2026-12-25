@@ -3,6 +3,7 @@ import type { Request } from "playwright";
 import { fromForeignFrame, SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
 import { detect, failedApiCall, isAppRequest, isServerFailure, refusesInput, type DetectContext } from "../detectors/index.js";
+import { plural } from "../core/output.js";
 import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routePath, routePattern } from "../core/scope.js";
 import { isGraphQLRead } from "../core/graphql.js";
 import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
@@ -165,7 +166,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
   const budget = (): string | undefined => {
     const external = hooks.shouldStop();
     if (external) return external;
-    if (interactions >= config.maxActions) return `reached the limit of ${config.maxActions} actions`;
+    if (interactions >= config.maxActions) return `reached the limit of ${plural(config.maxActions, "action")}`;
     return undefined;
   };
 
@@ -183,7 +184,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
   try {
     while (queue.length > 0) {
       if (pages.length >= config.maxPages) {
-        stopped = `reached the limit of ${config.maxPages} pages`;
+        stopped = `reached the limit of ${plural(config.maxPages, "page")}`;
         break;
       }
       stopped = budget();
@@ -1120,7 +1121,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const shownLinks = after.links.filter((href) => after.linkVisible.get(href) && !before.linkVisible.get(href));
     const knownButtons = new Set(before.buttons.map((button) => locatorKey(button.locator)));
     const items = after.buttons.filter((button) => !knownButtons.has(locatorKey(button.locator)));
-    input.log(`opened "${control.name}" on ${routePath(pageUrl)}: ${shownLinks.length} links and ${items.length} buttons appeared`);
+    input.log(`opened "${control.name}" on ${routePath(pageUrl)}: ${plural(shownLinks.length, "link")} and ${plural(items.length, "button")} appeared`);
     for (const href of shownLinks) {
       if (isSafeToFollow(href, after.linkText.get(href) ?? "", config.allowWrites)) input.onDestination?.(href, after.linkText.get(href) ?? "");
     }

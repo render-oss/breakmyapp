@@ -3,6 +3,7 @@ import path from "node:path";
 import type { FindingsFile } from "../findings/schema.js";
 import { claudeLink, codexLink, fixAllPrompt, fixContext, fixPrompt, type FixContext } from "../fix/prompt.js";
 import { describeNotRun, describeNotTested, describeUnattributed, describeUnread } from "../core/coverage.js";
+import { plural } from "../core/output.js";
 import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 
 export interface HtmlOptions {
@@ -141,12 +142,12 @@ export function renderHtml(file: FindingsFile, options: HtmlOptions): string {
   const score =
     summary.score.value === null
       ? `<div class="stat score"><b>—</b><span>Not enough coverage for a score</span></div>`
-      : `<div class="stat score${confirmed.length === 0 && summary.counts.suspected === 0 ? " ok" : ""}"><b>${summary.score.value} / 100</b><span>score · ${summary.score.pages} pages, ${summary.score.interactions} interactions${summary.counts.suspected ? ` · ${summary.counts.suspected} suspected not counted` : ""}</span></div>`;
+      : `<div class="stat score${confirmed.length === 0 && summary.counts.suspected === 0 ? " ok" : ""}"><b>${summary.score.value} / 100</b><span>score · ${plural(summary.score.pages, "page")}, ${plural(summary.score.interactions, "interaction")}${summary.counts.suspected ? ` · ${summary.counts.suspected} suspected not counted` : ""}</span></div>`;
   const counts = summary.counts;
   const headline =
     confirmed.length === 0
-      ? `No confirmed bugs in ${summary.pages} pages and ${summary.interactions} interactions${counts.suspected ? `, and ${counts.suspected} suspected finding${counts.suspected === 1 ? "" : "s"} to check by hand` : ""}`
-      : `${confirmed.length} confirmed bug${confirmed.length === 1 ? "" : "s"} in ${summary.pages} pages and ${summary.interactions} interactions`;
+      ? `No confirmed bugs in ${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")}${counts.suspected ? `, and ${plural(counts.suspected, "suspected finding")} to check by hand` : ""}`
+      : `${plural(confirmed.length, "confirmed bug")} in ${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")}`;
 
   const card = (finding: FindingsFile["findings"][number]) => {
       const steps = finding.steps.map((step) => `<li>${esc(step.description)}</li>`).join("");
@@ -157,7 +158,7 @@ export function renderHtml(file: FindingsFile, options: HtmlOptions): string {
       const evidenceBlock = (title: string, shown: string[], folded: string[]) =>
         shown.length + folded.length === 0
           ? ""
-          : `<div class="block"><h4>${title}</h4>${shown.length ? `<pre>${shown.join("\n")}</pre>` : ""}${folded.length ? `<details class="more"${shown.length ? "" : " open"}><summary>${shown.length ? `${folded.length} more line${folded.length === 1 ? "" : "s"}` : `${folded.length} line${folded.length === 1 ? "" : "s"}, none about the check`}</summary><pre>${folded.join("\n")}</pre></details>` : ""}</div>`;
+          : `<div class="block"><h4>${title}</h4>${shown.length ? `<pre>${shown.join("\n")}</pre>` : ""}${folded.length ? `<details class="more"${shown.length ? "" : " open"}><summary>${shown.length ? plural(folded.length, "more line") : `${plural(folded.length, "line")}, none about the check`}</summary><pre>${folded.join("\n")}</pre></details>` : ""}</div>`;
       const consoleBlock = evidenceBlock("Console", key.console.key.map(consoleLine), key.console.rest.map(consoleLine));
       const networkBlock = evidenceBlock("Network", key.network.key.map(networkLine), key.network.rest.map(networkLine));
       const marked = finding.evidence.marked ? `<figure><img src="${esc(finding.evidence.marked)}" alt="The element of ${esc(finding.id)}, marked"><figcaption>The element the check is about, marked</figcaption></figure>` : "";
@@ -197,7 +198,7 @@ export function renderHtml(file: FindingsFile, options: HtmlOptions): string {
   };
   const findingCards = findings.map(card).join("\n");
   const ignoredCards = ignored.length
-    ? `<details class="ignored"><summary>${ignored.length} ignored finding${ignored.length === 1 ? "" : "s"}, in .breakmyapp/ignore.json. Not counted or scored.</summary>${ignored.map(card).join("\n")}</details>`
+    ? `<details class="ignored"><summary>${plural(ignored.length, "ignored finding")}, in .breakmyapp/ignore.json. Not counted or scored.</summary>${ignored.map(card).join("\n")}</details>`
     : "";
   const changes = summary.changes;
   const baseline = file.baseline;
@@ -286,8 +287,8 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
 </header>
 <div class="summary">
   ${score}
-  <div class="stat"><b>${summary.pages}</b><span>pages explored</span></div>
-  <div class="stat"><b>${summary.interactions}</b><span>interactions</span></div>
+  <div class="stat"><b>${summary.pages}</b><span>page${summary.pages === 1 ? "" : "s"} explored</span></div>
+  <div class="stat"><b>${summary.interactions}</b><span>interaction${summary.interactions === 1 ? "" : "s"}</span></div>
   <div class="stat"><b class="sev-high">${counts.critical + counts.high}</b><span>critical + high</span></div>
   <div class="stat"><b class="sev-medium">${counts.medium}</b><span>medium</span></div>
   <div class="stat"><b class="sev-low">${counts.low}</b><span>low</span></div>
@@ -295,7 +296,7 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
   ${counts.ignored ? `<div class="stat"><b>${counts.ignored}</b><span>ignored</span></div>` : ""}
   ${summary.accessibilityChecked ? `<div class="stat"><b>${counts.accessibility}</b><span>accessibility</span></div>` : ""}
 </div>
-<p class="note">The score starts at 100 and deducts 25 per critical, 12 per high, 5 per medium, and 1 per low confirmed finding. A suspected finding, one the replay did not confirm, is not deducted. It reflects the areas this run tested, not the whole application. ${summary.unlimited ? `No limits on pages, actions, or depth${summary.limits.timeoutMs >= Number.MAX_SAFE_INTEGER / 2 ? " or time" : `; ${Math.round(summary.limits.timeoutMs / 1000)}s timeout`}.` : `Limits: ${summary.limits.maxPages} pages, ${summary.limits.maxActions} actions, depth ${summary.limits.maxDepth}, ${Math.round(summary.limits.timeoutMs / 1000)}s.`}${summary.stoppedEarly ? ` The run stopped early: ${esc(summary.stoppedEarly)}.` : ""}</p>
+<p class="note">The score starts at 100 and deducts 25 per critical, 12 per high, 5 per medium, and 1 per low confirmed finding. A suspected finding, one the replay did not confirm, is not deducted. It reflects the areas this run tested, not the whole application. ${summary.unlimited ? `No limits on pages, actions, or depth${summary.limits.timeoutMs >= Number.MAX_SAFE_INTEGER / 2 ? " or time" : `; ${Math.round(summary.limits.timeoutMs / 1000)}s timeout`}.` : `Limits: ${plural(summary.limits.maxPages, "page")}, ${plural(summary.limits.maxActions, "action")}, depth ${summary.limits.maxDepth}, ${Math.round(summary.limits.timeoutMs / 1000)}s.`}${summary.stoppedEarly ? ` The run stopped early: ${esc(summary.stoppedEarly)}.` : ""}</p>
 ${checksNote}
 ${notTestedNote}
 ${unreadNote}
@@ -311,11 +312,11 @@ ${baselineSection}
   ${changes ? `<select id="f-change"><option value="all">New, still open, and flaky</option><option value="new">New</option><option value="open">Still open</option><option value="flaky">Flaky</option></select>` : ""}
 </div>
 ${fixAll}
-${findings.length ? findingCards : `<div class="empty">No findings. ${summary.pages} pages and ${summary.interactions} interactions were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}${summary.notTested ? ` ${summary.notTested.count} more action${summary.notTested.count === 1 ? " or page load was" : "s or page loads were"} not tested, because a write they sent was blocked.` : ""}${summary.unreadRequests?.length ? ` ${esc(describeUnread(summary.unreadRequests))}` : ""}</div>`}
+${findings.length ? findingCards : `<div class="empty">No findings. ${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")} were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}${summary.notTested ? ` ${summary.notTested.count} more action${summary.notTested.count === 1 ? " or page load was" : "s or page loads were"} not tested, because a write they sent was blocked.` : ""}${summary.unreadRequests?.length ? ` ${esc(describeUnread(summary.unreadRequests))}` : ""}</div>`}
 ${ignoredCards}
 
 <h2>Accessibility</h2>
-<p class="note">${!summary.accessibilityChecked ? "Accessibility checks were not run. Pass <code>--a11y</code> to include axe-core violations in the report." : file.accessibility.length ? `${file.accessibility.length} axe-core rule violation${file.accessibility.length === 1 ? "" : "s"} across the pages tested. These do not affect the score.` : "No axe-core violations on the pages tested."}</p>
+<p class="note">${!summary.accessibilityChecked ? "Accessibility checks were not run. Pass <code>--a11y</code> to include axe-core violations in the report." : file.accessibility.length ? `${plural(file.accessibility.length, "axe-core rule violation")} across the pages tested. These do not affect the score.` : "No axe-core violations on the pages tested."}</p>
 ${file.accessibility.length ? `<table><thead><tr><th>Impact</th><th>Rule</th><th>Route</th><th>Elements</th><th>Fix</th></tr></thead><tbody>${a11yRows}</tbody></table>` : ""}
 
 ${checksSection}
