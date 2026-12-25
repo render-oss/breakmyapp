@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, type Browser } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { syntheticFile } from "../../src/browser/files.js";
 // @ts-expect-error The benchmark is plain JavaScript without type declarations.
 import { manifest, parseBugs } from "../../benchmark/bugbench/flags.mjs";
 // @ts-expect-error The benchmark is plain JavaScript without type declarations.
@@ -90,4 +91,47 @@ describe("bugbench probes", () => {
       expect(off.holds, `clean: ${off.detail}`).toBe(false);
     });
   }
+
+  it("keeps signup plan selection, entity escaping, rename title, and avatar persistence working on clean", async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    try {
+      await page.goto(new URL("/pricing", clean.url).toString());
+      expect(await page.locator(".plans").innerText()).not.toContain("3 projects");
+
+      await page.locator("#cta-team").click();
+      expect(page.url()).toContain("/signup?plan=team");
+      await page.locator("#name").fill("Clean Check");
+      await page.locator("#email").fill(`clean-${Date.now()}@example.com`);
+      await page.locator("#password").fill("Passw0rd!Clean");
+      await Promise.all([page.waitForURL("**/dashboard"), page.locator("#signup-submit").click()]);
+
+      await page.locator("#avatar").hover();
+      await expect.poll(() => page.locator("#user-menu").innerText()).toContain("Team plan");
+
+      await page.locator("#new-project-name").fill("R&amp;D");
+      await page.locator("#create-project").click();
+      await expect.poll(() => page.locator("#projects").innerText()).toContain("R&amp;D");
+
+      await page.locator("#projects a", { hasText: "R&amp;D" }).click();
+      await page.locator("#rename-input").fill("Platform &amp; Ops");
+      await page.locator("#rename-submit").click();
+      await expect.poll(() => page.locator("#rename-result").innerText()).toBe("Saved.");
+      expect(await page.locator("#project-name").innerText()).toBe("Platform &amp; Ops");
+      expect(await page.title()).toBe("Platform &amp; Ops · Bugbench Tasks");
+
+      await page.goto(new URL("/settings", clean.url).toString());
+      await page.locator("#avatar-file").setInputFiles(syntheticFile("image"));
+      await page.locator("#upload-avatar").click();
+      await expect.poll(() => page.locator("#avatar-result").innerText()).toBe("Avatar updated.");
+      expect(await page.locator("#avatar img").getAttribute("src")).toMatch(/^data:image\/png;base64,/);
+
+      await page.goto(clean.url);
+      expect(await page.locator("#avatar img").getAttribute("src")).toMatch(/^data:image\/png;base64,/);
+      await page.locator("#avatar").hover();
+      await expect.poll(() => page.locator("#user-menu").innerText()).toContain("Team plan");
+    } finally {
+      await context.close();
+    }
+  });
 });
