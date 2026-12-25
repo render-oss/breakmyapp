@@ -194,7 +194,17 @@ jobs:
 
           None.
           BODY
-          if ! gh pr create --base main --head bench-history --title "Record the nightly bench history" --body-file "$RUNNER_TEMP/body.md"; then
-            echo "::error::Could not open the pull request. The workflow token can open one only when \"Allow GitHub Actions to create and approve pull requests\" is on (Settings, Actions, General). Or open it by hand: $GITHUB_SERVER_URL/$repo/compare/main...bench-history"
+          if ! err=$(gh pr create --base main --head bench-history --title "Record the nightly bench history" --body-file "$RUNNER_TEMP/body.md" 2>&1); then
+            echo "$err" >&2
+            compare="$GITHUB_SERVER_URL/$repo/compare/main...bench-history"
+            if [[ "$err" == *"not permitted to create or approve pull requests"* ]]; then
+              echo "::notice::Updated bench-history ($commit). GitHub Actions cannot open pull requests in this organization; open it at $compare"
+              if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                printf '### Nightly history updated (`%s`)\n\nGitHub Actions is not permitted to open pull requests in this organization. [Open the pull request for `bench-history`](%s).\n' "${commit:0:7}" "$compare" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              exit 0
+            fi
+            echo "::error::Could not open the pull request. Open it by hand: $compare"
             exit 1
           fi
+          echo "$err"
