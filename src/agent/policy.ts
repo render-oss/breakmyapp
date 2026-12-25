@@ -1,5 +1,5 @@
 import { inScope } from "../core/scope.js";
-import { isDeleteControl, isSafeToClick } from "../explorer/priority.js";
+import { ENDS_SESSION, isDeleteControl, isSafeToClick } from "../explorer/priority.js";
 
 export interface PolicyDecision {
   allowed: boolean;
@@ -82,7 +82,7 @@ export function checkDialog(accept: boolean, dialog: { type: string; message: st
   if (!accept || dialog.type === "alert") return ALLOW;
   if (!allowWrites) return { allowed: false, reason: "Accepting a dialog carries out what it asks. Rerun with --allow-writes to accept one; dismissing is allowed." };
   // Logging out ends the session that the rest of the run and every replay use.
-  if (/\b(log ?out|sign ?out|log off)\b/i.test(dialog.message)) {
+  if (ENDS_SESSION.test(dialog.message)) {
     return { allowed: false, reason: `"${dialog.message}" ends the session the run tests with. BreakMyApp never accepts it; dismiss it instead.` };
   }
   if (!isSafeToClick(dialog.message, true)) return { allowed: false, reason: `"${dialog.message}" looks destructive or financial. BreakMyApp never accepts it; dismiss it instead.` };
