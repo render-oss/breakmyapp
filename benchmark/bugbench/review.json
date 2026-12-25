@@ -1906,7 +1906,7 @@
     ],
     "firstSeen": "2026-12-03T06:23:39.603Z",
     "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
-    "lastSeen": "2026-12-20T06:13:33.292Z"
+    "lastSeen": "2026-12-25T06:15:32.091Z"
   },
   "agent:/dashboard:newly signed-up account sees pre-existing projects (website redesign, mobile app) on its dashboard": {
     "label": "false-positive",
@@ -2094,5 +2094,20 @@
     "firstSeen": "2026-12-22T06:16:09.823Z",
     "note": "Real unplanted bug in both builds: /pricing links \"Start Team trial\" to /signup?plan=team, but /signup ignores ?plan=team and layout() in views.mjs hardcodes plan.name to \"Free\" in the #avatar hover menu.",
     "lastSeen": "2026-12-22T06:16:09.823Z"
+  },
+  "agent:/dashboard:saving display name in settings renames an existing project to that name": {
+    "label": "false-positive",
+    "title": "Saving display name in Settings renames an existing project to that name",
+    "route": "/dashboard",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-25T06:15:33.848Z",
+    "note": "Earlier in the same run, the deterministic crawler submitted the rename form on /projects/1 (\"Website redesign\") with the apostrophe variant \"O'Brien <tag>\". The AI agent later saved the same value in /settings Display name and misattributed the renamed project to the settings save; fresh-context replay rejected the hypothesis (0 of 2 replays).",
+    "lastSeen": "2026-12-25T06:15:33.848Z"
   }
 }
