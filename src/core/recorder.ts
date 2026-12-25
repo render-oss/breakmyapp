@@ -22,6 +22,7 @@ import type { Output } from "./output.js";
 import { routePath, routePattern } from "./scope.js";
 import { countChanges } from "../findings/baseline.js";
 import type { A11yViolation, BaselineComparison, Candidate, Finding, PageRecord, RunSummary, TestConfig, Viewport } from "./types.js";
+import { MAX_A11Y_NODES } from "../detectors/a11y.js";
 
 const require = createRequire(import.meta.url);
 export const VERSION: string = (require("../../package.json") as { version: string }).version;
@@ -178,15 +179,30 @@ export class Recorder {
   }
 
   addAccessibility(violations: A11yViolation[]): void {
-    // The same rule on the same elements is one violation, whatever page it was seen on:
-    // a header button without a name is one bug, not one per page.
-    const keyOf = (item: A11yViolation) => `${item.rule}:${item.nodes.map((node) => node.target).sort().join("|")}`;
-    const seen = new Set(this.accessibility.map(keyOf));
+    // The same rule on an element already recorded is one violation, whatever page it was seen on:
+    // a header button without a name is one bug, not one per page. New elements on the same route
+    // and viewport (such as a row added during the crawl) merge into that entry for the rule.
+    const seenTargets = new Set(
+      this.accessibility.flatMap((item) => item.nodes.map((node) => `${item.rule}:${node.target}`)),
+    );
     for (const violation of violations) {
-      const key = keyOf(violation);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      this.accessibility.push({ ...violation, id: `A11Y-${String(this.accessibility.length + 1).padStart(4, "0")}` });
+      const fresh = violation.nodes.filter((node) => !seenTargets.has(`${violation.rule}:${node.target}`));
+      if (fresh.length === 0) continue;
+      for (const node of fresh) seenTargets.add(`${violation.rule}:${node.target}`);
+      const sameRoute = this.accessibility.find(
+        (item) => item.rule === violation.rule && item.route === violation.route && item.viewport === violation.viewport,
+      );
+      if (sameRoute) {
+        for (const node of fresh) {
+          if (sameRoute.nodes.length < MAX_A11Y_NODES) sameRoute.nodes.push(node);
+        }
+        continue;
+      }
+      this.accessibility.push({
+        ...violation,
+        nodes: fresh.slice(0, MAX_A11Y_NODES),
+        id: `A11Y-${String(this.accessibility.length + 1).padStart(4, "0")}`,
+      });
     }
   }
 

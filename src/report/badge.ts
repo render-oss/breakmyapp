@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { untestedCount } from "../core/coverage.js";
 import { plural } from "../core/output.js";
 import type { RunSummary } from "../core/types.js";
 
@@ -20,7 +21,7 @@ export function buildBadge(summary: RunSummary): BadgeData {
   const pages = summary.score.pages;
   // Actions and page loads that tested nothing because a write was blocked, and calls whose answer the
   // browser kept from the page: a run with some is not a clean run.
-  const untested = (summary.notTested?.count ?? 0) + (summary.unreadRequests?.length ?? 0);
+  const untested = untestedCount(summary);
   const notTested = untested ? ` · ${untested} not tested` : "";
   const pageCount = plural(pages, "page");
   let message: string;

@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Candidate, PageRecord, TestConfig } from "../../src/core/types.js";
+import type { A11yViolation, Candidate, PageRecord, TestConfig } from "../../src/core/types.js";
 import type { Output } from "../../src/core/output.js";
 import type { BrowserSession } from "../../src/browser/session.js";
 
@@ -465,5 +465,74 @@ describe("Recorder.record when the application stops answering", () => {
     expect(first.findings[0]!.testFile).toBe(`tests/${id}.spec.ts`);
     expect(existsSync(path.join(first.dir, "tests", `${id}.spec.ts`))).toBe(true);
     expect(existsSync(path.join(first.dir, "fixes", `${id}.md`))).toBe(true);
+  });
+});
+
+describe("Recorder.addAccessibility", () => {
+  function violation(
+    rule: string,
+    route: string,
+    targets: string[],
+    viewport: "desktop" | "mobile" = "desktop",
+  ): A11yViolation {
+    return {
+      id: "",
+      rule,
+      impact: "serious",
+      description: `${rule} description`,
+      help: `${rule} help`,
+      helpUrl: `https://dequeuniversity.com/rules/axe/4.10/${rule}`,
+      url: `http://app.test${route}`,
+      route,
+      viewport,
+      nodes: targets.map((target) => ({ target, html: `<div id="${target}"></div>`, failure: "Fix contrast" })),
+    };
+  }
+
+  it("skips already-seen (rule, target) pairs across routes while keeping new elements on later routes", () => {
+    const run = recorder();
+    run.addAccessibility([violation("button-name", "/", ["header button.menu", "main button.icon"])]);
+    // Same shared header button plus one route-specific icon button on /settings.
+    run.addAccessibility([violation("button-name", "/settings", ["header button.menu", "form button.clear"])]);
+    // Nothing new on /pricing.
+    run.addAccessibility([violation("button-name", "/pricing", ["header button.menu"])]);
+
+    expect(run.accessibility).toHaveLength(2);
+    expect(run.accessibility[0]).toMatchObject({
+      id: "A11Y-0001",
+      route: "/",
+      nodes: [{ target: "header button.menu" }, { target: "main button.icon" }],
+    });
+    expect(run.accessibility[1]).toMatchObject({
+      id: "A11Y-0002",
+      route: "/settings",
+      nodes: [{ target: "form button.clear" }],
+    });
+  });
+
+  it("merges newly discovered elements on the same route and viewport up to 5 nodes, and separates viewports", () => {
+    const run = recorder();
+    run.addAccessibility([violation("color-contrast", "/users/:id", ["h1", "p.msg"])]);
+    run.addAccessibility([
+      violation("color-contrast", "/users/:id", ["h1", "p.msg", "li:nth-child(1) a", "li:nth-child(2) a", "li:nth-child(3) a", "li:nth-child(4) a"]),
+    ]);
+    run.addAccessibility([violation("color-contrast", "/users/:id", ["h1", "button.mobile-cta"], "mobile")]);
+
+    expect(run.accessibility).toHaveLength(2);
+    expect(run.accessibility[0]!.id).toBe("A11Y-0001");
+    expect(run.accessibility[0]!.viewport).toBe("desktop");
+    expect(run.accessibility[0]!.nodes.map((node) => node.target)).toEqual([
+      "h1",
+      "p.msg",
+      "li:nth-child(1) a",
+      "li:nth-child(2) a",
+      "li:nth-child(3) a",
+    ]);
+    expect(run.accessibility[1]).toMatchObject({
+      id: "A11Y-0002",
+      route: "/users/:id",
+      viewport: "mobile",
+      nodes: [{ target: "button.mobile-cta" }],
+    });
   });
 });
