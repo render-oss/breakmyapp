@@ -1342,6 +1342,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
 
   // Single-line <input> controls outside a <form>, such as a search box or a quick-add field submitted with Enter.
   const standaloneInputs = (input.targets ?? []).filter((target) => target.editable && target.inputType && ENTER_TYPES.has(target.inputType));
+  if (standaloneInputs.length > MAX_STANDALONE_INPUTS_PER_PAGE) {
+    unclicked(`the standalone text fields past the first ${MAX_STANDALONE_INPUTS_PER_PAGE} were not submitted`);
+  }
   for (const target of standaloneInputs.slice(0, MAX_STANDALONE_INPUTS_PER_PAGE)) {
     const blockedKey = `standalone:${target.inputType}:${target.name}`;
     if (input.coverage.blockedForms.has(blockedKey)) {
@@ -1357,6 +1360,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const value = syntheticValue({ name: target.name, label: target.name, type: target.inputType!, required: false }, config.runTag);
     if (value === undefined) continue;
     if (needsReload) await reload();
+    const current = await listedAs(resolveLocator(ctx.page, target.locator));
+    if (!current?.some((item) => item.kind === "target" && item.name === target.name)) {
+      unclicked(`"${target.name}" was no longer on the page`);
+      continue;
+    }
     const fill: BrowserAction = { kind: "fill", locator: target.locator, value, description: `fill ${target.name} "${value}"` };
     const press = enterStep({ locator: target.locator, label: target.name, name: target.name });
     const stored = await storedBefore();
@@ -1375,6 +1383,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       await ctx.waitForQuietCapture(300, 1_500);
     } catch {
       untested(ctx.flushCapture(), "an action that did not complete");
+      unclicked(`"${target.name}" could not be submitted with Enter`);
       needsReload = true;
       continue;
     }
@@ -1387,9 +1396,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     if (await reportHeld(enterCapture, steps, target.name)) continue;
     const now = ctx.page.url();
     const navigatedAway = canonicalUrl(now) !== pageUrl && inScope(now, config.origin);
-    const enterContext: DetectContext = navigatedAway
-      ? { kind: "load", linkText: target.name, sourceUrl: pageUrl }
-      : { kind: "input", action: `Pressing Enter in "${target.name}"` };
+    const enterContext: DetectContext = { kind: "input", action: `Pressing Enter in "${target.name}"`, submitted: true };
     await report(
       detect({
         capture: enterCapture,

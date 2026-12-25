@@ -9,8 +9,8 @@ export type DetectContext =
   | { kind: "load"; linkText?: string; sourceUrl?: string }
   | { kind: "click"; elementName: string }
   | { kind: "select"; label: string; option: string }
-  /** A hover, key, scroll, drag, upload, or dialog answer. `action` says what was done, for example `Hovering "Account"`. */
-  | { kind: "input"; action: string }
+  /** A hover, key, scroll, drag, upload, or dialog answer. `submitted` marks a synthetic field submission (such as Enter in a standalone input). */
+  | { kind: "input"; action: string; submitted?: boolean }
   | { kind: "submit"; formLabel: string; variant: string; variantName: string; formIndex: number };
 
 export interface DetectInput {
@@ -243,7 +243,7 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
       if (status < 500) {
         // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
         // drop), is the application rejecting the input, not a failure.
-        if (context.kind === "submit") continue;
+        if (context.kind === "submit" || (context.kind === "input" && context.submitted)) continue;
         if (context.kind === "input" && (refusesInput(event) || rateLimited(event))) continue;
         if (status === 401 || status === 403) continue;
         if (!isAppRequest(event)) continue;

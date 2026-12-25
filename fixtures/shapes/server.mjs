@@ -16,7 +16,7 @@ const tasks = [
   { id: 2, title: "Book flights", done: true },
 ];
 const submittedLabels = [];
-const standaloneState = { items: [], notified: false, deletedAccount: false };
+const standaloneState = { items: [], notified: false, formNotified: false, digest: false, deletedAccount: false, afterDismiss: false };
 
 const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
@@ -147,15 +147,20 @@ const labelsPage = () =>
   );
 
 // Unlinked page (/standalone) with single-line <input> controls and checkboxes outside any <form>:
-// a placeholder-only quick-add input submitted on Enter, a destructive input the policy must skip,
-// a newly created row checkbox associated via <label for>, and a checkbox with blank aria-label="".
+// a placeholder-only quick-add input submitted on Enter, a search input whose synthetic query gets 404
+// after replaceState, a destructive input the policy must skip, a standalone checkbox with a nested
+// <select> inside its <label for> alongside an unsubmitted <form> checkbox of the same base text,
+// and a separate checkbox with blank aria-label="".
 const standalonePage = () =>
   layout(
     "Standalone",
     `<h1>Standalone controls</h1>
 <input id="quick-add" placeholder="What needs to be done?">
+<input id="filter-users" type="search" placeholder="Filter users">
 <input id="danger-add" aria-label="Delete account">
-<div><label for="notify-team">Notify team <select aria-label="Cadence"><option>Daily</option></select></label><input id="notify-team" type="checkbox" aria-label=""></div>
+<div><label for="notify-team">Notify team <select aria-label="Cadence"><option>Daily</option></select></label><input id="notify-team" type="checkbox"></div>
+<div><label for="digest-check">Email digest</label><input id="digest-check" type="checkbox" aria-label=""></div>
+<form><label><input id="form-notify" type="checkbox"> Notify team</label></form>
 <ul id="standalone-list">${standaloneState.items
       .map(
         (entry) =>
@@ -168,14 +173,46 @@ document.getElementById('quick-add').addEventListener('keydown', async (e) => {
   await fetch('/standalone/items', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: e.target.value.trim() }) });
   e.target.value = '';
 });
+document.getElementById('filter-users').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  history.replaceState(null, '', '/standalone?q=' + encodeURIComponent(e.target.value));
+  await fetch('/standalone/users/' + encodeURIComponent(e.target.value));
+});
 document.getElementById('danger-add').addEventListener('keydown', async (e) => {
   if (e.key !== 'Enter') return;
   await fetch('/standalone/delete-account', { method: 'POST' });
 });
 document.getElementById('notify-team').addEventListener('change', () => fetch('/standalone/notify', { method: 'POST' }));
+document.getElementById('form-notify').addEventListener('change', () => fetch('/standalone/form-notify', { method: 'POST' }));
+document.getElementById('digest-check').addEventListener('change', () => fetch('/standalone/digest', { method: 'POST' }));
 for (const box of document.querySelectorAll('.item-done')) {
   box.addEventListener('change', () => fetch('/standalone/items/' + box.dataset.id + '/toggle', { method: 'POST' }));
 }
+</script>`,
+  );
+
+// Unlinked page (/standalone-guard): a button mutates one standalone input in place into "Delete account",
+// and another standalone input opens a confirm() on Enter and still sends a POST after dismiss.
+const standaloneGuardPage = () =>
+  layout(
+    "Standalone guard",
+    `<h1>Standalone guard</h1>
+<button type="button" id="mutate-input">Rename field</button>
+<input id="mutable-note" aria-label="Draft note">
+<input id="confirm-archive" placeholder="Archive note">
+<script>
+document.getElementById('mutate-input').addEventListener('click', () => {
+  document.getElementById('mutable-note').setAttribute('aria-label', 'Delete account');
+});
+document.getElementById('mutable-note').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  if (e.target.getAttribute('aria-label') === 'Delete account') await fetch('/standalone/delete-account', { method: 'POST' });
+});
+document.getElementById('confirm-archive').addEventListener('keydown', async (e) => {
+  if (e.key !== 'Enter') return;
+  confirm('Archive note?');
+  await fetch('/standalone/after-dismiss', { method: 'POST' });
+});
 </script>`,
   );
 
@@ -209,6 +246,8 @@ const server = createServer(async (request, response) => {
     if (url.pathname === "/tasks") return send(200, tasksPage());
     if (url.pathname === "/labels") return send(200, labelsPage());
     if (url.pathname === "/standalone") return send(200, standalonePage());
+    if (url.pathname === "/standalone-guard") return send(200, standaloneGuardPage());
+    if (url.pathname.startsWith("/standalone/users/")) return send(404, JSON.stringify({ error: "No matching user" }), "application/json");
     if (url.pathname === "/spa") return send(200, spa());
     if (url.pathname === "/spa/notes") return send(200, JSON.stringify(notes), "application/json");
     const itemId = /^\/items\/([1-5])$/.exec(url.pathname)?.[1];
@@ -284,8 +323,17 @@ const server = createServer(async (request, response) => {
       case "/standalone/notify":
         standaloneState.notified = true;
         return send(204, "");
+      case "/standalone/form-notify":
+        standaloneState.formNotified = true;
+        return send(204, "");
+      case "/standalone/digest":
+        standaloneState.digest = true;
+        return send(204, "");
       case "/standalone/delete-account":
         standaloneState.deletedAccount = true;
+        return send(204, "");
+      case "/standalone/after-dismiss":
+        standaloneState.afterDismiss = true;
         return send(204, "");
       default: {
         const standaloneToggle = /^\/standalone\/items\/(\d+)\/toggle$/.exec(url.pathname);

@@ -4,12 +4,15 @@
 
 - The deterministic crawler (`src/explorer/discover.ts`,
   `src/explorer/explore.ts`, `src/explorer/statechecks.ts`,
-  `src/agent/elements.ts`) now fills and presses `Enter` in standalone
-  single-line `<input>` controls outside `<form>` elements (within the action
-  policy, write blocking, reload checks, and post-submit row discovery), strips
-  nested `<select>` and `<textarea>` text from `<label for>` labels, resolves
-  standalone checkboxes via `el.labels` and `aria-labelledby` with `{ css }`
-  fallback on blank `aria-label=""`, and uses `listedAs` in `currentLocator`.
+  `src/browser/actions.ts`, `src/detectors/index.ts`, `src/agent/elements.ts`)
+  now fills and presses `Enter` in standalone single-line `<input>` controls
+  outside `<form>` elements (re-checking `listedAs` before filling, running
+  `press` under `ctx.guarding`, ignoring HTTP `4xx` responses to synthetic
+  standalone input, and running reload checks and post-submit row discovery),
+  strips nested `<select>` and `<textarea>` text from `<label for>` labels,
+  resolves standalone checkboxes via `el.labels` and `aria-labelledby`, checks
+  `page.getByRole(..., { exact: true })` before omitting `css` on button and
+  checkbox locators, and uses `listedAs` in `currentLocator`.
 - HTML reports (`src/report/html.ts`), terminal summaries
   (`src/core/output.ts`), and shields.io badges (`src/report/badge.ts`) now
   share `untestedCount` (`src/core/coverage.ts`) so runs with blocked writes or
