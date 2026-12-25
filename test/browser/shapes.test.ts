@@ -66,4 +66,27 @@ describe("shapes fixture", () => {
     expect(routes().filter((route) => route === "/items/:id")).toHaveLength(MAX_PAGES_PER_ROUTE);
     expect(result.log).not.toContain("reached the limit");
   });
+
+  it("fills placeholder-only, broken-for, aria-label, duplicate-aria, and unlabeled-select controls without getByLabel timeouts", async () => {
+    const labelRun = await runAgainst(`${fixture.url}labels`, { maxPages: 1, viewport: "desktop" });
+    const submitted = (await (await fetch(new URL("/__labels", fixture.url))).json()) as Array<{ path: string; fields?: Record<string, string>; sort?: string }>;
+    expect(submitted.some((entry) => entry.path === "/labels/placeholder" && Boolean(entry.fields?.email))).toBe(true);
+    expect(submitted.some((entry) => entry.path === "/labels/broken-for" && entry.fields?.["user[name]"] !== "TJ")).toBe(true);
+    const ariaForm = submitted.find((entry) => entry.path === "/labels/aria-and-wrapped");
+    expect(ariaForm?.fields?.q).toBeTruthy();
+    expect(ariaForm?.fields?.dup1).toBeTruthy();
+    expect(ariaForm?.fields?.dup2).toBeTruthy();
+    expect(ariaForm?.fields?.multi_email).toBeTruthy();
+    expect(ariaForm?.fields?.shared_a).toBeTruthy();
+    expect(ariaForm?.fields?.shared_b).toBeTruthy();
+    expect(submitted.some((entry) => entry.path === "/labels/sort" && entry.sort === "oldest")).toBe(true);
+    const labelPage = labelRun.pages.find((page) => page.route === "/labels");
+    const formFields = labelPage?.forms[2]?.fields ?? [];
+    expect(formFields.find((field) => field.name === "cat")?.label).toBe("Category");
+    expect(formFields.find((field) => field.name === "cat")?.locator).toEqual({ css: expect.any(String) });
+    expect(formFields.find((field) => field.name === "notes")?.locator).toEqual({ css: expect.any(String) });
+    expect(formFields.find((field) => field.name === "multi_email")?.locator).toEqual({ css: "#multi-em" });
+    expect(formFields.find((field) => field.name === "shared_a")?.locator).toEqual({ css: "#blank-a" });
+    expect(formFields.find((field) => field.name === "shared_b")?.locator).toEqual({ css: "#blank-b" });
+  });
 });

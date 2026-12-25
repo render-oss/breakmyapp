@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Form field and standalone `<select>` discovery (`src/explorer/discover.ts`)
+  now checks each candidate label directly with Playwright's
+  `page.getByLabel(..., { exact: true })` and emits `{ label }` only when
+  `getByLabel` resolves that single control and filling or changing the control
+  does not mutate its own label text (falling back to `{ css }` for
+  `placeholder`-only inputs, `<label for="...">` without a matching `id`,
+  `<label>` elements wrapping `<select>` or `<textarea>`, unlabeled `<select>`s,
+  and labels shared across `<label>`, `aria-label`, or `aria-labelledby`), while
+  stripping child `<select>` and `<textarea>` text from human-readable field
+  labels.
 - `benchmark/run.sh` now relies on `breakmyapp test`'s default `--ai auto`
   provider detection (including OIDC workload identity), clears `latest/`
   before each app run so failed runs never read stale `findings.json` files,
