@@ -472,6 +472,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     cover("enter", reason);
     if (!checkOff("delete-row", config)) cover("delete-row", reason);
   };
+  /** Why the action policy leaves a control alone. */
+  const leftAlone = (name: string) => `does not click "${name}"${!config.allowWrites && isSafeToClick(name, true) ? " without --allow-writes" : ""}`;
   /** When the page no longer shows itself, as a signup page that sends a signed-in visitor on: where it sends the run, by route pattern, so one reason covers every record's page. */
   const elsewhere = () => (canonicalUrl(ctx.page.url()) !== pageUrl ? `${routePattern(pageUrl)} now sends the run on to ${routePattern(ctx.page.url())}` : undefined);
   const reportChecked = async (candidate: Candidate, verify: Verifier = checkVerifier(candidate)) => {
@@ -615,7 +617,9 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       for (const [check] of checks ? formChecks(form) : []) cover(check, `its submit ${BLOCKED_WRITE}`);
       return undefined;
     }
-    const canSubmit = Boolean(form.submitLocator) && (!form.stateChanging || config.allowWrites);
+    const submitName = form.submitLocator?.name ?? "";
+    const submitAllowed = Boolean(form.submitLocator) && (submitName === "" || isSafeToClick(submitName, config.allowWrites));
+    const canSubmit = submitAllowed && (!form.stateChanging || config.allowWrites);
     const variants = canSubmit ? applicableVariants(form) : applicableVariants(form).slice(0, 1);
     // The steps of a submit of the valid values that the application accepted. A finding of another
     // variant starts with them, so each replay begins from the same saved values.
@@ -734,7 +738,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const skipVariant = (variant: FormVariant, reason: string) => {
       for (const [check, name] of ownChecks) if (name === variant.name) cover(check, reason);
     };
-    const unsent = !form.submitLocator ? "the form has no submit button" : !canSubmit ? "needs --allow-writes to submit this form" : undefined;
+    const unsent = !form.submitLocator
+      ? "the form has no submit button"
+      : !submitAllowed
+        ? leftAlone(submitName)
+        : !canSubmit
+          ? "needs --allow-writes to submit this form"
+          : undefined;
     if (unsent) for (const [check] of ownChecks) cover(check, unsent);
     if (checks && !form.fields.some(isDateTextField) && form.fields.some((field) => dateField(field) === "picker")) {
       cover("impossible-date", "its date field is a date picker, which cannot hold a day that does not exist");
@@ -802,8 +812,16 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       if (!canSubmit) {
         untested(ctx.flushCapture(), `filling the ${formLabel(form, pageUrl)}`);
+        if (!submitAllowed && !checkOff("enter", config) && reveal.length === 0) {
+          if (await editProbe(ctx.page, form)) cover("lost-save", leftAlone(submitName));
+          else skipRows(leftAlone(submitName));
+        }
         needsReload = true;
-        input.log(`skipped submitting the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)} (use --allow-writes to submit state-changing forms)`);
+        input.log(
+          !submitAllowed
+            ? `skipped submitting the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)} (${leftAlone(submitName)})`
+            : `skipped submitting the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)} (use --allow-writes to submit state-changing forms)`,
+        );
         break;
       }
       stop = budget();
@@ -1057,8 +1075,6 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     cover("dismissed-confirm", reason);
     cover("reload", reason);
   };
-  /** Why the action policy leaves a control alone. */
-  const leftAlone = (name: string) => `does not click "${name}"${!config.allowWrites && isSafeToClick(name, true) ? " without --allow-writes" : ""}`;
 
   // Menus first: open each one, try what appears in it, and close it with Escape.
   const opened = new Set<string>();
@@ -1347,13 +1363,15 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       for (const form of skipped) unclicked(`does not submit "${form.submitLocator?.name}" without --allow-writes`);
     }
     const atLoad = new Set(record.buttons.map((button) => locatorKey(button.locator)));
+    const newButtons = submitted ? now.buttons.filter((button) => !atLoad.has(locatorKey(button.locator))) : [];
+    for (const button of newButtons) if (!isSafeToClick(button.name, config.allowWrites)) unclicked(leftAlone(button.name));
     const controls: Array<{ name: string; locator: Locator }> = [
       // The same action on every row of a list is tried once.
       ...oneButtonForms
         .filter((form) => !skipped.includes(form) && once(`${form.method} ${actionPattern(form.action)} ${form.submitLocator?.name}`))
         .map((form) => ({ name: form.submitLocator?.name ?? "", locator: form.submitLocator ?? {} })),
-      ...(submitted ? now.buttons : [])
-        .filter((button) => !atLoad.has(locatorKey(button.locator)) && isSafeToClick(button.name, config.allowWrites) && once(`${button.role} ${button.name}`))
+      ...newButtons
+        .filter((button) => isSafeToClick(button.name, config.allowWrites) && once(`${button.role} ${button.name}`))
         .map((button) => ({ name: button.name, locator: button.locator })),
     ]
       // What changes the page most goes last: Archive after Mark done.

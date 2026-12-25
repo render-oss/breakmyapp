@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- The button, form-submit, and dialog action policy (`src/explorer/priority.ts`,
+  `src/explorer/explore.ts`, `src/agent/policy.ts`) now keeps `remove` and
+  `trash` controls blocked under `--allow-writes` unless `--allow-deletes` is
+  also set and single-record ownership is proven, blocks `payment`, `refund`,
+  and `charge` controls alongside `pay`, `purchase`, `buy`, `checkout`, and
+  `transfer` regardless of flags (including multi-field form submit buttons),
+  records skip reasons for blocked form submits and post-submit row buttons,
+  and shares `ENDS_SESSION` across button, link, delete-ownership, and dialog
+  checks so `log off` and `sign off` are refused everywhere.
+
 ## 0.6.0
 
 - Sets `"expect": "crawler"` on the seven planted bugs in

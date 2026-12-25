@@ -129,17 +129,34 @@ describe("tagged test data", () => {
 });
 
 describe("delete policy", () => {
-  it("permits a delete only on a record the run created, and never a financial control", () => {
+  it("permits a delete only on a record the run created, and never a financial or session-ending control", () => {
     expect(isDeleteControl("Delete")).toBe(true);
     expect(isDeleteControl("Remove item")).toBe(true);
+    expect(isDeleteControl("Move to trash")).toBe(true);
     expect(isDeleteControl("Delete all")).toBe(false);
     expect(isDeleteControl("Delete account")).toBe(false);
     expect(isDeleteControl("Remove payment method")).toBe(false);
+    expect(isDeleteControl("Delete session and sign out")).toBe(false);
     expect(isSafeToClick("Delete", true)).toBe(false);
     expect(isSafeToClick("Delete", true, true)).toBe(true);
     expect(isSafeToClick("Delete", false, true)).toBe(false);
+    expect(isSafeToClick("Remove item", true)).toBe(false);
+    expect(isSafeToClick("Remove item", true, true)).toBe(true);
+    expect(isSafeToClick("Move to trash", false)).toBe(false);
+    expect(isSafeToClick("Move to trash", true)).toBe(false);
+    expect(isSafeToClick("Move to trash", true, true)).toBe(true);
+    expect(isSafeToClick("Remove payment method", true)).toBe(false);
+    expect(isSafeToClick("Remove payment method", true, true)).toBe(false);
     expect(isSafeToClick("Buy now", true, true)).toBe(false);
+    expect(isSafeToClick("Refund order", true)).toBe(false);
+    expect(isSafeToClick("Charge customer", true)).toBe(false);
+    expect(isSafeToClick("Submit payment", true)).toBe(false);
+    expect(isSafeToClick("Sign off", false)).toBe(false);
+    expect(isSafeToClick("Sign off", true)).toBe(false);
+    expect(isSafeToClick("Add card", true)).toBe(true);
     expect(checkClick("Delete", { allowWrites: true, allowDeletes: true, ownedRecord: false, submitsStateChangingForm: false }).reason).toMatch(/not on a record this run created/);
+    expect(checkClick("Remove item", { allowWrites: true, allowDeletes: true, ownedRecord: false, submitsStateChangingForm: false }).reason).toMatch(/not on a record this run created/);
+    expect(checkClick("Remove item", { allowWrites: true, allowDeletes: true, ownedRecord: true, submitsStateChangingForm: false }).allowed).toBe(true);
     expect(checkClick("Delete", { allowWrites: true, allowDeletes: true, ownedRecord: true, submitsStateChangingForm: false }).allowed).toBe(true);
     expect(checkClick("Delete", { allowWrites: true, ownedRecord: true, submitsStateChangingForm: false }).allowed).toBe(false);
   });
