@@ -10,6 +10,8 @@
     const el = document.createElement("span");
     el.className = "line";
     const stamp = line.match(/^(\s+\d+:\d\d)  (.*)$/);
+    const summary =
+      !stamp && line.match(/^(Results|Checks|Not run|Not (?:checked|tested|attributed):|Baseline|Score|Report|Findings|Tests|AI|Stopped early:)(\s+)(.*)$/);
     if (stamp) {
       const rest = stamp[2];
       const finding = rest.match(/^x (HIGH|MED |LOW |CRIT)\s+(.*)$/);
@@ -40,14 +42,13 @@
         detail.textContent = m ? m[3] : "";
         el.append(path, detail);
       }
-    } else if (/^(Results|Checks|Not run|Not checked:|Not tested:|Not attributed:|Score|Report|Findings|Tests)\b/.test(line)) {
-      const m = line.match(/^(Not (?:run|checked:|tested:|attributed:)|\S+)(\s+)(.*)$/);
+    } else if (summary) {
       const k = document.createElement("span");
       k.className = "bold";
-      k.textContent = m[1] + m[2];
+      k.textContent = summary[1] + summary[2];
       const v = document.createElement("span");
-      v.className = /^Score/.test(line) ? "ok" : /^Not /.test(line) ? "dim" : "path";
-      v.textContent = m[3];
+      v.className = /^Score/.test(line) ? "ok" : /^(Not |Stopped early:)/.test(line) ? "dim" : "path";
+      v.textContent = summary[3];
       el.append(k, v);
     } else if (/^No confirmed bugs/.test(line)) {
       el.className += " ok bold";

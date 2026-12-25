@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `benchmark/run.sh` now relies on `breakmyapp test`'s default `--ai auto`
+  provider detection (including OIDC workload identity), clears `latest/`
+  before each app run so failed runs never read stale `findings.json` files,
+  clears the 5-second `SIGKILL` fallback timer as soon as an app server exits,
+  records exit status, coverage (`checks`, `notTested`, `unreadRequests`,
+  `unattributedWrites`, `stoppedEarly`), and `agentError` in `summary.json`,
+  and exits non-zero if any app run fails. `site/site.js` also fixes prefix
+  highlighting for colon-terminated summary lines (`Not checked:`, `Not tested:`,
+  `Not attributed:`, and `Stopped early:`).
 - The button, form-submit, and dialog action policy (`src/explorer/priority.ts`,
   `src/explorer/explore.ts`, `src/agent/policy.ts`) now keeps `remove` and
   `trash` controls blocked under `--allow-writes` unless `--allow-deletes` is
