@@ -21,6 +21,7 @@ interface RawTarget {
   draggable?: boolean;
   acceptsDrop?: boolean;
   editable?: boolean;
+  inputType?: string;
   file?: boolean;
 }
 
@@ -228,12 +229,12 @@ function scrapePage(probe?: Element | null): RawPage {
     if (listens(el, DROP) && visible(el) && !el.matches("input[type=file]")) addTarget(el, { acceptsDrop: true });
   }
   const normLabel = (raw: string | null | undefined): string => (raw ?? "").replace(/\s+/g, " ").trim();
-  /** Text of a <label> without the text of `control` itself (such as <select> options or <textarea> content). */
+  /** Text of a <label> without the text of `control` itself or any nested <select> or <textarea>. */
   const ownLabelText = (labelEl: Element, control: Element): string => {
-    if (!labelEl.contains(control)) return normLabel(labelEl.textContent).slice(0, 80);
     const parts: string[] = [];
     const walker = document.createTreeWalker(labelEl, NodeFilter.SHOW_TEXT, {
-      acceptNode: (node) => (control.contains(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (node) =>
+        control.contains(node) || node.parentElement?.closest("select, textarea") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
     });
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const part = normLabel(node.textContent);
@@ -280,7 +281,12 @@ function scrapePage(probe?: Element | null): RawPage {
   const textInputs = "input:not([type]), input[type=text], input[type=search], input[type=email], input[type=number], input[type=url], input[type=tel], textarea";
   for (const el of Array.from(document.querySelectorAll(textInputs)).slice(0, 10)) {
     if (!el.closest("form") && visible(el) && !(el as HTMLInputElement).disabled && !(el as HTMLInputElement).readOnly) {
-      addTarget(el, { editable: true, name: displayLabel(el as HTMLInputElement | HTMLTextAreaElement, "text field") });
+      const inputType = el.tagName === "INPUT" ? ((el as HTMLInputElement).getAttribute("type") || "text").toLowerCase() : undefined;
+      addTarget(el, {
+        editable: true,
+        name: displayLabel(el as HTMLInputElement | HTMLTextAreaElement, "text field"),
+        ...(inputType ? { inputType } : {}),
+      });
     }
   }
   for (const el of Array.from(document.querySelectorAll("[contenteditable]:not([contenteditable=false])")).slice(0, 5)) {
@@ -340,8 +346,17 @@ function scrapePage(probe?: Element | null): RawPage {
   for (const el of Array.from(document.querySelectorAll<HTMLElement>("input[type=checkbox], [role=checkbox], [role=switch]"))) {
     if (toggles >= 3) break;
     if (el.closest("form") || !visible(el) || (el as HTMLInputElement).disabled || el.getAttribute("aria-disabled") === "true") continue;
-    const labelEl = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : el.closest("label");
-    const name = (el.getAttribute("aria-label") || (labelEl ? labelEl.textContent : "") || (el.tagName === "INPUT" ? "" : el.textContent) || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const labelled = labelledByElements(el).map((ref) => ownLabelText(ref, el)).filter(Boolean).join(" ").slice(0, 80);
+    const aria = normLabel(el.getAttribute("aria-label")).slice(0, 80);
+    const htmlLabels =
+      el instanceof HTMLInputElement && el.labels?.length
+        ? Array.from(el.labels).map((labelEl) => ownLabelText(labelEl, el)).filter(Boolean).join(" ").slice(0, 80)
+        : (() => {
+            const labelEl = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : el.closest("label");
+            return labelEl ? ownLabelText(labelEl, el) : "";
+          })();
+    const wrapping = !htmlLabels && el.closest("label") ? ownLabelText(el.closest("label")!, el) : "";
+    const name = normLabel(labelled || aria || htmlLabels || wrapping || (el.tagName === "INPUT" ? "" : el.textContent)).slice(0, 80);
     if (!name) continue;
     toggles += 1;
     if (el === probe) listed.push({ kind: "button", name });
@@ -423,11 +438,6 @@ export async function listedAs(element: PwLocator): Promise<Listed[] | undefined
   }
 }
 
-function toLocator(el: RawElement, duplicateNames: Set<string>): Locator {
-  if (el.name && !el.byCss && !duplicateNames.has(`${el.role}:${el.name}`)) return { role: el.role, name: el.name };
-  return { css: el.css, role: el.role, name: el.name };
-}
-
 export async function discover(page: Page, origin: string): Promise<Discovery> {
   const raw = await page
     .evaluate(scrapePage, null)
@@ -438,15 +448,27 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
     seenNames.set(key, (seenNames.get(key) ?? 0) + 1);
   }
   const duplicates = new Set([...seenNames.entries()].filter(([, count]) => count > 1).map(([key]) => key));
+  const resolveRoleLocator = async (el: RawElement): Promise<Locator> => {
+    if (el.name && !el.byCss && !duplicates.has(`${el.role}:${el.name}`)) {
+      const matches = await page
+        .getByRole(el.role as Parameters<Page["getByRole"]>[0], { name: el.name, exact: true })
+        .evaluateAll((els, selector) => els.length === 1 && els[0] === document.querySelector(selector), el.css)
+        .catch(() => false);
+      if (matches) return { role: el.role, name: el.name };
+    }
+    return { css: el.css, role: el.role, name: el.name };
+  };
 
   const links = [...new Set(raw.links.filter((href) => inScope(href, origin)).map((href) => canonicalUrl(href)))];
-  const buttons: Interactive[] = raw.buttons.map((button) => ({
-    role: button.role,
-    name: button.name,
-    locator: toLocator(button, duplicates),
-    ...(button.popup ? { popup: true } : {}),
-    ...(button.hover ? { hover: true } : {}),
-  }));
+  const buttons: Interactive[] = await Promise.all(
+    raw.buttons.map(async (button) => ({
+      role: button.role,
+      name: button.name,
+      locator: await resolveRoleLocator(button),
+      ...(button.popup ? { popup: true } : {}),
+      ...(button.hover ? { hover: true } : {}),
+    })),
+  );
   const targets: InputTarget[] = raw.targets.slice(0, MAX_TARGETS).map(({ css, ...marks }) => ({ ...marks, locator: { css } }));
   const resolveFieldLocator = async (css: string, label: string, stable: boolean): Promise<Locator> => {
     if (!label || !stable) return { css };

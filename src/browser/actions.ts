@@ -240,8 +240,8 @@ export function settlesItself(kind: BrowserAction["kind"]): boolean {
 }
 
 export async function performAction(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {
-  // A click or a submit can open a confirm. Under guard, what the page sends after it is dismissed is held back.
-  if (action.kind === "click" || action.kind === "submit") return ctx.guarding(() => perform(ctx, action));
+  // A click, submit, or key press can open a confirm. Under guard, what the page sends after it is dismissed is held back.
+  if (action.kind === "click" || action.kind === "submit" || action.kind === "press") return ctx.guarding(() => perform(ctx, action));
   return perform(ctx, action);
 }
 
