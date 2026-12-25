@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** Files no job reads: prose, the website, GitHub templates, and the manual AI benchmark workflow. */
+/** Files no job reads: prose, the website, GitHub templates, and workflows outside CI. */
 const DOCS = [
   /^(?!AGENTS\.md$)[^/]+\.md$/, // README, CHANGELOG, CONTRIBUTING, SECURITY, SPEC; test/unit reads AGENTS.md
   /^LICENSE$/,
@@ -19,7 +19,7 @@ const DOCS = [
   /^action\/README\.md$/,
   /^benchmark\/(README|prompt)\.md$/,
   /^\.github\/(ISSUE_TEMPLATE\/|pull_request_template\.md$)/,
-  /^\.github\/workflows\/bench-ai\.yml$/,
+  /^\.github\/workflows\/(bench-ai|mcp-registry)\.yml$/,
 ];
 
 /**
