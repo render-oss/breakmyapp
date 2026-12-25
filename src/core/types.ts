@@ -186,6 +186,8 @@ export interface InputTarget {
   draggable?: boolean;
   acceptsDrop?: boolean;
   editable?: boolean;
+  /** The HTML input type when this target is a standalone <input> outside a <form>. */
+  inputType?: string;
   /** A file input outside a form. */
   file?: boolean;
 }

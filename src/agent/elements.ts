@@ -104,7 +104,14 @@ export class ElementLists {
     discovery.targets.forEach((target, order) => {
       const key = `target:${target.locator.css ?? ""}`;
       const ref = this.refFor(memory, key, "t");
-      const element: ElementRef = { kind: "target", name: target.name, locator: target.locator, editable: target.editable, file: target.file };
+      const element: ElementRef = {
+        kind: "target",
+        name: target.name,
+        locator: target.locator,
+        ...(target.inputType ? { type: target.inputType } : {}),
+        editable: target.editable,
+        file: target.file,
+      };
       refs.set(ref, element);
       const entry = {
         ref,
