@@ -415,7 +415,10 @@ benchmark/
 
 Two generated apps are committed: `codex` and `claude-code`. Each was built headless from the
 brief with one prompt and no follow-up, and its `app.json` records the tool version, the model, and
-the exact command. No results are committed yet. Add an app by creating `apps/<builder>/app.json`
+the exact command. Published `2026-12-26` results (BreakMyApp `0.6.1` via `.github/workflows/bench-ai.yml`
+`passes=builders`, run `51889952357`) are committed under `site/examples/builders/2026-12-26/`
+(`summary.json`, plus `findings.json`, `index.html`, `writes.json`, and `agent-usage.json` per builder).
+Add an app by creating `apps/<builder>/app.json`
 with either a deployed `url` or a `start` command that serves it on `http://127.0.0.1:4500`.
 
 ```bash
