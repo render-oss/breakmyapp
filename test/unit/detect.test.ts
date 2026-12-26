@@ -125,6 +125,7 @@ describe("detect", () => {
     ignoredCapture.network.push({ method: "POST", url: "https://api.example.com/graphql", status: 200, resourceType: "fetch", graphql: true });
     ignoredCapture.network.push({ method: "POST", url: "https://api.segment.io/v1/t", status: 200, resourceType: "fetch" });
     ignoredCapture.network.push({ method: "POST", url: "https://api.example.com/signup", failure: "net::ERR_FAILED", resourceType: "fetch" });
+    ignoredCapture.network.push({ method: "POST", url: `${origin}/api/heartbeat`, status: 202, resourceType: "fetch", sentInvalidEmail: false });
     expect(detect(base({ capture: ignoredCapture, context }))).toEqual([]);
   });
 

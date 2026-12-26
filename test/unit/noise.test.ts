@@ -21,6 +21,8 @@ describe("thirdPartyVendor", () => {
     expect(thirdPartyVendor("http://localhost:3000/seg/cdn/v1/projects/fJmVw6k6XUNdrBUw6HjdrLJ8QZrQZsGE/settings")).toBe("Segment");
     expect(thirdPartyVendor("http://localhost:3000/oc/cdn/AzZf4RUVBUPZc66vt/5eef/osano.js")).toBe("Osano");
     expect(thirdPartyVendor("https://www.googletagmanager.com/gtm.js?id=GTM-1")).toBe("Google Tag Manager");
+    expect(thirdPartyVendor("https://app.lovable.app/__l5e/trackevents")).toBe("Lovable Analytics");
+    expect(thirdPartyVendor("https://app.lovable.app/__l5e/events.1aaeb38f4bee2c20.js")).toBe("Lovable Analytics");
     expect(thirdPartyVendor("http://localhost:3000/api/projects")).toBeUndefined();
     expect(thirdPartyVendor("http://localhost:3000/settings")).toBeUndefined();
   });

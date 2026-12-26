@@ -130,6 +130,12 @@ describe("a confirm that was dismissed", () => {
     expect(heldWrites(capture(network))).toEqual([archive]);
   });
 
+  it("drops same-origin proxied vendor beacons from held writes while keeping cross-origin API writes", () => {
+    const apiIngest = held("https://api.myapp.com/ingest/batch");
+    const network = [archive, apiIngest, held("http://a.test/__l5e/trackevents"), held("http://a.test/_vercel/insights/view")];
+    expect(heldWrites(capture(network), "http://a.test")).toEqual([archive, apiIngest]);
+  });
+
   it("ends its steps with a guarded dismissal and checks for the held request", () => {
     expect(candidate.steps.at(-1)).toEqual({ kind: "dialog", value: "dismiss", guard: true, description: 'dismiss the dialog "Archive this project?"' });
     expect(candidate.assertion).toEqual({ kind: "http_status", method: "POST", url: "http://a.test/api/projects/7/archive", value: HELD_AFTER_DISMISS });

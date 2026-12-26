@@ -1,7 +1,7 @@
 import { request as apiRequest, type APIRequestContext, type Browser, type BrowserContext, type BrowserContextOptions, type Dialog, type Page, type Request, type Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
 import { canonicalUrl, inScope, isWriteMethod, originOf, requestName } from "../core/scope.js";
-import { isAppTraffic } from "../detectors/thirdparty.js";
+import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
 import { clipboardPermissions, corsBlockedAddress, launchBrowser, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
@@ -114,6 +114,13 @@ export interface SessionOptions {
   writes?: WritePolicy;
 }
 
+/** Resource types that can change routes, scripts, styles, or application state after an action. */
+const SETTLE_TYPES = new Set(["document", "script", "stylesheet", "fetch", "xhr"]);
+/** Quiet window after a main-frame document navigation (Playwright's 500 ms networkidle window plus 250 ms post-load). */
+const LOAD_QUIET_MS = 750;
+/** Quiet window after an in-page interaction once in-flight requests finish. */
+const ACTION_QUIET_MS = 250;
+
 /** How long a submit or a click waits for the page to load and its network to go quiet, at most. */
 export const SETTLE_MS = 2_500;
 
@@ -215,6 +222,10 @@ export class SessionContext {
   private blockedWrites: string[] = [];
   /** Calls this context saw get no answer the page could read (noteUnread). */
   private unread: Array<{ address: string; errorText: string }> = [];
+  private readonly inFlight = new Set<Request>();
+  private readonly requestWaiters = new Set<() => void>();
+  private readonly idleWaiters = new Set<() => void>();
+  private settlingDocument = false;
 
   constructor(
     readonly context: BrowserContext,
@@ -240,7 +251,22 @@ export class SessionContext {
       this.lastCaptureAt = Date.now();
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
+    page.on("request", (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) this.settlingDocument = true;
+      const previous = request.redirectedFrom();
+      if (previous) this.inFlight.delete(previous);
+      if (!this.shouldTrackForSettle(request)) {
+        if (previous && this.inFlight.size === 0) this.wakeAll(this.idleWaiters);
+        return;
+      }
+      this.inFlight.add(request);
+      this.wakeAll(this.requestWaiters);
+    });
+    page.on("requestfinished", (request) => {
+      this.finishInFlight(request);
+    });
     page.on("requestfailed", (request) => {
+      this.finishInFlight(request);
       if (this.blockedRequests.has(request) || fromForeignFrame(request)) return;
       const errorText = request.failure()?.errorText ?? "failed";
       const failure = netErrorCode(errorText) ?? errorText;
@@ -259,16 +285,27 @@ export class SessionContext {
     });
     page.on("response", (response) => {
       const request = response.request();
-      if (response.status() < 400 && !isAppRequest({ resourceType: request.resourceType() })) return;
+      const type = request.resourceType();
+      const disposition = (response.headers()["content-disposition"] ?? "").split(";")[0]?.trim().toLowerCase();
+      if ((type !== "script" && type !== "stylesheet") || response.status() >= 400 || disposition === "attachment") {
+        this.finishInFlight(request);
+      }
+      if (response.status() < 400 && !isAppRequest({ resourceType: type })) return;
       if (fromForeignFrame(request)) return;
+      const write = isWriteMethod(request.method(), { withDelete: true });
+      const body = write ? request.postDataBuffer() : null;
+      const sentInvalidEmail = write
+        ? request.url().toLowerCase().includes("not-an-email") || Boolean(body && body.toString("latin1").toLowerCase().includes("not-an-email"))
+        : undefined;
       this.lastCaptureAt = Date.now();
       this.network.push({
         method: request.method(),
         url: response.url(),
         status: response.status(),
-        resourceType: request.resourceType(),
+        resourceType: type,
         ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
+        ...(sentInvalidEmail !== undefined ? { sentInvalidEmail } : {}),
       });
     });
     page.on("framenavigated", (frame) => {
@@ -299,6 +336,11 @@ export class SessionContext {
         return;
       }
       answer(false);
+    });
+    page.on("close", () => {
+      this.inFlight.clear();
+      this.wakeAll(this.idleWaiters);
+      this.wakeAll(this.requestWaiters);
     });
     context.on("page", (popup) => {
       if (popup === page) return;
@@ -338,6 +380,7 @@ export class SessionContext {
       const request = route.request();
       if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || isGraphQLRead(request) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
       this.blockedRequests.add(request);
+      this.finishInFlight(request);
       this.lastCaptureAt = Date.now();
       this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
       return route.abort("blockedbyclient");
@@ -435,6 +478,7 @@ export class SessionContext {
       }
       if (policy.allowWrites) unlisted.add(new URL(request.url()).origin);
       this.blockedRequests.add(request);
+      this.finishInFlight(request);
       this.lastCaptureAt = Date.now();
       this.blockedWrites.push(`${request.method().toUpperCase()} ${requestName(request.url(), origin, pathOnly)}`);
       return route.abort("blockedbyclient");
@@ -573,10 +617,87 @@ export class SessionContext {
     }
   }
 
+  private wakeAll(waiters: Set<() => void>): void {
+    for (const wake of [...waiters]) wake();
+  }
+
+  private shouldTrackForSettle(request: Request): boolean {
+    const type = request.resourceType();
+    if (!SETTLE_TYPES.has(type)) return false;
+    if (this.blockedRequests.has(request) || fromForeignFrame(request)) return false;
+    const url = request.url();
+    if (!url.startsWith("http://") && !url.startsWith("https://")) return false;
+    if (request.isNavigationRequest() && request.frame() === this.page.mainFrame()) return true;
+    const pageOrigin = originOf(this.page.url());
+    if (pageOrigin === undefined) return !thirdPartyVendor(url);
+    if (!isAppTraffic(url, type, pageOrigin)) return false;
+    return originOf(url) !== pageOrigin || !thirdPartyVendor(url);
+  }
+
+  private finishInFlight(request: Request): void {
+    if (!this.inFlight.delete(request)) return;
+    if (this.inFlight.size === 0) this.wakeAll(this.idleWaiters);
+  }
+
+  private waitForIdle(timeoutMs: number): Promise<void> {
+    if (this.inFlight.size === 0 || timeoutMs <= 0 || this.page.isClosed()) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.idleWaiters.delete(done);
+        resolve();
+      };
+      const timer = setTimeout(done, timeoutMs);
+      timer.unref();
+      this.idleWaiters.add(done);
+    });
+  }
+
+  private waitForRequest(timeoutMs: number): Promise<boolean> {
+    if (this.inFlight.size > 0) return Promise.resolve(true);
+    if (timeoutMs <= 0 || this.page.isClosed()) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      const finish = (started: boolean) => {
+        clearTimeout(timer);
+        this.requestWaiters.delete(onStart);
+        resolve(started);
+      };
+      const onStart = () => finish(true);
+      const timer = setTimeout(() => finish(false), timeoutMs);
+      timer.unref();
+      this.requestWaiters.add(onStart);
+    });
+  }
+
+  /**
+   * Wait for the document to load and for in-flight application requests (including follow-up
+   * route chunks and API calls started within a quiet window) to finish, up to `ms` after load.
+   * Playwright's `networkidle` state resolves immediately after a document's first idle period, so
+   * SPA submissions and client-side navigations need explicit request tracking.
+   */
   async settle(ms = SETTLE_MS): Promise<void> {
     await this.page.waitForLoadState("load", { timeout: ms }).catch(() => undefined);
-    await this.page.waitForLoadState("networkidle", { timeout: ms }).catch(() => undefined);
-    await this.page.waitForTimeout(250);
+    const deadline = Date.now() + ms;
+    try {
+      for (;;) {
+        const remaining = deadline - Date.now();
+        if (remaining <= 0 || this.page.isClosed()) break;
+        if (this.inFlight.size > 0) {
+          await this.waitForIdle(remaining);
+          continue;
+        }
+        await this.page.waitForLoadState("load", { timeout: remaining }).catch(() => undefined);
+        const afterLoad = deadline - Date.now();
+        if (afterLoad <= 0 || this.page.isClosed()) break;
+        const quietMs = this.settlingDocument ? LOAD_QUIET_MS : ACTION_QUIET_MS;
+        const started = await this.waitForRequest(Math.min(quietMs, afterLoad));
+        if (!started && this.inFlight.size === 0) break;
+      }
+    } finally {
+      // Evict any unanswered long-polling request so it does not stall later actions.
+      this.settlingDocument = false;
+      this.inFlight.clear();
+    }
   }
 
   async screenshot(path: string): Promise<string | undefined> {
