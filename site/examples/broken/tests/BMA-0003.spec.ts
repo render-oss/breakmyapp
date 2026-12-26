@@ -17,8 +17,8 @@ test("BMA-0003 Submitting the \"Sign up\" form on /signup with an apostrophe fai
     if (matches(request) && !failure.includes("ERR_ABORTED")) outcomes.push(failure);
   });
   await page.goto("http://127.0.0.1:4318/signup");
-  await page.getByLabel("Name", { exact: true }).first().fill("O'Brien bma-09cd6e");
-  await page.getByLabel("Email", { exact: true }).first().fill("o'brien+bma-09cd6e@example.com");
+  await page.getByLabel("Name", { exact: true }).first().fill("O'Brien bma-819d55");
+  await page.getByLabel("Email", { exact: true }).first().fill("o'brien+bma-819d55@example.com");
   await page.getByLabel("Password", { exact: true }).first().fill("O'Brien1!");
   await page.locator("main > form > button").filter({ visible: true }).first().click();
   await page.waitForLoadState("networkidle").catch(() => undefined);

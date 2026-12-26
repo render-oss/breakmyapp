@@ -1,129 +1,129 @@
 {
-  "runId": "2026-12-21_11-46-53",
-  "tag": "bma-09cd6e",
+  "runId": "2026-12-26_03-37-58",
+  "tag": "bma-819d55",
   "origin": "http://127.0.0.1:4318",
   "writes": [
     {
-      "at": "2026-12-21T11:47:05.136Z",
+      "at": "2026-12-26T03:38:05.255Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 201,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:47:06.296Z",
+      "at": "2026-12-26T03:38:06.400Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 500
     },
     {
-      "at": "2026-12-21T11:47:07.525Z",
+      "at": "2026-12-26T03:38:07.597Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 500
     },
     {
-      "at": "2026-12-21T11:47:10.318Z",
+      "at": "2026-12-26T03:38:10.337Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 201,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:47:11.542Z",
+      "at": "2026-12-26T03:38:11.531Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 201,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:47:15.171Z",
+      "at": "2026-12-26T03:38:15.148Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/login",
       "status": 401
     },
     {
-      "at": "2026-12-21T11:47:16.340Z",
+      "at": "2026-12-26T03:38:16.288Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/login",
       "status": 401
     },
     {
-      "at": "2026-12-21T11:47:44.414Z",
+      "at": "2026-12-26T03:38:44.093Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/settings",
       "status": 200,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:47:46.453Z",
+      "at": "2026-12-26T03:38:46.092Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/settings",
       "status": 200,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:47:49.254Z",
+      "at": "2026-12-26T03:38:48.859Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/settings",
       "status": 200,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:47:51.258Z",
+      "at": "2026-12-26T03:38:50.859Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/settings",
       "status": 200,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:47:52.395Z",
+      "at": "2026-12-26T03:38:51.993Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/settings",
       "status": 200,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:48:16.312Z",
+      "at": "2026-12-26T03:39:11.076Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 201,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:48:17.464Z",
+      "at": "2026-12-26T03:39:12.208Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 500
     },
     {
-      "at": "2026-12-21T11:48:18.622Z",
+      "at": "2026-12-26T03:39:13.343Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/signup",
       "status": 201,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:48:22.207Z",
+      "at": "2026-12-26T03:39:16.909Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/login",
       "status": 401
     },
     {
-      "at": "2026-12-21T11:48:23.360Z",
+      "at": "2026-12-26T03:39:18.041Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/login",
       "status": 401
     },
     {
-      "at": "2026-12-21T11:48:28.111Z",
+      "at": "2026-12-26T03:39:22.733Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/settings",
       "status": 200,
       "unattributed": true
     },
     {
-      "at": "2026-12-21T11:48:29.242Z",
+      "at": "2026-12-26T03:39:23.849Z",
       "method": "POST",
       "url": "http://127.0.0.1:4318/api/settings",
       "status": 200,

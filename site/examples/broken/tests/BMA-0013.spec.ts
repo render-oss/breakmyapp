@@ -63,7 +63,7 @@ test("BMA-0013 The \"Save\" form does not save Display name and Timezone: the ol
     }
   };
   await page.goto("http://127.0.0.1:4318/settings");
-  await page.getByLabel("Display name", { exact: true }).first().fill("Test User bma-09cd6e");
+  await page.getByLabel("Display name", { exact: true }).first().fill("Test User bma-819d55");
   await page.getByLabel("Timezone", { exact: true }).first().selectOption({ label: "Europe/Berlin" });
   await page.locator("main > form > button").filter({ visible: true }).first().click();
   await visit("http://127.0.0.1:4318/settings");
