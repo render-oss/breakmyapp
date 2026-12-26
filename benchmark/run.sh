@@ -32,9 +32,11 @@ const path = require("node:path");
 
 const [app, out, summaryFile] = process.argv.slice(2);
 const appDir = path.resolve("benchmark/apps", app);
+const outDir = path.resolve(out);
+const cliBin = path.resolve("bin/breakmyapp.js");
 const meta = JSON.parse(fs.readFileSync(path.join(appDir, "app.json"), "utf8"));
 const url = meta.url || "http://127.0.0.1:4500";
-const latestDir = path.join(out, "latest");
+const latestDir = path.join(outDir, "latest");
 
 async function waitReady(target, child) {
   let exitCode = null;
@@ -58,8 +60,8 @@ function runCli() {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      ["bin/breakmyapp.js", "test", url, "--allow-writes", "--yes", "--out", out, "--max-pages", "40", "--max-actions", "150", "--timeout", "600"],
-      { stdio: "inherit", env: { ...process.env, BREAKMYAPP_TELEMETRY: "0" } },
+      [cliBin, "test", url, "--allow-writes", "--yes", "--out", outDir, "--max-pages", "40", "--max-actions", "150", "--timeout", "600"],
+      { cwd: appDir, stdio: "inherit", env: { ...process.env, BREAKMYAPP_TELEMETRY: "0" } },
     );
     child.on("error", reject);
     child.on("exit", (code, signal) => resolve(code ?? (signal ? 1 : 0)));
