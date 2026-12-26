@@ -82,7 +82,7 @@ and the commands usually run scripts from the repository:
 
 ```yaml
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: render-oss/breakmyapp/action@main
         with:
           url: https://staging.example.com

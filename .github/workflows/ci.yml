@@ -20,7 +20,7 @@ jobs:
       browser: ${{ steps.jobs.outputs.browser }}
       bench: ${{ steps.jobs.outputs.bench }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: jobs
@@ -36,8 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -78,8 +78,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Start fixtures/broken
@@ -166,9 +166,9 @@ jobs:
       - if: env.RUN != 'true'
         run: echo "No change this job depends on; skipping."
       - if: env.RUN == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: env.RUN == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -182,7 +182,7 @@ jobs:
           # Keep the results in the checkout, so the step below can upload them.
           BUGBENCH_RESULTS_DIR: benchmark/bugbench/results
       - if: always() && env.RUN == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bugbench-results
           path: benchmark/bugbench/results/
