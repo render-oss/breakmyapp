@@ -4,7 +4,7 @@ import { changedFiles, jobsFor } from "../../.github/scripts/changes.mjs";
 
 describe("CI change detection", () => {
   it("skips every job for docs, the site, and GitHub templates", () => {
-    expect(jobsFor(["README.md", "CHANGELOG.md", "docs/architecture.md", "site/index.html", "benchmark/README.md", ".github/pull_request_template.md", ".github/workflows/bench-ai.yml", ".github/workflows/mcp-registry.yml"])).toEqual({
+    expect(jobsFor(["README.md", "CHANGELOG.md", "docs/architecture.md", "site/index.html", "benchmark/README.md", ".github/pull_request_template.md", ".github/workflows/bench-ai.yml", ".github/workflows/release.yml"])).toEqual({
       test: false,
       browser: false,
       bench: false,

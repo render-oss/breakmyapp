@@ -19,7 +19,7 @@ const DOCS = [
   /^action\/README\.md$/,
   /^benchmark\/(README|prompt)\.md$/,
   /^\.github\/(ISSUE_TEMPLATE\/|pull_request_template\.md$)/,
-  /^\.github\/workflows\/(bench-ai|mcp-registry)\.yml$/,
+  /^\.github\/workflows\/(bench-ai|release)\.yml$/,
 ];
 
 /**

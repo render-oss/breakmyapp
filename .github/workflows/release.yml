@@ -1,0 +1,99 @@
+name: Release
+
+# Publishes breakmyapp to npm (via npm Trusted Publishing OIDC with provenance) and then publishes
+# server.json to registry.modelcontextprotocol.io (via GitHub OIDC) when a GitHub release is
+# published or when triggered manually. Neither step uses long-lived tokens or repository secrets.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    if: github.repository == 'render-oss/breakmyapp'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    # npm@11.21.3 install, npm ci, typecheck, manifest tests, build, and OIDC npm publish.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Node 22 ships with npm 10; npm Trusted Publishing via GitHub OIDC requires npm >= 11.5.1.
+      - name: Install npm 11.21.3
+        run: npm install -g npm@11.21.3 && npm --version
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run test/unit/plugins.test.ts
+
+      - name: Verify release tag matches package.json
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(jq -r .version package.json)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match package.json version v$version."
+            exit 1
+          fi
+
+      - run: npm run build
+
+      - name: Publish package to npm
+        run: |
+          version="$(jq -r .version package.json)"
+          npm pack --dry-run
+          published="$(npm view "breakmyapp@$version" version 2>/dev/null || true)"
+          if [ "$published" = "$version" ]; then
+            if [ "$GITHUB_EVENT_NAME" = release ]; then
+              echo "::warning::breakmyapp@$version is already published on npm; skipping npm publish."
+            else
+              echo "breakmyapp@$version is already published on npm; skipping npm publish."
+            fi
+          else
+            npm publish --provenance --access public
+          fi
+
+  mcp-registry:
+    needs: npm
+    if: github.repository == 'render-oss/breakmyapp'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    # mcp-publisher publish retries npm package availability for up to 4 minutes by default, plus setup and OIDC exchange.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install mcp-publisher
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.42
+        run: |
+          curl --fail --location --silent --show-error \
+            --output mcp-publisher_linux_amd64.tar.gz \
+            "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz"
+          echo "f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694  mcp-publisher_linux_amd64.tar.gz" | sha256sum --check
+          tar -xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
+          rm -f mcp-publisher_linux_amd64.tar.gz
+
+      - name: Validate and publish server.json
+        run: |
+          ./mcp-publisher validate
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing
