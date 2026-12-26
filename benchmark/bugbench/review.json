@@ -2111,7 +2111,7 @@
     "lastSeen": "2026-12-25T06:15:33.848Z"
   },
   "agent:/api/projects:submitting an html-containing project name navigates to a raw json endpoint": {
-    "label": "pending",
+    "label": "real",
     "title": "Submitting an HTML-containing project name navigates to a raw JSON endpoint",
     "route": "/api/projects",
     "status": "confirmed",
@@ -2122,7 +2122,8 @@
       "openai"
     ],
     "firstSeen": "2026-12-26T08:07:47.745Z",
-    "note": "",
-    "lastSeen": "2026-12-26T08:07:47.745Z"
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-12-26T08:07:47.745Z",
+    "symptomOf": "stored-filter-crash"
   }
 }
