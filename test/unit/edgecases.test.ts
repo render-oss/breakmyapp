@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, freshEmail, suggestedVariants } from "../../src/agent/edgecases.js";
-import { anchorOf, matchEchoes, watchValue, type WatchedValue } from "../../src/agent/echoes.js";
+import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, freshEmail, freshText, suggestedVariants } from "../../src/agent/edgecases.js";
+import { anchorOf, matchEchoes, tagTokenOf, watchValue, type WatchedValue } from "../../src/agent/echoes.js";
 import { checkFill } from "../../src/agent/policy.js";
 import { toolByName } from "../../src/agent/tools.js";
 import type { FormField, FormRecord } from "../../src/core/types.js";
@@ -128,6 +128,18 @@ describe("edge-case values", () => {
     expect(freshEmail("qa.tester", TAG, new Set([defaultEmail]))).toBe(`qa.tester+${TAG}.2@example.com`);
   });
 
+  it("makes fresh run-tagged text values when the run already used one", () => {
+    const first = `O'Brien ${TAG}`;
+    expect(freshText("O'Brien", TAG)).toBe(first);
+    expect(edgeValue("apostrophe", "text", { tag: TAG, usedValues: new Set([first]) })).toBe(`O'Brien ${TAG}.2`);
+    expect(edgeValue("apostrophe", "text", { tag: TAG, usedValues: new Set([first, `O'Brien ${TAG}.2`]) })).toBe(`O'Brien ${TAG}.3`);
+    expect(edgeValue("html", "text", { tag: TAG, usedValues: new Set([`<b>Bold ${TAG}</b>`]) })).toBe(`<b>Bold ${TAG}.2</b>`);
+    const firstLong = edgeValue("long", "text", { tag: TAG });
+    const secondLong = edgeValue("long", "text", { tag: TAG, usedValues: new Set([firstLong]) });
+    expect(secondLong).toContain(`${TAG}.2`);
+    expect(secondLong).toHaveLength(300);
+  });
+
   it("reuses an address or value the run already typed for duplicate, else the default", () => {
     const used = `qa.tester+${TAG}@example.com`;
     expect(edgeValue("duplicate", "email", { tag: TAG, lastEmail: "first@example.com", fallback: used })).toBe("first@example.com");
@@ -203,5 +215,31 @@ describe("edge-case values shown again", () => {
     for (const name of ["A", "B", "C", "D", "E"]) list = watchValue(list, { value: `${name}'x ${TAG}`, variant: "apostrophe", field: "Name" }, TAG);
     expect(list.map((item) => item.value[0])).toEqual(["B", "C", "D", "E"]);
     expect(watchValue([], { value: "O'Brien", variant: "apostrophe", field: "Name" }, undefined)).toEqual([]);
+  });
+
+  it("keeps repeat-suffixed edge values from echoing earlier crawler or agent writes", () => {
+    expect(tagTokenOf(`O'Brien ${TAG}`, TAG)).toBe(TAG);
+    expect(tagTokenOf(`O'Brien ${TAG}.2`, TAG)).toBe(`${TAG}.2`);
+    expect(tagTokenOf(`<b>Bold ${TAG}.12</b>`, TAG)).toBe(`${TAG}.12`);
+    const agentWatched: WatchedValue[] = [{ value: `O'Brien ${TAG}.2`, variant: "apostrophe", field: "Display name" }];
+    // Crawler renamed a project with the base tag; agent saved Display name with .2.
+    expect(
+      matchEchoes(
+        [
+          { where: "li in ul", text: `O'Brien ${TAG}` },
+          { where: "#greeting in header", text: `Hi, O&#39;Brien ${TAG}.2` },
+        ],
+        agentWatched,
+        TAG,
+      ),
+    ).toEqual([{ typed: `O'Brien ${TAG}.2`, where: "#greeting in header", shown: `Hi, O&#39;Brien ${TAG}.2`, differs: true }]);
+    // Base-tag watch must not match a later .2 or trailing-digit sighting, and .2 must not match .20.
+    const baseWatched: WatchedValue[] = [{ value: `O'Brien ${TAG}`, variant: "apostrophe", field: "Project name" }];
+    expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}.2` }], baseWatched, TAG)).toEqual([]);
+    expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}2` }], baseWatched, TAG)).toEqual([]);
+    expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}.20` }], agentWatched, TAG)).toEqual([]);
+    expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}.2.` }], agentWatched, TAG)).toEqual([
+      { typed: `O'Brien ${TAG}.2`, where: "#greeting in header", shown: `Hi, O'Brien ${TAG}.2.` },
+    ]);
   });
 });

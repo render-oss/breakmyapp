@@ -94,6 +94,8 @@ export interface EdgeContext {
   fallback?: string;
   /** Email addresses this run already typed. A new edge-case address avoids them, so only "duplicate" repeats one. */
   usedEmails?: ReadonlySet<string>;
+  /** Run-tagged text values already used in this run, so only "duplicate" repeats one. */
+  usedValues?: ReadonlySet<string>;
   /** Today's date in the browser's timezone, for "today". Without it, the date of this process. */
   today?: string;
 }
@@ -116,30 +118,43 @@ export function freshEmail(local: string, tag: string | undefined, usedEmails?: 
   }
 }
 
+/** An unused run-tagged text value for `base`, skipping values already used in this run. */
+export function freshText(
+  base: string,
+  tag: string | undefined,
+  usedValues?: ReadonlySet<string>,
+  wrap: (tagged: string) => string = (s) => s,
+): string {
+  if (!tag) return wrap(base);
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? "" : `.${n}`;
+    const candidate = wrap(`${base} ${tag}${suffix}`);
+    if (!usedValues?.has(candidate)) return candidate;
+  }
+}
+
 /** The concrete value a variant types into a field of this kind. */
 export function edgeValue(variant: EdgeVariant, kind: FieldKind, ctx: EdgeContext): string {
   const tag = ctx.tag;
   const email = (local: string) => freshEmail(local, tag, ctx.usedEmails);
   switch (variant) {
     case "apostrophe":
-      return kind === "email" ? email(APOSTROPHE_LOCAL) : withTag("O'Brien", tag);
+      return kind === "email" ? email(APOSTROPHE_LOCAL) : freshText("O'Brien", tag, ctx.usedValues);
     case "plus":
-      return kind === "email" ? email("qa.tester+edge") : withTag("A+B", tag);
+      return kind === "email" ? email("qa.tester+edge") : freshText("A+B", tag, ctx.usedValues);
     case "duplicate":
       // An address or value this run already used, so the application has probably stored it once.
       return (kind === "email" ? ctx.lastEmail : ctx.lastValue) ?? ctx.fallback ?? (kind === "email" ? email("qa.tester") : withTag("Test value", tag));
     case "missing_at":
       return tag ? `qa.tester.${tag}.example.com` : "qa.tester.example.com";
     case "html":
-      return `<b>${withTag("Bold", tag)}</b>`;
-    case "long": {
-      const head = withTag("Long value", tag) + " ";
-      return head + "x".repeat(Math.max(0, LONG_LENGTH - head.length));
-    }
+      return freshText("Bold", tag, ctx.usedValues, (s) => `<b>${s}</b>`);
+    case "long":
+      return freshText("Long value", tag, ctx.usedValues, (s) => `${s} ${"x".repeat(Math.max(0, LONG_LENGTH - s.length - 1))}`);
     case "whitespace":
       return "   ";
     case "non_latin":
-      return withTag("Ελένη 测试 مريم", tag);
+      return freshText("Ελένη 测试 مريم", tag, ctx.usedValues);
     case "feb_30":
       return IMPOSSIBLE_DATE;
     case "today":

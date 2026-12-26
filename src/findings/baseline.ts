@@ -12,7 +12,7 @@ import type { WriteFlags } from "../core/config.js";
  * words: the target can be another preview address, and synthetic data carries each run's own tag.
  * These are taken out before two findings are compared.
  */
-const RUN_TAG = /bma-[0-9a-f]{6}(?:-[0-9a-z]{6})?/g;
+const RUN_TAG = /bma-[0-9a-f]{6}(?:\.\d+)?(?:-[0-9a-z]{6})?/g;
 /** The number of a record in an address: /projects/12/archive. A new database numbers records again. */
 const RECORD_NUMBER = /\/\d+(?=[/?#"]|$)/g;
 

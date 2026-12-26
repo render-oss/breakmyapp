@@ -311,4 +311,39 @@ describe("AI exploration with a scripted provider", () => {
     expect(provider.resultData(3, 0).note).toBeUndefined();
     expect(String(provider.resultData(4, 0).typed)).toMatch(/^qa\.tester\+bma-[a-z0-9]+\.2@example\.com$/);
   });
+
+  it("promotes steps_from last_navigation to all in propose_bug when short steps reuse an earlier email fill", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      { calls: [{ name: "fill_input", input: { ref: "f1.email" } }] },
+      { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }] },
+      { calls: [{ name: "fill_input", input: { ref: "f1.email", variant: "duplicate" } }] },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "Signing up with a duplicate email shows a generic error",
+              impact: "wrong_information",
+              category: "form",
+              expected: "A duplicate-email message.",
+              why_expected: "A signup form should tell the user when an email address is already taken.",
+              basis: "convention",
+              actual: "It shows a generic error message.",
+              visible_text: "Email already registered",
+            },
+          },
+        ],
+      },
+    ]);
+    await runAgainst(`${fixture.url}/signup`, {
+      maxPages: 1,
+      agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+    });
+    expect(provider.results[6]![0]!.isError).toBe(false);
+    const steps = provider.resultData(6, 0).steps as string[];
+    expect(steps.filter((line) => line === "/signup")).toHaveLength(2);
+  });
 });
