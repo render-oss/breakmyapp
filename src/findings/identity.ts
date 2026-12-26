@@ -131,6 +131,8 @@ export function isRunAddress(value: string | undefined, tag: string | undefined)
 export class Signups {
   /** Each registered address, with the steps that registered it when they also signed the visitor in. */
   private readonly registered = new Map<string, BrowserAction[] | undefined>();
+  /** Non-email run-tagged text values accepted by the application in this run. */
+  private readonly acceptedValues = new Set<string>();
 
   constructor(private readonly tag: string | undefined) {}
 
@@ -144,6 +146,11 @@ export class Signups {
     return [...this.registered.keys()];
   }
 
+  /** Every run-tagged text value the application has accepted in this run. */
+  values(): string[] {
+    return [...this.acceptedValues];
+  }
+
   /**
    * Call after a submit. `steps` are the steps since the page loaded, the submit last. When the
    * application accepted it, the fills that typed a new address are marked `unique`, in place.
@@ -153,6 +160,13 @@ export class Signups {
    */
   submitted(steps: BrowserAction[], outcome: { accepted: boolean; signedIn: boolean }): BrowserAction[] | undefined {
     if (!outcome.accepted) return undefined;
+    if (this.tag) {
+      for (const step of steps) {
+        if (step.kind === "fill" && step.value && step.value.includes(this.tag) && !step.value.includes("@")) {
+          this.acceptedValues.add(step.value);
+        }
+      }
+    }
     const fills = steps.filter((step) => step.kind === "fill" && isRunAddress(step.value, this.tag));
     if (fills.length === 0) return undefined;
     const fresh = fills.filter((fill) => !this.registered.has(fill.value as string));

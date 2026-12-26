@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+- The AI exploration session (`src/agent/session.ts`, `src/agent/tools.ts`,
+  `src/agent/edgecases.ts`, `src/agent/echoes.ts`, `src/findings/identity.ts`,
+  `src/findings/baseline.ts`, `src/explorer/explore.ts`) now refuses
+  `propose_bug` calls that combine `element_state` with `element_count` and
+  clarifies that `element_count` measures only newly added elements, promotes
+  `steps_from: "last_navigation"` hypotheses to the full session sequence when
+  the short steps or checks depend on an earlier email or run-tagged fill
+  (unless retrying a `CANNOT_REPLAY` failure), tracks accepted non-email
+  run-tagged fills across crawler forms, standalone Enter inputs, and agent
+  submits so repeated synthetic and edge-case probes use distinct `.N` tag
+  suffixes without false cross-matching in `matchEchoes`, and strips both `.N`
+  and `-nonce` suffixes in `RUN_TAG` baseline normalization.
+
 ## 0.6.1
 
 - The deterministic crawler (`src/explorer/discover.ts`,

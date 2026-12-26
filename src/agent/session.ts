@@ -23,7 +23,7 @@ import { evidenceContainsText, type ReviewRequest, type ReviewVerdict, type Surv
 import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
 import { ownedDeleteLocator } from "../explorer/deletes.js";
 import { syntheticValue } from "../explorer/forms.js";
-import { edgeValue, fieldKind, freshEmail, type EdgeVariant } from "./edgecases.js";
+import { edgeValue, fieldKind, freshEmail, freshTagged, type EdgeVariant } from "./edgecases.js";
 import { collectSightings, matchEchoes, watchValue, type Echo, type WatchedValue } from "./echoes.js";
 import { isDeleteControl, isSafeToFollow } from "../explorer/priority.js";
 import type { ScrollDirection } from "../browser/actions.js";
@@ -248,6 +248,36 @@ function typedValues(steps: BrowserAction[]): string[] {
 }
 
 /**
+ * True when the steps since the last navigation omit an earlier fill step that created a value the
+ * short steps or the proposal's checks depend on (for example, a duplicate signup reusing an email
+ * registered earlier, or a check naming a run-tagged record created before the last navigation).
+ */
+export function needsEarlierSteps(
+  allSteps: BrowserAction[],
+  shortSteps: BrowserAction[],
+  input: Pick<ProposeInput, "visible_text" | "element" | "field_value">,
+  tag: string | undefined,
+): boolean {
+  if (shortSteps.length >= allSteps.length) return false;
+  const earlier = allSteps.slice(0, allSteps.length - shortSteps.length);
+  const earlierCreated = new Set<string>();
+  for (const step of earlier) {
+    if (step.kind !== "fill" || !step.value) continue;
+    if ((tag && step.value.includes(tag)) || step.value.includes("@")) earlierCreated.add(step.value);
+  }
+  if (earlierCreated.size === 0) return false;
+  const shortTyped = new Set(shortSteps.filter((step) => step.kind === "fill" && step.value).map((step) => step.value as string));
+  for (const value of shortTyped) {
+    if (earlierCreated.has(value)) return true;
+  }
+  const checkTexts = [input.visible_text, input.element?.text, input.field_value].filter((value): value is string => Boolean(value));
+  for (const value of earlierCreated) {
+    if (!shortTyped.has(value) && checkTexts.some((text) => text.includes(value))) return true;
+  }
+  return false;
+}
+
+/**
  * Why a check on an element proves nothing for these steps, or undefined when it can stand. Text the
  * steps type shows because they typed it, and a field that holds what was typed into it is no bug.
  * Text that is gone, or shows twice, is evidence all the same: the control check before the last
@@ -357,6 +387,7 @@ export class AgentSession {
   /** The plain values this run typed, for the "duplicate" edge case: the last email, and the last value per field label. */
   private lastEmail?: string;
   private readonly usedEmails = new Set<string>();
+  private readonly usedValues = new Set<string>();
   private readonly lastValues = new Map<string, string>();
   /** The account this context is signed in to, when a form the agent submitted signed it up. */
   private readonly account: Account = {};
@@ -778,14 +809,18 @@ export class AgentSession {
     const tag = this.recorder.config.runTag;
     const kind = element.fieldKind ?? fieldKind({ label: element.name, type: element.type });
     const knownEmails = new Set([...this.recorder.signups.addresses(), ...this.usedEmails]);
+    const knownValues = new Set([...this.recorder.signups.values(), ...this.usedValues]);
     const lastEmail = this.lastEmail ?? this.recorder.signups.addresses().at(-1);
-    // Without a value, type the same tagged synthetic value the crawler would, with a fresh email when one was already used.
-    const fallback = kind === "email" ? freshEmail("qa.tester", tag, knownEmails) : syntheticValue({ name: element.name, label: element.name, type: element.type ?? "text", required: true }, tag);
+    // Without a value, type the same tagged synthetic value the crawler would, with a fresh email or tag when one was already used.
+    const fallback =
+      kind === "email"
+        ? freshEmail("qa.tester", tag, knownEmails)
+        : freshTagged(syntheticValue({ name: element.name, label: element.name, type: element.type ?? "text", required: true }, tag), tag, knownValues);
     // A variant makes a concrete value, so the step replays and exports like any other fill.
     // Today is the browser's day, which is the day the application's user is in.
     const today = variant === "today" ? await browserToday(this.ctx.page).catch(() => undefined) : undefined;
     const value = variant
-      ? edgeValue(variant, kind, { tag, lastEmail, lastValue: this.lastValues.get(element.name), fallback, usedEmails: knownEmails, today })
+      ? edgeValue(variant, kind, { tag, lastEmail, lastValue: this.lastValues.get(element.name), fallback, usedEmails: knownEmails, usedValues: knownValues, today })
       : (given ?? fallback);
     if (!value) return { ok: false, data: { error: `Give a value for "${element.name}"; there is no synthetic default for a ${element.type ?? "field"}.` } };
     const decision = checkFill(value);
@@ -810,6 +845,7 @@ export class AgentSession {
     // An address typed again by hand is often one the application already registered in this run.
     const retyped = kind === "email" && variant !== "duplicate" && (this.usedEmails.has(value) || this.recorder.signups.has(value));
     if (kind === "email") this.usedEmails.add(value);
+    if (tag && value.includes(tag) && variant !== "duplicate") this.usedValues.add(value);
     if (element.type === "password") this.beforePassword ??= await this.ctx.storedState();
     if (!variant || variant === "duplicate") {
       if (kind === "email" && value.includes("@")) this.lastEmail = value;
@@ -1021,7 +1057,12 @@ export class AgentSession {
 
   private async propose(input: ProposeInput): Promise<ToolResult> {
     if (this.steps.length === 0) return { ok: false, data: { error: "Navigate and interact first. A hypothesis needs a reproduction sequence." } };
-    const steps = input.steps_from === "all" ? this.steps : (reproductionSequences(this.steps)[0] ?? this.steps);
+    const shortSteps = reproductionSequences(this.steps)[0] ?? this.steps;
+    const retryShort = this.similarSuspected(input.title)?.reproduction.note.startsWith(CANNOT_REPLAY) === true;
+    const steps =
+      input.steps_from === "all" || (!retryShort && needsEarlierSteps(this.steps, shortSteps, input, this.recorder.config.runTag))
+        ? this.steps
+        : shortSteps;
     const invalid = assertionError(steps, input.visible_text, input.url_contains);
     if (invalid) return { ok: false, data: { error: invalid } };
     let stated: Assertion[];
@@ -1110,6 +1151,11 @@ export class AgentSession {
       } else {
         throw new Error("element_state, element_count, and field_value need element: a ref, or the exact text the element shows.");
       }
+    }
+    if (input.element_state !== undefined && input.element_count !== undefined) {
+      throw new Error(
+        'Pass either element_state or element_count, not both. element_count checks how many new elements the last step added (such as 2 when one Enter adds a row twice); for an element that stayed or became visible, pass element_state alone.',
+      );
     }
     if (input.element_state) checks.push({ kind: "element_state", value: input.element_state, element });
     if (input.element_count !== undefined) {

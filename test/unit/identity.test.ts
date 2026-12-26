@@ -99,6 +99,22 @@ describe("addresses a run registers", () => {
     signups.submitted(signup(second), { accepted: true, signedIn: false });
     expect(signups.addresses()).toEqual([EMAIL, second]);
   });
+
+  it("records accepted non-email tagged fills in values() without duplicates or refused values", () => {
+    const signups = new Signups(TAG);
+    const rename: BrowserAction[] = [
+      { kind: "fill", locator: { label: "Name" }, value: `O'Brien ${TAG}`, description: `fill Name "O'Brien ${TAG}"` },
+      { kind: "fill", locator: { label: "Email" }, value: EMAIL, description: `fill Email "${EMAIL}"` },
+      { kind: "fill", locator: { label: "Note" }, value: "plain text without tag", description: 'fill Note "plain text without tag"' },
+      { kind: "submit", description: "click Save" },
+    ];
+    signups.submitted(rename, { accepted: false, signedIn: false });
+    expect(signups.values()).toEqual([]);
+
+    signups.submitted(rename, { accepted: true, signedIn: false });
+    signups.submitted(rename, { accepted: true, signedIn: false });
+    expect(signups.values()).toEqual([`O'Brien ${TAG}`]);
+  });
 });
 
 describe("the values of a replay", () => {

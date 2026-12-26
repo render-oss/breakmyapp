@@ -1393,6 +1393,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       continue;
     }
     const steps = [...navigateSteps(pageUrl), fill, press];
+    input.signups?.submitted(steps, { accepted: submitAccepted(enterCapture, config.origin), signedIn: false });
     if (await reportHeld(enterCapture, steps, target.name)) continue;
     const now = ctx.page.url();
     const navigatedAway = canonicalUrl(now) !== pageUrl && inScope(now, config.origin);

@@ -13,7 +13,7 @@ import {
   retargetAssertion,
 } from "../../src/findings/assertion.js";
 import { assertionSchema } from "../../src/findings/schema.js";
-import { elementCheckError } from "../../src/agent/session.js";
+import { elementCheckError, needsEarlierSteps } from "../../src/agent/session.js";
 import { renderTest } from "../../src/report/tests.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Finding } from "../../src/core/types.js";
 
@@ -211,5 +211,27 @@ describe("element check guards", () => {
     expect(elementCheckError(steps, { kind: "element_state", value: "hidden", element: { text: "2026-02-30" } })).toBeUndefined();
     expect(elementCheckError(steps, { kind: "element_count", value: "2", element: { text: "2026-02-30" } })).toBeUndefined();
     expect(elementCheckError(steps, { kind: "field_value", value: "2026-03-02", element: { label: "Due date" } })).toBeUndefined();
+  });
+
+  it("promotes steps to the full sequence when short steps depend on earlier tagged or email fills", () => {
+    const email = "new-pro-bma-6445b8@example.test";
+    const project = "Journey alpha bma-6445b8";
+    const allSteps: BrowserAction[] = [
+      step("navigate", { url: "http://app.test/dashboard" }),
+      step("fill", { locator: { label: "Project name" }, value: project }),
+      step("submit"),
+      step("navigate", { url: "http://app.test/signup" }),
+      step("fill", { locator: { label: "Email" }, value: email }),
+      step("submit"),
+      step("navigate", { url: "http://app.test/signup" }),
+      step("fill", { locator: { label: "Email" }, value: email }),
+      step("submit"),
+    ];
+    const shortDup = allSteps.slice(6);
+    expect(needsEarlierSteps(allSteps, shortDup, { visible_text: "Something went wrong" }, "bma-6445b8")).toBe(true);
+
+    const shortDashboard = [step("navigate", { url: "http://app.test/dashboard" }), step("select", { value: "Archived" })];
+    expect(needsEarlierSteps([...allSteps.slice(0, 3), ...shortDashboard], shortDashboard, { visible_text: `${project} -1 tasks` }, "bma-6445b8")).toBe(true);
+    expect(needsEarlierSteps([...allSteps.slice(0, 3), ...shortDashboard], shortDashboard, { visible_text: "Old campaign" }, "bma-6445b8")).toBe(false);
   });
 });

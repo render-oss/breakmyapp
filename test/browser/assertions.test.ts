@@ -269,6 +269,7 @@ describe("richer assertions: element state, counts, field values, console errors
             propose("The due date field keeps an impossible date", { element: { ref: due }, field_value: "2026-02-30" }),
             propose("The due date field changes the date", { element: { text: "Due date" }, field_value: "2026-03-02" }),
             propose("Some element count changes", { element_count: 2 }),
+            propose("Visible and added at once", { element: { text: "Due date" }, element_state: "visible", element_count: 1 }),
           ];
         },
       },
@@ -277,6 +278,7 @@ describe("richer assertions: element state, counts, field values, console errors
     expect(guard.resultData(1, 1).error).toMatch(/is what the steps type into that field/);
     expect(guard.resultData(1, 2).error).toMatch(/field_value needs element.ref/);
     expect(guard.resultData(1, 3).error).toMatch(/need element/);
+    expect(guard.resultData(1, 4).error).toMatch(/Pass either element_state or element_count, not both/);
   }, 120_000);
 
   it("types the browser's date for the today edge case, and says what to look for", async () => {
