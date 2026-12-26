@@ -17,6 +17,7 @@ const esc = (text: string) =>
 
 describe("form and dialog checks against the application's API on another origin", () => {
   const servers: Server[] = [];
+  const sseResponses = new Set<ServerResponse>();
   let appOrigin = "";
   let apiOrigin = "";
   let apiHost = "";
@@ -31,11 +32,25 @@ describe("form and dialog checks against the application's API on another origin
     let lockedItems: Array<{ id: number; label: string }> = [];
 
     const layout = (title: string, body: string) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>
-<nav><a href="/">Home</a> <a href="/signup">Sign up</a> <a href="/tasks">Tasks</a> <a href="/settings">Settings</a> <a href="/gql">GraphQL</a> <a href="/cors-blocked">Locked</a></nav>
+<nav><a href="/">Home</a> <a href="/signup">Sign up</a> <a href="/tasks">Tasks</a> <a href="/settings">Settings</a> <a href="/gql">GraphQL</a> <a href="/cors-blocked">Locked</a> <a href="/spa-auth">Workspace</a></nav>
 <main>${body}</main></body></html>`;
 
     const appServer = createServer((req, res) => {
       const path = new URL(req.url ?? "/", appOrigin).pathname;
+      if (path === "/spa-events") {
+        res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-cache" });
+        res.write(": connected\n\n");
+        sseResponses.add(res);
+        req.on("close", () => sseResponses.delete(res));
+        return;
+      }
+      if (path === "/spa-chunk.js") {
+        setTimeout(() => {
+          res.writeHead(200, { "content-type": "application/javascript; charset=utf-8" });
+          res.end(`document.querySelector("main").innerHTML = '<h1>Workspace</h1><a href="/spa-report">Workspace report</a>';`);
+        }, 350);
+        return;
+      }
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       if (path === "/") {
         return res.end(
@@ -71,6 +86,11 @@ document.getElementById("clear-cache").addEventListener("click", () => {
 </form>
 <p id="sub-msg"></p>
 <script>
+document.querySelector('#signup-form button[type="submit"]').addEventListener("click", () => {
+  if (!document.getElementById("signup-form").checkValidity()) {
+    fetch("${apiOrigin}/heartbeat", { method: "POST", headers: { "content-type": "application/json" }, body: '{"ping":1}' }).catch(() => {});
+  }
+});
 document.getElementById("signup-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const err = document.getElementById("signup-error");
@@ -232,6 +252,59 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
           ),
         );
       }
+      if (path === "/spa-auth") {
+        return res.end(
+          layout(
+            "Workspace",
+            `<h1>Create workspace</h1>
+<form id="spa-form" aria-label="Create workspace">
+  <label for="ws-name">Workspace</label><input id="ws-name" name="workspace" type="text" required>
+  <button type="submit">Create workspace</button>
+</form>
+<script>
+new EventSource("/spa-events");
+document.getElementById("spa-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = document.getElementById("ws-name").value;
+  if (!name) return;
+  const r = await fetch("${apiOrigin}/spa-workspaces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+  if (r.ok) {
+    history.pushState({}, "", "/spa-workspace");
+    const s = document.createElement("script");
+    s.src = "/spa-chunk.js";
+    document.body.appendChild(s);
+  }
+});
+</script>`,
+          ),
+        );
+      }
+      if (path === "/spa-workspace") {
+        return res.end(
+          layout(
+            "Workspace",
+            `<h1>Loading workspace</h1>
+<script>
+fetch("${apiOrigin}/spa-bootstrap").then(() => {
+  const s = document.createElement("script");
+  s.src = "/spa-chunk.js";
+  document.body.appendChild(s);
+}).catch(() => {});
+</script>`,
+          ),
+        );
+      }
+      if (path === "/spa-report") {
+        return res.end(
+          layout(
+            "Workspace report",
+            `<h1>Workspace report</h1>
+<script>
+fetch("${apiOrigin}/spa-report").catch(() => {});
+</script>`,
+          ),
+        );
+      }
       res.end(layout("Home", "<h1>Home</h1>"));
     });
 
@@ -259,6 +332,7 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
       if (url.pathname === "/mode") return json(200, { fixed });
       const raw = await readBody(req);
       if (url.pathname === "/cache/clear" && req.method === "POST") return json(200, { cleared: true });
+      if (url.pathname === "/heartbeat" && req.method === "POST") return json(202, { ok: true });
       if (url.pathname === "/signup" && req.method === "POST") {
         const body = JSON.parse(raw || "{}") as { name?: string; email?: string; password?: string };
         const email = String(body.email ?? "");
@@ -311,6 +385,17 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
         if (!email.includes("@")) return json(200, { data: null, errors: [{ message: "Enter a valid email address." }] });
         return json(200, { data: { invite: { ok: true } } });
       }
+      if (url.pathname === "/spa-workspaces" && req.method === "POST") {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        return json(201, { ok: true });
+      }
+      if (url.pathname === "/spa-bootstrap" && req.method === "GET") {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        return json(200, { ok: true });
+      }
+      if (url.pathname === "/spa-report" && req.method === "GET") {
+        return fixed ? json(200, { ok: true }) : json(500, { error: "boom" });
+      }
       json(404, { error: "not found" });
     });
 
@@ -323,10 +408,12 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
     apiHost = `127.0.0.1:${apiPort}`;
     apiOrigin = `http://${apiHost}`;
 
-    result = await runAgainst(`${appOrigin}/`, { allowWrites: true, allowDeletes: true, viewport: "desktop", maxPages: 10, maxActions: 100 });
+    result = await runAgainst(`${appOrigin}/`, { allowWrites: true, allowDeletes: true, viewport: "desktop", maxPages: 12, maxActions: 100 });
   }, 180_000);
 
   afterAll(async () => {
+    for (const res of sseResponses) res.end();
+    sseResponses.clear();
     await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
   });
 
@@ -334,7 +421,9 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
     const confirmed = result.findings.filter((finding) => finding.status === "confirmed");
     const titles = confirmed.map((finding) => finding.title);
 
-    const invalidEmail = confirmed.find((finding) => finding.signature.includes("invalid-email"));
+    const invalidEmails = confirmed.filter((finding) => finding.signature.includes("invalid-email"));
+    expect(invalidEmails).toHaveLength(1);
+    const invalidEmail = invalidEmails[0];
     expect(invalidEmail?.title).toContain("on /signup accepts an invalid email address");
     expect(invalidEmail?.actual).toBe(`POST ${apiHost}/newsletter → 200`);
 
@@ -351,6 +440,12 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
 
     const dismissed = confirmed.find((finding) => finding.signature.includes(":dismissed:"));
     expect(dismissed?.title).toBe(`Dismissing "Clear the cache?" still sends POST ${apiHost}/cache/clear`);
+  });
+
+  it("discovers and confirms SPA bugs behind delayed cross-origin fetches and lazy script chunks", () => {
+    const confirmed = result.findings.filter((finding) => finding.status === "confirmed");
+    const spaReport = confirmed.find((finding) => finding.route === "/spa-report");
+    expect(spaReport?.actual).toContain(`GET ${apiHost}/spa-report → 500`);
   });
 
   it("reports zero false positives on GraphQL 200 validation errors and CORS-blocked saves, and records CORS skip reasons", () => {
@@ -384,11 +479,15 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
   it("verifies cross-origin dismissed-confirm and invalid-email findings as broken before a fix and fixed after", async () => {
     const dismissed = result.findings.find((finding) => finding.status === "confirmed" && finding.signature.includes(":dismissed:"))!;
     const invalidEmail = result.findings.find((finding) => finding.status === "confirmed" && finding.signature.includes("invalid-email"))!;
+    const spaReport = result.findings.find((finding) => finding.status === "confirmed" && finding.route === "/spa-report")!;
     expect(dismissed).toBeDefined();
     expect(invalidEmail).toBeDefined();
+    expect(spaReport).toBeDefined();
 
     const stillBroken = await verifyFinding(dismissed, result.dir);
     expect(stillBroken.status).toBe("broken");
+    const spaBroken = await verifyFinding(spaReport, result.dir);
+    expect(spaBroken.status).toBe("broken");
 
     fixed = true;
     try {
@@ -399,6 +498,10 @@ document.getElementById("locked-list").addEventListener("click", (e) => {
       const fixedEmail = await verifyFinding(invalidEmail, result.dir);
       expect(fixedEmail.status).toBe("fixed");
       expect(fixedEmail.exitCode).toBe(0);
+
+      const fixedSpa = await verifyFinding(spaReport, result.dir);
+      expect(fixedSpa.status).toBe("fixed");
+      expect(fixedSpa.exitCode).toBe(0);
     } finally {
       fixed = false;
     }

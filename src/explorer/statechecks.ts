@@ -1,7 +1,8 @@
 import type { Page } from "playwright";
 import { resolveLocator, type NavigationResult } from "../browser/actions.js";
-import { originOf, requestName, routePath, routePattern } from "../core/scope.js";
+import { inScope, originOf, requestName, routePath, routePattern } from "../core/scope.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type FormField, type FormRecord, type InputTarget, type NetworkEvent } from "../core/types.js";
+import { thirdPartyVendor } from "../detectors/thirdparty.js";
 import { allOf, baselineOf, bugShows, collapseSpace, elementLocator, pageText, type Baseline } from "../findings/assertion.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import type { Verifier } from "../findings/reproduce.js";
@@ -328,9 +329,15 @@ export function dragStep(targets: InputTarget[]): BrowserAction | undefined {
 /** Requests a page sends whatever the user does: a beacon or a log line about the click is not what the dialog asked about. */
 const TELEMETRY = /(^|[\/_.-])(track|tracking|analytics?|telemetry|beacon|metrics?|collect|events?|logs?|ping|heartbeat)([\/_.-]|$)/i;
 
-/** The requests that were held back after a confirm was dismissed, without the page's telemetry. */
-export function heldWrites(capture: Capture): NetworkEvent[] {
-  return capture.network.filter((event) => event.failure === HELD_AFTER_DISMISS && event.resourceType !== "ping" && !TELEMETRY.test(routePath(event.url)));
+/** The requests that were held back after a confirm was dismissed, without the page's telemetry or same-origin proxied vendors. */
+export function heldWrites(capture: Capture, origin?: string): NetworkEvent[] {
+  return capture.network.filter(
+    (event) =>
+      event.failure === HELD_AFTER_DISMISS &&
+      event.resourceType !== "ping" &&
+      !TELEMETRY.test(routePath(event.url)) &&
+      !(origin && inScope(event.url, origin) && thirdPartyVendor(event.url)),
+  );
 }
 
 /**
