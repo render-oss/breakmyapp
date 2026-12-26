@@ -32,16 +32,19 @@
   submits so repeated edge-case probes use distinct `.N` tag suffixes without
   false cross-matching in `matchEchoes`, and strips both `.N` and `-nonce`
   suffixes in `RUN_TAG` baseline normalization.
-- Avoided duplicate Playwright Chromium installs when concurrent launches race
-  (`src/browser/ensure.ts`), stabilized WebKit form-submit navigation in exported
-  `VISIT` tests (`src/report/tests.ts`), consolidated `.N` repeat-suffix logic
-  in `src/agent/edgecases.ts`, and upgraded GitHub Actions workflows and actions
-  to Node 24-native versions.
+- Avoided duplicate Playwright browser installs when concurrent launches race
+  (`src/browser/engines.ts`), stabilized WebKit form-submit navigation in
+  exported `VISIT` tests (`src/report/tests.ts`), consolidated `.N`
+  repeat-suffix logic in `src/agent/edgecases.ts`, and upgraded GitHub Actions
+  workflows and actions to Node 24-native versions.
 - Automated npm Trusted Publishing and MCP Registry (`server.json`) publishing
   via GitHub Actions OIDC (`.github/workflows/release.yml`), published the
-  2026-12-26 AI builder benchmark reports for Claude Code and Codex, and recorded
-  updated bugbench history (`28/30` Anthropic and `26/30` OpenAI recall at 100%
-  precision and 0 clean false positives).
+  2026-12-26 AI builder benchmark reports for Claude Code and Codex, and
+  recorded single-run planted-bug bugbench history on commit `dcd1d43`
+  (`benchmark/bugbench/history.jsonl:272-274`: `25/30` crawler baseline,
+  `26/30` OpenAI, and `28/30` Anthropic recall with 1 suspected bug
+  `filter-archived-shows-active`, all at 100% precision and 0 clean false
+  positives).
 
 ## 0.6.1
 
