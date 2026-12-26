@@ -3,5 +3,5 @@
   "url": "https://project-pebble-planner.lovable.app",
   "generated": "2026-12-26",
   "tool": "Lovable",
-  "notes": "Built in Lovable (lovable.dev) in a new project from benchmark/prompt.md without its heading, with one prompt and no follow-up, and published to project-pebble-planner.lovable.app backed by Lovable Cloud (c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud)."
+  "notes": "Built in Lovable (lovable.dev) in a new project from benchmark/prompt.md without its heading, with one prompt and no follow-up, and published to project-pebble-planner.lovable.app backed by Lovable Cloud (c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud). Auto-confirm email signups was enabled in Lovable Cloud Auth settings so synthetic signups could reach authenticated routes without email inbox verification."
 }
