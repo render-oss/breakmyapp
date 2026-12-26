@@ -12,7 +12,7 @@ finds in a fresh browser context, and prints each one the moment it is
 confirmed. No account, no API key, nothing leaves your machine.
 
 ```
-BreakMyApp 0.6.1
+BreakMyApp 0.6.2
 Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900 + mobile 390×844
 
   0:01  /                      12 links, 1 button

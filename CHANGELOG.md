@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## 0.6.2
+
+- Upgraded default AI review models (`src/agent/registry.ts`, `src/cli/index.ts`,
+  `README.md`, `benchmark/README.md`) to `claude-opus-5-6` (Anthropic) and
+  `gpt-6.2-sol` (OpenAI), and added pricing tables (`src/agent/pricing.ts`) for
+  `claude-fable-5-2`, `claude-opus-5-6`, `claude-sonnet-5-6`, `gpt-6.3-astra`,
+  and `gpt-6.2-sol`.
+- Improved AI agent link, hover, before-state, and survey coverage
+  (`src/explorer/discover.ts`, `src/agent/elements.ts`, `src/browser/actions.ts`,
+  `src/agent/session.ts`, `src/agent/review.ts`, `src/agent/loop.ts`): discovered
+  distinct `(href, name)` anchors with unique `{ role: "link", name }` or
+  attribute-qualified shared-href selectors, verified live link `href` and label
+  in `currentRef` and `renamed`, upgraded delegated hover sampling to two-pass
+  `selectorPart`-first round-robin, passed `pageTextBefore` to the reviewer so
+  filter and view-switch bugs compare before and after text, allowed one
+  re-survey on dynamic routes when special inputs appear, and included routes on
+  initial findings in the agent prompt.
 - The AI exploration session (`src/agent/session.ts`, `src/agent/tools.ts`,
   `src/agent/edgecases.ts`, `src/agent/echoes.ts`, `src/findings/identity.ts`,
   `src/findings/baseline.ts`, `src/explorer/explore.ts`) now refuses
@@ -15,6 +32,16 @@
   submits so repeated edge-case probes use distinct `.N` tag suffixes without
   false cross-matching in `matchEchoes`, and strips both `.N` and `-nonce`
   suffixes in `RUN_TAG` baseline normalization.
+- Avoided duplicate Playwright Chromium installs when concurrent launches race
+  (`src/browser/ensure.ts`), stabilized WebKit form-submit navigation in exported
+  `VISIT` tests (`src/report/tests.ts`), consolidated `.N` repeat-suffix logic
+  in `src/agent/edgecases.ts`, and upgraded GitHub Actions workflows and actions
+  to Node 24-native versions.
+- Automated npm Trusted Publishing and MCP Registry (`server.json`) publishing
+  via GitHub Actions OIDC (`.github/workflows/release.yml`), published the
+  2026-12-26 AI builder benchmark reports for Claude Code and Codex, and recorded
+  updated bugbench history (`28/30` Anthropic and `26/30` OpenAI recall at 100%
+  precision and 0 clean false positives).
 
 ## 0.6.1
 
