@@ -262,7 +262,7 @@ function formCandidates(input: DetectInput): Candidate[] {
   if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
   // GraphQL answers validation errors with HTTP 200, so HTTP status alone proves acceptance only for non-GraphQL writes.
   const accepted = submitWrites(capture, origin, { withDelete: true }).find(
-    (event) => event.status !== undefined && event.status < 400 && !event.graphql,
+    (event) => event.status !== undefined && event.status < 400 && !event.graphql && event.sentInvalidEmail !== false,
   );
   if (!accepted) return [];
   const target = requestName(accepted.url, origin);

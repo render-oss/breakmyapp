@@ -120,6 +120,8 @@ export interface NetworkEvent {
   graphqlRead?: true;
   /** True when the request is a GraphQL operation POST (HTTP 200 can still hold GraphQL errors). */
   graphql?: true;
+  /** For a state-changing response: whether the request URL or body carried the invalid-email probe value. */
+  sentInvalidEmail?: boolean;
 }
 
 export interface Capture {

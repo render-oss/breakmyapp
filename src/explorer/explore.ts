@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { Request } from "playwright";
-import { fromForeignFrame, SETTLE_MS, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
+import { fromForeignFrame, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
 import { detect, failedApiCall, isAppRequest, isServerFailure, refusesInput, type DetectContext } from "../detectors/index.js";
 import { plural } from "../core/output.js";
@@ -670,7 +670,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           sent.push(request);
         }
       };
+      const markDone = (request: Request) => {
+        done.add(request);
+      };
+      const onResponse = (response: { request(): Request }) => markDone(response.request());
       ctx.page.on("request", onRequest);
+      ctx.page.on("response", onResponse);
+      ctx.page.on("requestfailed", markDone);
       try {
         ctx.resetCapture();
         // One interaction, as a submit of values the crawl already typed once always was.
@@ -683,33 +689,11 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
           }
         }
         count();
-        const deadline = Date.now() + SETTLE_MS;
-        // A request is answered when its response arrives, or it fails. Its body is not waited for:
-        // a page that moves on after a 201 never finishes reading it. The quiet window below gives
-        // the page the moment it takes to show what the body says.
-        const answered = (request: Request) =>
-          request
-            .response()
-            .catch(() => undefined)
-            .then(() => {
-              done.add(request);
-            });
-        for (;;) {
-          const left = deadline - Date.now();
-          if (left <= 0) break;
-          const pending = sent.filter((request) => !done.has(request));
-          if (pending.length > 0) {
-            await Promise.race([Promise.all(pending.map(answered)), new Promise((resolve) => setTimeout(resolve, left).unref())]);
-            continue;
-          }
-          // Every request so far has its answer. One the page sends on that answer starts within
-          // the quiet window the crawl waits for after any input.
-          await ctx.waitForQuietCapture(300, Math.min(left, 1_500));
-          // No request started in that window: the page has its answers, and shows them as it gets them.
-          if (sent.every((request) => done.has(request))) break;
-        }
+        await ctx.waitForQuietCapture(300, 1_500);
       } finally {
         ctx.page.off("request", onRequest);
+        ctx.page.off("response", onResponse);
+        ctx.page.off("requestfailed", markDone);
       }
       const capture = ctx.flushCapture();
       const isPendingWrite = (request: Request) => isWriteMethod(request.method()) && !isGraphQLRead(request) && !done.has(request);

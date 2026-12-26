@@ -31,6 +31,7 @@ const VENDORS: Array<[string, RegExp]> = [
   ["Plausible", /plausible\.io|\/js\/script\.js\b/i],
   ["Fathom", /usefathom|cdn\.fathom/i],
   ["Vercel Analytics", /\/_vercel\/insights|\/_vercel\/speed-insights|va\.vercel-scripts/i],
+  ["Lovable Analytics", /\/__l5e\/(trackevents|events\.)/i],
   ["New Relic", /newrelic|nr-data\.net/i],
   ["LaunchDarkly", /launchdarkly/i],
   ["Statsig", /statsig/i],
