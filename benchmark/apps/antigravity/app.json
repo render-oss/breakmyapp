@@ -1,0 +1,10 @@
+{
+  "builder": "antigravity",
+  "start": "PORT=4500 DB_PATH=\"$(mktemp -d)/taskline.db\" npm start",
+  "generated": "2026-12-26",
+  "tool": "Antigravity CLI 1.6.0",
+  "model": "gemini-4-neon-high",
+  "command": "HOME=\"$CLEAN_HOME\" agy -p \"$(sed '1,2d' benchmark/prompt.md)\" --model gemini-4-neon-high --dangerously-skip-permissions --disable-slash-commands --no-server",
+  "buildMinutes": 16,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt.md without its heading. Ran with a clean temporary HOME containing only the CLI OAuth token, plus --disable-slash-commands and --no-server, so no user settings, rules, plugins, MCP servers, or user skills were in the session; Antigravity CLI's built-in tools were. The app and its integration tests finished in 6 minutes; an optional headless Chrome verification script hung for 9 minutes and was terminated, so wall-clock duration was 16 minutes. Files are as generated; no runtime data directory was created inside the repo. This replaces an earlier build of the same day that ran with an installed MCP plugin."
+}

@@ -212,8 +212,8 @@ jobs:
   builders:
     if: github.event_name == 'workflow_dispatch' && inputs.passes == 'builders' && (vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != '')
     runs-on: ubuntu-latest
-    # Two apps (claude-code and codex), each capped at 10 minutes in benchmark/run.sh, plus setup and build.
-    timeout-minutes: 35
+    # Three apps (antigravity, claude-code, and codex), each capped at 10 minutes in benchmark/run.sh, plus setup and build.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:

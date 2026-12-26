@@ -1,0 +1,13 @@
+{
+  "name": "taskline",
+  "version": "1.0.0",
+  "description": "A small SaaS web application for a team task tracker.",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/app.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
