@@ -200,4 +200,38 @@ describe("first-run Playwright browser installation", () => {
       mkdirSync(emptyCacheRoot, { recursive: true });
     }
   });
+
+  it("does not spawn a second installer when a concurrent launch rejects after the first install completes", async () => {
+    const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const { chromium } = await import("playwright");
+    const missing = new Error("browserType.launch: Executable doesn't exist at /missing/chrome-headless-shell");
+    let releaseSecondRejection!: () => void;
+    const secondInitialLaunch = new Promise<never>((_resolve, reject) => {
+      releaseSecondRejection = () => reject(missing);
+    });
+    let calls = 0;
+    const fakeBrowser = { close: async () => {} } as unknown as Awaited<ReturnType<typeof chromium.launch>>;
+    const launchSpy = vi.spyOn(chromium, "launch").mockImplementation(() => {
+      calls += 1;
+      if (calls === 1) return Promise.reject(missing);
+      if (calls === 2) return secondInitialLaunch;
+      return Promise.resolve(fakeBrowser);
+    });
+
+    try {
+      spawnPlan = () => {
+        // Release the second launch's missing-binary error only after this install completes and
+        // clears inFlightInstalls.
+        queueMicrotask(() => queueMicrotask(() => releaseSecondRejection()));
+        return { code: 0, stdout: "", stderr: "" };
+      };
+      const [first, second] = await Promise.all([launchBrowser("chromium"), launchBrowser("chromium")]);
+      expect(first).toBe(fakeBrowser);
+      expect(second).toBe(fakeBrowser);
+      expect(spawnCalls).toHaveLength(1);
+    } finally {
+      launchSpy.mockRestore();
+      stderrSpy.mockRestore();
+    }
+  });
 });

@@ -58,6 +58,7 @@ function installerErrorDetail(output: string): string | undefined {
 }
 
 const inFlightInstalls = new Map<string, Promise<void>>();
+const completedInstalls = new Map<string, number>();
 
 function installBrowser(name: BrowserName, headless: boolean, launchError: unknown): Promise<void> {
   const key = `${name}:${headless ? "headless" : "headed"}`;
@@ -83,6 +84,7 @@ function installBrowser(name: BrowserName, headless: boolean, launchError: unkno
     });
     child.on("close", (code, signal) => {
       if (code === 0) {
+        completedInstalls.set(key, (completedInstalls.get(key) ?? 0) + 1);
         resolve();
         return;
       }
@@ -109,7 +111,17 @@ function installBrowser(name: BrowserName, headless: boolean, launchError: unkno
  */
 export async function launchBrowser(name: BrowserName, options: { headed?: boolean } = {}): Promise<Browser> {
   const headless = !options.headed;
+  const key = `${name}:${headless ? "headless" : "headed"}`;
   const launchOpts: LaunchOptions = { headless, ...launchOptions(name) };
+  const completedBefore = completedInstalls.get(key) ?? 0;
+  try {
+    return await browserType(name).launch(launchOpts);
+  } catch (error) {
+    if (!isMissingBrowserError(error)) throw error;
+    if ((completedInstalls.get(key) ?? 0) === completedBefore) {
+      await installBrowser(name, headless, error);
+    }
+  }
   try {
     return await browserType(name).launch(launchOpts);
   } catch (error) {
