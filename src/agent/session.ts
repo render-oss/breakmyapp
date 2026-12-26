@@ -619,8 +619,9 @@ export class AgentSession {
    */
   private async currentRef(ref: string, kinds: ElementRef["kind"][]): Promise<ElementRef> {
     const element = this.requireRef(ref, kinds);
-    // A label or a role and name find an element by what it is called.
-    if (!element.locator.css) return element;
+    // A label or a role and name find non-link controls by what they are called. Links always verify
+    // their live href so an in-page mutation cannot retarget a listed safe link to another URL.
+    if (element.kind !== "link" && !element.locator.css) return element;
     const page = this.ctx.page;
     // A file input is often hidden, and an upload takes it hidden.
     const listed = (await listedAs(resolveLocator(page, element.locator))) ?? (element.file ? await listedAs(uploadTarget(page, element.locator)) : undefined);
@@ -642,7 +643,9 @@ export class AgentSession {
     }
     const word = (kind: ElementRef["kind"]) => (kind === "submit" ? "submit button" : kind);
     const other = same[0] ?? listed[0];
-    const now = other ? `the ${word(other.kind)} "${other.name}"` : `not a ${word(element.kind)} the page offers: it may be disabled, or another element took its place`;
+    const now = other
+      ? `the ${word(other.kind)} "${other.name}"${other.kind === "link" && other.href ? ` (${other.href})` : ""}`
+      : `not a ${word(element.kind)} the page offers: it may be disabled, or another element took its place`;
     throw new Error(
       `Ref "${ref}" was listed as the ${word(element.kind)} "${element.name}", and the element there is now ${now}. Nothing was done. Call list_interactive_elements again and use the ref it gives.`,
     );

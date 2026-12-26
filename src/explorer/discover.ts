@@ -226,13 +226,13 @@ function scrapePage(probe?: Element | null): RawPage {
       addTarget(el, { hover: true, ownHover: true });
       continue;
     }
-    const items: Array<{ el: Element; part: string; label: string; hasData: boolean }> = [];
+    const items: Array<{ el: Element; part: string; label: string }> = [];
     for (const item of Array.from(el.querySelectorAll("*"))) {
       if (item.childElementCount > 0 || item.matches(INTERACTIVE) || item.closest(INTERACTIVE) || !visible(item)) continue;
       const label = text(item);
       if (!label || label.length > 40) continue;
       const part = selectorPart(item);
-      items.push({ el: item, part, label, hasData: part.includes("[data-") });
+      items.push({ el: item, part, label });
     }
     const pickedParts = new Set<string>();
     const pickedKeys = new Set<string>();
@@ -651,8 +651,9 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
         if (matches) return { href: anchor.href, name: anchor.name, locator: { role: "link", name: anchor.name }, visible: anchor.visible };
       }
       const css = scopedLinkSelector(anchor.css, anchor.href, anchor.rawHref);
-      const locator: Locator = anchor.name ? { css, role: "link", name: anchor.name } : { css };
-      return { href: anchor.href, name: anchor.name, locator, visible: anchor.visible };
+      // Omit role and name here because the link name is not unique; a shifted positional selector
+      // must fail rather than fall back to getByRole("link", { name }).first() on another anchor.
+      return { href: anchor.href, name: anchor.name, locator: { css }, visible: anchor.visible };
     }),
   );
 
