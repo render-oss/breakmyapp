@@ -1,0 +1,1555 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.1",
+    "runId": "2026-12-26_03-26-45",
+    "target": "http://127.0.0.1:4500/",
+    "startedAt": "2026-12-26T03:26:45.666Z",
+    "finishedAt": "2026-12-26T03:31:44.075Z",
+    "durationMs": 298409,
+    "pages": 10,
+    "interactions": 161,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 40,
+      "maxActions": 150,
+      "maxDepth": 4,
+      "timeoutMs": 600000
+    },
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 0,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 100,
+      "pages": 10,
+      "interactions": 161
+    },
+    "timeToFirstFindingMs": null,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form's submit leaves the page for /projects/:id"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Project options\""
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Project options\""
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "needs --allow-deletes"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "needs --allow-deletes"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "its date field is a date picker, which cannot hold a day that does not exist"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/signup",
+            "reason": "/signup now sends the run on to /dashboard"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no page that listens for keys"
+          }
+        ]
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete task\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete task\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-5 · 60 steps · 47 actions · 0 reviews (0 rejected) · 6 pages surveyed · 1587k tokens (1575k in, 1527k cached, 12k out) · est. $0.06 · no confirmed findings · stopped: reached the limit of 60 model steps",
+    "agentTokens": {
+      "input": 3098,
+      "cachedInput": 1527283,
+      "cacheWrite": 44277,
+      "output": 12373,
+      "total": 1587031
+    },
+    "agentCostUsd": 0.056426155,
+    "agentConfirmed": 0
+  },
+  "findings": [],
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Pricing · Tasktide",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-1.png",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 781,
+      "redirectedTo": "http://127.0.0.1:4500/pricing"
+    },
+    {
+      "url": "http://127.0.0.1:4500/login",
+      "route": "/login",
+      "title": "Log in · Tasktide",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/pricing",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-2.png",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > section > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 9,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Sign up · Tasktide",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/pricing",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-3.png",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": true,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password At least 8 characters.",
+              "required": true,
+              "locator": {
+                "label": "Password At least 8 characters."
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > section > form > button",
+            "role": "button",
+            "name": "Sign up"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard",
+      "route": "/dashboard",
+      "title": "Dashboard · Tasktide",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-4.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/dashboard?filter=active",
+        "http://127.0.0.1:4500/dashboard?filter=archived"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 771
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard?filter=active",
+      "route": "/dashboard",
+      "title": "Dashboard · Tasktide",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-5.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/dashboard?filter=active",
+        "http://127.0.0.1:4500/dashboard?filter=archived",
+        "http://127.0.0.1:4500/projects/2",
+        "http://127.0.0.1:4500/projects/1"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 771
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard?filter=archived",
+      "route": "/dashboard",
+      "title": "Dashboard · Tasktide",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-6.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/dashboard?filter=active",
+        "http://127.0.0.1:4500/dashboard?filter=archived"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 769
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Test User bma-5d9290 · Tasktide",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-7.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Project options",
+          "locator": {
+            "role": "button",
+            "name": "Project options",
+            "css": "main > details > summary"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/1/rename",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Rename"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 2,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/1/archive",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Archive project"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 3,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/1/tasks",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Task",
+              "required": true,
+              "locator": {
+                "label": "Task"
+              }
+            },
+            {
+              "name": "due_date",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "css": "main > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 17,
+      "findingIds": [],
+      "loadMs": 773
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/2",
+      "route": "/projects/:id",
+      "title": "O'Brien bma-5d9290 · Tasktide",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-8.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Project options",
+          "locator": {
+            "role": "button",
+            "name": "Project options",
+            "css": "main > details > summary"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/2/rename",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Rename"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 2,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/2/archive",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Archive project"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 3,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/2/tasks",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Task",
+              "required": true,
+              "locator": {
+                "label": "Task"
+              }
+            },
+            {
+              "name": "due_date",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "css": "main > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 17,
+      "findingIds": [],
+      "loadMs": 771
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Tasktide",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-9.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone Used to determine which tasks are due today or overdue.",
+              "required": false,
+              "locator": {
+                "css": "main > section > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > section > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 772
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings?saved=1",
+      "route": "/settings",
+      "title": "Settings · Tasktide",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/settings",
+      "viewport": "desktop",
+      "screenshot": "screenshots/page-10.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone Used to determine which tasks are due today or overdue.",
+              "required": false,
+              "locator": {
+                "css": "main > section > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > section > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/login",
+      "route": "/login",
+      "title": "Log in · Tasktide",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/pricing",
+      "viewport": "mobile",
+      "screenshot": "screenshots/mobile-1.png",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > section > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 3,
+      "findingIds": [],
+      "loadMs": 768
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Test User bma-5d9290 · Tasktide",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "screenshot": "screenshots/mobile-2.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Project options",
+          "locator": {
+            "role": "button",
+            "name": "Project options",
+            "css": "main > details > summary"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/1/rename",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Rename"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 2,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/1/archive",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Archive project"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 3,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/1/tasks",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Task",
+              "required": true,
+              "locator": {
+                "label": "Task"
+              }
+            },
+            {
+              "name": "due_date",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "css": "main > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 4,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/2/toggle",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(1) > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Mark as done"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 5,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/2/delete",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(1) > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Delete task"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 6,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/3/toggle",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(2) > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Mark as done"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 7,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/3/delete",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(2) > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Delete task"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 8,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/1/toggle",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(3) > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Mark as not done"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 9,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/1/delete",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(3) > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Delete task"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 15,
+      "findingIds": [],
+      "loadMs": 768
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard?filter=active",
+      "route": "/dashboard",
+      "title": "Dashboard · Tasktide",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "mobile",
+      "screenshot": "screenshots/mobile-3.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/dashboard?filter=active",
+        "http://127.0.0.1:4500/dashboard?filter=archived",
+        "http://127.0.0.1:4500/projects/6",
+        "http://127.0.0.1:4500/projects/5",
+        "http://127.0.0.1:4500/projects/4",
+        "http://127.0.0.1:4500/projects/3",
+        "http://127.0.0.1:4500/projects/2",
+        "http://127.0.0.1:4500/projects/1"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 767
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Tasktide",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "mobile",
+      "screenshot": "screenshots/mobile-4.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone Used to determine which tasks are due today or overdue.",
+              "required": false,
+              "locator": {
+                "css": "main > section > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > section > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 773
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Sign up · Tasktide",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/pricing",
+      "viewport": "mobile",
+      "screenshot": "screenshots/mobile-5.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/dashboard?filter=active",
+        "http://127.0.0.1:4500/dashboard?filter=archived",
+        "http://127.0.0.1:4500/projects/8",
+        "http://127.0.0.1:4500/projects/7",
+        "http://127.0.0.1:4500/projects/6",
+        "http://127.0.0.1:4500/projects/5",
+        "http://127.0.0.1:4500/projects/4",
+        "http://127.0.0.1:4500/projects/3",
+        "http://127.0.0.1:4500/projects/2",
+        "http://127.0.0.1:4500/projects/1"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 768
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/2",
+      "route": "/projects/:id",
+      "title": "O'Brien bma-5d9290 · Tasktide",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "screenshot": "screenshots/mobile-6.png",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Project options",
+          "locator": {
+            "role": "button",
+            "name": "Project options",
+            "css": "main > details > summary"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/logout",
+          "fields": [],
+          "submitLocator": {
+            "css": "header > div > nav > form > button",
+            "role": "button",
+            "name": "Log out"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 1,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/2/rename",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Rename"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 2,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/2/archive",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > details > div > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Archive project"
+          },
+          "opener": {
+            "css": "main > details > summary",
+            "role": "button",
+            "name": "Project options"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 3,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/projects/2/tasks",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Task",
+              "required": true,
+              "locator": {
+                "label": "Task"
+              }
+            },
+            {
+              "name": "due_date",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "css": "main > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 4,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/5/toggle",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(1) > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Mark as done"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 5,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/5/delete",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(1) > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Delete task"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 6,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/6/toggle",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(2) > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Mark as done"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 7,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/6/delete",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(2) > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Delete task"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 8,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/4/toggle",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(3) > form:nth-of-type(1) > button",
+            "role": "button",
+            "name": "Mark as not done"
+          },
+          "stateChanging": true
+        },
+        {
+          "index": 9,
+          "method": "post",
+          "action": "http://127.0.0.1:4500/tasks/4/delete",
+          "fields": [],
+          "submitLocator": {
+            "css": "main > ul > li:nth-of-type(3) > form:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Delete task"
+          },
+          "stateChanging": true
+        }
+      ],
+      "selects": [],
+      "interactions": 15,
+      "findingIds": [],
+      "loadMs": 785
+    }
+  ],
+  "accessibility": []
+}
