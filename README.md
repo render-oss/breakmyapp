@@ -16,27 +16,27 @@ BreakMyApp 0.6.1
 Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900 + mobile 390×844
 
   0:01  /                      12 links, 1 button
-  0:11  /signup                10 links, form: Name, Email, Password
-  0:16  ✗ HIGH  Submitting the "Sign up" form on /signup with an apostrophe fails: POST /api/signup → 500
+  0:07  /signup                10 links, form: Name, Email, Password
+  0:11  ✗ HIGH  Submitting the "Sign up" form on /signup with an apostrophe fails: POST /api/signup → 500
                POST /api/signup → 500
                seen: POST /api/signup got 500
-               repro: /signup → fill Name "O'Brien bma-09cd6e" → fill Email "o'brien+bma-09cd6e@example.com" → fill Password "O'Brien1!" → click "Sign up"
-  0:28  ✗ HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
-  0:48  ✗ HIGH  Selecting "Archived" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')
-  0:55  ✗ CRIT  The "Save" form does not save Display name and Timezone: the old value is back after a reload
+               repro: /signup → fill Name "O'Brien bma-819d55" → fill Email "o'brien+bma-819d55@example.com" → fill Password "O'Brien1!" → click "Sign up"
+  0:23  ✗ HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
+  0:43  ✗ HIGH  Selecting "Archived" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')
+  0:50  ✗ CRIT  The "Save" form does not save Display name and Timezone: the old value is back after a reload
                seen: the field "Display name" held "Ada"; the field "Timezone" held "UTC"
-               repro: /settings → fill Display name "Test User bma-09cd6e" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
-  1:06  mobile 390×844: /, /signup, /login, /settings, /pricing, /dashboard
-  1:45  ✗ MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
-  1:54  done
+               repro: /settings → fill Display name "Test User bma-819d55" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
+  1:01  mobile 390×844: /, /signup, /login, /settings, /pricing, /dashboard
+  1:34  ✗ MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
+  1:44  done
 
-Results   12 pages  ·  74 interactions  ·  1m 55s
+Results   12 pages  ·  76 interactions  ·  1m 44s
   1 critical  ·  10 high  ·  5 medium  ·  2 low  ·  0 suspected
 Checks    1 of the crawler's 11 page checks ran
 Not run   Enter check (tried no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), …
 Not checked: 1 call to another origin got no answer the page could read, as when CORS blocks it, so its status is unknown (GET 127.0.0.1:5318/badge).
 
-Score     0 / 100   (coverage: 12 pages, 74 interactions)
+Score     0 / 100   (coverage: 12 pages, 76 interactions)
 
 Report    ./breakmyapp-results/latest/index.html
 Findings  ./breakmyapp-results/latest/findings.json
@@ -314,6 +314,8 @@ codex plugin marketplace add render-oss/breakmyapp
 # or add only the MCP server:
 codex mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
 ```
+
+Other MCP clients: BreakMyApp is published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.render-oss%2Fbreakmyapp/versions/latest) as `io.github.render-oss/breakmyapp` (stdio transport via `npx -y breakmyapp mcp --allow-writes`).
 
 The server exposes `run_test` plus the toolbox: `get_page_state`,
 `list_interactive_elements`, `click_element`, `fill_input`, `select_option`,
