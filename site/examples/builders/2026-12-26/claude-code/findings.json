@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "summary": {
     "schemaVersion": 1,
-    "version": "0.6.1",
-    "runId": "2026-12-26_03-26-45",
+    "version": "0.6.2",
+    "runId": "2026-12-26_09-43-12",
     "target": "http://127.0.0.1:4500/",
-    "startedAt": "2026-12-26T03:26:45.666Z",
-    "finishedAt": "2026-12-26T03:31:44.075Z",
-    "durationMs": 298409,
+    "startedAt": "2026-12-26T09:43:12.610Z",
+    "finishedAt": "2026-12-26T09:48:32.654Z",
+    "durationMs": 320044,
     "pages": 10,
-    "interactions": 161,
+    "interactions": 162,
     "viewports": [
       "desktop",
       "mobile"
@@ -34,7 +34,7 @@
     "score": {
       "value": 100,
       "pages": 10,
-      "interactions": 161
+      "interactions": 162
     },
     "timeToFirstFindingMs": null,
     "checks": [
@@ -199,23 +199,24 @@
         ]
       }
     ],
-    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-5 \u00b7 60 steps \u00b7 47 actions \u00b7 0 reviews (0 rejected) \u00b7 6 pages surveyed \u00b7 1587k tokens (1575k in, 1527k cached, 12k out) \u00b7 est. $0.06 \u00b7 no confirmed findings \u00b7 stopped: reached the limit of 60 model steps",
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-6 · 60 steps · 48 actions · 0 reviews (0 rejected) · 5 pages surveyed · 1693k tokens (1681k in, 1638k cached, 13k out) · est. $0.05 · no confirmed findings · stopped: reached the limit of 60 model steps",
     "agentTokens": {
-      "input": 3098,
-      "cachedInput": 1527283,
-      "cacheWrite": 44277,
-      "output": 12373,
-      "total": 1587031
+      "input": 3325,
+      "cachedInput": 1637822,
+      "cacheWrite": 39700,
+      "output": 12626,
+      "total": 1693473
     },
-    "agentCostUsd": 0.056426155,
-    "agentConfirmed": 0
+    "agentCostUsd": 0.053468970000000005,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
   },
   "findings": [],
   "pages": [
     {
       "url": "http://127.0.0.1:4500/",
       "route": "/",
-      "title": "Pricing \u00b7 Tasktide",
+      "title": "Pricing · Tasktide",
       "status": 200,
       "depth": 0,
       "viewport": "desktop",
@@ -230,13 +231,13 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [],
-      "loadMs": 781,
+      "loadMs": 785,
       "redirectedTo": "http://127.0.0.1:4500/pricing"
     },
     {
       "url": "http://127.0.0.1:4500/login",
       "route": "/login",
-      "title": "Log in \u00b7 Tasktide",
+      "title": "Log in · Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
@@ -284,12 +285,12 @@
       "selects": [],
       "interactions": 9,
       "findingIds": [],
-      "loadMs": 775
+      "loadMs": 776
     },
     {
       "url": "http://127.0.0.1:4500/signup",
       "route": "/signup",
-      "title": "Sign up \u00b7 Tasktide",
+      "title": "Sign up · Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
@@ -346,12 +347,12 @@
       "selects": [],
       "interactions": 4,
       "findingIds": [],
-      "loadMs": 775
+      "loadMs": 776
     },
     {
       "url": "http://127.0.0.1:4500/dashboard",
       "route": "/dashboard",
-      "title": "Dashboard \u00b7 Tasktide",
+      "title": "Dashboard · Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
@@ -402,12 +403,12 @@
       "selects": [],
       "interactions": 4,
       "findingIds": [],
-      "loadMs": 771
+      "loadMs": 775
     },
     {
       "url": "http://127.0.0.1:4500/dashboard?filter=active",
       "route": "/dashboard",
-      "title": "Dashboard \u00b7 Tasktide",
+      "title": "Dashboard · Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
@@ -460,12 +461,12 @@
       "selects": [],
       "interactions": 4,
       "findingIds": [],
-      "loadMs": 771
+      "loadMs": 774
     },
     {
       "url": "http://127.0.0.1:4500/dashboard?filter=archived",
       "route": "/dashboard",
-      "title": "Dashboard \u00b7 Tasktide",
+      "title": "Dashboard · Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
@@ -516,12 +517,12 @@
       "selects": [],
       "interactions": 4,
       "findingIds": [],
-      "loadMs": 769
+      "loadMs": 774
     },
     {
       "url": "http://127.0.0.1:4500/projects/1",
       "route": "/projects/:id",
-      "title": "Test User bma-5d9290 \u00b7 Tasktide",
+      "title": "Test User bma-923002 · Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
@@ -642,12 +643,12 @@
       "selects": [],
       "interactions": 17,
       "findingIds": [],
-      "loadMs": 773
+      "loadMs": 776
     },
     {
       "url": "http://127.0.0.1:4500/projects/2",
       "route": "/projects/:id",
-      "title": "O'Brien bma-5d9290 \u00b7 Tasktide",
+      "title": "O'Brien bma-923002 · Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
@@ -768,12 +769,12 @@
       "selects": [],
       "interactions": 17,
       "findingIds": [],
-      "loadMs": 771
+      "loadMs": 779
     },
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings \u00b7 Tasktide",
+      "title": "Settings · Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
@@ -831,12 +832,12 @@
       "selects": [],
       "interactions": 5,
       "findingIds": [],
-      "loadMs": 772
+      "loadMs": 774
     },
     {
       "url": "http://127.0.0.1:4500/settings?saved=1",
       "route": "/settings",
-      "title": "Settings \u00b7 Tasktide",
+      "title": "Settings · Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/settings",
@@ -894,12 +895,12 @@
       "selects": [],
       "interactions": 5,
       "findingIds": [],
-      "loadMs": 775
+      "loadMs": 773
     },
     {
       "url": "http://127.0.0.1:4500/login",
       "route": "/login",
-      "title": "Log in \u00b7 Tasktide",
+      "title": "Log in · Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
@@ -947,12 +948,12 @@
       "selects": [],
       "interactions": 3,
       "findingIds": [],
-      "loadMs": 768
+      "loadMs": 776
     },
     {
       "url": "http://127.0.0.1:4500/projects/1",
       "route": "/projects/:id",
-      "title": "Test User bma-5d9290 \u00b7 Tasktide",
+      "title": "Test User bma-923002 · Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
@@ -1145,12 +1146,12 @@
       "selects": [],
       "interactions": 15,
       "findingIds": [],
-      "loadMs": 768
+      "loadMs": 779
     },
     {
       "url": "http://127.0.0.1:4500/dashboard?filter=active",
       "route": "/dashboard",
-      "title": "Dashboard \u00b7 Tasktide",
+      "title": "Dashboard · Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
@@ -1207,12 +1208,12 @@
       "selects": [],
       "interactions": 4,
       "findingIds": [],
-      "loadMs": 767
+      "loadMs": 772
     },
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings \u00b7 Tasktide",
+      "title": "Settings · Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
@@ -1270,12 +1271,12 @@
       "selects": [],
       "interactions": 4,
       "findingIds": [],
-      "loadMs": 773
+      "loadMs": 772
     },
     {
       "url": "http://127.0.0.1:4500/signup",
       "route": "/signup",
-      "title": "Sign up \u00b7 Tasktide",
+      "title": "Sign up · Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
@@ -1334,12 +1335,12 @@
       "selects": [],
       "interactions": 4,
       "findingIds": [],
-      "loadMs": 768
+      "loadMs": 776
     },
     {
       "url": "http://127.0.0.1:4500/projects/2",
       "route": "/projects/:id",
-      "title": "O'Brien bma-5d9290 \u00b7 Tasktide",
+      "title": "O'Brien bma-923002 · Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
@@ -1532,7 +1533,7 @@
       "selects": [],
       "interactions": 15,
       "findingIds": [],
-      "loadMs": 785
+      "loadMs": 773
     }
   ],
   "accessibility": []
