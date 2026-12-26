@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
-import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
+import { isAppTraffic } from "../detectors/thirdparty.js";
 import { isGraphQLRead } from "./graphql.js";
 import { isWriteMethod, requestName } from "./scope.js";
 
@@ -177,13 +177,7 @@ export class WriteLedger {
       const request = response.request();
       const method = request.method();
       // A GraphQL query sent by POST reads: it is not a write.
-      if (
-        !isWriteMethod(method, { withDelete: true }) ||
-        isGraphQLRead(request) ||
-        !isAppTraffic(response.url(), request.resourceType(), this.meta.origin) ||
-        Boolean(thirdPartyVendor(response.url()))
-      )
-        return;
+      if (!isWriteMethod(method, { withDelete: true }) || isGraphQLRead(request) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin)) return;
       const task = this.add(method, response).finally(() => this.pending.delete(task));
       this.pending.add(task);
     });

@@ -116,6 +116,10 @@ export interface SessionOptions {
 
 /** Resource types that can change routes, scripts, styles, or application state after an action. */
 const SETTLE_TYPES = new Set(["document", "script", "stylesheet", "fetch", "xhr"]);
+/** Quiet window after a main-frame document navigation (Playwright's 500 ms networkidle window plus 250 ms post-load). */
+const LOAD_QUIET_MS = 750;
+/** Quiet window after an in-page interaction once in-flight requests finish. */
+const ACTION_QUIET_MS = 250;
 
 /** How long a submit or a click waits for the page to load and its network to go quiet, at most. */
 export const SETTLE_MS = 2_500;
@@ -221,6 +225,7 @@ export class SessionContext {
   private readonly inFlight = new Set<Request>();
   private readonly requestWaiters = new Set<() => void>();
   private readonly idleWaiters = new Set<() => void>();
+  private settlingDocument = false;
 
   constructor(
     readonly context: BrowserContext,
@@ -247,6 +252,7 @@ export class SessionContext {
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
     page.on("request", (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) this.settlingDocument = true;
       const previous = request.redirectedFrom();
       if (previous) this.inFlight.delete(previous);
       if (!this.shouldTrackForSettle(request)) {
@@ -372,14 +378,7 @@ export class SessionContext {
     this.confirmDismissed = false;
     const guard = (route: Route) => {
       const request = route.request();
-      if (
-        !this.confirmDismissed ||
-        !isWriteMethod(request.method(), { withDelete: true }) ||
-        isGraphQLRead(request) ||
-        !isAppTraffic(request.url(), request.resourceType(), origin) ||
-        Boolean(thirdPartyVendor(request.url()))
-      )
-        return route.fallback();
+      if (!this.confirmDismissed || !isWriteMethod(request.method(), { withDelete: true }) || isGraphQLRead(request) || !isAppTraffic(request.url(), request.resourceType(), origin)) return route.fallback();
       this.blockedRequests.add(request);
       this.finishInFlight(request);
       this.lastCaptureAt = Date.now();
@@ -628,10 +627,11 @@ export class SessionContext {
     if (this.blockedRequests.has(request) || fromForeignFrame(request)) return false;
     const url = request.url();
     if (!url.startsWith("http://") && !url.startsWith("https://")) return false;
-    if (thirdPartyVendor(url)) return false;
     if (request.isNavigationRequest() && request.frame() === this.page.mainFrame()) return true;
     const pageOrigin = originOf(this.page.url());
-    return pageOrigin === undefined || isAppTraffic(url, type, pageOrigin);
+    if (pageOrigin === undefined) return !thirdPartyVendor(url);
+    if (!isAppTraffic(url, type, pageOrigin)) return false;
+    return originOf(url) !== pageOrigin || !thirdPartyVendor(url);
   }
 
   private finishInFlight(request: Request): void {
@@ -671,7 +671,7 @@ export class SessionContext {
 
   /**
    * Wait for the document to load and for in-flight application requests (including follow-up
-   * route chunks and API calls started within a 250 ms quiet window) to finish, up to `ms`.
+   * route chunks and API calls started within a quiet window) to finish, up to `ms` after load.
    * Playwright's `networkidle` state resolves immediately after a document's first idle period, so
    * SPA submissions and client-side navigations need explicit request tracking.
    */
@@ -689,11 +689,13 @@ export class SessionContext {
         await this.page.waitForLoadState("load", { timeout: remaining }).catch(() => undefined);
         const afterLoad = deadline - Date.now();
         if (afterLoad <= 0 || this.page.isClosed()) break;
-        const started = await this.waitForRequest(Math.min(250, afterLoad));
+        const quietMs = this.settlingDocument ? LOAD_QUIET_MS : ACTION_QUIET_MS;
+        const started = await this.waitForRequest(Math.min(quietMs, afterLoad));
         if (!started && this.inFlight.size === 0) break;
       }
     } finally {
       // Evict any unanswered long-polling request so it does not stall later actions.
+      this.settlingDocument = false;
       this.inFlight.clear();
     }
   }

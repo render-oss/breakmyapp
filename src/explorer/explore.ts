@@ -505,7 +505,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const dismissed = ctx.takeDialogs().filter((dialog) => dialog.type === "confirm" && dialog.answer === "dismiss").at(-1);
     if (dismissed) cover("dismissed-confirm");
     if (!capture.network.some((event) => event.failure === HELD_AFTER_DISMISS)) return false;
-    const held = heldWrites(capture);
+    const held = heldWrites(capture, config.origin);
     if (checks && dismissed && held.length > 0) {
       input.log(`"${control}" on ${routePath(pageUrl)} sent ${held.length} request${held.length === 1 ? "" : "s"} after its dialog was dismissed`);
       await reportChecked(dismissedCandidate({ pageUrl, steps, control, message: dismissed.message, held }));
