@@ -160,7 +160,13 @@ export const TOOLS: ToolDef[] = [
         .enum(["enabled", "disabled", "visible", "hidden", "checked", "unchecked", "focused"])
         .optional()
         .describe("The state the element is in when the bug occurs: enabled for a Save button that should be disabled, hidden for a renamed title that is gone after a reload"),
-      element_count: z.number().int().min(1).max(50).optional().describe("How many elements with element.text the last step adds when the bug occurs: 2 when one Enter adds a task twice"),
+      element_count: z
+        .number()
+        .int()
+        .min(1)
+        .max(50)
+        .optional()
+        .describe("How many new elements with element.text the last step added when the bug duplicates output (for example 2 when one Enter adds a task twice). Do not pass this for an element that was already on the page before the last step, and do not combine it with element_state."),
       field_value: z.string().max(300).optional().describe("The value the field element.ref holds when the bug occurs, other than what was typed: 2026-03-02 after typing 2026-02-30"),
       console_error: z.string().min(4).max(200).optional().describe("Part of the console error or exception the last step causes"),
       request: z

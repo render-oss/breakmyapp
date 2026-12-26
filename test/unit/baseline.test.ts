@@ -77,8 +77,10 @@ const verifyAs =
 describe("matching findings between runs", () => {
   it("matches a signature across preview addresses and run tags", () => {
     const before = finding({ signature: "js:click:Cannot read bma-1a2b3c at http://127.0.0.1:4100/app.js" });
-    const after = finding({ signature: "js:click:Cannot read bma-9f8e7d at https://pr-12.example.com/app.js" }, "https://pr-12.example.com");
+    const after = finding({ signature: "js:click:Cannot read bma-9f8e7d.2 at https://pr-12.example.com/app.js" }, "https://pr-12.example.com");
+    const withNonce = finding({ signature: "js:click:Cannot read bma-9f8e7d.2-k3x9aa at https://pr-12.example.com/app.js" }, "https://pr-12.example.com");
     expect(stableSignature(before)).toBe(stableSignature(after));
+    expect(stableSignature(before)).toBe(stableSignature(withNonce));
     expect(matchFindings([after], [before]).get(after)).toBe(before);
   });
 
