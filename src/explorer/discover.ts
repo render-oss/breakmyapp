@@ -55,6 +55,8 @@ interface RawAnchor {
   href: string;
   rawHref: string;
   name: string;
+  /** Exact Playwright attribute or :text-is qualifier matching how `name` was read from the anchor. */
+  nameQualifier?: string;
   css: string;
   visible: boolean;
 }
@@ -365,6 +367,16 @@ function scrapePage(probe?: Element | null): RawPage {
     if (anchor.getAttribute("download") !== null) continue;
     const label = text(anchor);
     const shown = visible(anchor);
+    const aria = anchor.getAttribute("aria-label");
+    const ownText = (anchor.textContent ?? "").replace(/\s+/g, " ").trim();
+    const titleAttr = anchor.getAttribute("title");
+    const nameQualifier = aria
+      ? `[aria-label=${JSON.stringify(aria)}]`
+      : ownText
+        ? `:text-is(${JSON.stringify(ownText)})`
+        : titleAttr
+          ? `[title=${JSON.stringify(titleAttr)}]`
+          : undefined;
     if (anchor === probe) listed.push({ kind: "link", name: label, href: anchor.href });
     links.add(anchor.href);
     if (!linkText[anchor.href]) linkText[anchor.href] = label;
@@ -372,10 +384,11 @@ function scrapePage(probe?: Element | null): RawPage {
     const key = `${anchor.href}\0${label}`;
     const existing = anchors.get(key);
     if (!existing) {
-      anchors.set(key, { href: anchor.href, rawHref: href, name: label, css: cssPath(anchor), visible: shown });
+      anchors.set(key, { href: anchor.href, rawHref: href, name: label, ...(nameQualifier ? { nameQualifier } : {}), css: cssPath(anchor), visible: shown });
     } else if (!existing.visible && shown) {
       existing.visible = true;
       existing.rawHref = href;
+      existing.nameQualifier = nameQualifier;
       existing.css = cssPath(anchor);
     }
   }
@@ -512,8 +525,8 @@ export function linkSelector(href: string): string {
   return scopedLinkSelector("a", href);
 }
 
-/** Qualifies an anchor CSS selector with its href attribute so DOM shifts cannot retarget it to another URL. */
-function scopedLinkSelector(base: string, href: string, rawHref?: string): string {
+/** Qualifies an anchor CSS selector with its href attribute (and optional name qualifier) so DOM shifts cannot retarget it to another link. */
+function scopedLinkSelector(base: string, href: string, rawHref?: string, nameQualifier = ""): string {
   const escape = (value: string) => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   const values = new Set<string>();
   try {
@@ -524,7 +537,7 @@ function scopedLinkSelector(base: string, href: string, rawHref?: string): strin
     values.add(href);
   }
   if (rawHref) values.add(rawHref);
-  return Array.from(values, (value) => `${base}[href="${escape(value)}"]`).join(", ");
+  return Array.from(values, (value) => `${base}[href="${escape(value)}"]${nameQualifier}`).join(", ");
 }
 
 export async function discover(page: Page, origin: string): Promise<Discovery> {
@@ -625,6 +638,7 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
     else if (!existing.visible && anchor.visible) {
       existing.visible = true;
       existing.rawHref = anchor.rawHref;
+      existing.nameQualifier = anchor.nameQualifier;
       existing.css = anchor.css;
     }
   }
@@ -650,7 +664,7 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
           .catch(() => false);
         if (matches) return { href: anchor.href, name: anchor.name, locator: { role: "link", name: anchor.name }, visible: anchor.visible };
       }
-      const css = scopedLinkSelector(anchor.css, anchor.href, anchor.rawHref);
+      const css = scopedLinkSelector(anchor.css, anchor.href, anchor.rawHref, anchor.nameQualifier ?? "");
       // Omit role and name here because the link name is not unique; a shifted positional selector
       // must fail rather than fall back to getByRole("link", { name }).first() on another anchor.
       return { href: anchor.href, name: anchor.name, locator: { css }, visible: anchor.visible };

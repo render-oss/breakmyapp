@@ -633,7 +633,8 @@ export class AgentSession {
       const matchesLink = same.some((item) => {
         const liveHref = item.href ? canonicalUrl(item.href) : undefined;
         const hrefOk = !wantedHref || liveHref === wantedHref;
-        const nameOk = !element.locator.name || item.name === element.locator.name;
+        const liveLabel = item.name || (item.href ? routePath(item.href) : "");
+        const nameOk = liveLabel === element.name;
         return hrefOk && nameOk;
       });
       if (matchesLink) return element;

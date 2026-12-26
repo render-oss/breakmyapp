@@ -392,11 +392,12 @@ describe("AI exploration with a scripted provider", () => {
       expect(pricing.anchors?.[0]?.locator).toEqual({ role: "link", name: "Log in" });
       expect(pricing.anchors?.[1]?.locator.css).toContain("/signup?plan=free");
       expect(pricing.anchors?.[2]?.locator).toEqual({ role: "link", name: "Start Team trial" });
-      // A shared-href anchor whose name is not unique qualifies its positional selector with [href=...] and omits role/name fallback so a DOM shift cannot hit another anchor.
-      expect(pricing.anchors?.[3]?.locator.css).toContain('[href="/login"]');
+      // A shared-href anchor whose name is not unique qualifies its positional selector with [href=...] and :text-is(...) and omits role/name fallback so a DOM shift cannot hit another anchor.
+      expect(pricing.anchors?.[3]?.locator.css).toContain('[href="/login"]:text-is("Duplicate")');
       expect(pricing.anchors?.[3]?.locator.css).toContain("> a");
       expect(pricing.anchors?.[3]?.locator.role).toBeUndefined();
       expect(pricing.anchors?.[3]?.locator.name).toBeUndefined();
+      expect(await ctx.page.locator(pricing.anchors![3]!.locator.css!).count()).toBe(1);
       // Clicking "Start Team trial" via its role locator navigates to /login even when <nav> has "Log in" first.
       await ctx.page.getByRole("link", { name: "Start Team trial", exact: true }).first().click();
       expect(new URL(ctx.page.url()).pathname).toBe("/login");
