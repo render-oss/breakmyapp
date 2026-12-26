@@ -1,0 +1,954 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.2",
+    "runId": "2026-12-26_23-23-11",
+    "target": "https://project-pebble-planner.lovable.app/",
+    "startedAt": "2026-12-26T23:23:12.852Z",
+    "finishedAt": "2026-12-26T23:28:23.576Z",
+    "durationMs": 310724,
+    "pages": 9,
+    "interactions": 155,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 40,
+      "maxActions": 150,
+      "maxDepth": 4,
+      "timeoutMs": 600000
+    },
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 0,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 100,
+      "pages": 9,
+      "interactions": 155
+    },
+    "timeToFirstFindingMs": null,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be submitted"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/settings",
+            "reason": "the form could not be submitted"
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "needs --allow-deletes"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "needs --allow-deletes"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "its date field is a date picker, which cannot hold a day that does not exist"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [
+          "/auth"
+        ],
+        "skipped": [
+          {
+            "route": "/auth",
+            "reason": "the plain address it compares with was not accepted here"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/",
+          "/auth",
+          "/pricing",
+          "/dashboard",
+          "/projects/:id",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "\"Create your first project\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete O'Brien bma-14ab3f\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Sign out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "\"Create your first project\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete O'Brien bma-14ab3f\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Sign out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-6 · 56 steps · 54 actions · 0 reviews (0 rejected) · 6 pages surveyed · 1718k tokens (1708k in, 1653k cached, 11k out) · est. $0.06 · no confirmed findings · stopped: the agent finished",
+    "agentTokens": {
+      "input": 2393,
+      "cachedInput": 1653002,
+      "cacheWrite": 52133,
+      "output": 10923,
+      "total": 1718451
+    },
+    "agentCostUsd": 0.06165872,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [],
+  "pages": [
+    {
+      "url": "https://project-pebble-planner.lovable.app/",
+      "route": "/",
+      "title": "Tasklane — A calmer way to keep work moving",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/pricing",
+        "https://project-pebble-planner.lovable.app/auth?mode=signin",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1416
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/auth?mode=signin",
+      "route": "/auth",
+      "title": "Sign in or create your account — Tasklane",
+      "status": 200,
+      "depth": 1,
+      "source": "https://project-pebble-planner.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/auth?mode=signin",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/auth?mode=signin",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 1031
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/auth?mode=signup",
+      "route": "/auth",
+      "title": "Sign in or create your account — Tasklane",
+      "status": 200,
+      "depth": 1,
+      "source": "https://project-pebble-planner.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/auth?mode=signin",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/auth?mode=signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": true,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 14,
+      "findingIds": [],
+      "loadMs": 944
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing — Tasklane",
+      "status": 200,
+      "depth": 1,
+      "source": "https://project-pebble-planner.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/pricing",
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1140
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "route": "/dashboard",
+      "title": "Dashboard — Tasklane",
+      "status": 200,
+      "depth": 2,
+      "source": "https://project-pebble-planner.lovable.app/auth?mode=signup",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/settings",
+        "https://project-pebble-planner.lovable.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "tab",
+          "name": "Active",
+          "locator": {
+            "role": "tab",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "tab",
+          "name": "Archived",
+          "locator": {
+            "role": "tab",
+            "name": "Archived"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Create your first project",
+          "locator": {
+            "role": "button",
+            "name": "Create your first project"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 13,
+      "findingIds": [],
+      "loadMs": 1299
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/dashboard?status=archived",
+      "route": "/dashboard",
+      "title": "Dashboard — Tasklane",
+      "status": 200,
+      "depth": 3,
+      "source": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/settings",
+        "https://project-pebble-planner.lovable.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "tab",
+          "name": "Active",
+          "locator": {
+            "role": "tab",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "tab",
+          "name": "Archived",
+          "locator": {
+            "role": "tab",
+            "name": "Archived"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 1187
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/projects/fdaefccc-ec24-4ac3-adf4-d07f70e29b09",
+      "route": "/projects/:id",
+      "title": "Project tasks — Tasklane",
+      "status": 200,
+      "depth": 3,
+      "source": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Medium",
+          "locator": {
+            "role": "combobox",
+            "name": "Medium",
+            "css": "#task-priority"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/projects/fdaefccc-ec24-4ac3-adf4-d07f70e29b09",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "Title",
+              "required": false,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "task-due-date",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "select",
+              "type": "select",
+              "label": "select",
+              "required": false,
+              "locator": {
+                "css": "div > main > form > div:nth-of-type(2) > div:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > form > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [],
+      "loadMs": 1261
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/projects/971f24dd-5bfd-4ace-bef0-5ae4ac5ae921",
+      "route": "/projects/:id",
+      "title": "Project tasks — Tasklane",
+      "status": 200,
+      "depth": 3,
+      "source": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Medium",
+          "locator": {
+            "role": "combobox",
+            "name": "Medium",
+            "css": "#task-priority"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/projects/971f24dd-5bfd-4ace-bef0-5ae4ac5ae921",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "Title",
+              "required": false,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "task-due-date",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "select",
+              "type": "select",
+              "label": "select",
+              "required": false,
+              "locator": {
+                "css": "div > main > form > div:nth-of-type(2) > div:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > form > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 9,
+      "findingIds": [],
+      "loadMs": 1258
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/settings",
+      "route": "/settings",
+      "title": "Settings — Tasklane",
+      "status": 200,
+      "depth": 3,
+      "source": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "viewport": "desktop",
+      "links": [
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "UTC",
+          "locator": {
+            "role": "combobox",
+            "name": "UTC",
+            "css": "#timezone"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/settings",
+          "fields": [
+            {
+              "name": "display-name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "select",
+              "type": "select",
+              "label": "select",
+              "required": false,
+              "locator": {
+                "css": "main > div > form > div:nth-of-type(2) > div:nth-of-type(2) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Save settings"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 1479
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/",
+      "route": "/",
+      "title": "Tasklane — A calmer way to keep work moving",
+      "status": 200,
+      "depth": 0,
+      "viewport": "mobile",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/pricing",
+        "https://project-pebble-planner.lovable.app/auth?mode=signin",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1099
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "route": "/dashboard",
+      "title": "Dashboard — Tasklane",
+      "status": 200,
+      "depth": 2,
+      "source": "https://project-pebble-planner.lovable.app/auth?mode=signup",
+      "viewport": "mobile",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/auth?mode=signin",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/auth?mode=signin",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 997
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/projects/fdaefccc-ec24-4ac3-adf4-d07f70e29b09",
+      "route": "/projects/:id",
+      "title": "Project tasks — Tasklane",
+      "status": 200,
+      "depth": 3,
+      "source": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "viewport": "mobile",
+      "links": [
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1317
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/settings",
+      "route": "/settings",
+      "title": "Settings — Tasklane",
+      "status": 200,
+      "depth": 3,
+      "source": "https://project-pebble-planner.lovable.app/dashboard?status=active",
+      "viewport": "mobile",
+      "links": [
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "UTC",
+          "locator": {
+            "role": "combobox",
+            "name": "UTC",
+            "css": "#timezone"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/settings",
+          "fields": [
+            {
+              "name": "display-name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "select",
+              "type": "select",
+              "label": "select",
+              "required": false,
+              "locator": {
+                "css": "main > div > form > div:nth-of-type(2) > div:nth-of-type(2) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Save settings"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 1205
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/auth?mode=signin",
+      "route": "/auth",
+      "title": "Sign in or create your account — Tasklane",
+      "status": 200,
+      "depth": 1,
+      "source": "https://project-pebble-planner.lovable.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/auth?mode=signin",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://project-pebble-planner.lovable.app/auth?mode=signin",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 9,
+      "findingIds": [],
+      "loadMs": 952
+    },
+    {
+      "url": "https://project-pebble-planner.lovable.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing — Tasklane",
+      "status": 200,
+      "depth": 1,
+      "source": "https://project-pebble-planner.lovable.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://project-pebble-planner.lovable.app/",
+        "https://project-pebble-planner.lovable.app/pricing",
+        "https://project-pebble-planner.lovable.app/dashboard?status=active",
+        "https://project-pebble-planner.lovable.app/auth?mode=signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1164
+    }
+  ],
+  "accessibility": []
+}
