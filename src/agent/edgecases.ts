@@ -133,16 +133,6 @@ export function freshText(
   }
 }
 
-/** Replaces `tag` in a synthetic value with the first unused `${tag}` or `${tag}.${n}` in `usedValues`. */
-export function freshTagged(value: string | undefined, tag: string | undefined, usedValues?: ReadonlySet<string>): string | undefined {
-  if (!value || !tag || !value.includes(tag) || !usedValues) return value;
-  for (let n = 1; ; n++) {
-    const suffix = n === 1 ? "" : `.${n}`;
-    const candidate = suffix ? value.replace(tag, `${tag}${suffix}`) : value;
-    if (!usedValues.has(candidate)) return candidate;
-  }
-}
-
 /** The concrete value a variant types into a field of this kind. */
 export function edgeValue(variant: EdgeVariant, kind: FieldKind, ctx: EdgeContext): string {
   const tag = ctx.tag;

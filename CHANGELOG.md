@@ -12,9 +12,9 @@
   non-`visible` `element.text` or `field_value` check references one
   (unless retrying a `CANNOT_REPLAY` failure), tracks accepted non-email
   run-tagged fills across crawler forms, standalone Enter inputs, and agent
-  submits so repeated synthetic and edge-case probes use distinct `.N` tag
-  suffixes without false cross-matching in `matchEchoes`, and strips both `.N`
-  and `-nonce` suffixes in `RUN_TAG` baseline normalization.
+  submits so repeated edge-case probes use distinct `.N` tag suffixes without
+  false cross-matching in `matchEchoes`, and strips both `.N` and `-nonce`
+  suffixes in `RUN_TAG` baseline normalization.
 
 ## 0.6.1
 

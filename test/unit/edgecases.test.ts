@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, freshEmail, freshTagged, freshText, suggestedVariants } from "../../src/agent/edgecases.js";
+import { EDGE_VARIANTS, KIND_VARIANTS, edgeValue, fieldKind, formVariants, freshEmail, freshText, suggestedVariants } from "../../src/agent/edgecases.js";
 import { anchorOf, matchEchoes, tagTokenOf, watchValue, type WatchedValue } from "../../src/agent/echoes.js";
 import { checkFill } from "../../src/agent/policy.js";
 import { toolByName } from "../../src/agent/tools.js";
@@ -138,7 +138,6 @@ describe("edge-case values", () => {
     const secondLong = edgeValue("long", "text", { tag: TAG, usedValues: new Set([firstLong]) });
     expect(secondLong).toContain(`${TAG}.2`);
     expect(secondLong).toHaveLength(300);
-    expect(freshTagged(`Test User ${TAG}`, TAG, new Set([`Test User ${TAG}`]))).toBe(`Test User ${TAG}.2`);
   });
 
   it("reuses an address or value the run already typed for duplicate, else the default", () => {

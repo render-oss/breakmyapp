@@ -23,7 +23,7 @@ import { evidenceContainsText, type ReviewRequest, type ReviewVerdict, type Surv
 import { ElementLists, type ElementRef, type ListRequest } from "./elements.js";
 import { ownedDeleteLocator } from "../explorer/deletes.js";
 import { syntheticValue } from "../explorer/forms.js";
-import { edgeValue, fieldKind, freshEmail, freshTagged, type EdgeVariant } from "./edgecases.js";
+import { edgeValue, fieldKind, freshEmail, type EdgeVariant } from "./edgecases.js";
 import { collectSightings, matchEchoes, watchValue, type Echo, type WatchedValue } from "./echoes.js";
 import { isDeleteControl, isSafeToFollow } from "../explorer/priority.js";
 import type { ScrollDirection } from "../browser/actions.js";
@@ -812,11 +812,8 @@ export class AgentSession {
     const knownEmails = new Set([...this.recorder.signups.addresses(), ...this.usedEmails]);
     const knownValues = new Set([...this.recorder.signups.values(), ...this.usedValues]);
     const lastEmail = this.lastEmail ?? this.recorder.signups.addresses().at(-1);
-    // Without a value, type the same tagged synthetic value the crawler would, with a fresh email or tag when one was already used.
-    const fallback =
-      kind === "email"
-        ? freshEmail("qa.tester", tag, knownEmails)
-        : freshTagged(syntheticValue({ name: element.name, label: element.name, type: element.type ?? "text", required: true }, tag), tag, knownValues);
+    // Without a value, type the same tagged synthetic value the crawler would, with a fresh email when one was already used.
+    const fallback = kind === "email" ? freshEmail("qa.tester", tag, knownEmails) : syntheticValue({ name: element.name, label: element.name, type: element.type ?? "text", required: true }, tag);
     // A variant makes a concrete value, so the step replays and exports like any other fill.
     // Today is the browser's day, which is the day the application's user is in.
     const today = variant === "today" ? await browserToday(this.ctx.page).catch(() => undefined) : undefined;
