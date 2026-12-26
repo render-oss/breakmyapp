@@ -362,6 +362,8 @@ export interface AgentSessionOptions {
 
 /** How much of a new page's text an action that opened it returns. get_page_state returns more. */
 const PAGE_EXCERPT_CHARS = 600;
+/** How much visible page text is sent to the reviewing model for before/after and survey snapshots. */
+const REVIEW_TEXT_CHARS = 4000;
 /** How many earlier steps of the session the reviewer gets with a hypothesis that comes back with fewer steps, and how much of each. */
 const RETRY_STEPS = 60;
 const RETRY_STEP_CHARS = 160;
@@ -617,16 +619,27 @@ export class AgentSession {
    */
   private async currentRef(ref: string, kinds: ElementRef["kind"][]): Promise<ElementRef> {
     const element = this.requireRef(ref, kinds);
-    // A link is found by its address, and a label or a role and name find an element by what it is called.
-    if (element.kind === "link" || !element.locator.css) return element;
+    // A label or a role and name find an element by what it is called.
+    if (!element.locator.css) return element;
     const page = this.ctx.page;
     // A file input is often hidden, and an upload takes it hidden.
     const listed = (await listedAs(resolveLocator(page, element.locator))) ?? (element.file ? await listedAs(uploadTarget(page, element.locator)) : undefined);
     // Nothing is there now: the action waits for the element, and fails when it does not come.
     if (!listed) return element;
     const same = listed.filter((item) => item.kind === element.kind);
-    // The name of a rich text editor is the text in it, which the run itself changes.
-    if (same.some((item) => item.name === element.name || (item.typed && element.editable))) return element;
+    if (element.kind === "link") {
+      const wantedHref = element.href ? canonicalUrl(element.href) : undefined;
+      const matchesLink = same.some((item) => {
+        const liveHref = item.href ? canonicalUrl(item.href) : undefined;
+        const hrefOk = !wantedHref || liveHref === wantedHref;
+        const nameOk = !element.locator.name || item.name === element.locator.name;
+        return hrefOk && nameOk;
+      });
+      if (matchesLink) return element;
+    } else if (same.some((item) => item.name === element.name || (item.typed && element.editable))) {
+      // The name of a rich text editor is the text in it, which the run itself changes.
+      return element;
+    }
     const word = (kind: ElementRef["kind"]) => (kind === "submit" ? "submit button" : kind);
     const other = same[0] ?? listed[0];
     const now = other ? `the ${word(other.kind)} "${other.name}"` : `not a ${word(element.kind)} the page offers: it may be disabled, or another element took its place`;
@@ -684,7 +697,7 @@ export class AgentSession {
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, effectiveContext, await replayOptions(this.ctx, this.account))));
     if (navigated) {
       this.refs.clear();
-      this.loadText = landed ? await this.readableText(2500) : "";
+      this.loadText = landed ? await this.readableText(REVIEW_TEXT_CHARS) : "";
     }
     const leads = landed ? await this.surveyOnce() : undefined;
     // What the action did to the page, so the agent need not call get_page_state after every action:
@@ -1008,7 +1021,7 @@ export class AgentSession {
     const recorded: string[] = [];
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, context, await replayOptions(this.ctx, this.account))));
     const title = await this.ctx.page.title().catch(() => "");
-    this.loadText = nav.error ? "" : await this.readableText(2500);
+    this.loadText = nav.error ? "" : await this.readableText(REVIEW_TEXT_CHARS);
     const leads = !nav.error && !probe ? await this.surveyOnce() : undefined;
     const echoes = nav.error ? [] : await this.echoes();
     return {
@@ -1205,7 +1218,7 @@ export class AgentSession {
           .map((select) => `${select.getAttribute("name") ?? select.id ?? "select"}: ${Array.from(select.options).map((option) => option.text.trim()).slice(0, 30).join(" | ")}`.slice(0, 600)),
       }))
       .catch(() => undefined);
-    const text = await this.readableText(4000);
+    const text = await this.readableText(REVIEW_TEXT_CHARS);
     if (!page || !text) return undefined;
     this.surveyedRoutes.set(route, inputs.length > 0);
     this.reviews.surveyed += 1;
@@ -1236,7 +1249,7 @@ export class AgentSession {
           .slice(0, 20),
       }))
       .catch(() => ({ title: "", values: [] as string[] }));
-    const text = await this.readableText(4000);
+    const text = await this.readableText(REVIEW_TEXT_CHARS);
     const failures = reviewFailures(this.sinceNavigate, this.origin, this.recorder.config.ignore);
     const shortSteps = reproductionSequences(steps)[0] ?? steps;
     const hasInPageAction = shortSteps.length > 1 && shortSteps[0]?.kind === "navigate" && canonicalUrl(shortSteps[0].url ?? "") === canonicalUrl(this.currentUrl);

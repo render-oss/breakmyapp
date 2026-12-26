@@ -56,7 +56,7 @@ export function resolveLocator(page: Page, locator: Locator): PwLocator {
  * not listed as a control, so its text does not count.
  */
 async function renamed(target: PwLocator, name: string): Promise<boolean> {
-  const controls = ((await listedAs(target)) ?? []).filter((item) => item.kind === "button" || item.kind === "submit");
+  const controls = ((await listedAs(target)) ?? []).filter((item) => item.kind === "button" || item.kind === "submit" || item.kind === "link");
   return controls.length > 0 && !controls.some((item) => item.name === name);
 }
 

@@ -53,6 +53,7 @@ interface RawSelect {
 
 interface RawAnchor {
   href: string;
+  rawHref: string;
   name: string;
   css: string;
   visible: boolean;
@@ -74,10 +75,12 @@ interface RawPage {
   listed: Listed[];
 }
 
-/** One way a list of the page shows an element: as a button, the submit of a form, a field, a select, or a target, under a name. */
+/** One way a list of the page shows an element: as a button, submit, field, select, target, or link, under a name. */
 export interface Listed {
-  kind: "button" | "submit" | "field" | "select" | "target";
+  kind: "button" | "submit" | "field" | "select" | "target" | "link";
   name: string;
+  /** For a link: the anchor's resolved href URL. */
+  href?: string;
   /** The name is the text typed into the element, as for a rich text editor, so it changes as the run types. */
   typed?: boolean;
 }
@@ -244,12 +247,11 @@ function scrapePage(probe?: Element | null): RawPage {
       addTarget(item.el, { hover: true });
       added += 1;
     }
-    // Pass 2: if slots remain, round-robin extra distinct labels per non-data selectorPart (at most
-    // two extra per part) so unattributed status badges still get sampled without one column taking all slots.
+    // Pass 2: if slots remain, round-robin extra distinct labels per selectorPart (at most
+    // two extra per part) so badges sharing a class or constant data-* attribute still get sampled without one column taking all slots.
     if (added < 6) {
       const extras = new Map<string, Array<{ el: Element; key: string }>>();
       for (const item of items) {
-        if (item.hasData) continue;
         const key = `${item.part}|${item.label}`;
         if (pickedKeys.has(key)) continue;
         pickedKeys.add(key);
@@ -363,15 +365,17 @@ function scrapePage(probe?: Element | null): RawPage {
     if (anchor.getAttribute("download") !== null) continue;
     const label = text(anchor);
     const shown = visible(anchor);
+    if (anchor === probe) listed.push({ kind: "link", name: label, href: anchor.href });
     links.add(anchor.href);
     if (!linkText[anchor.href]) linkText[anchor.href] = label;
     linkVisible[anchor.href] = linkVisible[anchor.href] || shown;
     const key = `${anchor.href}\0${label}`;
     const existing = anchors.get(key);
     if (!existing) {
-      anchors.set(key, { href: anchor.href, name: label, css: cssPath(anchor), visible: shown });
+      anchors.set(key, { href: anchor.href, rawHref: href, name: label, css: cssPath(anchor), visible: shown });
     } else if (!existing.visible && shown) {
       existing.visible = true;
+      existing.rawHref = href;
       existing.css = cssPath(anchor);
     }
   }
@@ -505,14 +509,22 @@ export async function listedAs(element: PwLocator): Promise<Listed[] | undefined
 
 /** A selector for the anchors that point at this address, written relative or absolute. */
 export function linkSelector(href: string): string {
+  return scopedLinkSelector("a", href);
+}
+
+/** Qualifies an anchor CSS selector with its href attribute so DOM shifts cannot retarget it to another URL. */
+function scopedLinkSelector(base: string, href: string, rawHref?: string): string {
   const escape = (value: string) => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const values = new Set<string>();
   try {
     const url = new URL(href);
-    const relative = url.pathname + url.search + url.hash;
-    return `a[href="${escape(url.href)}"], a[href="${escape(relative)}"]`;
+    values.add(url.href);
+    values.add(url.pathname + url.search + url.hash);
   } catch {
-    return `a[href="${escape(href)}"]`;
+    values.add(href);
   }
+  if (rawHref) values.add(rawHref);
+  return Array.from(values, (value) => `${base}[href="${escape(value)}"]`).join(", ");
 }
 
 export async function discover(page: Page, origin: string): Promise<Discovery> {
@@ -612,6 +624,7 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
     if (!existing) dedupedAnchors.set(key, { ...anchor, href });
     else if (!existing.visible && anchor.visible) {
       existing.visible = true;
+      existing.rawHref = anchor.rawHref;
       existing.css = anchor.css;
     }
   }
@@ -637,7 +650,8 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
           .catch(() => false);
         if (matches) return { href: anchor.href, name: anchor.name, locator: { role: "link", name: anchor.name }, visible: anchor.visible };
       }
-      const locator: Locator = anchor.name ? { css: anchor.css, role: "link", name: anchor.name } : { css: anchor.css };
+      const css = scopedLinkSelector(anchor.css, anchor.href, anchor.rawHref);
+      const locator: Locator = anchor.name ? { css, role: "link", name: anchor.name } : { css };
       return { href: anchor.href, name: anchor.name, locator, visible: anchor.visible };
     }),
   );

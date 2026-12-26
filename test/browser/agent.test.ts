@@ -357,7 +357,7 @@ describe("AI exploration with a scripted provider", () => {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       if (url.pathname === "/pricing") {
         return void res.end(
-          `<!doctype html><title>Pricing</title><nav><a href="/login">Log in</a></nav><main><a id="cta-free" href="/signup?plan=free">Start free</a><a id="cta-team" href="/login">Start Team trial</a></main>`,
+          `<!doctype html><title>Pricing</title><nav><a href="/login">Log in</a></nav><main><a id="cta-free" href="/signup?plan=free">Start free</a><a id="cta-team" href="/login">Start Team trial</a><div class="dup"><a href="/login">Duplicate</a><a href="/other">Duplicate</a></div></main>`,
         );
       }
       if (url.pathname === "/projects/4") {
@@ -386,10 +386,15 @@ describe("AI exploration with a scripted provider", () => {
         ["Log in", "/login"],
         ["Start free", "/signup"],
         ["Start Team trial", "/login"],
+        ["Duplicate", "/login"],
+        ["Duplicate", "/other"],
       ]);
       expect(pricing.anchors?.[0]?.locator).toEqual({ role: "link", name: "Log in" });
       expect(pricing.anchors?.[1]?.locator.css).toContain("/signup?plan=free");
       expect(pricing.anchors?.[2]?.locator).toEqual({ role: "link", name: "Start Team trial" });
+      // A shared-href anchor whose name is not unique qualifies its positional selector with [href=...], so a DOM shift cannot hit another URL.
+      expect(pricing.anchors?.[3]?.locator.css).toContain('[href="/login"]');
+      expect(pricing.anchors?.[3]?.locator.css).toContain("> a");
       // Clicking "Start Team trial" via its role locator navigates to /login even when <nav> has "Log in" first.
       await ctx.page.getByRole("link", { name: "Start Team trial", exact: true }).first().click();
       expect(new URL(ctx.page.url()).pathname).toBe("/login");
