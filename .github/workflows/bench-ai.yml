@@ -19,7 +19,7 @@ on:
       passes:
         description: "Which passes to run"
         type: choice
-        options: [all, anthropic, openai, crawler]
+        options: [all, anthropic, openai, crawler, builders]
         default: all
       budget:
         description: "Spend cap per provider in US dollars, over both builds"
@@ -31,8 +31,8 @@ permissions:
 
 jobs:
   plan:
-    # Skip until at least one provider's workload identity is configured.
-    if: vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != ''
+    # Skip until at least one provider's workload identity is configured, or when running the builder comparison.
+    if: inputs.passes != 'builders' && (vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != '')
     runs-on: ubuntu-latest
     outputs:
       passes: ${{ steps.pick.outputs.passes }}
@@ -208,3 +208,39 @@ jobs:
             exit 1
           fi
           echo "$err"
+
+  builders:
+    if: github.event_name == 'workflow_dispatch' && inputs.passes == 'builders' && (vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != '')
+    runs-on: ubuntu-latest
+    # Two apps (claude-code and codex), each capped at 10 minutes in benchmark/run.sh, plus setup and build.
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install app dependencies
+        run: |
+          for dir in benchmark/apps/*/; do
+            if [ -f "$dir/package-lock.json" ]; then (cd "$dir" && npm ci); elif [ -f "$dir/package.json" ]; then (cd "$dir" && npm install); fi
+          done
+      - uses: ./.github/actions/setup-playwright
+      - run: ./benchmark/run.sh
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+          OPENAI_IDENTITY_PROVIDER_ID: ${{ vars.OPENAI_IDENTITY_PROVIDER_ID }}
+          OPENAI_SERVICE_ACCOUNT_ID: ${{ vars.OPENAI_SERVICE_ACCOUNT_ID }}
+          OPENAI_WIF_AUDIENCE: ${{ vars.OPENAI_WIF_AUDIENCE }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: builder-benchmark-results
+          path: benchmark/results/
+          if-no-files-found: error
