@@ -50,6 +50,25 @@ describe("ElementLists", () => {
     expect(other.left_out).toMatchObject({ links_listed_on_other_pages: 2 });
   });
 
+  it("keeps a body link whose label is new even when a nav link on another page used the same path", () => {
+    const lists = new ElementLists();
+    const home = page(["/login"], [], {
+      anchors: [{ href: `${origin}/login`, name: "Log in", locator: { role: "link", name: "Log in" }, visible: true }],
+    });
+    lists.list(`${origin}/`, home, 1, new Set(), {}, false);
+    const pricing = page(["/login", "/signup"], [], {
+      anchors: [
+        { href: `${origin}/login`, name: "Log in", locator: { role: "link", name: "Log in" }, visible: true },
+        { href: `${origin}/login`, name: "Start Team trial", locator: { role: "link", name: "Start Team trial" }, visible: true },
+      ],
+    });
+    const res = lists.list(`${origin}/pricing`, pricing, 2, new Set(), {}, false);
+    const data = res.data as unknown as { links: Array<{ ref: string; text: string; path: string }>; left_out?: Record<string, number> };
+    expect(data.links).toEqual([{ ref: "l2", text: "Start Team trial", path: "/login" }]);
+    expect(data.left_out).toMatchObject({ links_listed_on_other_pages: 1 });
+    expect(res.refs.get("l2")?.locator).toEqual({ role: "link", name: "Start Team trial" });
+  });
+
   it("ranks unvisited pages first, caps the list, and finds the rest by text", () => {
     const lists = new ElementLists();
     const paths = Array.from({ length: LIST_LINKS + 5 }, (_, i) => `/p${i}`);

@@ -22,6 +22,8 @@ export interface ReviewRequest {
   url: string;
   pageTitle: string;
   pageText: string;
+  /** Visible text when this page loaded, before in-page actions ran, when it differs from `pageText`. */
+  pageTextBefore?: string;
   fieldValues: string[];
   consoleErrors: string[];
   networkFailures: string[];
@@ -66,7 +68,7 @@ When you accept, say what proves the bug in proof:
 - address: a click or a submit opens the wrong page. Give url_contains.
 
 Then sharpen the hypothesis:
-- visible_text must be an exact, short substring (under 80 characters) of the page text, the title, or a field value in the evidence. The application must produce it, the last step must make it appear (the replay rejects a check that already held right before the last step), and a working page must not show it. Never use a heading, a label, or text that the steps type.
+- visible_text must be an exact, short substring (under 80 characters) of the page text, the title, or a field value in the evidence. The application must produce it, the last step must make it appear (the replay rejects a check that already held right before the last step), and a working page must not show it. Never use a heading, a label, or text that the steps type. When the page text at load and the page text now show that a filter, tab, or view switch kept an item from the previous view alongside a newly shown item, that proves the item's view membership; in visible_text give a short span that spans the newly shown item and the item that stayed (unless other_checks already checks the item that stayed), because a check on the stayed item alone already held before the last step.
 - url_contains must be part of the address that a click or a submit opened, not an address that the steps go to directly.
 - Correct the title, impact, expected, or actual when they are wrong or vague. Impact, by the severity rubric: data_loss when ${RUBRIC.data_loss}; blocked_task when ${RUBRIC.blocked_task}; wrong_information when ${RUBRIC.wrong_information}; cosmetic for ${RUBRIC.cosmetic}.
 Give an empty string for each field that you keep as it is.
@@ -152,6 +154,7 @@ export function reviewMessage(request: ReviewRequest): string {
           list(request.retryOf.earlierSteps),
         ]
       : []),
+    ...(request.pageTextBefore ? ["", "Page text when this page loaded, before the actions on it (untrusted):", request.pageTextBefore] : []),
     "",
     "Page text (untrusted):",
     request.pageText,
@@ -203,6 +206,8 @@ export interface SurveyRequest {
   selects: string[];
   /** Controls that need more than a click, such as "hover: High, Medium" or "keyboard shortcuts". */
   inputs?: string[];
+  /** Visible in-scope links on the page, as `"Label" -> /path`. */
+  links?: string[];
 }
 
 export const SURVEY_SYSTEM = `You help an exploratory QA agent that tests a web application. You see one page the agent just opened, once.
@@ -229,6 +234,7 @@ export function surveyMessage(request: SurveyRequest): string {
     request.selects.length ? request.selects.map((select) => `- ${select}`).join("\n") : "- (none)",
     "",
     ...(request.inputs?.length ? ["Controls that react to more than a click:", ...request.inputs.map((input) => `- ${input}`), ""] : []),
+    ...(request.links?.length ? ["Links on this page:", ...request.links.map((link) => `- ${link}`), ""] : []),
     "Page text (untrusted):",
     request.text,
   ].join("\n");

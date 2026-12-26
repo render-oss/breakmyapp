@@ -100,8 +100,8 @@ The passes are:
 | Pass | Command | Cost |
 |---|---|---|
 | `crawler` | `--ai none` | free |
-| `anthropic` | `--ai anthropic` (claude-haiku-5-5 + review claude-opus-5-5) | at most the budget, split over the two builds |
-| `openai` | `--ai openai` (gpt-6-luna + review gpt-6.1-sol) | at most the budget, split over the two builds |
+| `anthropic` | `--ai anthropic` (claude-haiku-5-5 + review claude-opus-5-6) | at most the budget, split over the two builds |
+| `openai` | `--ai openai` (gpt-6-luna + review gpt-6.2-sol) | at most the budget, split over the two builds |
 
 An AI pass runs when its provider has a credential: an API key (`ANTHROPIC_API_KEY`,
 `OPENAI_API_KEY`), or the workload identity variables described under *CI*. Each provider is

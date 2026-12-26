@@ -10,8 +10,8 @@ export const PROVIDERS = ["anthropic", "openai"] as const;
  * the cheaper one. The reviewing model gets one call per proposed bug, so it is the stronger one.
  */
 export const DEFAULT_MODELS: Record<(typeof PROVIDERS)[number], { explore: string; review: string }> = {
-  anthropic: { explore: "claude-haiku-5-5", review: "claude-opus-5-5" },
-  openai: { explore: "gpt-6-luna", review: "gpt-6.1-sol" },
+  anthropic: { explore: "claude-haiku-5-5", review: "claude-opus-5-6" },
+  openai: { explore: "gpt-6-luna", review: "gpt-6.2-sol" },
 };
 
 /**

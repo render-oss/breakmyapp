@@ -50,13 +50,12 @@ export function resolveLocator(page: Page, locator: Locator): PwLocator {
 }
 
 /**
- * Whether the element at a step's selector is a control that the page now lists under another name
- * than the step's. A selector by position, such as li:nth-of-type(3), finds whatever is third now:
- * after a row was added, that is the button of another row. A link is found by its address and is
- * not listed as a control, so its text does not count.
+ * Whether the element at a step's selector is a control (button, submit, or link) that the page
+ * now lists under another name than the step's. A selector by position, such as li:nth-of-type(3),
+ * finds whatever is third now: after a row was added, that is the control of another row.
  */
 async function renamed(target: PwLocator, name: string): Promise<boolean> {
-  const controls = ((await listedAs(target)) ?? []).filter((item) => item.kind === "button" || item.kind === "submit");
+  const controls = ((await listedAs(target)) ?? []).filter((item) => item.kind === "button" || item.kind === "submit" || item.kind === "link");
   return controls.length > 0 && !controls.some((item) => item.name === name);
 }
 

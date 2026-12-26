@@ -36,11 +36,11 @@ const message = (content: Array<{ type: "output_text"; text: string } | { type: 
 describe("OpenAIProvider", () => {
   it("sends a stateless request with every tool and maps the tool calls and usage", async () => {
     const client = new FakeClient([{ output: [reasoning, call("c1", "get_page_state", "{}")], usage: usage(2_000, 1_500, 300, 50) }]);
-    const provider = new OpenAIProvider("gpt-6.1-sol", client);
+    const provider = new OpenAIProvider("gpt-6.2-sol", client);
     const turn = await provider.start("system prompt", "Explore http://app.test");
 
     const request = client.requests[0]!;
-    expect(request.model).toBe("gpt-6.1-sol");
+    expect(request.model).toBe("gpt-6.2-sol");
     expect(request.instructions).toBe("system prompt");
     expect(request.store).toBe(false);
     expect(request.include).toEqual(["reasoning.encrypted_content"]);
@@ -58,7 +58,7 @@ describe("OpenAIProvider", () => {
       { output: [reasoning, call("c1", "take_screenshot", "{}")], usage: usage(10, 0, 0, 5) },
       { output: [message([{ type: "output_text", text: "Done." }])], output_text: "Done.", usage: usage(20, 10, 0, 5) },
     ]);
-    const provider = new OpenAIProvider("gpt-6.1-sol", client);
+    const provider = new OpenAIProvider("gpt-6.2-sol", client);
     await provider.start("system", "go");
     const turn = await provider.continue([{ id: "c1", content: '{"path":"shot.png"}', isError: false, image: { base64: "AAAA", mediaType: "image/png" } }]);
 
@@ -82,7 +82,7 @@ describe("OpenAIProvider", () => {
       { output: [message([{ type: "refusal", refusal: "No." }])], usage: usage(1, 0, 0, 1) },
       { output: [call("c2", "click_element", "{not json")], usage: usage(1, 0, 0, 1) },
     ]);
-    const provider = new OpenAIProvider("gpt-6.1-sol", client);
+    const provider = new OpenAIProvider("gpt-6.2-sol", client);
     expect((await provider.start("s", "a")).stop).toBe("max_tokens");
     expect((await provider.prompt("b")).stop).toBe("refusal");
     // The raw text reaches the tool's schema check, which tells the model what was wrong.
@@ -131,7 +131,7 @@ describe("OpenAIProvider.complete", () => {
       { output: [], output_text: '{"verdict":"accept"}', usage: usage(500, 0, 0, 40) },
       { output: [call("c1", "get_page_state", "{}")], usage: usage(10, 0, 0, 5) },
     ]);
-    const provider = new OpenAIProvider("gpt-6-astra", client);
+    const provider = new OpenAIProvider("gpt-6.3-astra", client);
     const schema = { type: "object", additionalProperties: false, required: ["verdict"], properties: { verdict: { type: "string" } } };
     const answer = await provider.complete("review system", "the hypothesis", schema);
     expect(answer).toEqual({ text: '{"verdict":"accept"}', usage: { input: 500, cachedInput: 0, cacheWrite: 0, output: 40 } });
@@ -150,7 +150,7 @@ describe("OpenAIProvider.complete", () => {
   it("asks for low reasoning effort when told to, and asks again without it when the model rejects the setting", async () => {
     const schema = { type: "object", additionalProperties: false, required: ["leads"], properties: { leads: { type: "array", items: { type: "string" } } } };
     const client = new FakeClient([{ output_text: '{"leads":[]}', usage: usage(400, 0, 0, 30) }]);
-    await new OpenAIProvider("gpt-6.1-sol", client).complete("survey", "page", schema, { effort: "low" });
+    await new OpenAIProvider("gpt-6.2-sol", client).complete("survey", "page", schema, { effort: "low" });
     expect(client.requests[0]!.reasoning).toEqual({ effort: "low" });
 
     const rejecting: ResponsesClient = {

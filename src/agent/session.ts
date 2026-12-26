@@ -362,6 +362,8 @@ export interface AgentSessionOptions {
 
 /** How much of a new page's text an action that opened it returns. get_page_state returns more. */
 const PAGE_EXCERPT_CHARS = 600;
+/** How much visible page text is sent to the reviewing model for before/after and survey snapshots. */
+const REVIEW_TEXT_CHARS = 4000;
 /** How many earlier steps of the session the reviewer gets with a hypothesis that comes back with fewer steps, and how much of each. */
 const RETRY_STEPS = 60;
 const RETRY_STEP_CHARS = 160;
@@ -404,7 +406,10 @@ export class AgentSession {
   private readonly reportedFailures = new Set<string>();
   /** Hypotheses the reviewing model accepted and rejected, and the pages it surveyed. */
   readonly reviews = { accepted: 0, rejected: 0, surveyed: 0 };
-  private readonly surveyedRoutes = new Set<string>();
+  /** Route pattern -> whether the survey already ran with special inputs (`inputs.length > 0`). */
+  private readonly surveyedRoutes = new Map<string, boolean>();
+  /** Visible text read when the current page loaded, so the reviewer sees before-and-after state for in-page actions. */
+  private loadText = "";
   /** The hypotheses the reviewing model rejected, per route, so a reworded one meets the same reason. */
   private readonly rejections = new Map<string, string[]>();
   /** Canonical URLs of the in-scope pages the agent has been on. */
@@ -614,19 +619,34 @@ export class AgentSession {
    */
   private async currentRef(ref: string, kinds: ElementRef["kind"][]): Promise<ElementRef> {
     const element = this.requireRef(ref, kinds);
-    // A link is found by its address, and a label or a role and name find an element by what it is called.
-    if (element.kind === "link" || !element.locator.css) return element;
+    // A label or a role and name find non-link controls by what they are called. Links always verify
+    // their live href so an in-page mutation cannot retarget a listed safe link to another URL.
+    if (element.kind !== "link" && !element.locator.css) return element;
     const page = this.ctx.page;
     // A file input is often hidden, and an upload takes it hidden.
     const listed = (await listedAs(resolveLocator(page, element.locator))) ?? (element.file ? await listedAs(uploadTarget(page, element.locator)) : undefined);
     // Nothing is there now: the action waits for the element, and fails when it does not come.
     if (!listed) return element;
     const same = listed.filter((item) => item.kind === element.kind);
-    // The name of a rich text editor is the text in it, which the run itself changes.
-    if (same.some((item) => item.name === element.name || (item.typed && element.editable))) return element;
+    if (element.kind === "link") {
+      const wantedHref = element.href ? canonicalUrl(element.href) : undefined;
+      const matchesLink = same.some((item) => {
+        const liveHref = item.href ? canonicalUrl(item.href) : undefined;
+        const hrefOk = !wantedHref || liveHref === wantedHref;
+        const liveLabel = item.name || (item.href ? routePath(item.href) : "");
+        const nameOk = liveLabel === element.name;
+        return hrefOk && nameOk;
+      });
+      if (matchesLink) return element;
+    } else if (same.some((item) => item.name === element.name || (item.typed && element.editable))) {
+      // The name of a rich text editor is the text in it, which the run itself changes.
+      return element;
+    }
     const word = (kind: ElementRef["kind"]) => (kind === "submit" ? "submit button" : kind);
     const other = same[0] ?? listed[0];
-    const now = other ? `the ${word(other.kind)} "${other.name}"` : `not a ${word(element.kind)} the page offers: it may be disabled, or another element took its place`;
+    const now = other
+      ? `the ${word(other.kind)} "${other.name}"${other.kind === "link" && other.href ? ` (${other.href})` : ""}`
+      : `not a ${word(element.kind)} the page offers: it may be disabled, or another element took its place`;
     throw new Error(
       `Ref "${ref}" was listed as the ${word(element.kind)} "${element.name}", and the element there is now ${now}. Nothing was done. Call list_interactive_elements again and use the ref it gives.`,
     );
@@ -679,7 +699,10 @@ export class AgentSession {
     });
     const recorded: string[] = [];
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, effectiveContext, await replayOptions(this.ctx, this.account))));
-    if (navigated) this.refs.clear();
+    if (navigated) {
+      this.refs.clear();
+      this.loadText = landed ? await this.readableText(REVIEW_TEXT_CHARS) : "";
+    }
     const leads = landed ? await this.surveyOnce() : undefined;
     // What the action did to the page, so the agent need not call get_page_state after every action:
     // the start of the new page after a navigation, or the lines of text that appeared.
@@ -1002,6 +1025,7 @@ export class AgentSession {
     const recorded: string[] = [];
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, context, await replayOptions(this.ctx, this.account))));
     const title = await this.ctx.page.title().catch(() => "");
+    this.loadText = nav.error ? "" : await this.readableText(REVIEW_TEXT_CHARS);
     const leads = !nav.error && !probe ? await this.surveyOnce() : undefined;
     const echoes = nav.error ? [] : await this.echoes();
     return {
@@ -1186,8 +1210,10 @@ export class AgentSession {
   private async surveyOnce(): Promise<string[] | undefined> {
     if (!this.options.survey || this.reviews.surveyed >= MAX_SURVEYS) return undefined;
     const route = routePattern(this.currentUrl);
-    if (this.surveyedRoutes.has(route)) return undefined;
-    this.surveyedRoutes.add(route);
+    if (this.surveyedRoutes.get(route) === true) return undefined;
+    const discovery = await discover(this.ctx.page, this.origin);
+    const inputs = describeInputs(discovery);
+    if (this.surveyedRoutes.has(route) && inputs.length === 0) return undefined;
     const page = await this.ctx.page
       .evaluate(() => ({
         title: document.title,
@@ -1196,16 +1222,22 @@ export class AgentSession {
           .map((select) => `${select.getAttribute("name") ?? select.id ?? "select"}: ${Array.from(select.options).map((option) => option.text.trim()).slice(0, 30).join(" | ")}`.slice(0, 600)),
       }))
       .catch(() => undefined);
-    const text = await this.readableText(4000);
+    const text = await this.readableText(REVIEW_TEXT_CHARS);
     if (!page || !text) return undefined;
+    this.surveyedRoutes.set(route, inputs.length > 0);
     this.reviews.surveyed += 1;
-    const inputs = describeInputs(await discover(this.ctx.page, this.origin));
+    const anchors = discovery.anchors ?? discovery.links.map((href) => ({ href, name: discovery.linkText.get(href) ?? "", visible: discovery.linkVisible.get(href) !== false }));
+    const links = anchors
+      .filter((anchor) => anchor.visible)
+      .slice(0, 25)
+      .map((anchor) => `"${(anchor.name || routePath(anchor.href)).slice(0, 60)}" -> ${routePath(anchor.href)}`);
     const leads = await this.options.survey({
       url: redactString(this.currentUrl),
       title: page.title,
       text: redactString(text),
       selects: page.selects.map(redactString),
       inputs: inputs.map(redactString),
+      ...(links.length ? { links: links.map(redactString) } : {}),
     });
     return leads.length ? leads : undefined;
   }
@@ -1221,8 +1253,11 @@ export class AgentSession {
           .slice(0, 20),
       }))
       .catch(() => ({ title: "", values: [] as string[] }));
-    const text = await this.readableText(4000);
+    const text = await this.readableText(REVIEW_TEXT_CHARS);
     const failures = reviewFailures(this.sinceNavigate, this.origin, this.recorder.config.ignore);
+    const shortSteps = reproductionSequences(steps)[0] ?? steps;
+    const hasInPageAction = shortSteps.length > 1 && shortSteps[0]?.kind === "navigate" && canonicalUrl(shortSteps[0].url ?? "") === canonicalUrl(this.currentUrl);
+    const pageTextBefore = hasInPageAction && this.loadText && this.loadText !== text ? redactString(this.loadText) : undefined;
     return {
       title: input.title,
       impact: input.impact,
@@ -1239,6 +1274,7 @@ export class AgentSession {
       url: redactString(this.ctx.page.url()),
       pageTitle: page.title,
       pageText: redactString(text),
+      ...(pageTextBefore ? { pageTextBefore } : {}),
       fieldValues: page.values.map(redactString),
       consoleErrors: failures.console_errors,
       networkFailures: failures.network_failures,

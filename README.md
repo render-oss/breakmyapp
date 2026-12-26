@@ -371,8 +371,8 @@ app, and it sharpens the assertion, for example to the exact error text on the
 page, and corrects the impact by the [severity rubric](#severity). The first time the
 agent opens a page, at most 20 pages per run, the reviewing model also reads
 the page once and returns up to three leads to check there, such as two price
-ranges that overlap. It is the stronger model: `claude-opus-5-5` for Anthropic
-and `gpt-6.1-sol` for OpenAI. If a review fails, the hypothesis goes on as
+ranges that overlap. It is the stronger model: `claude-opus-5-6` for Anthropic
+and `gpt-6.2-sol` for OpenAI. If a review fails, the hypothesis goes on as
 proposed, and the replay still decides.
 `--ai-model` sets the exploring model, and
 `--ai-review-model` sets the reviewing model or turns the review off with `none`.
@@ -534,7 +534,7 @@ Flags for `test`:
 | `--auth <file>` | | Playwright storage state for an authenticated session |
 | `--ai <provider>` | auto | `auto`, `anthropic`, `openai`, or `none` |
 | `--ai-model <id>` | claude-haiku-5-5 or gpt-6-luna | Exploring model that drives the browser |
-| `--ai-review-model <id>` | claude-opus-5-5 or gpt-6.1-sol | Reviewing model that checks each proposed bug before its replay, or `none` |
+| `--ai-review-model <id>` | claude-opus-5-6 or gpt-6.2-sol | Reviewing model that checks each proposed bug before its replay, or `none` |
 | `--ai-max-cost <usd>` | 5 | Stop AI exploration when the estimated spend of both models reaches this many dollars |
 | `--allow-writes` | off | Let the browser send POST, PUT, PATCH, and DELETE requests, and submit state-changing forms such as signup with synthetic data. A remote origin must be in `writeOrigins` in `breakmyapp.config.json` |
 | `--allow-deletes` | off | With `--allow-writes`, click delete controls on records this run created and listed in `writes.json` |
