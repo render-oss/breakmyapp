@@ -103,7 +103,7 @@ export function buildProgram(): Command {
     .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
     .option("--ai <provider>", "AI exploration provider: auto, anthropic, openai, or none. auto uses anthropic when ANTHROPIC_API_KEY (or Anthropic workload identity) is set, else openai when OPENAI_API_KEY (or OpenAI workload identity) is set", "auto")
     .option("--ai-model <id>", "exploring model that drives the browser (default: claude-haiku-5-5 for anthropic, gpt-6-luna for openai)")
-    .option("--ai-review-model <id>", `reviewing model that checks each proposed bug before its replay, or ${NO_REVIEW} (default: claude-opus-5-5 for anthropic, gpt-6.1-sol for openai)`)
+    .option("--ai-review-model <id>", `reviewing model that checks each proposed bug before its replay, or ${NO_REVIEW} (default: claude-opus-5-6 for anthropic, gpt-6.2-sol for openai)`)
     .option("--ai-max-cost <usd>", "stop AI exploration when the estimated spend reaches this many US dollars", positiveNumber, 5)
     .option("--out <dir>", "output directory", "./breakmyapp-results")
     .option("--baseline <run>", "compare with an earlier run and label each finding new, still open, fixed, or flaky: latest, a run ID, a run folder, or a findings.json file")

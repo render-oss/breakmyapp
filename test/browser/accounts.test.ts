@@ -555,7 +555,7 @@ describe("a hypothesis that comes back with the steps since the last navigation"
       { calls: [{ name: "propose_bug", input: { ...NO_ACTIVITY, steps_from: "last_navigation" } }] },
       { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-2" } }] },
     ]);
-    reviewer = new AcceptingReviewer([], 1000, "claude-opus-5-5");
+    reviewer = new AcceptingReviewer([], 1000, "claude-opus-5-6");
     run = await runAgainst(fixture.url, { maxPages: 1, runTag: tag, agent: { provider, reviewer, maxSteps: 12, maxTokens: 1_000_000, maxActions: 20 } });
   }, 300_000);
 

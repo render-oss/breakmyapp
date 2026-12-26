@@ -1,8 +1,12 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { BrowserSession } from "../../src/browser/session.js";
+import { discover } from "../../src/explorer/discover.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
-import { runAgainst } from "../helpers/run.js";
+import { runAgainst, TEST_BROWSER } from "../helpers/run.js";
 import { ScriptedProvider } from "../helpers/scriptedprovider.js";
 
 // The scripted-agent tests are split across agent*.test.ts so that CI can run them in parallel shards.
@@ -33,7 +37,7 @@ describe("AI exploration with a scripted provider", () => {
       { calls: [{ name: "propose_bug", input: proposal }] },
       { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
     ]);
-    const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-5");
+    const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-6");
     const verdict = (fields: Record<string, string>) =>
       JSON.stringify({ verdict: "accept", reason: "ok", title: "", impact: "", expected: "", actual: "", visible_text: "", url_contains: "", ...fields });
     // The first answer is the survey of /signup, the page the agent opens first.
@@ -69,7 +73,7 @@ describe("AI exploration with a scripted provider", () => {
     expect(reviewer.completions[1]).not.toContain("Rejected before on this page");
     expect(reviewer.completions[2]).toContain("Rejected before on this page:\n- The signup page looks plain: Cosmetic opinion.");
     expect(provider.resultData(5, 0).status).toBe("confirmed");
-    expect(result.summary.agent).toMatch(/scripted script-v1 \+ review claude-opus-5-5 · .* · 2 reviews \(1 rejected\) · 1 page surveyed/);
+    expect(result.summary.agent).toMatch(/scripted script-v1 \+ review claude-opus-5-6 · .* · 2 reviews \(1 rejected\) · 1 page surveyed/);
     expect(result.summary.agentConfirmed).toBeGreaterThanOrEqual(1);
   });
 
@@ -78,7 +82,7 @@ describe("AI exploration with a scripted provider", () => {
       { calls: [{ name: "navigate_internal", input: { path: "/reports" } }] },
       { calls: [{ name: "propose_bug", input: { title: "Reports never finish loading", impact: "blocked_task", why_expected: "The page should do what it says it does.", basis: "convention", expected: "A list", actual: "Loading forever" } }] },
     ]);
-    const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-5");
+    const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-6");
     await runAgainst(fixture.url, { maxPages: 1, agent: { provider, reviewer, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 } });
     expect(provider.resultData(1, 0).hypothesis_id).toBe("H-1");
   });
@@ -345,5 +349,88 @@ describe("AI exploration with a scripted provider", () => {
     expect(provider.results[6]![0]!.isError).toBe(false);
     const steps = provider.resultData(6, 0).steps as string[];
     expect(steps.filter((line) => line === "/signup")).toHaveLength(2);
+  });
+
+  it("discovers distinct body links that share a nav href, surfaces delegated hover variants, and re-surveys a dynamic route once it has special inputs", async () => {
+    const server: Server = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      if (url.pathname === "/pricing") {
+        return void res.end(
+          `<!doctype html><title>Pricing</title><nav><a href="/login">Log in</a></nav><main><a id="cta-free" href="/signup?plan=free">Start free</a><a id="cta-team" href="/login">Start Team trial</a><div class="dup"><a href="/login">Duplicate</a><a href="/other">Duplicate</a></div></main>`,
+        );
+      }
+      if (url.pathname === "/projects/4") {
+        return void res.end(`<!doctype html><title>Empty project</title><h1>Empty</h1><ul id="tasks"></ul>`);
+      }
+      if (url.pathname === "/projects/1") {
+        return void res.end(
+          `<!doctype html><title>Populated project</title><h1>Populated</h1><ul id="tasks">` +
+            `<li><span class="title">Task one</span><span class="due">Due 2026-01-01</span><span class="priority" data-priority="Medium">Medium</span></li>` +
+            `<li><span class="title">Task two</span><span class="due">Due 2026-01-02</span><span class="priority" data-priority="Medium">Medium</span></li>` +
+            `<li><span class="title">Task three</span><span class="due">Due 2026-01-03</span><span class="priority" data-priority="Low">Low</span></li>` +
+            `<li><span class="title">Task four</span><span class="due">Due 2026-01-04</span><span class="priority" data-priority="High">High</span></li>` +
+            `</ul><script>document.getElementById('tasks').addEventListener('mouseover', () => {});</script>`,
+        );
+      }
+      res.end(`<!doctype html><title>Home</title><nav><a href="/login">Log in</a><a href="/pricing">Pricing</a></nav><h1>Home</h1>`);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const browser = await BrowserSession.launch({ browser: TEST_BROWSER });
+    try {
+      const ctx = await browser.newContext();
+      await ctx.page.goto(`${base}/pricing`);
+      const pricing = await discover(ctx.page, base);
+      expect(pricing.anchors?.map((a) => [a.name, new URL(a.href).pathname])).toEqual([
+        ["Log in", "/login"],
+        ["Start free", "/signup"],
+        ["Start Team trial", "/login"],
+        ["Duplicate", "/login"],
+        ["Duplicate", "/other"],
+      ]);
+      expect(pricing.anchors?.[0]?.locator).toEqual({ role: "link", name: "Log in" });
+      expect(pricing.anchors?.[1]?.locator.css).toContain("/signup?plan=free");
+      expect(pricing.anchors?.[2]?.locator).toEqual({ role: "link", name: "Start Team trial" });
+      // A shared-href anchor whose name is not unique qualifies its positional selector with [href=...] and :text-is(...) and omits role/name fallback so a DOM shift cannot hit another anchor.
+      expect(pricing.anchors?.[3]?.locator.css).toContain('[href="/login"]:text-is("Duplicate")');
+      expect(pricing.anchors?.[3]?.locator.css).toContain("> a");
+      expect(pricing.anchors?.[3]?.locator.role).toBeUndefined();
+      expect(pricing.anchors?.[3]?.locator.name).toBeUndefined();
+      expect(await ctx.page.locator(pricing.anchors![3]!.locator.css!).count()).toBe(1);
+      // Clicking "Start Team trial" via its role locator navigates to /login even when <nav> has "Log in" first.
+      await ctx.page.getByRole("link", { name: "Start Team trial", exact: true }).first().click();
+      expect(new URL(ctx.page.url()).pathname).toBe("/login");
+
+      await ctx.page.goto(`${base}/projects/1`);
+      const proj = await discover(ctx.page, base);
+      const hoverNames = proj.targets.filter((t) => t.hover).map((t) => t.name);
+      expect(hoverNames).toContain("High");
+      expect(hoverNames).toContain("Low");
+      expect(hoverNames).toContain("Medium");
+      await ctx.close();
+
+      // Survey runs on /projects/4 (empty, no inputs), then runs once more on /projects/1 (populated with hover inputs),
+      // and passes the page's visible links on /pricing.
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/pricing" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/4" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/1" } }] },
+      ]);
+      const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-6");
+      reviewer.answers.push(
+        JSON.stringify({ leads: ['Check "Start Team trial" destination.'] }),
+        JSON.stringify({ leads: [] }),
+        JSON.stringify({ leads: ['Hover "High" priority badge.'] }),
+      );
+      await runAgainst(base, { maxPages: 1, agent: { provider, reviewer, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 } });
+      expect(reviewer.completions).toHaveLength(3);
+      expect(reviewer.completions[0]).toContain('"Start Team trial" -> /login');
+      expect(reviewer.completions[2]).toContain("reacts to hover:");
+      expect(reviewer.completions[2]).toContain('"High"');
+    } finally {
+      await browser.close();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });
