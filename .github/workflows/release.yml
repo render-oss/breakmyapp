@@ -24,11 +24,11 @@ jobs:
     # npm@11.21.3 install, npm ci, typecheck, manifest tests, build, and OIDC npm publish.
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -77,7 +77,7 @@ jobs:
     # mcp-publisher publish retries npm package availability for up to 4 minutes by default, plus setup and OIDC exchange.
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 

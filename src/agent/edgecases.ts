@@ -109,13 +109,19 @@ const LONG_LENGTH = 300;
 
 const withTag = (value: string, tag: string | undefined) => (tag ? `${value} ${tag}` : value);
 
+const repeatSuffix = (n: number): string => (n === 1 ? "" : `.${n}`);
+
+/** First candidate from `make(suffix)` not in `used`, trying "" then ".2", ".3", ... up to `max`. */
+function firstUnused(make: (suffix: string) => string, used?: ReadonlySet<string>, max = Infinity): string {
+  for (let n = 1; ; n++) {
+    const candidate = make(repeatSuffix(n));
+    if (!used?.has(candidate) || n >= max) return candidate;
+  }
+}
+
 /** An unused run-tagged address for `local`, skipping addresses already used in this run. */
 export function freshEmail(local: string, tag: string | undefined, usedEmails?: ReadonlySet<string>): string {
-  for (let n = 1; ; n++) {
-    const suffix = n === 1 ? "" : `.${n}`;
-    const address = `${tag ? `${local}+${tag}${suffix}` : `${local}${suffix}`}@example.com`;
-    if (!usedEmails?.has(address) || n >= 50) return address;
-  }
+  return firstUnused((suffix) => `${tag ? `${local}+${tag}${suffix}` : `${local}${suffix}`}@example.com`, usedEmails, 50);
 }
 
 /** An unused run-tagged text value for `base`, skipping values already used in this run. */
@@ -126,11 +132,7 @@ export function freshText(
   wrap: (tagged: string) => string = (s) => s,
 ): string {
   if (!tag) return wrap(base);
-  for (let n = 1; ; n++) {
-    const suffix = n === 1 ? "" : `.${n}`;
-    const candidate = wrap(`${base} ${tag}${suffix}`);
-    if (!usedValues?.has(candidate)) return candidate;
-  }
+  return firstUnused((suffix) => wrap(`${base} ${tag}${suffix}`), usedValues);
 }
 
 /** The concrete value a variant types into a field of this kind. */

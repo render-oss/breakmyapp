@@ -199,7 +199,7 @@
         ]
       }
     ],
-    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-5 · 60 steps · 47 actions · 0 reviews (0 rejected) · 6 pages surveyed · 1587k tokens (1575k in, 1527k cached, 12k out) · est. $0.06 · no confirmed findings · stopped: reached the limit of 60 model steps",
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-5 \u00b7 60 steps \u00b7 47 actions \u00b7 0 reviews (0 rejected) \u00b7 6 pages surveyed \u00b7 1587k tokens (1575k in, 1527k cached, 12k out) \u00b7 est. $0.06 \u00b7 no confirmed findings \u00b7 stopped: reached the limit of 60 model steps",
     "agentTokens": {
       "input": 3098,
       "cachedInput": 1527283,
@@ -215,11 +215,10 @@
     {
       "url": "http://127.0.0.1:4500/",
       "route": "/",
-      "title": "Pricing · Tasktide",
+      "title": "Pricing \u00b7 Tasktide",
       "status": 200,
       "depth": 0,
       "viewport": "desktop",
-      "screenshot": "screenshots/page-1.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/pricing",
@@ -237,12 +236,11 @@
     {
       "url": "http://127.0.0.1:4500/login",
       "route": "/login",
-      "title": "Log in · Tasktide",
+      "title": "Log in \u00b7 Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-2.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/pricing",
@@ -291,12 +289,11 @@
     {
       "url": "http://127.0.0.1:4500/signup",
       "route": "/signup",
-      "title": "Sign up · Tasktide",
+      "title": "Sign up \u00b7 Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-3.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/pricing",
@@ -354,12 +351,11 @@
     {
       "url": "http://127.0.0.1:4500/dashboard",
       "route": "/dashboard",
-      "title": "Dashboard · Tasktide",
+      "title": "Dashboard \u00b7 Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-4.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings",
@@ -411,12 +407,11 @@
     {
       "url": "http://127.0.0.1:4500/dashboard?filter=active",
       "route": "/dashboard",
-      "title": "Dashboard · Tasktide",
+      "title": "Dashboard \u00b7 Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-5.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings",
@@ -470,12 +465,11 @@
     {
       "url": "http://127.0.0.1:4500/dashboard?filter=archived",
       "route": "/dashboard",
-      "title": "Dashboard · Tasktide",
+      "title": "Dashboard \u00b7 Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-6.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings",
@@ -527,12 +521,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/1",
       "route": "/projects/:id",
-      "title": "Test User bma-5d9290 · Tasktide",
+      "title": "Test User bma-5d9290 \u00b7 Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-7.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings"
@@ -654,12 +647,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/2",
       "route": "/projects/:id",
-      "title": "O'Brien bma-5d9290 · Tasktide",
+      "title": "O'Brien bma-5d9290 \u00b7 Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-8.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings"
@@ -781,12 +773,11 @@
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings · Tasktide",
+      "title": "Settings \u00b7 Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-9.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings"
@@ -845,12 +836,11 @@
     {
       "url": "http://127.0.0.1:4500/settings?saved=1",
       "route": "/settings",
-      "title": "Settings · Tasktide",
+      "title": "Settings \u00b7 Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/settings",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-10.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings"
@@ -909,12 +899,11 @@
     {
       "url": "http://127.0.0.1:4500/login",
       "route": "/login",
-      "title": "Log in · Tasktide",
+      "title": "Log in \u00b7 Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-1.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/pricing",
@@ -963,12 +952,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/1",
       "route": "/projects/:id",
-      "title": "Test User bma-5d9290 · Tasktide",
+      "title": "Test User bma-5d9290 \u00b7 Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-2.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings"
@@ -1162,12 +1150,11 @@
     {
       "url": "http://127.0.0.1:4500/dashboard?filter=active",
       "route": "/dashboard",
-      "title": "Dashboard · Tasktide",
+      "title": "Dashboard \u00b7 Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-3.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings",
@@ -1225,12 +1212,11 @@
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings · Tasktide",
+      "title": "Settings \u00b7 Tasktide",
       "status": 200,
       "depth": 2,
       "source": "http://127.0.0.1:4500/signup",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-4.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings"
@@ -1289,12 +1275,11 @@
     {
       "url": "http://127.0.0.1:4500/signup",
       "route": "/signup",
-      "title": "Sign up · Tasktide",
+      "title": "Sign up \u00b7 Tasktide",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/pricing",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-5.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings",
@@ -1354,12 +1339,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/2",
       "route": "/projects/:id",
-      "title": "O'Brien bma-5d9290 · Tasktide",
+      "title": "O'Brien bma-5d9290 \u00b7 Tasktide",
       "status": 200,
       "depth": 3,
       "source": "http://127.0.0.1:4500/dashboard",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-6.png",
       "links": [
         "http://127.0.0.1:4500/dashboard",
         "http://127.0.0.1:4500/settings"

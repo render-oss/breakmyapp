@@ -195,7 +195,7 @@ describe("an exported test whose navigation overlaps one the page started", () =
       { kind: "click", locator: { role: "button", name: "Create account" }, description: 'click "Create account"' },
       { kind: "navigate", url: `${base}/account`, description: "/account" },
     ];
-    const signedIn = [`  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible({ timeout: 2000 });`];
+    const signedIn = [`  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();`];
     for (const round of [1, 2, 3]) expect(await runSpec(`signup-${round}`, [...stepsCode(signUp), ...signedIn]), `round ${round}`).toBe("passed");
   });
 

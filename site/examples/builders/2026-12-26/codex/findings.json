@@ -317,7 +317,7 @@
         ]
       }
     ],
-    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-5 · 56 steps · 52 actions · 0 reviews (0 rejected) · 4 pages surveyed · 1242k tokens (1232k in, 1199k cached, 10k out) · est. $0.05 · no confirmed findings · stopped: the agent finished",
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-5 \u00b7 56 steps \u00b7 52 actions \u00b7 0 reviews (0 rejected) \u00b7 4 pages surveyed \u00b7 1242k tokens (1232k in, 1199k cached, 10k out) \u00b7 est. $0.05 \u00b7 no confirmed findings \u00b7 stopped: the agent finished",
     "agentTokens": {
       "input": 3566,
       "cachedInput": 1199453,
@@ -333,11 +333,10 @@
     {
       "url": "http://127.0.0.1:4500/",
       "route": "/",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 0,
       "viewport": "desktop",
-      "screenshot": "screenshots/page-1.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -466,12 +465,11 @@
     {
       "url": "http://127.0.0.1:4500/pricing",
       "route": "/pricing",
-      "title": "Pricing · Taskly",
+      "title": "Pricing \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-2.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -520,12 +518,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p1",
       "route": "/projects/p1",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-3.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -550,12 +547,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p2",
       "route": "/projects/p2",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-4.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -580,12 +576,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p3",
       "route": "/projects/p3",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-5.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -610,12 +605,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p4",
       "route": "/projects/p4",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-6.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -640,12 +634,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p5",
       "route": "/projects/p5",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-7.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -670,12 +663,11 @@
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings · Taskly",
+      "title": "Settings \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "desktop",
-      "screenshot": "screenshots/page-8.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -732,11 +724,10 @@
     {
       "url": "http://127.0.0.1:4500/",
       "route": "/",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 0,
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-1.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -873,12 +864,11 @@
     {
       "url": "http://127.0.0.1:4500/pricing",
       "route": "/pricing",
-      "title": "Pricing · Taskly",
+      "title": "Pricing \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-2.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -935,12 +925,11 @@
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings · Taskly",
+      "title": "Settings \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-3.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -1005,12 +994,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p1",
       "route": "/projects/p1",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-4.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -1043,12 +1031,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p2",
       "route": "/projects/p2",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-5.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
@@ -1081,12 +1068,11 @@
     {
       "url": "http://127.0.0.1:4500/projects/p3",
       "route": "/projects/p3",
-      "title": "Projects · Taskly",
+      "title": "Projects \u00b7 Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
       "viewport": "mobile",
-      "screenshot": "screenshots/mobile-6.png",
       "links": [
         "http://127.0.0.1:4500/",
         "http://127.0.0.1:4500/settings",
