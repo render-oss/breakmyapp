@@ -24,6 +24,9 @@ on:
       budget:
         description: "Spend cap per provider in US dollars, over both builds"
         default: "15"
+      apps:
+        description: "Builder apps to run when passes=builders (space-separated; blank runs all)"
+        default: ""
 
 permissions:
   id-token: write
@@ -212,8 +215,8 @@ jobs:
   builders:
     if: github.event_name == 'workflow_dispatch' && inputs.passes == 'builders' && (vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != '')
     runs-on: ubuntu-latest
-    # Three apps (antigravity, claude-code, and codex), each capped at 10 minutes in benchmark/run.sh, plus setup and build.
-    timeout-minutes: 45
+    # Four apps (antigravity, claude-code, codex, and lovable), each capped at 10 minutes in benchmark/run.sh, plus setup and build.
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
         with:
@@ -224,13 +227,25 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install app dependencies
+        env:
+          APPS: ${{ inputs.apps }}
         run: |
           for dir in benchmark/apps/*/; do
+            app="$(basename "$dir")"
+            if [ -n "$APPS" ] && [[ " $APPS " != *" $app "* ]]; then continue; fi
+            if [ -f "$dir/app.json" ] && [ "$(jq -r '.url // empty' "$dir/app.json")" != "" ]; then continue; fi
             if [ -f "$dir/package-lock.json" ]; then (cd "$dir" && npm ci); elif [ -f "$dir/package.json" ]; then (cd "$dir" && npm install); fi
           done
       - uses: ./.github/actions/setup-playwright
-      - run: ./benchmark/run.sh
+      - run: |
+          if [ -n "$APPS" ]; then
+            read -r -a apps <<< "$APPS"
+            ./benchmark/run.sh "${apps[@]}"
+          else
+            ./benchmark/run.sh
+          fi
         env:
+          APPS: ${{ inputs.apps }}
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
           ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
