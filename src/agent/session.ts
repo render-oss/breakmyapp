@@ -249,13 +249,13 @@ function typedValues(steps: BrowserAction[]): string[] {
 
 /**
  * True when the steps since the last navigation omit an earlier fill step that created a value the
- * short steps or the proposal's checks depend on (for example, a duplicate signup reusing an email
- * registered earlier, or a check naming a run-tagged record created before the last navigation).
+ * short steps or a non-visible element/field check depend on (for example, a duplicate signup
+ * reusing an email registered earlier, or a hidden/field_value check naming an earlier fill).
  */
 export function needsEarlierSteps(
   allSteps: BrowserAction[],
   shortSteps: BrowserAction[],
-  input: Pick<ProposeInput, "visible_text" | "element" | "field_value">,
+  input: Pick<ProposeInput, "element" | "element_state" | "field_value">,
   tag: string | undefined,
 ): boolean {
   if (shortSteps.length >= allSteps.length) return false;
@@ -270,7 +270,8 @@ export function needsEarlierSteps(
   for (const value of shortTyped) {
     if (earlierCreated.has(value)) return true;
   }
-  const checkTexts = [input.visible_text, input.element?.text, input.field_value].filter((value): value is string => Boolean(value));
+  const elementText = input.element_state !== "visible" ? input.element?.text : undefined;
+  const checkTexts = [elementText, input.field_value].filter((value): value is string => Boolean(value));
   for (const value of earlierCreated) {
     if (!shortTyped.has(value) && checkTexts.some((text) => text.includes(value))) return true;
   }

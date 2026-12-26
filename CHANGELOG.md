@@ -8,7 +8,8 @@
   `propose_bug` calls that combine `element_state` with `element_count` and
   clarifies that `element_count` measures only newly added elements, promotes
   `steps_from: "last_navigation"` hypotheses to the full session sequence when
-  the short steps or checks depend on an earlier email or run-tagged fill
+  the short steps retype an earlier email or run-tagged fill or when a
+  non-`visible` `element.text` or `field_value` check references one
   (unless retrying a `CANNOT_REPLAY` failure), tracks accepted non-email
   run-tagged fills across crawler forms, standalone Enter inputs, and agent
   submits so repeated synthetic and edge-case probes use distinct `.N` tag

@@ -234,8 +234,13 @@ describe("edge-case values shown again", () => {
         TAG,
       ),
     ).toEqual([{ typed: `O'Brien ${TAG}.2`, where: "#greeting in header", shown: `Hi, O&#39;Brien ${TAG}.2`, differs: true }]);
-    // Base-tag watch must not match a later .2 sighting either.
+    // Base-tag watch must not match a later .2 or trailing-digit sighting, and .2 must not match .20.
     const baseWatched: WatchedValue[] = [{ value: `O'Brien ${TAG}`, variant: "apostrophe", field: "Project name" }];
     expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}.2` }], baseWatched, TAG)).toEqual([]);
+    expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}2` }], baseWatched, TAG)).toEqual([]);
+    expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}.20` }], agentWatched, TAG)).toEqual([]);
+    expect(matchEchoes([{ where: "#greeting in header", text: `Hi, O'Brien ${TAG}.2.` }], agentWatched, TAG)).toEqual([
+      { typed: `O'Brien ${TAG}.2`, where: "#greeting in header", shown: `Hi, O'Brien ${TAG}.2.` },
+    ]);
   });
 });

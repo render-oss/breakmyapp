@@ -48,21 +48,19 @@ export function anchorOf(value: string, tag: string): string {
   return letters(words.at(-1) ?? "");
 }
 
-/** The tag token in `value`, including any `.N` repeat suffix (for example `"bma-7f3a1c.2"`). */
+const isDigit = (ch: string | undefined): boolean => ch !== undefined && ch >= "0" && ch <= "9";
+
+/** The tag token in `value`, including any trailing digits or `.N` repeat suffix (for example `"bma-7f3a1c2"` or `"bma-7f3a1c.2"`). */
 export function tagTokenOf(value: string, tag: string): string {
   const at = value.indexOf(tag);
   if (at < 0) return "";
   let end = at + tag.length;
-  if (value[end] === ".") {
-    let digits = end + 1;
-    while (digits < value.length && value[digits]! >= "0" && value[digits]! <= "9") digits += 1;
-    if (digits > end + 1) end = digits;
+  while (isDigit(value[end])) end += 1;
+  if (value[end] === "." && isDigit(value[end + 1])) {
+    end += 1;
+    while (isDigit(value[end])) end += 1;
   }
   return value.slice(at, end);
-}
-
-function hasNumberSuffixAfter(text: string, index: number): boolean {
-  return text[index] === "." && index + 1 < text.length && text[index + 1]! >= "0" && text[index + 1]! <= "9";
 }
 
 /** Whether a sighting shows this watched value, as typed or changed. */
@@ -72,9 +70,8 @@ function showsValue(text: string, watched: WatchedValue, tag: string): boolean {
   if (!anchor || !token) return false;
   let from = 0;
   for (let at = text.indexOf(token, from); at >= 0; at = text.indexOf(token, from)) {
-    const after = at + token.length;
-    if (!hasNumberSuffixAfter(text, after) && letters(text.slice(Math.max(0, at - 80), at)).endsWith(anchor)) return true;
-    from = after;
+    if (tagTokenOf(text.slice(at), tag) === token && letters(text.slice(Math.max(0, at - 80), at)).endsWith(anchor)) return true;
+    from = at + token.length;
   }
   return false;
 }
