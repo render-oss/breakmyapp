@@ -1,0 +1,483 @@
+{
+  "runId": "2026-12-26_09-38-27",
+  "tag": "bma-f5e254",
+  "origin": "http://127.0.0.1:4500",
+  "writes": [
+    {
+      "at": "2026-12-26T09:38:30.667Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-26T09:38:32.399Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-26T09:38:36.197Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/signup",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:38:37.977Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/signup",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:38:47.344Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:38:49.033Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:38:53.482Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/2/archive",
+      "status": 303,
+      "id": "2",
+      "record": "projects/2",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:38:59.098Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/rename",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:01.032Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/rename",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:02.717Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:04.370Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:06.389Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:10.848Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/5/archive",
+      "status": 303,
+      "id": "5",
+      "record": "projects/5",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:16.465Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/5/rename",
+      "status": 303,
+      "id": "5",
+      "record": "projects/5",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:18.431Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/5/rename",
+      "status": 303,
+      "id": "5",
+      "record": "projects/5",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:20.451Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:22.131Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:26.949Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/2/rename",
+      "status": 303,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-26T09:39:28.898Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/2/rename",
+      "status": 303,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-26T09:39:30.581Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/2/tasks",
+      "status": 303,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-26T09:39:32.335Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/2/tasks",
+      "status": 303,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-26T09:39:34.501Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/2/tasks",
+      "status": 303,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-26T09:39:36.196Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/2/tasks/3/toggle",
+      "status": 303,
+      "id": "3",
+      "record": "tasks/3"
+    },
+    {
+      "at": "2026-12-26T09:39:39.348Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/rename",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-26T09:39:41.299Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/rename",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-26T09:39:43.013Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/tasks",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-26T09:39:44.696Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/tasks",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-26T09:39:46.713Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/tasks",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-26T09:39:48.411Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/tasks/6/toggle",
+      "status": 303,
+      "id": "6",
+      "record": "tasks/6"
+    },
+    {
+      "at": "2026-12-26T09:39:50.062Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/1/archive",
+      "status": 303,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-26T09:39:51.863Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:53.579Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:56.179Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:39:57.912Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:40:05.633Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/login",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:40:44.509Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:40:46.194Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:40:50.365Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/login",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:40:52.082Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/login",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:40:57.342Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/signup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-26T09:40:59.042Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/signup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-26T09:41:08.350Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/signup",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:41:14.544Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:41:19.576Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/signup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-26T09:41:24.942Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/8/archive",
+      "status": 303,
+      "id": "8",
+      "record": "projects/8",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:41:29.542Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/8/rename",
+      "status": 303,
+      "id": "8",
+      "record": "projects/8",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:41:39.109Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/8/tasks",
+      "status": 303,
+      "id": "8",
+      "record": "projects/8"
+    },
+    {
+      "at": "2026-12-26T09:41:41.909Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/8/tasks",
+      "status": 303,
+      "id": "8",
+      "record": "projects/8"
+    },
+    {
+      "at": "2026-12-26T09:41:48.143Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:41:52.758Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/9/tasks",
+      "status": 303,
+      "id": "9",
+      "record": "projects/9"
+    },
+    {
+      "at": "2026-12-26T09:41:55.208Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/9/tasks",
+      "status": 303,
+      "id": "9",
+      "record": "projects/9"
+    },
+    {
+      "at": "2026-12-26T09:41:58.756Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/9/tasks/10/toggle",
+      "status": 303,
+      "id": "10",
+      "record": "tasks/10"
+    },
+    {
+      "at": "2026-12-26T09:42:08.608Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:12.507Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:14.690Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 400
+    },
+    {
+      "at": "2026-12-26T09:42:24.362Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-26T09:42:27.353Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/login",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:36.973Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:40.207Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:42.141Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:47.305Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/settings",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:55.579Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/signup",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:42:59.723Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects",
+      "status": 303,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-26T09:43:04.622Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/projects/13/tasks",
+      "status": 303,
+      "id": "13",
+      "record": "projects/13"
+    }
+  ]
+}

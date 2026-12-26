@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "summary": {
     "schemaVersion": 1,
-    "version": "0.6.1",
-    "runId": "2026-12-26_03-31-45",
+    "version": "0.6.2",
+    "runId": "2026-12-26_09-48-34",
     "target": "http://127.0.0.1:4500/",
-    "startedAt": "2026-12-26T03:31:45.913Z",
-    "finishedAt": "2026-12-26T03:36:13.729Z",
-    "durationMs": 267816,
+    "startedAt": "2026-12-26T09:48:34.663Z",
+    "finishedAt": "2026-12-26T09:53:19.259Z",
+    "durationMs": 284596,
     "pages": 8,
-    "interactions": 140,
+    "interactions": 139,
     "viewports": [
       "desktop",
       "mobile"
@@ -34,7 +34,7 @@
     "score": {
       "value": 100,
       "pages": 8,
-      "interactions": 140
+      "interactions": 139
     },
     "timeToFirstFindingMs": null,
     "checks": [
@@ -317,23 +317,24 @@
         ]
       }
     ],
-    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-5 \u00b7 56 steps \u00b7 52 actions \u00b7 0 reviews (0 rejected) \u00b7 4 pages surveyed \u00b7 1242k tokens (1232k in, 1199k cached, 10k out) \u00b7 est. $0.05 \u00b7 no confirmed findings \u00b7 stopped: the agent finished",
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-6 · 60 steps · 51 actions · 0 reviews (0 rejected) · 5 pages surveyed · 1390k tokens (1381k in, 1343k cached, 10k out) · est. $0.06 · no confirmed findings · stopped: reached the limit of 60 model steps",
     "agentTokens": {
-      "input": 3566,
-      "cachedInput": 1199453,
-      "cacheWrite": 29125,
-      "output": 10106,
-      "total": 1242250
+      "input": 4384,
+      "cachedInput": 1343493,
+      "cacheWrite": 32731,
+      "output": 9764,
+      "total": 1390372
     },
-    "agentCostUsd": 0.051991355,
-    "agentConfirmed": 0
+    "agentCostUsd": 0.059674555000000004,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
   },
   "findings": [],
   "pages": [
     {
       "url": "http://127.0.0.1:4500/",
       "route": "/",
-      "title": "Projects \u00b7 Taskly",
+      "title": "Projects · Taskly",
       "status": 200,
       "depth": 0,
       "viewport": "desktop",
@@ -460,12 +461,12 @@
       "selects": [],
       "interactions": 25,
       "findingIds": [],
-      "loadMs": 1021
+      "loadMs": 1033
     },
     {
       "url": "http://127.0.0.1:4500/pricing",
       "route": "/pricing",
-      "title": "Pricing \u00b7 Taskly",
+      "title": "Pricing · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -513,12 +514,99 @@
       "selects": [],
       "interactions": 20,
       "findingIds": [],
-      "loadMs": 858
+      "loadMs": 865
     },
     {
       "url": "http://127.0.0.1:4500/projects/p1",
       "route": "/projects/p1",
-      "title": "Projects \u00b7 Taskly",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 850
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p2",
+      "route": "/projects/p2",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 854
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p3",
+      "route": "/projects/p3",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 861
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p4",
+      "route": "/projects/p4",
+      "title": "Projects · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -545,96 +633,9 @@
       "loadMs": 853
     },
     {
-      "url": "http://127.0.0.1:4500/projects/p2",
-      "route": "/projects/p2",
-      "title": "Projects \u00b7 Taskly",
-      "status": 200,
-      "depth": 1,
-      "source": "http://127.0.0.1:4500/",
-      "viewport": "desktop",
-      "links": [
-        "http://127.0.0.1:4500/",
-        "http://127.0.0.1:4500/settings",
-        "http://127.0.0.1:4500/pricing"
-      ],
-      "buttons": [
-        {
-          "role": "button",
-          "name": "Log out",
-          "locator": {
-            "role": "button",
-            "name": "Log out"
-          }
-        }
-      ],
-      "forms": [],
-      "selects": [],
-      "interactions": 2,
-      "findingIds": [],
-      "loadMs": 864
-    },
-    {
-      "url": "http://127.0.0.1:4500/projects/p3",
-      "route": "/projects/p3",
-      "title": "Projects \u00b7 Taskly",
-      "status": 200,
-      "depth": 1,
-      "source": "http://127.0.0.1:4500/",
-      "viewport": "desktop",
-      "links": [
-        "http://127.0.0.1:4500/",
-        "http://127.0.0.1:4500/settings",
-        "http://127.0.0.1:4500/pricing"
-      ],
-      "buttons": [
-        {
-          "role": "button",
-          "name": "Log out",
-          "locator": {
-            "role": "button",
-            "name": "Log out"
-          }
-        }
-      ],
-      "forms": [],
-      "selects": [],
-      "interactions": 2,
-      "findingIds": [],
-      "loadMs": 860
-    },
-    {
-      "url": "http://127.0.0.1:4500/projects/p4",
-      "route": "/projects/p4",
-      "title": "Projects \u00b7 Taskly",
-      "status": 200,
-      "depth": 1,
-      "source": "http://127.0.0.1:4500/",
-      "viewport": "desktop",
-      "links": [
-        "http://127.0.0.1:4500/",
-        "http://127.0.0.1:4500/settings",
-        "http://127.0.0.1:4500/pricing"
-      ],
-      "buttons": [
-        {
-          "role": "button",
-          "name": "Log out",
-          "locator": {
-            "role": "button",
-            "name": "Log out"
-          }
-        }
-      ],
-      "forms": [],
-      "selects": [],
-      "interactions": 2,
-      "findingIds": [],
-      "loadMs": 857
-    },
-    {
       "url": "http://127.0.0.1:4500/projects/p5",
       "route": "/projects/p5",
-      "title": "Projects \u00b7 Taskly",
+      "title": "Projects · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -658,12 +659,12 @@
       "selects": [],
       "interactions": 2,
       "findingIds": [],
-      "loadMs": 860
+      "loadMs": 852
     },
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings \u00b7 Taskly",
+      "title": "Settings · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -719,12 +720,12 @@
       "selects": [],
       "interactions": 7,
       "findingIds": [],
-      "loadMs": 863
+      "loadMs": 906
     },
     {
       "url": "http://127.0.0.1:4500/",
       "route": "/",
-      "title": "Projects \u00b7 Taskly",
+      "title": "Projects · Taskly",
       "status": 200,
       "depth": 0,
       "viewport": "mobile",
@@ -859,12 +860,12 @@
       "selects": [],
       "interactions": 17,
       "findingIds": [],
-      "loadMs": 962
+      "loadMs": 944
     },
     {
       "url": "http://127.0.0.1:4500/pricing",
       "route": "/pricing",
-      "title": "Pricing \u00b7 Taskly",
+      "title": "Pricing · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -920,12 +921,12 @@
       "selects": [],
       "interactions": 1,
       "findingIds": [],
-      "loadMs": 860
+      "loadMs": 854
     },
     {
       "url": "http://127.0.0.1:4500/settings",
       "route": "/settings",
-      "title": "Settings \u00b7 Taskly",
+      "title": "Settings · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -994,7 +995,7 @@
     {
       "url": "http://127.0.0.1:4500/projects/p1",
       "route": "/projects/p1",
-      "title": "Projects \u00b7 Taskly",
+      "title": "Projects · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -1026,12 +1027,12 @@
       "selects": [],
       "interactions": 1,
       "findingIds": [],
-      "loadMs": 853
+      "loadMs": 858
     },
     {
       "url": "http://127.0.0.1:4500/projects/p2",
       "route": "/projects/p2",
-      "title": "Projects \u00b7 Taskly",
+      "title": "Projects · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -1063,12 +1064,12 @@
       "selects": [],
       "interactions": 1,
       "findingIds": [],
-      "loadMs": 855
+      "loadMs": 848
     },
     {
       "url": "http://127.0.0.1:4500/projects/p3",
       "route": "/projects/p3",
-      "title": "Projects \u00b7 Taskly",
+      "title": "Projects · Taskly",
       "status": 200,
       "depth": 1,
       "source": "http://127.0.0.1:4500/",
@@ -1100,7 +1101,7 @@
       "selects": [],
       "interactions": 1,
       "findingIds": [],
-      "loadMs": 849
+      "loadMs": 859
     }
   ],
   "accessibility": []
