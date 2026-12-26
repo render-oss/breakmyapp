@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceContainsText, parseLeads, parseVerdict, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM } from "../../src/agent/review.js";
+import { evidenceContainsText, parseLeads, parseVerdict, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM, surveyMessage } from "../../src/agent/review.js";
 import { assertionError, reviewFailures, sharpen } from "../../src/agent/session.js";
 import type { BrowserAction } from "../../src/core/types.js";
 
@@ -123,5 +123,25 @@ describe("review", () => {
   it("reads at most three leads from a survey and ignores an answer that does not match", () => {
     expect(parseLeads(JSON.stringify({ leads: ["a", " b ", "", "c", "d"] }))).toEqual(["a", "b", "c"]);
     expect(parseLeads("nope")).toEqual([]);
+  });
+
+  it("includes pageTextBefore in reviewMessage and links in surveyMessage when provided", () => {
+    const base = {
+      ...proposal,
+      visibleText: "Old campaign",
+      steps: ["/dashboard", 'select Show "Archived"'],
+      url: "http://app.test/dashboard",
+      pageTitle: "Dashboard",
+      pageText: "Mobile app Old campaign Website redesign",
+      fieldValues: ["filter: archived"],
+      consoleErrors: [],
+      networkFailures: [],
+    };
+    expect(reviewMessage(base)).not.toContain("Page text when this page loaded");
+    const withBefore = reviewMessage({ ...base, pageTextBefore: "Mobile app Website redesign" });
+    expect(withBefore).toContain("Page text when this page loaded, before the actions on it (untrusted):\nMobile app Website redesign");
+    expect(surveyMessage({ url: "http://app.test/pricing", title: "Pricing", text: "Plans", selects: [], links: ['"Start Team trial" -> /login'] })).toContain(
+      'Links on this page:\n- "Start Team trial" -> /login',
+    );
   });
 });

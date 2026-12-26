@@ -51,6 +51,13 @@ interface RawSelect {
   labelStable: boolean;
 }
 
+interface RawAnchor {
+  href: string;
+  name: string;
+  css: string;
+  visible: boolean;
+}
+
 interface RawPage {
   selects: RawSelect[];
   linkText: Record<string, string>;
@@ -58,6 +65,7 @@ interface RawPage {
   linkVisible: Record<string, boolean>;
   title: string;
   links: string[];
+  anchors: RawAnchor[];
   buttons: RawElement[];
   forms: RawForm[];
   targets: RawTarget[];
@@ -74,12 +82,22 @@ export interface Listed {
   typed?: boolean;
 }
 
+/** One distinct (href, name) link on a page, keeping separate links that share an address under different labels. */
+export interface AnchorItem {
+  href: string;
+  name: string;
+  locator: Locator;
+  visible: boolean;
+}
+
 export interface Discovery {
   selects: SelectControl[];
   linkText: Map<string, string>;
   linkVisible: Map<string, boolean>;
   title: string;
   links: string[];
+  /** Distinct (href, name) links in page order, so body CTAs that share a header link's address stay visible to the agent. */
+  anchors?: AnchorItem[];
   buttons: Interactive[];
   forms: FormRecord[];
   /** Elements to hover, drag, drop on, type into, or upload to, beyond buttons, links, and fields. */
@@ -205,16 +223,52 @@ function scrapePage(probe?: Element | null): RawPage {
       addTarget(el, { hover: true, ownHover: true });
       continue;
     }
-    const kinds = new Set<string>();
+    const items: Array<{ el: Element; part: string; label: string; hasData: boolean }> = [];
     for (const item of Array.from(el.querySelectorAll("*"))) {
-      if (kinds.size >= 6) break;
       if (item.childElementCount > 0 || item.matches(INTERACTIVE) || item.closest(INTERACTIVE) || !visible(item)) continue;
       const label = text(item);
       if (!label || label.length > 40) continue;
-      const kind = `${item.tagName}.${item.className}|${label}`;
-      if (kinds.has(kind)) continue;
-      kinds.add(kind);
-      addTarget(item, { hover: true });
+      const part = selectorPart(item);
+      items.push({ el: item, part, label, hasData: part.includes("[data-") });
+    }
+    const pickedParts = new Set<string>();
+    const pickedKeys = new Set<string>();
+    let added = 0;
+    // Pass 1: one representative per selectorPart (tag, classes, and data-* variant) so distinct
+    // badge variants are not crowded out by row titles and dates.
+    for (const item of items) {
+      if (added >= 6) break;
+      if (pickedParts.has(item.part)) continue;
+      pickedParts.add(item.part);
+      pickedKeys.add(`${item.part}|${item.label}`);
+      addTarget(item.el, { hover: true });
+      added += 1;
+    }
+    // Pass 2: if slots remain, round-robin extra distinct labels per non-data selectorPart (at most
+    // two extra per part) so unattributed status badges still get sampled without one column taking all slots.
+    if (added < 6) {
+      const extras = new Map<string, Array<{ el: Element; key: string }>>();
+      for (const item of items) {
+        if (item.hasData) continue;
+        const key = `${item.part}|${item.label}`;
+        if (pickedKeys.has(key)) continue;
+        pickedKeys.add(key);
+        const list = extras.get(item.part) ?? [];
+        if (list.length < 2) {
+          list.push({ el: item.el, key });
+          extras.set(item.part, list);
+        }
+      }
+      const groups = Array.from(extras.values());
+      for (let round = 0; added < 6 && groups.some((group) => round < group.length); round += 1) {
+        for (const group of groups) {
+          if (added >= 6) break;
+          const next = group[round];
+          if (!next) continue;
+          addTarget(next.el, { hover: true });
+          added += 1;
+        }
+      }
     }
   }
   // Drag and drop: draggable items, and the elements that take a drop, with their items.
@@ -301,14 +355,25 @@ function scrapePage(probe?: Element | null): RawPage {
   const links = new Set<string>();
   const linkText: Record<string, string> = {};
   const linkVisible: Record<string, boolean> = {};
+  const anchors = new Map<string, RawAnchor>();
   for (const anchor of Array.from(document.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
     const href = anchor.getAttribute("href") ?? "";
     // "#top" points inside the page. "#/projects" is a view of a single-page app, and a link like any other.
     if (/^(mailto:|tel:|javascript:)/i.test(href) || (href.startsWith("#") && !/^#!?\//.test(href))) continue;
     if (anchor.getAttribute("download") !== null) continue;
+    const label = text(anchor);
+    const shown = visible(anchor);
     links.add(anchor.href);
-    if (!linkText[anchor.href]) linkText[anchor.href] = text(anchor);
-    linkVisible[anchor.href] = linkVisible[anchor.href] || visible(anchor);
+    if (!linkText[anchor.href]) linkText[anchor.href] = label;
+    linkVisible[anchor.href] = linkVisible[anchor.href] || shown;
+    const key = `${anchor.href}\0${label}`;
+    const existing = anchors.get(key);
+    if (!existing) {
+      anchors.set(key, { href: anchor.href, name: label, css: cssPath(anchor), visible: shown });
+    } else if (!existing.visible && shown) {
+      existing.visible = true;
+      existing.css = cssPath(anchor);
+    }
   }
 
   const buttons: RawElement[] = [];
@@ -421,7 +486,7 @@ function scrapePage(probe?: Element | null): RawPage {
   const target = probe ? targets.get(probe) : undefined;
   if (target) listed.push({ kind: "target", name: target.name, ...(probe?.hasAttribute("contenteditable") ? { typed: true } : {}) });
 
-  return { title: document.title, links: Array.from(links), buttons, forms, selects, linkText, linkVisible, targets: Array.from(targets.values()), keys, listed };
+  return { title: document.title, links: Array.from(links), anchors: Array.from(anchors.values()), buttons, forms, selects, linkText, linkVisible, targets: Array.from(targets.values()), keys, listed };
 }
 
 /**
@@ -438,10 +503,22 @@ export async function listedAs(element: PwLocator): Promise<Listed[] | undefined
   }
 }
 
+/** A selector for the anchors that point at this address, written relative or absolute. */
+export function linkSelector(href: string): string {
+  const escape = (value: string) => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  try {
+    const url = new URL(href);
+    const relative = url.pathname + url.search + url.hash;
+    return `a[href="${escape(url.href)}"], a[href="${escape(relative)}"]`;
+  } catch {
+    return `a[href="${escape(href)}"]`;
+  }
+}
+
 export async function discover(page: Page, origin: string): Promise<Discovery> {
   const raw = await page
     .evaluate(scrapePage, null)
-    .catch((): RawPage => ({ title: "", links: [], buttons: [], forms: [], selects: [], linkText: {}, linkVisible: {}, targets: [], keys: false, listed: [] }));
+    .catch((): RawPage => ({ title: "", links: [], anchors: [], buttons: [], forms: [], selects: [], linkText: {}, linkVisible: {}, targets: [], keys: false, listed: [] }));
   const seenNames = new Map<string, number>();
   for (const button of raw.buttons) {
     const key = `${button.role}:${button.name}`;
@@ -526,5 +603,44 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
     }
   }
 
-  return { title: raw.title, links, buttons, forms, selects, linkText, linkVisible, targets, keys: raw.keys };
+  const dedupedAnchors = new Map<string, RawAnchor>();
+  for (const anchor of raw.anchors) {
+    if (!inScope(anchor.href, origin)) continue;
+    const href = canonicalUrl(anchor.href);
+    const key = `${href}\0${anchor.name}`;
+    const existing = dedupedAnchors.get(key);
+    if (!existing) dedupedAnchors.set(key, { ...anchor, href });
+    else if (!existing.visible && anchor.visible) {
+      existing.visible = true;
+      existing.css = anchor.css;
+    }
+  }
+  const anchorList = Array.from(dedupedAnchors.values());
+  const hrefCounts = new Map<string, number>();
+  const linkNameCounts = new Map<string, number>();
+  for (const anchor of anchorList) {
+    hrefCounts.set(anchor.href, (hrefCounts.get(anchor.href) ?? 0) + 1);
+    if (anchor.name) linkNameCounts.set(anchor.name, (linkNameCounts.get(anchor.name) ?? 0) + 1);
+  }
+  const anchors: AnchorItem[] = await Promise.all(
+    anchorList.map(async (anchor): Promise<AnchorItem> => {
+      const sharedHref = (hrefCounts.get(anchor.href) ?? 0) > 1;
+      if (!sharedHref) {
+        const css = linkSelector(anchor.href);
+        const locator: Locator = anchor.name ? { css, role: "link", name: anchor.name } : { css };
+        return { href: anchor.href, name: anchor.name, locator, visible: anchor.visible };
+      }
+      if (anchor.name && anchor.visible && (linkNameCounts.get(anchor.name) ?? 0) === 1) {
+        const matches = await page
+          .getByRole("link", { name: anchor.name, exact: true })
+          .evaluateAll((els, selector) => els.length === 1 && els[0] === document.querySelector(selector), anchor.css)
+          .catch(() => false);
+        if (matches) return { href: anchor.href, name: anchor.name, locator: { role: "link", name: anchor.name }, visible: anchor.visible };
+      }
+      const locator: Locator = anchor.name ? { css: anchor.css, role: "link", name: anchor.name } : { css: anchor.css };
+      return { href: anchor.href, name: anchor.name, locator, visible: anchor.visible };
+    }),
+  );
+
+  return { title: raw.title, links, anchors, buttons, forms, selects, linkText, linkVisible, targets, keys: raw.keys };
 }

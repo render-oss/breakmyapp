@@ -1,9 +1,11 @@
 import { routePath } from "../core/scope.js";
 import type { Locator } from "../core/types.js";
-import type { Discovery } from "../explorer/discover.js";
+import { linkSelector, type Discovery } from "../explorer/discover.js";
 import { isSafeToClick, priorityOf } from "../explorer/priority.js";
 import { KEEP_RECENT_TURNS } from "./provider.js";
 import { fieldKind, formVariants, type FieldKind } from "./edgecases.js";
+
+export { linkSelector };
 
 export interface ElementRef {
   kind: "button" | "link" | "field" | "submit" | "select" | "target";
@@ -86,15 +88,22 @@ export class ElementLists {
       // Destructive and financial controls go last: the policy refuses them anyway.
       candidates.push({ key, ref, kind: "button", order, rank: isSafeToClick(button.name, allowWrites) ? 0 : 1, entry: { ref, text: button.name, ...marks }, text: button.name, element });
     });
-    discovery.links.forEach((href, order) => {
-      const key = `link:${href}`;
+    const anchors =
+      discovery.anchors ??
+      discovery.links.map((href) => {
+        const name = discovery.linkText.get(href) ?? "";
+        const visible = discovery.linkVisible.get(href) !== false;
+        const locator: Locator = name ? { css: linkSelector(href), role: "link", name } : { css: linkSelector(href) };
+        return { href, name, locator, visible };
+      });
+    anchors.forEach((anchor, order) => {
+      const href = anchor.href;
+      const text = anchor.name;
+      const key = `link:${href}:${text}`;
       const ref = this.refFor(memory, key, "l");
-      const text = discovery.linkText.get(href) ?? "";
-      const hidden = discovery.linkVisible.get(href) === false;
+      const hidden = !anchor.visible;
       const path = routePath(href);
-      // The address finds the link; the text finds it again after a fix changes a wrong address.
-      const locator: Locator = text ? { css: linkSelector(href), role: "link", name: text } : { css: linkSelector(href) };
-      const element: ElementRef = { kind: "link", name: text || path, locator, href, visible: !hidden };
+      const element: ElementRef = { kind: "link", name: text || path, locator: anchor.locator, href, visible: !hidden };
       refs.set(ref, element);
       // Pages not visited yet come first, then the paths the crawler also ranks high, hidden links last.
       const rank = (hidden ? 100 : 0) + (visited.has(href) ? 10 : 0) + priorityOf(href, 1, false);
@@ -222,17 +231,5 @@ export class ElementLists {
       memory.ids.set(key, ref);
     }
     return ref;
-  }
-}
-
-/** A selector for the anchors that point at this address, written relative or absolute. */
-export function linkSelector(href: string): string {
-  const escape = (value: string) => value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  try {
-    const url = new URL(href);
-    const relative = url.pathname + url.search + url.hash;
-    return `a[href="${escape(url.href)}"], a[href="${escape(relative)}"]`;
-  } catch {
-    return `a[href="${escape(href)}"]`;
   }
 }

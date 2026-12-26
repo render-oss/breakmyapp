@@ -17,8 +17,8 @@ describe("model roles", () => {
   });
 
   it("takes an explicit model for each role, and none turns the review off", () => {
-    expect(createProvider("anthropic", "claude-opus-5-5").model).toBe("claude-opus-5-5");
-    expect(createReviewer("openai", "gpt-6.1-sol")?.model).toBe("gpt-6.1-sol");
+    expect(createProvider("anthropic", "claude-opus-5-6").model).toBe("claude-opus-5-6");
+    expect(createReviewer("openai", "gpt-6.2-sol")?.model).toBe("gpt-6.2-sol");
     expect(createReviewer("anthropic", NO_REVIEW)).toBeUndefined();
     expect(() => createProvider("gemini")).toThrow(/Unknown AI provider "gemini"/);
   });

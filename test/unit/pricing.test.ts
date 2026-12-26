@@ -3,12 +3,16 @@ import { estimateCost, formatCost, formatRunCost, priceFor } from "../../src/age
 
 describe("pricing", () => {
   it("matches the longest model prefix", () => {
+    expect(priceFor("claude-opus-5-6")?.input).toBe(4);
     expect(priceFor("claude-opus-5-5")?.input).toBe(4);
     expect(priceFor("claude-opus-5")?.input).toBe(5);
-    expect(priceFor("claude-sonnet-5-5-20260901")?.input).toBe(2);
+    expect(priceFor("claude-sonnet-5-6-20261101")?.cachedInput).toBe(0.1);
+    expect(priceFor("claude-fable-5-2")?.input).toBe(8);
   });
 
   it("prices OpenAI models without confusing their families", () => {
+    expect(priceFor("gpt-6.2-sol")?.cachedInput).toBe(0.1);
+    expect(priceFor("gpt-6.3-astra")?.input).toBe(8);
     expect(priceFor("gpt-6.1-sol")?.cachedInput).toBe(0.1);
     expect(priceFor("gpt-5")?.input).toBe(1.25);
     expect(priceFor("gpt-5-2025-08-07")?.input).toBe(1.25);

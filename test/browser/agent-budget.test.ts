@@ -206,7 +206,7 @@ describe("AI exploration with a scripted provider", () => {
     const provider = new ScriptedProvider(
       Array.from({ length: 10 }, () => ({ calls: [{ name: "get_page_state", input: {} }] })),
       100_000,
-      "claude-opus-5-5",
+      "claude-opus-5-6",
     );
     const result = await runAgainst(fixture.url, {
       maxPages: 1,

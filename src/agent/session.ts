@@ -404,7 +404,10 @@ export class AgentSession {
   private readonly reportedFailures = new Set<string>();
   /** Hypotheses the reviewing model accepted and rejected, and the pages it surveyed. */
   readonly reviews = { accepted: 0, rejected: 0, surveyed: 0 };
-  private readonly surveyedRoutes = new Set<string>();
+  /** Route pattern -> whether the survey already ran with special inputs (`inputs.length > 0`). */
+  private readonly surveyedRoutes = new Map<string, boolean>();
+  /** Visible text read when the current page loaded, so the reviewer sees before-and-after state for in-page actions. */
+  private loadText = "";
   /** The hypotheses the reviewing model rejected, per route, so a reworded one meets the same reason. */
   private readonly rejections = new Map<string, string[]>();
   /** Canonical URLs of the in-scope pages the agent has been on. */
@@ -679,7 +682,10 @@ export class AgentSession {
     });
     const recorded: string[] = [];
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, effectiveContext, await replayOptions(this.ctx, this.account))));
-    if (navigated) this.refs.clear();
+    if (navigated) {
+      this.refs.clear();
+      this.loadText = landed ? await this.readableText(2500) : "";
+    }
     const leads = landed ? await this.surveyOnce() : undefined;
     // What the action did to the page, so the agent need not call get_page_state after every action:
     // the start of the new page after a navigation, or the lines of text that appeared.
@@ -1002,6 +1008,7 @@ export class AgentSession {
     const recorded: string[] = [];
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, context, await replayOptions(this.ctx, this.account))));
     const title = await this.ctx.page.title().catch(() => "");
+    this.loadText = nav.error ? "" : await this.readableText(2500);
     const leads = !nav.error && !probe ? await this.surveyOnce() : undefined;
     const echoes = nav.error ? [] : await this.echoes();
     return {
@@ -1186,8 +1193,10 @@ export class AgentSession {
   private async surveyOnce(): Promise<string[] | undefined> {
     if (!this.options.survey || this.reviews.surveyed >= MAX_SURVEYS) return undefined;
     const route = routePattern(this.currentUrl);
-    if (this.surveyedRoutes.has(route)) return undefined;
-    this.surveyedRoutes.add(route);
+    if (this.surveyedRoutes.get(route) === true) return undefined;
+    const discovery = await discover(this.ctx.page, this.origin);
+    const inputs = describeInputs(discovery);
+    if (this.surveyedRoutes.has(route) && inputs.length === 0) return undefined;
     const page = await this.ctx.page
       .evaluate(() => ({
         title: document.title,
@@ -1198,14 +1207,20 @@ export class AgentSession {
       .catch(() => undefined);
     const text = await this.readableText(4000);
     if (!page || !text) return undefined;
+    this.surveyedRoutes.set(route, inputs.length > 0);
     this.reviews.surveyed += 1;
-    const inputs = describeInputs(await discover(this.ctx.page, this.origin));
+    const anchors = discovery.anchors ?? discovery.links.map((href) => ({ href, name: discovery.linkText.get(href) ?? "", visible: discovery.linkVisible.get(href) !== false }));
+    const links = anchors
+      .filter((anchor) => anchor.visible)
+      .slice(0, 25)
+      .map((anchor) => `"${(anchor.name || routePath(anchor.href)).slice(0, 60)}" -> ${routePath(anchor.href)}`);
     const leads = await this.options.survey({
       url: redactString(this.currentUrl),
       title: page.title,
       text: redactString(text),
       selects: page.selects.map(redactString),
       inputs: inputs.map(redactString),
+      ...(links.length ? { links: links.map(redactString) } : {}),
     });
     return leads.length ? leads : undefined;
   }
@@ -1223,6 +1238,9 @@ export class AgentSession {
       .catch(() => ({ title: "", values: [] as string[] }));
     const text = await this.readableText(4000);
     const failures = reviewFailures(this.sinceNavigate, this.origin, this.recorder.config.ignore);
+    const shortSteps = reproductionSequences(steps)[0] ?? steps;
+    const hasInPageAction = shortSteps.length > 1 && shortSteps[0]?.kind === "navigate" && canonicalUrl(shortSteps[0].url ?? "") === canonicalUrl(this.currentUrl);
+    const pageTextBefore = hasInPageAction && this.loadText && this.loadText !== text ? redactString(this.loadText) : undefined;
     return {
       title: input.title,
       impact: input.impact,
@@ -1239,6 +1257,7 @@ export class AgentSession {
       url: redactString(this.ctx.page.url()),
       pageTitle: page.title,
       pageText: redactString(text),
+      ...(pageTextBefore ? { pageTextBefore } : {}),
       fieldValues: page.values.map(redactString),
       consoleErrors: failures.console_errors,
       networkFailures: failures.network_failures,

@@ -9,24 +9,29 @@ interface Price {
 }
 
 /**
- * List prices per provider: Anthropic as of 2026-10, OpenAI as of 2026-11-07 (developers.openai.com/api/docs/pricing).
+ * List prices per provider: Anthropic and OpenAI as of 2026-12.
  * A key matches its exact model ID, or the ID followed by a dated snapshot suffix such as `-20260901`.
  * OpenAI cache writes cost 1.25x input on gpt-5.6 and later (30-minute retention); earlier OpenAI
  * models report no cache writes. OpenAI's surcharge for inputs above 272K tokens is not modeled:
  * compaction keeps the transcript far below that.
  */
 const PRICES: Array<[string, Price]> = [
+  ["claude-fable-5-2", { input: 8, cachedInput: 0.2, cacheWrite: 10, output: 40 }],
   ["claude-fable-5-1", { input: 10, cachedInput: 0.25, cacheWrite: 12.5, output: 50 }],
   ["claude-fable-5", { input: 10, cachedInput: 1, cacheWrite: 12.5, output: 50 }],
+  ["claude-opus-5-6", { input: 4, cachedInput: 0.2, cacheWrite: 5, output: 20 }],
   ["claude-opus-5-5", { input: 4, cachedInput: 0.2, cacheWrite: 5, output: 20 }],
   ["claude-opus-5", { input: 5, cachedInput: 0.5, cacheWrite: 6.25, output: 25 }],
   ["claude-opus-4", { input: 5, cachedInput: 0.5, cacheWrite: 6.25, output: 25 }],
+  ["claude-sonnet-5-6", { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 }],
   ["claude-sonnet-5-5", { input: 2, cachedInput: 0.2, cacheWrite: 2.5, output: 10 }],
   ["claude-sonnet-5", { input: 2, cachedInput: 0.2, cacheWrite: 2.5, output: 10 }],
   ["claude-sonnet-4", { input: 3, cachedInput: 0.3, cacheWrite: 3.75, output: 15 }],
   ["claude-haiku-5-5", { input: 0.1, cachedInput: 0.01, cacheWrite: 0.125, output: 0.5 }],
   ["claude-haiku-4", { input: 1, cachedInput: 0.1, cacheWrite: 1.25, output: 5 }],
+  ["gpt-6.3-astra", { input: 8, cachedInput: 0.4, cacheWrite: 10, output: 40 }],
   ["gpt-6-astra", { input: 10, cachedInput: 1, cacheWrite: 12.5, output: 50 }],
+  ["gpt-6.2-sol", { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 }],
   ["gpt-6.1-sol", { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 }],
   ["gpt-6.1-terra", { input: 1, cachedInput: 0.05, cacheWrite: 1.25, output: 5 }],
   ["gpt-6-sol", { input: 2, cachedInput: 0.2, cacheWrite: 2.5, output: 10 }],
