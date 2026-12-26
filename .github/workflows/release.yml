@@ -1,8 +1,9 @@
 name: Release
 
-# Publishes breakmyapp to npm (via npm Trusted Publishing OIDC with provenance) and then publishes
-# server.json to registry.modelcontextprotocol.io (via GitHub OIDC) when a GitHub release is
-# published or when triggered manually. Neither step uses long-lived tokens or repository secrets.
+# Publishes breakmyapp to npm (via npm Trusted Publishing OIDC, with Sigstore provenance when the
+# repository is public and --provenance=false while private) and then publishes server.json to
+# registry.modelcontextprotocol.io (via GitHub OIDC) when a GitHub release is published or when
+# triggered manually. Neither step uses long-lived tokens or repository secrets.
 on:
   release:
     types: [published]
@@ -53,6 +54,8 @@ jobs:
       - run: npm run build
 
       - name: Publish package to npm
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
         run: |
           version="$(jq -r .version package.json)"
           npm pack --dry-run
@@ -63,6 +66,9 @@ jobs:
             else
               echo "breakmyapp@$version is already published on npm; skipping npm publish."
             fi
+          elif [ "$REPO_PRIVATE" = true ]; then
+            # npm Trusted Publishing enables Sigstore provenance by default on OIDC, which npm rejects for private repositories.
+            npm publish --provenance=false --access public
           else
             npm publish --provenance --access public
           fi
