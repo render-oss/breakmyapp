@@ -2109,5 +2109,20 @@
     "firstSeen": "2026-12-25T06:15:33.848Z",
     "note": "Earlier in the same run, the deterministic crawler submitted the rename form on /projects/1 (\"Website redesign\") with the apostrophe variant \"O'Brien <tag>\". The AI agent later saved the same value in /settings Display name and misattributed the renamed project to the settings save; fresh-context replay rejected the hypothesis (0 of 2 replays).",
     "lastSeen": "2026-12-25T06:15:33.848Z"
+  },
+  "agent:/api/projects:submitting an html-containing project name navigates to a raw json endpoint": {
+    "label": "pending",
+    "title": "Submitting an HTML-containing project name navigates to a raw JSON endpoint",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-26T08:07:47.745Z",
+    "note": "",
+    "lastSeen": "2026-12-26T08:07:47.745Z"
   }
 }
