@@ -39,7 +39,12 @@ export function mobileSubset(pages: PageRecord[], limit = MOBILE_SUBSET): PageRe
  * same button, select, and form interactions as the desktop pass, on the controls a phone shows.
  * The interactions share the run's action budget and policy.
  */
-export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log: (message: string) => void): Promise<void> {
+export async function runMobilePass(
+  recorder: Recorder,
+  pages: PageRecord[],
+  log: (message: string) => void,
+  onWarn?: (message: string) => void,
+): Promise<void> {
   const subset = mobileSubset(pages);
   if (subset.length === 0) return;
   log(`mobile 390×844: ${subset.map((page) => routePath(page.url)).join(", ")}`);
@@ -70,7 +75,7 @@ export async function runMobilePass(recorder: Recorder, pages: PageRecord[], log
         screenshot: await ctx.screenshot(path.join(recorder.dir, "screenshots", `mobile-${index + 1}.png`)),
       };
       recorder.pages.push(record);
-      if (recorder.config.a11y && !loadBlocked) recorder.addAccessibility(await detectA11y(ctx.page, page.url, "mobile"));
+      if (recorder.config.a11y && !loadBlocked) recorder.addAccessibility(await detectA11y(ctx.page, page.url, "mobile", onWarn));
       const candidates = loadBlocked ? [] : await detectResponsive(ctx.page, page.url);
       for (const candidate of candidates) {
         record.findingIds.push(...(await recorder.recordWith(candidate, responsiveVerifier(candidate))));

@@ -60,6 +60,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       signups: recorder.signups,
       coverage: recorder.coverage,
       onAccessibility: (violations) => recorder.addAccessibility(violations),
+      onAccessibilityError: (message) => output.warn(message),
       shouldStop: () => recorder.shouldStop(),
       log: (message) => {
         if (config.verbose) output.info(message);
@@ -69,7 +70,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
     recorder.stoppedEarly = result.stopped;
 
     if (config.viewport === "both" && !recorder.shouldStop()) {
-      await runMobilePass(recorder, recorder.pages, (message) => output.info(message));
+      await runMobilePass(recorder, recorder.pages, (message) => output.info(message), (message) => output.warn(message));
     }
 
     // The pass returns at once when the run must stop, and records why.

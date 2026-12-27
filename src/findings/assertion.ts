@@ -5,7 +5,7 @@ import { failedApiCall, normalizeMessage, QUOTED_STRING_PATTERN } from "../detec
 import { originOf, requestName } from "../core/scope.js";
 import { isConnectionError } from "../core/outage.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
-import { detectResponsive } from "../detectors/responsive.js";
+import { COVERED_CONTROLS_SOURCE, detectResponsive } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
 
 /**
@@ -287,6 +287,12 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
     }
     case "layout": {
       const wanted = assertion.value.toLowerCase();
+      if (wanted.startsWith("covered:")) {
+        const name = wanted.slice("covered:".length);
+        const hits = (await page.evaluate(`(${COVERED_CONTROLS_SOURCE})(${js(name)})`).catch(() => [])) as Array<{ name: string; coveredBy: string }>;
+        const match = hits[0];
+        return { shows: match !== undefined, observed: match ? `${match.coveredBy} receives the tap` : "the layout check passed" };
+      }
       const candidates = await detectResponsive(page, page.url());
       const match = candidates.find((candidate) => candidate.assertion?.value.toLowerCase() === wanted);
       // The detector's sentence goes mid-sentence in the proof: "After the steps, no navigation link becomes visible".
@@ -646,18 +652,9 @@ function layoutCheckCode(value: string): string[] {
   }
   if (check === "covered") {
     return [
-      `  const covered = await page.evaluate((name) => {`,
-      `    const label = (el: Element) => (el.getAttribute("aria-label") || (el as HTMLInputElement).value || el.textContent || el.getAttribute("title") || "").replace(/\\s+/g, " ").trim().toLowerCase();`,
-      `    return Array.from(document.querySelectorAll("button, a[href], [role=button], input[type=submit]"))`,
-      `      .filter((el) => label(el) === name)`,
-      `      .some((el) => {`,
-      `        const rect = el.getBoundingClientRect();`,
-      `        if (rect.width <= 0 || rect.height <= 0) return false;`,
-      `        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);`,
-      `        return hit !== null && hit !== el && !el.contains(hit) && !hit.contains(el);`,
-      `      });`,
-      `  }, ${js(name.toLowerCase())});`,
-      `  expect(covered, "the control should not be covered").toBe(false);`,
+      `  const coveredControls = ${COVERED_CONTROLS_SOURCE.split("\n").join("\n  ")};`,
+      `  const covered = await page.evaluate(coveredControls, ${js(name.toLowerCase())});`,
+      `  expect(covered, "the control should not be covered").toEqual([]);`,
     ];
   }
   return [

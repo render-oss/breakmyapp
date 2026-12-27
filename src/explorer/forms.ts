@@ -28,6 +28,12 @@ export function isEmailField(field: FormField): boolean {
   return field.type === "email" || /mail/i.test(`${field.name} ${field.label}`);
 }
 
+/** A plain text input that asks for a username handle, which most applications require without spaces. */
+export function isUsernameField(field: Pick<FormField, "name" | "label" | "type">): boolean {
+  const type = (field.type || "text").toLowerCase();
+  return type === "text" && /user[\s_-]*name/i.test(`${field.name} ${field.label}`);
+}
+
 export interface FormVariant {
   name: string;
   label: string;
@@ -88,6 +94,7 @@ export function syntheticValue(field: Pick<FormField, "name" | "label" | "type" 
       if (/phone|tel/.test(name)) return "+1 555 010 0100";
       if (dateField(field) === "text") return "2026-01-15";
       if (/title|subject|heading/.test(name)) return tagged("Test title", tag);
+      if (isUsernameField(field)) return tagged("tester", tag, "-");
       if (/name/.test(name)) return tagged("Test User", tag);
       if (/zip|postal/.test(name)) return "94105";
       if (/url|site/.test(name)) return "https://example.com";

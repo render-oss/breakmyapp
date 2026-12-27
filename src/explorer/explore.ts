@@ -85,7 +85,8 @@ export interface ExploreHooks {
   signups?: Signups;
   /** For a candidate with a check of its own. `replay` is as for onCandidate. */
   onVerifiedCandidate?(candidate: Candidate, verify: Verifier, replay?: ReproduceOptions): Promise<string[]>;
-  onAccessibility?(violations: A11yViolation[]): void;
+  onAccessibility?(violations: A11yViolation[] | undefined): void;
+  onAccessibilityError?(message: string): void;
   /** Where the checks of the crawl run, and where they cannot and why. */
   coverage: Coverage;
   shouldStop(): string | undefined;
@@ -261,7 +262,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       record.screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `page-${pages.length}.png`));
       hooks.onPage(record);
       if (loadable && !loadBlocked && config.a11y && hooks.onAccessibility && pages.length <= MAX_A11Y_PAGES) {
-        hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport));
+        hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport, hooks.onAccessibilityError));
       }
       if (loadable && !loadBlocked && viewport === "mobile" && hooks.onVerifiedCandidate) {
         for (const candidate of await detectResponsive(ctx.page, item.url)) {
