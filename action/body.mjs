@@ -54,7 +54,7 @@ function promptBlock(findings, summary, env) {
     .map((finding) => `**${finding.id}** · ${finding.severity} · ${oneLine(finding.title).replace(/[<>]/g, "")}\n\n${fence(ciFixPrompt(finding, summary, env))}`)
     .join("\n\n");
   return prompts
-    ? `<details><summary>Fix with a coding agent</summary>\n\nPaste a prompt into Claude Code or Codex in your checkout of this branch. The agent fixes the finding and runs \`breakmyapp verify\` until the check that confirmed the bug passes.\n\n${prompts}\n\n</details>\n`
+    ? `<details><summary>Fix with a coding agent</summary>\n\nPaste a prompt into Claude Code, Codex, or Antigravity in your checkout of this branch. The agent fixes the finding and runs \`breakmyapp verify\` until the check that confirmed the bug passes.\n\n${prompts}\n\n</details>\n`
     : "";
 }
 

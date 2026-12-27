@@ -4,9 +4,15 @@ import path from "node:path";
 import { vscodeLink } from "./prompt.js";
 import { lastAgent } from "./remember.js";
 
-export const AGENTS = ["claude", "codex", "vscode", "copy", "none"] as const;
+export const ANTIGRAVITY_MODEL = "gemini-4-neon-high";
+export const CLI_AGENTS = ["claude", "codex", "agy"] as const;
+export const AGENTS = [...CLI_AGENTS, "vscode", "copy", "none"] as const;
 export type AgentTarget = (typeof AGENTS)[number];
-export type CliAgentTarget = "claude" | "codex";
+export type CliAgentTarget = (typeof CLI_AGENTS)[number];
+
+export function isCliAgent(agent: string): agent is CliAgentTarget {
+  return (CLI_AGENTS as readonly string[]).includes(agent);
+}
 
 /** True when `command` is an executable on the PATH. */
 export function onPath(command: string, env: NodeJS.ProcessEnv = process.env): boolean {
@@ -19,19 +25,17 @@ export function onPath(command: string, env: NodeJS.ProcessEnv = process.env): b
 
 /** Whether this target can take a prompt now: an agent CLI must be on the PATH. */
 export function available(agent: AgentTarget, env: NodeJS.ProcessEnv = process.env): boolean {
-  return agent === "claude" || agent === "codex" ? onPath(agent, env) : true;
+  return isCliAgent(agent) ? onPath(agent, env) : true;
 }
 
 function defaultCliAgent(env: NodeJS.ProcessEnv): CliAgentTarget | undefined {
-  if (onPath("claude", env)) return "claude";
-  if (onPath("codex", env)) return "codex";
-  return undefined;
+  return CLI_AGENTS.find((agent) => onPath(agent, env));
 }
 
 /**
  * The agent `fix` uses without --agent: the one this project used last, when it is still available;
  * otherwise Claude Code when `claude` is on the PATH, otherwise Codex when `codex` is on the PATH,
- * otherwise the clipboard.
+ * otherwise Antigravity CLI when `agy` is on the PATH, otherwise the clipboard.
  */
 export function defaultAgent(env: NodeJS.ProcessEnv = process.env, projectDir?: string): AgentTarget {
   const last = projectDir ? lastAgent(projectDir, env) : undefined;
@@ -40,12 +44,12 @@ export function defaultAgent(env: NodeJS.ProcessEnv = process.env, projectDir?: 
 }
 
 /**
- * The CLI agent `fix --headless` uses without --agent: the project's last agent when it is `claude`
- * or `codex` and still on the PATH, otherwise `claude` on the PATH, otherwise `codex` on the PATH.
+ * The CLI agent `fix --headless` uses without --agent: the project's last agent when it is `claude`,
+ * `codex`, or `agy` and still on the PATH, otherwise `claude`, `codex`, or `agy` on the PATH.
  */
 export function defaultHeadlessAgent(env: NodeJS.ProcessEnv = process.env, projectDir?: string): CliAgentTarget | undefined {
   const last = projectDir ? lastAgent(projectDir, env) : undefined;
-  if ((last === "claude" || last === "codex") && onPath(last, env)) return last;
+  if (last && isCliAgent(last) && onPath(last, env)) return last;
   return defaultCliAgent(env);
 }
 
@@ -77,10 +81,16 @@ export function copyToClipboard(text: string): boolean {
   return false;
 }
 
+/** The command line that starts an agent CLI in this terminal with the prompt. */
+export function interactiveArgs(agent: CliAgentTarget, prompt: string): { file: string; args: string[] } {
+  if (agent === "agy") return { file: "agy", args: ["-i", prompt, "--model", ANTIGRAVITY_MODEL] };
+  return { file: agent, args: [prompt] };
+}
+
 /** Runs an agent CLI in this terminal with the prompt and waits for it to exit. */
-function runInTerminal(command: string, prompt: string, cwd: string): Promise<number> {
+function runInTerminal(file: string, args: string[], cwd: string): Promise<number> {
   return new Promise((resolve) => {
-    const child = spawn(command, [prompt], { cwd, stdio: "inherit" });
+    const child = spawn(file, args, { cwd, stdio: "inherit" });
     child.on("error", () => resolve(127));
     child.on("exit", (code) => resolve(code ?? 1));
   });
@@ -96,9 +106,11 @@ export interface LaunchResult {
 export async function launchAgent(agent: AgentTarget, prompt: string, projectDir: string): Promise<LaunchResult> {
   switch (agent) {
     case "claude":
-    case "codex": {
+    case "codex":
+    case "agy": {
       if (!onPath(agent)) return { message: `"${agent}" is not on the PATH. Install it, or pass --agent copy.`, exitCode: 2 };
-      const code = await runInTerminal(agent, prompt, projectDir);
+      const run = interactiveArgs(agent, prompt);
+      const code = await runInTerminal(run.file, run.args, projectDir);
       return { message: `${agent} exited with ${code}.`, exitCode: code === 0 ? 0 : 1 };
     }
     case "vscode":

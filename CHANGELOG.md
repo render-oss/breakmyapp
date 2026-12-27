@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Added Antigravity CLI (`--agent agy`, running `gemini-4-neon-high`) to
+  `breakmyapp fix` and `breakmyapp fix --headless` (`src/fix/launch.ts`,
+  `src/fix/headless.ts`, `src/cli/index.ts`; bare `breakmyapp fix` and
+  `fix --headless` now fall back to `agy` on `PATH` when `claude` and `codex`
+  are absent), and added the native Antigravity plugin in
+  `plugins/antigravity/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`,
+  `breakmyapp-fix-loop`, and `breakmyapp-fix`).
+
 ## 0.6.2
 
 - Upgraded default AI review models (`src/agent/registry.ts`, `src/cli/index.ts`,
