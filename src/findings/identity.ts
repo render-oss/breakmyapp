@@ -183,7 +183,7 @@ export class Signups {
  * another origin (isAppTraffic), excluding GraphQL read queries and known third-party vendors.
  */
 export function isAppWrite(event: NetworkEvent, origin: string, options: { withDelete?: boolean } = {}): boolean {
-  if (!isWriteMethod(event.method, options) || event.graphqlRead) return false;
+  if (!isWriteMethod(event.method, options) || event.graphqlRead || event.rpcRead) return false;
   if (!isAppTraffic(event.url, event.resourceType, origin) || thirdPartyVendor(event.url)) return false;
   return ["fetch", "xhr", "document"].includes(event.resourceType);
 }

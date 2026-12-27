@@ -334,6 +334,7 @@ export function heldWrites(capture: Capture, origin?: string): NetworkEvent[] {
   return capture.network.filter(
     (event) =>
       event.failure === HELD_AFTER_DISMISS &&
+      !event.rpcRead &&
       event.resourceType !== "ping" &&
       !TELEMETRY.test(routePath(event.url)) &&
       !(origin && inScope(event.url, origin) && thirdPartyVendor(event.url)),

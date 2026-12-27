@@ -8,6 +8,7 @@ import type { WriteLedger } from "../core/ledger.js";
 import { writeAllowed, type WritePolicy } from "../core/config.js";
 import { preflightRefused } from "./cors.js";
 import { isGraphQLRead, isGraphQLRequest } from "../core/graphql.js";
+import { isConnectRead } from "../core/rpc.js";
 import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -17,6 +18,30 @@ export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
 
 // The browser's own lines about a request. The network capture reports the request itself.
 const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i];
+
+const URL_CONTINUATION_PUNCT = "/_?&#=%~:+@,;-";
+
+function isAsciiAlnum(code: number): boolean {
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/** True when a console line references `url` at a URL boundary (not as a prefix of `/ws-other`). */
+function mentionsSocketUrl(text: string, url: string): boolean {
+  let from = 0;
+  for (;;) {
+    const idx = text.indexOf(url, from);
+    if (idx < 0) return false;
+    const after = idx + url.length;
+    const next = text[after];
+    const continuation =
+      next !== undefined &&
+      (isAsciiAlnum(next.charCodeAt(0)) ||
+        URL_CONTINUATION_PUNCT.includes(next) ||
+        (next === "." && text[after + 1] !== undefined && isAsciiAlnum(text.charCodeAt(after + 1))));
+    if (!continuation) return true;
+    from = after;
+  }
+}
 
 /**
  * True when a frame of another origin than its page sent a request, such as an embedded widget or
@@ -270,6 +295,8 @@ export class SessionContext {
   private blockedWrites: string[] = [];
   /** Calls this context saw get no answer the page could read (noteUnread). */
   private unread: Array<{ address: string; errorText: string }> = [];
+  /** WebSocket URLs whose upgrade handshake was rejected with HTTP 429 in this context. */
+  private readonly rateLimitedSockets = new Set<string>();
   private readonly inFlight = new Set<Request>();
   private readonly requestWaiters = new Set<() => void>();
   private readonly idleWaiters = new Set<() => void>();
@@ -299,6 +326,11 @@ export class SessionContext {
       this.lastCaptureAt = Date.now();
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
+    page.on("websocket", (ws) => {
+      ws.on("socketerror", (error) => {
+        if (error.trim().endsWith(": 429")) this.rateLimitedSockets.add(ws.url());
+      });
+    });
     page.on("request", (request) => {
       if (request.isNavigationRequest() && request.frame() === page.mainFrame()) this.settlingDocument = true;
       const previous = request.redirectedFrom();
@@ -327,6 +359,7 @@ export class SessionContext {
         resourceType: request.resourceType(),
         ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
+        ...(isConnectRead(request) ? { rpcRead: true } : {}),
       };
       this.network.push(event);
       this.noteUnread(event, errorText);
@@ -353,6 +386,7 @@ export class SessionContext {
         resourceType: type,
         ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
+        ...(isConnectRead(request) ? { rpcRead: true } : {}),
         ...(sentInvalidEmail !== undefined ? { sentInvalidEmail } : {}),
       });
     });
@@ -430,7 +464,13 @@ export class SessionContext {
       this.blockedRequests.add(request);
       this.finishInFlight(request);
       this.lastCaptureAt = Date.now();
-      this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
+      this.network.push({
+        method: request.method(),
+        url: request.url(),
+        failure: HELD_AFTER_DISMISS,
+        resourceType: request.resourceType(),
+        ...(isConnectRead(request) ? { rpcRead: true } : {}),
+      });
       return route.abort("blockedbyclient");
     };
     await this.page.route("**/*", guard);
@@ -606,9 +646,10 @@ export class SessionContext {
     // The browser's own lines about a call it gave the page no answer to are about that call, which the
     // network capture holds: each engine words them its own way, so they are told by the call, not the words.
     const own = (event: ConsoleEvent) => !this.unread.some(({ address, errorText }) => event.text === errorText || event.text.includes(address));
+    const ownConsole = (event: ConsoleEvent) => own(event) && ![...this.rateLimitedSockets].some((url) => mentionsSocketUrl(event.text, url));
     return {
       pageErrors: this.pageErrors.filter(own),
-      consoleErrors: this.consoleErrors.filter(own),
+      consoleErrors: this.consoleErrors.filter(ownConsole),
       network: [...this.network],
       navigations: [...this.navigations],
       ...(this.blockedWrites.length ? { blockedWrites: [...this.blockedWrites] } : {}),

@@ -308,3 +308,106 @@ fetch('http://127.0.0.1:${DRAFTS_PORT}/drafts', { method: 'POST', headers: { 'co
     expect(run.summary.unreadRequests).toContain(`POST 127.0.0.1:${DRAFTS_PORT}/drafts`);
   });
 });
+
+describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRPC reads", () => {
+  let server: Server;
+  let baseUrl = "";
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      const url = new URL(request.url ?? "/", "http://127.0.0.1");
+      if (request.method === "GET" && url.pathname === "/app.js") {
+        response.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
+        response.end(`
+          const jump = document.getElementById("jump");
+          if (jump) {
+            jump.addEventListener("keydown", (event) => {
+              if (event.key === "Enter") {
+                const active = document.querySelector(".dropdown-active");
+                console.log(active.dataset.value);
+              }
+            });
+          }
+          const form = document.getElementById("note-form");
+          if (form) {
+            form.addEventListener("submit", async (event) => {
+              event.preventDefault();
+              await fetch("/acme.v1.NoteService/CreateNote", {
+                method: "POST",
+                headers: { "connect-protocol-version": "1", "content-type": "application/json" },
+                body: JSON.stringify({ title: document.getElementById("note-title").value }),
+              });
+              document.getElementById("saved").textContent = "Saved";
+            });
+          }
+        `);
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/acme.v1.NoteService/ListNotes") {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ notes: [] }));
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/acme.v1.NoteService/CreateNote") {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ id: "note-1" }));
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/ws-broken") {
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>WS Broken</title></head><body><h1>WS Broken</h1><script>
+          const wsOk429 = new WebSocket("ws://" + location.host + "/ws-429");
+          wsOk429.onerror = () => {};
+          const wsFail500 = new WebSocket("ws://" + location.host + "/ws-429-fail");
+          wsFail500.onerror = () => {};
+        </script></body></html>`);
+        return;
+      }
+      const title = url.pathname === "/about" ? "About" : "Home";
+      const extra =
+        url.pathname === "/"
+          ? `<form id="note-form"><label for="note-title">Title</label><input id="note-title" name="title" type="text" required><button type="submit">Add note</button></form><p id="saved"></p>
+             <script>
+               fetch("/acme.v1.NoteService/ListNotes", { method: "POST", headers: { "connect-protocol-version": "1", "content-type": "application/json" }, body: "{}" });
+               const ws = new WebSocket("ws://" + location.host + "/ws-429");
+               ws.onerror = () => {};
+             </script>`
+          : "<p>About page</p>";
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(`<!doctype html><html lang="en"><head><title>${title}</title></head><body>
+        <header><nav><a href="/">Home</a> <a href="/about">About</a></nav><input id="jump" type="text" aria-label="Jump to project"></header>
+        <main><h1>${title}</h1>${extra}</main>
+        <script src="/app.js"></script>
+      </body></html>`);
+    });
+    server.on("upgrade", (request, socket) => {
+      const status = request.url === "/ws-429" ? "429 Too Many Requests" : "500 Internal Server Error";
+      socket.write(`HTTP/1.1 ${status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`);
+      socket.end();
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    baseUrl = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  it("folds shared-header exceptions across routes, ignores HTTP 429 WebSockets, keeps HTTP 500 WebSockets, and excludes ConnectRPC reads from writes.json", async () => {
+    const run = await runAgainst(`${baseUrl}/`, { allowWrites: true, viewport: "desktop" });
+    const confirmed = run.findings.filter((finding) => finding.status === "confirmed");
+    expect(confirmed, run.log).toHaveLength(1);
+    expect(confirmed[0]?.title).toContain('Jump to project');
+    expect(confirmed[0]?.occurrences).toContain("/about");
+    const ledger = JSON.parse(readFileSync(path.join(run.dir, "writes.json"), "utf8")) as WriteLedgerFile;
+    expect(ledger.writes.some((write) => write.url.includes("ListNotes"))).toBe(false);
+    expect(ledger.writes.some((write) => write.url.includes("CreateNote"))).toBe(true);
+    expect(run.summary.unattributedWrites ?? []).not.toContain("POST /acme.v1.NoteService/ListNotes");
+
+    const brokenWs = await runAgainst(`${baseUrl}/ws-broken`, { viewport: "desktop" });
+    const wsFindings = brokenWs.findings.filter((finding) => finding.status === "confirmed");
+    expect(wsFindings, brokenWs.log).toHaveLength(1);
+    expect(wsFindings[0]?.evidence.summary, brokenWs.log).toContain("/ws-429-fail");
+  });
+});

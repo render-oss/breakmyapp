@@ -150,4 +150,79 @@ describe("noise handling in detect", () => {
     expect(findings.map((f) => f.category).sort()).toEqual(["http-failure", "http-failure", "javascript-error"]);
     expect(findings.every((f) => !f.title.includes("then throws"))).toBe(true);
   });
+
+  it("assigns a route-independent sharedSignature for shared-handler interaction errors while keeping finding.signature unchanged and distinct callers separate", () => {
+    const sharedStack = [
+      "TypeError: Cannot read properties of null (reading 'data')",
+      `    at insertSelectedItem (${origin}/assets/js/app.min.js?1797810908:207:106)`,
+      `    at HTMLDocument.onKeyDown (${origin}/assets/js/app.min.js?1797810908:201:335)`,
+    ].join("\n");
+    const enterContext = { kind: "input", action: 'Pressing Enter in "Display another project"', submitted: true } as const;
+    const capture = empty();
+    capture.pageErrors.push({ type: "pageerror", text: "TypeError: Cannot read properties of null (reading 'data')", stack: sharedStack });
+    const onHome = detect({ ...load(`${origin}/`, capture), context: enterContext })[0];
+    const onUser = detect({ ...load(`${origin}/user/show/1`, capture), context: enterContext })[0];
+    // Primary signatures stay engine-neutral and per-route; sharedSignature deduplicates across routes in Recorder.
+    expect(onHome?.signature).toBe("js:/:input:pressing:typeerror: cannot access properties of null");
+    expect(onUser?.signature).toBe("js:/user/show/:id:input:pressing:typeerror: cannot access properties of null");
+    expect(onHome?.sharedSignature).toBe(onUser?.sharedSignature);
+    expect(onHome?.sharedSignature).toBe(
+      "js:shared:input:pressing:/assets/js/app.min.js:207:106|/assets/js/app.min.js:201:335:typeerror: cannot access properties of null",
+    );
+
+    // Different submit variants on the same handler keep the same signature and sharedSignature.
+    const submitValid = { kind: "submit", formLabel: '"Save" form', variant: "valid input", variantName: "valid", formIndex: 0 } as const;
+    const submitApostrophe = { kind: "submit", formLabel: '"Save" form', variant: "an apostrophe", variantName: "apostrophe", formIndex: 0 } as const;
+    expect(detect({ ...load(`${origin}/projects`, capture), context: submitValid })[0]?.signature).toBe(
+      detect({ ...load(`${origin}/projects`, capture), context: submitApostrophe })[0]?.signature,
+    );
+    expect(detect({ ...load(`${origin}/projects`, capture), context: submitValid })[0]?.sharedSignature).toBe(
+      detect({ ...load(`${origin}/projects`, capture), context: submitApostrophe })[0]?.sharedSignature,
+    );
+
+    // Different route handlers calling a shared helper stay distinct.
+    const capA = empty();
+    capA.pageErrors.push({
+      type: "pageerror",
+      text: "TypeError: Cannot read properties of null (reading 'id')",
+      stack: `TypeError\n    at unwrap (${origin}/assets/utils.js:12:4)\n    at saveProject (${origin}/assets/projects.js:50:3)`,
+    });
+    const capB = empty();
+    capB.pageErrors.push({
+      type: "pageerror",
+      text: "TypeError: Cannot read properties of null (reading 'name')",
+      stack: `TypeError\n    at unwrap (${origin}/assets/utils.js:12:4)\n    at saveSettings (${origin}/assets/settings.js:80:3)`,
+    });
+    const clickSave = { kind: "click", elementName: "Save" } as const;
+    expect(detect({ ...load(`${origin}/projects`, capA), context: clickSave })[0]?.sharedSignature).not.toBe(
+      detect({ ...load(`${origin}/settings`, capB), context: clickSave })[0]?.sharedSignature,
+    );
+
+    // Inline scripts on different HTML pages keep distinct route paths in their stack signature.
+    const inlineA = empty();
+    inlineA.pageErrors.push({ type: "pageerror", text: "ReferenceError: boom is not defined", stack: `ReferenceError\n    at onclick (${origin}/projects:15:10)` });
+    const inlineB = empty();
+    inlineB.pageErrors.push({ type: "pageerror", text: "ReferenceError: boom is not defined", stack: `ReferenceError\n    at onclick (${origin}/settings:15:10)` });
+    expect(detect({ ...load(`${origin}/projects`, inlineA), context: clickSave })[0]?.sharedSignature).not.toBe(
+      detect({ ...load(`${origin}/settings`, inlineB), context: clickSave })[0]?.sharedSignature,
+    );
+
+    // Stackless errors have no sharedSignature.
+    const noStack = empty();
+    noStack.pageErrors.push({ type: "pageerror", text: "TypeError: boom" });
+    expect(detect({ ...load(`${origin}/a`, noStack), context: clickSave })[0]?.sharedSignature).toBeUndefined();
+
+    // Stacked console errors from the same shared handler share one sharedSignature across routes.
+    const consoleCap = empty();
+    consoleCap.consoleErrors.push({ type: "console", text: `Error: invalid state\n    at handle (${origin}/assets/app.js:44:9)`, url: `${origin}/assets/app.js` });
+    expect(detect({ ...load(`${origin}/a`, consoleCap), context: clickSave })[0]?.sharedSignature).toBe(
+      detect({ ...load(`${origin}/b`, consoleCap), context: clickSave })[0]?.sharedSignature,
+    );
+
+    // Firefox and WebKit stack traces (fn@url:line:col) produce the same sharedSignature format as Chromium.
+    const geckoStack = `insertSelectedItem@${origin}/assets/js/app.min.js?1797810908:207:106\nonKeyDown@${origin}/assets/js/app.min.js?1797810908:201:335`;
+    const geckoCap = empty();
+    geckoCap.pageErrors.push({ type: "pageerror", text: "TypeError: element is null", stack: geckoStack });
+    expect(detect({ ...load(`${origin}/`, geckoCap), context: enterContext })[0]?.sharedSignature).toBe(onHome?.sharedSignature);
+  });
 });
