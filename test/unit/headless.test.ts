@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Finding } from "../../src/core/types.js";
 import { findingSchema } from "../../src/findings/schema.js";
 import type { VerifyResult } from "../../src/findings/verify.js";
-import { branchName, compareLink, headlessArgs, headlessPrompt, runHeadlessFixes, summaryLine, treeProblem, type HeadlessOptions } from "../../src/fix/headless.js";
+import { agySettingsJson, branchName, compareLink, headlessArgs, headlessPrompt, runHeadlessFixes, summaryLine, treeProblem, type HeadlessOptions } from "../../src/fix/headless.js";
 import { defaultAgent, defaultHeadlessAgent } from "../../src/fix/launch.js";
 import type { FixContext } from "../../src/fix/prompt.js";
 import { lastAgent, rememberAgent } from "../../src/fix/remember.js";
@@ -80,7 +80,7 @@ describe("headless pieces", () => {
     expect(branchName("BMA-0012")).toBe("breakmyapp/fix-bma-0012");
   });
 
-  it("runs claude with edits accepted and only verify in the shell, and codex in full auto", () => {
+  it("runs claude with edits accepted and only verify in the shell, codex in full auto, and agy on gemini-4-neon-high", () => {
     expect(headlessArgs("claude", "p")).toEqual({
       file: "claude",
       args: [
@@ -93,6 +93,75 @@ describe("headless pieces", () => {
       ],
     });
     expect(headlessArgs("codex", "p")).toEqual({ file: "codex", args: ["exec", "--full-auto", "p"] });
+    const emptyHome = mkdtempSync(path.join(os.tmpdir(), "bma-agy-home-"));
+    expect(headlessArgs("agy", "p", { HOME: emptyHome })).toEqual({
+      file: "agy",
+      args: [
+        "-p",
+        "p",
+        "--model",
+        "gemini-4-neon-high",
+        "--mode",
+        "accept-edits",
+        "--settings",
+        '{"permissions":{"allow":["command(npx breakmyapp verify)","command(breakmyapp verify)","command(bunx breakmyapp verify)","command(pnpm dlx breakmyapp verify)"]}}',
+      ],
+    });
+  });
+
+  it("preserves existing agy Global permission rules and rejects invalid settings JSON", () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), "bma-agy-settings-"));
+    const settingsDir = path.join(home, ".gemini", "antigravity-cli");
+    mkdirSync(settingsDir, { recursive: true });
+    const file = path.join(settingsDir, "settings.json");
+    writeFileSync(
+      file,
+      JSON.stringify({
+        permissions: {
+          deny: ["command(rm -rf)", "write_file(.env)"],
+          ask: ["command(git push)"],
+          allow: ["command(npm test)", "command(npx breakmyapp verify)"],
+        },
+      }),
+    );
+    expect(JSON.parse(agySettingsJson({ HOME: home }))).toEqual({
+      permissions: {
+        deny: ["command(rm -rf)", "write_file(.env)"],
+        ask: ["command(git push)"],
+        allow: [
+          "command(npm test)",
+          "command(npx breakmyapp verify)",
+          "command(breakmyapp verify)",
+          "command(bunx breakmyapp verify)",
+          "command(pnpm dlx breakmyapp verify)",
+        ],
+      },
+    });
+    writeFileSync(file, JSON.stringify({ permissions: "bad" }));
+    expect(JSON.parse(agySettingsJson({ USERPROFILE: home }))).toEqual({
+      permissions: {
+        allow: [
+          "command(npx breakmyapp verify)",
+          "command(breakmyapp verify)",
+          "command(bunx breakmyapp verify)",
+          "command(pnpm dlx breakmyapp verify)",
+        ],
+      },
+    });
+    writeFileSync(file, JSON.stringify({ permissions: { allow: "bad", deny: ["command(sudo)"] } }));
+    expect(JSON.parse(agySettingsJson({ HOME: home }))).toEqual({
+      permissions: {
+        deny: ["command(sudo)"],
+        allow: [
+          "command(npx breakmyapp verify)",
+          "command(breakmyapp verify)",
+          "command(bunx breakmyapp verify)",
+          "command(pnpm dlx breakmyapp verify)",
+        ],
+      },
+    });
+    writeFileSync(file, "{invalid json");
+    expect(() => agySettingsJson({ HOME: home })).toThrow(/Invalid JSON/);
   });
 
   it("tells the agent not to commit or switch branches", () => {
@@ -134,17 +203,22 @@ describe("the remembered agent", () => {
 
   it("is the default while it is still there, and the usual default otherwise", () => {
     const bin = mkdtempSync(path.join(os.tmpdir(), "bma-headless-bin-"));
-    writeFileSync(path.join(bin, "codex"), "#!/bin/sh\n", { mode: 0o755 });
+    writeFileSync(path.join(bin, "agy"), "#!/bin/sh\n", { mode: 0o755 });
     const env = { XDG_CACHE_HOME: mkdtempSync(path.join(os.tmpdir(), "bma-cache-")), PATH: "" };
     rememberAgent("/work/a", "vscode", env);
     rememberAgent("/work/b", "codex", env);
+    rememberAgent("/work/d", "agy", env);
     expect(defaultAgent(env, "/work/a")).toBe("vscode");
-    // codex is not on this PATH, and neither is claude.
+    // codex and agy are not on this PATH, and neither is claude.
     expect(defaultAgent(env, "/work/b")).toBe("copy");
     expect(defaultAgent(env, "/work/c")).toBe("copy");
-    // In headless mode, a remembered vscode/copy target does not block picking codex on the PATH.
+    // In headless mode, a remembered vscode/copy target does not block picking agy or codex on the PATH.
     if (process.platform !== "win32") {
+      expect(defaultHeadlessAgent({ ...env, PATH: bin }, "/work/a")).toBe("agy");
+      expect(defaultHeadlessAgent({ ...env, PATH: bin }, "/work/d")).toBe("agy");
+      writeFileSync(path.join(bin, "codex"), "#!/bin/sh\n", { mode: 0o755 });
       expect(defaultHeadlessAgent({ ...env, PATH: bin }, "/work/a")).toBe("codex");
+      expect(defaultHeadlessAgent({ ...env, PATH: bin }, "/work/d")).toBe("agy");
       expect(defaultHeadlessAgent(env, "/work/a")).toBeUndefined();
     }
   });
@@ -208,6 +282,31 @@ describe("headless fixes in a git repository", () => {
     expect(git(dir, "branch", "--list", "breakmyapp/*")).toBe("");
     expect(git(remote, "branch", "--list")).toBe("");
     expect(readFileSync(path.join(dir, "price.txt"), "utf8")).toBe("NaN\n");
+  });
+
+  it("fails before creating any branch when agy settings.json has invalid JSON", async () => {
+    const { dir, ctx } = project();
+    const bin = mkdtempSync(path.join(os.tmpdir(), "bma-agy-bin-"));
+    writeFileSync(path.join(bin, "agy"), "#!/bin/sh\n", { mode: 0o755 });
+    const home = mkdtempSync(path.join(os.tmpdir(), "bma-agy-bad-"));
+    const settingsDir = path.join(home, ".gemini", "antigravity-cli");
+    mkdirSync(settingsDir, { recursive: true });
+    writeFileSync(path.join(settingsDir, "settings.json"), "{invalid");
+    if (process.platform !== "win32") {
+      await expect(
+        runHeadlessFixes([finding()], ctx, {
+          agent: "agy",
+          timeoutMinutes: 1,
+          verify: {},
+          remote: "origin",
+          env: { PATH: bin, HOME: home },
+          verifyFinding: async () => ({ status: "fixed", exitCode: 0, message: "ok" }) as VerifyResult,
+          log: () => undefined,
+        }),
+      ).rejects.toThrow(/Invalid JSON/);
+      expect(git(dir, "branch", "--list", "breakmyapp/*")).toBe("");
+      expect(git(dir, "symbolic-ref", "--short", "HEAD")).toBe("main");
+    }
   });
 
   it("refuses a working tree with uncommitted changes", async () => {

@@ -360,6 +360,7 @@ Cards and badges carry the product name by design, since they are made for shari
 
 - A Claude Code plugin with the MCP server and a skill that teaches the fix loop: run the test, read `findings.json`, fix the highest-severity finding, rerun the finding's Playwright test, repeat.
 - A Codex plugin with the same MCP server and the same loop.
+- An Antigravity plugin with the same MCP server and the same loop.
 - One-line install for each in the README.
 
 The fix loop is the thing to record for the launch video.
@@ -426,7 +427,7 @@ breakmyapp/
     fix/          fix briefs and the hand-off to a coding agent
     mcp/          MCP server
   action/         GitHub Action
-  plugins/        Claude Code and Codex plugins
+  plugins/        Claude Code, Codex, and Antigravity plugins
   fixtures/
     broken/       one application with every known defect class
     healthy/      one application with none

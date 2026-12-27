@@ -78,6 +78,7 @@ describe("removed options", () => {
     expect(help("fix")).not.toContain("--agent-timeout");
     expect(help("fix")).not.toContain("--remote");
     expect(help("fix")).toContain("--headless");
+    expect(help("fix")).toContain("agy");
     expect(help("badge")).not.toContain("--repo");
     expect(help("badge")).not.toContain("--branch");
     expect(help("mcp")).not.toContain("--max-actions");
@@ -87,6 +88,15 @@ describe("removed options", () => {
   it("leave fix --headless, which shares a name with the one removed from replay, working", async () => {
     // The option is accepted, and the command goes on to look for the run.
     await expect(run(["fix", "--all", "--headless", "--out", mkdtempSync(path.join(os.tmpdir(), "bma-none-"))])).rejects.toThrow(/No run found/);
+  });
+
+  it("rejects non-CLI agents in fix --headless and names claude, codex, and agy", async () => {
+    const out = mkdtempSync(path.join(os.tmpdir(), "bma-fix-headless-"));
+    mkdirSync(path.join(out, "latest"));
+    writeFileSync(path.join(out, "latest", "findings.json"), JSON.stringify(EMPTY_RUN));
+    const result = await run(["fix", "--all", "--headless", "--agent", "vscode", "--out", out]);
+    expect(result.exit).toBe(2);
+    expect(result.stderr).toContain("--headless runs claude, codex, or agy");
   });
 });
 

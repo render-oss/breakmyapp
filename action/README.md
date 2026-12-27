@@ -6,7 +6,7 @@ coverage, and the top findings. The comment is edited on each run; there is
 never a new comment per push.
 
 Each confirmed finding in the comment has a fix prompt in a code block. Paste
-it into Claude Code or Codex in your checkout of the branch. It tells
+it into Claude Code, Codex, or Antigravity in your checkout of the branch. It tells
 the agent to download the report artifact with `gh run download`, read the
 finding's brief, make the smallest fix, and run `breakmyapp verify` against
 your local app until the check that confirmed the bug passes.

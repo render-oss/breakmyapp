@@ -11,7 +11,7 @@ import { renderTest } from "../../src/report/tests.js";
 import { renderBrief } from "../../src/fix/brief.js";
 import { CLAUDE_LINK_LIMIT, claudeLink, codexLink, fixAllPrompt, fixPrompt, projectPath, verifyCommand, type FixContext } from "../../src/fix/prompt.js";
 import { frameHints, matchTrackedFile, searchStrings, textHints } from "../../src/fix/sources.js";
-import { defaultAgent } from "../../src/fix/launch.js";
+import { defaultAgent, interactiveArgs } from "../../src/fix/launch.js";
 import { commentBody } from "../../action/body.mjs";
 import type { Assertion, Finding } from "../../src/core/types.js";
 
@@ -159,13 +159,21 @@ describe("the fix prompt", () => {
     expect(codexLink(prompt, "/work/app").startsWith("codex://new?path=%2Fwork%2Fapp&prompt=")).toBe(true);
   });
 
-  it("defaults to claude, then codex, then copy depending on PATH", () => {
+  it("defaults to claude, then codex, then agy, then copy depending on PATH", () => {
     const bin = mkdtempSync(path.join(os.tmpdir(), "bma-bin-"));
     expect(defaultAgent({ PATH: bin })).toBe("copy");
+    writeFileSync(path.join(bin, "agy"), "#!/bin/sh\n", { mode: 0o755 });
+    if (process.platform !== "win32") expect(defaultAgent({ PATH: bin })).toBe("agy");
     writeFileSync(path.join(bin, "codex"), "#!/bin/sh\n", { mode: 0o755 });
     if (process.platform !== "win32") expect(defaultAgent({ PATH: bin })).toBe("codex");
     writeFileSync(path.join(bin, "claude"), "#!/bin/sh\n", { mode: 0o755 });
     if (process.platform !== "win32") expect(defaultAgent({ PATH: bin })).toBe("claude");
+  });
+
+  it("builds interactive launch arguments for claude, codex, and agy", () => {
+    expect(interactiveArgs("claude", "fix it")).toEqual({ file: "claude", args: ["fix it"] });
+    expect(interactiveArgs("codex", "fix it")).toEqual({ file: "codex", args: ["fix it"] });
+    expect(interactiveArgs("agy", "fix it")).toEqual({ file: "agy", args: ["-i", "fix it", "--model", "gemini-4-neon-high"] });
   });
 });
 

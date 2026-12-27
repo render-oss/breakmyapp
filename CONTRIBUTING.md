@@ -50,7 +50,7 @@ and need no API key.
 | `src/fix` | Fix briefs and the hand-off to a coding agent |
 | `src/mcp` | The MCP server |
 | `action/` | The GitHub Action |
-| `plugins/` | Claude Code and Codex plugins |
+| `plugins/` | Claude Code, Codex, and Antigravity plugins |
 | `fixtures/` | The broken and healthy applications |
 | `benchmark/` | The launch benchmark harness |
 | `site/` | The website, a static site deployed from `render.yaml` on every push to `main` |
