@@ -2,18 +2,21 @@
 
 ## [Unreleased]
 
+## 0.6.3
+
 - Further reduced noise and duplicate findings from open-source app runs:
   deduplicated shared-handler interaction exceptions and stacked console errors
   across routes in `Recorder` via interaction kind and normalized in-scope call
   stack while keeping `finding.signature` engine-neutral and build-stable
   (`src/detectors/index.ts`, `src/core/recorder.ts`); exempted HTTP 429
-  WebSocket handshake rejections across Chromium, Firefox, and WebKit via
-  Playwright's `websocket` `socketerror` event (`src/browser/session.ts`); and
-  classified ConnectRPC and gRPC-Web `Get*`, `List*`, and `BatchGet*` POST
-  calls as read-only RPCs (`src/core/rpc.ts`, `NetworkEvent.rpcRead`) so they
-  stay out of `writes.json`, submit-write attribution, and dismissed-confirm
-  findings while keeping `--allow-writes` write guards strict
-  (`src/core/ledger.ts`, `src/findings/identity.ts`, `src/explorer/explore.ts`,
+  WebSocket handshake rejections (`ws://` and `wss://`) per capture across
+  Chromium, Firefox, and WebKit via Playwright's `websocket` `socketerror`
+  event (`src/browser/session.ts`); and classified ConnectRPC and gRPC-Web
+  `Get*`, `List*`, and `BatchGet*` POST calls as read-only RPCs
+  (`src/core/rpc.ts`, `NetworkEvent.rpcRead`) so they stay out of `writes.json`,
+  submit-write attribution, and dismissed-confirm findings while keeping write
+  guards without `--allow-writes` strict (`src/core/ledger.ts`,
+  `src/findings/identity.ts`, `src/explorer/explore.ts`,
   `src/explorer/statechecks.ts`).
 - Improved real-world detection precision and coverage from open-source app
   testing: loaded `axe-core` via `page.evaluate` instead of inline
@@ -37,6 +40,17 @@
   are absent), and added the native Antigravity plugin in
   `plugins/antigravity/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`,
   `breakmyapp-fix-loop`, and `breakmyapp-fix`).
+- Tracked in-flight SPA `fetch` and `XHR` requests across `settle`
+  (`src/browser/session.ts`) and guarded invalid-email probe writes via
+  `NetworkEvent.sentInvalidEmail` (`src/browser/session.ts`,
+  `src/detectors/index.ts`, `src/core/types.ts`).
+- Disabled npm Sigstore provenance while the repository is private
+  (`.github/workflows/release.yml`), published the 2026-12-26 AI builder
+  benchmark reports for Antigravity CLI and Lovable, and synced nightly
+  bugbench history on commit `9f8e735` (`benchmark/bugbench/history.jsonl:275-277`:
+  `25/30` crawler, `25/30` OpenAI, and `26/30` Anthropic recall, all at 100%
+  precision and 0 clean false positives; `9f8e735` predates PRs #69 and #70,
+  which do not yet have a committed nightly bugbench run).
 
 ## 0.6.2
 

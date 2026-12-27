@@ -1906,7 +1906,7 @@
     ],
     "firstSeen": "2026-12-03T06:23:39.603Z",
     "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
-    "lastSeen": "2026-12-25T06:15:32.091Z"
+    "lastSeen": "2026-12-27T06:14:21.448Z"
   },
   "agent:/dashboard:newly signed-up account sees pre-existing projects (website redesign, mobile app) on its dashboard": {
     "label": "false-positive",
