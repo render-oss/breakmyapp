@@ -17,7 +17,7 @@ test("BMA-0004 The \"Sign up\" form on /signup accepts an invalid email address"
     if (matches(request) && !failure.includes("ERR_ABORTED")) outcomes.push(failure);
   });
   await page.goto("http://127.0.0.1:4318/signup");
-  await page.getByLabel("Name", { exact: true }).first().fill("Test User bma-819d55");
+  await page.getByLabel("Name", { exact: true }).first().fill("Test User bma-e9c90f");
   await page.getByLabel("Email", { exact: true }).first().fill("not-an-email");
   await page.getByLabel("Password", { exact: true }).first().fill("Passw0rd!Test");
   await page.locator("main > form > button").filter({ visible: true }).first().click();
