@@ -1,7 +1,8 @@
 # BreakMyApp for Codex
 
 This plugin is the Codex counterpart of the Claude Code plugin in
-`plugins/claude-code`. It bundles the same MCP server, the same
+`plugins/claude-code` and the Antigravity plugin in `plugins/antigravity`. It
+bundles the same MCP server, the same
 `breakmyapp-fix-loop` skill, and the `breakmyapp-fix` skill, which is the
 Codex form of the Claude Code `/breakmyapp:fix` command.
 

@@ -1,11 +1,12 @@
 import { execFileSync, spawn } from "node:child_process";
-import { closeSync, mkdirSync, openSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { Finding } from "../core/types.js";
 import { failedVendor } from "../detectors/thirdparty.js";
 import type { VerifyOptions, VerifyResult } from "../findings/verify.js";
 import { writeBrief } from "./brief.js";
-import { onPath } from "./launch.js";
+import { ANTIGRAVITY_MODEL, onPath, type CliAgentTarget } from "./launch.js";
 import { projectPath, verifyCommand, type FixContext } from "./prompt.js";
 
 /**
@@ -14,7 +15,7 @@ import { projectPath, verifyCommand, type FixContext } from "./prompt.js";
  * verify passes. The working tree starts clean and ends on the branch it started on.
  */
 
-export type HeadlessAgent = "claude" | "codex";
+export type HeadlessAgent = CliAgentTarget;
 
 export interface HeadlessOptions {
   agent: HeadlessAgent;
@@ -26,6 +27,8 @@ export interface HeadlessOptions {
   restart?: string;
   /** The git remote branches go to. */
   remote: string;
+  /** Environment for PATH and agent settings lookup; defaults to process.env. */
+  env?: NodeJS.ProcessEnv;
   /** For tests: the agent process to run instead of the agent's own CLI. */
   command?: { file: string; args: (prompt: string) => string[] };
   /** Replays a finding; verifyFinding in the CLI, a stub in tests. */
@@ -68,9 +71,43 @@ const ALLOWED_VERIFY_TOOLS = [
   "Bash(pnpm dlx breakmyapp verify:*)",
 ].join(",");
 
+const ALLOWED_AGY_VERIFY = [
+  "command(npx breakmyapp verify)",
+  "command(breakmyapp verify)",
+  "command(bunx breakmyapp verify)",
+  "command(pnpm dlx breakmyapp verify)",
+];
+
+/** Session settings for `agy -p`: keeps existing Global permission rules and allows `breakmyapp verify`. */
+export function agySettingsJson(env: NodeJS.ProcessEnv = process.env): string {
+  const home = process.platform === "win32" ? env.USERPROFILE || env.HOME || os.homedir() : env.HOME || env.USERPROFILE || os.homedir();
+  const file = path.join(home, ".gemini", "antigravity-cli", "settings.json");
+  let permissions: Record<string, unknown> = {};
+  if (existsSync(file)) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(readFileSync(file, "utf8"));
+    } catch (error) {
+      throw new Error(`Invalid JSON in ${file}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    }
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const raw = (parsed as Record<string, unknown>).permissions;
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) permissions = { ...(raw as Record<string, unknown>) };
+    }
+  }
+  const existingAllow = Array.isArray(permissions.allow) ? permissions.allow.filter((rule): rule is string => typeof rule === "string") : [];
+  const allow = [...new Set([...existingAllow, ...ALLOWED_AGY_VERIFY])];
+  return JSON.stringify({ permissions: { ...permissions, allow } });
+}
+
+function agyHeadlessArgs(prompt: string, settings: string): { file: string; args: string[] } {
+  return { file: "agy", args: ["-p", prompt, "--model", ANTIGRAVITY_MODEL, "--mode", "accept-edits", "--settings", settings] };
+}
+
 /** The command line that runs an agent with no one at the keyboard, in the project folder. */
-export function headlessArgs(agent: HeadlessAgent, prompt: string): { file: string; args: string[] } {
+export function headlessArgs(agent: HeadlessAgent, prompt: string, env: NodeJS.ProcessEnv = process.env): { file: string; args: string[] } {
   if (agent === "claude") return { file: "claude", args: ["-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", ALLOWED_VERIFY_TOOLS] };
+  if (agent === "agy") return agyHeadlessArgs(prompt, agySettingsJson(env));
   return { file: "codex", args: ["exec", "--full-auto", prompt] };
 }
 
@@ -149,7 +186,9 @@ export async function runHeadlessFixes(findings: Finding[], ctx: FixContext, opt
   const cwd = ctx.projectDir;
   const problem = treeProblem(cwd);
   if (problem) throw new Error(problem);
-  if (!options.command && !onPath(options.agent)) throw new Error(`"${options.agent}" is not on the PATH. Install it, or pass --agent with an agent that is.`);
+  const env = options.env ?? process.env;
+  if (!options.command && !onPath(options.agent, env)) throw new Error(`"${options.agent}" is not on the PATH. Install it, or pass --agent with an agent that is.`);
+  const agySettings = !options.command && options.agent === "agy" ? agySettingsJson(env) : undefined;
   const start = git(cwd, ["symbolic-ref", "--short", "HEAD"]);
   const remoteUrl = tryGit(cwd, ["remote", "get-url", options.remote]);
   // gh opens pull requests on GitHub only; another remote gets the branch pushed.
@@ -193,8 +232,12 @@ export async function runHeadlessFixes(findings: Finding[], ctx: FixContext, opt
       options.log(`${finding.id}: ${options.agent} is fixing "${finding.title}" on ${branch}`);
       const logFile = path.join(ctx.runDir, "fixes", `${finding.id}.agent.log`);
       mkdirSync(path.dirname(logFile), { recursive: true });
-      const run = options.command ?? headlessArgs(options.agent, prompt);
-      const code = await runAgent(run.file, options.command ? options.command.args(prompt) : (run as { args: string[] }).args, cwd, logFile, options.timeoutMinutes);
+      const run = options.command
+        ? { file: options.command.file, args: options.command.args(prompt) }
+        : agySettings !== undefined
+          ? agyHeadlessArgs(prompt, agySettings)
+          : headlessArgs(options.agent, prompt, env);
+      const code = await runAgent(run.file, run.args, cwd, logFile, options.timeoutMinutes);
       const changed = edited() || created().length > 0;
       if (!changed) {
         const why = code === undefined ? `the agent ran past ${options.timeoutMinutes} minutes and changed nothing` : `the agent changed nothing (exit ${code})`;

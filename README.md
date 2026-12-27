@@ -45,8 +45,8 @@ Tests     ./breakmyapp-results/latest/tests/*.spec.ts
 
 ![The HTML report](docs/report-light.png)
 
-Then hand `findings.json` to Claude Code or Codex, or let it drive BreakMyApp
-itself over MCP, and watch the exported Playwright tests turn green.
+Then hand `findings.json` to Claude Code, Codex, or Antigravity, or let it drive
+BreakMyApp itself over MCP, and watch the exported Playwright tests turn green.
 Post a finding as a card:
 
 ![A finding card](docs/card-example.png)
@@ -213,13 +213,16 @@ Read breakmyapp-results/2026-11-07_12-00-00/fixes/BMA-0003.md, make the smallest
 ```
 
 `--agent` picks where the prompt goes: `claude` (Claude Code in this
-terminal), `codex` (Codex CLI in this terminal), `vscode` (a Claude Code tab
+terminal), `codex` (Codex CLI in this terminal), `agy` (Antigravity CLI in this
+terminal, on Gemini 4 Neon High), `vscode` (a Claude Code tab
 in VS Code), `copy` (the clipboard), or `none` (print the prompt only).
 Without it, `fix` uses the agent this project used last; a project's first fix
 goes to Claude Code when `claude` is on the PATH, to Codex when `codex` is on
-the PATH, and to the clipboard otherwise. The last agent is kept per project in
+the PATH, to Antigravity CLI when `agy` is on the PATH, and to the clipboard
+otherwise. The last agent is kept per project in
 your cache (`~/.cache/breakmyapp/agents.json`), not in the repository; a
-fallback to the clipboard is not saved, so installing `claude` or `codex` later
+fallback to the clipboard is not saved, so installing `claude`, `codex`, or
+`agy` later
 switches to it automatically. `fix --all` hands over every confirmed finding in
 one prompt, highest severity first.
 
@@ -228,12 +231,18 @@ one prompt, highest severity first.
 ```bash
 npx breakmyapp fix --all --headless             # one branch, one agent run, verify, and one pull request per finding
 npx breakmyapp fix BMA-0003 --headless --agent codex
+npx breakmyapp fix BMA-0003 --headless --agent agy
 ```
 
 `--headless` runs `claude -p` (file edits accepted, and only `breakmyapp
 verify` via `npx`, `bunx`, `pnpm dlx`, or global `breakmyapp` allowed in the
-shell) or `codex exec --full-auto`. Without `--agent`, it uses the project's
-last CLI agent (`claude` or `codex`), else `claude` or `codex` on the PATH. It
+shell), `codex exec --full-auto`, or `agy -p` (on `gemini-4-neon-high` in
+`accept-edits` mode, with `breakmyapp verify` allowed in the shell while
+preserving existing Global permission rules from
+`~/.gemini/antigravity-cli/settings.json`; Project and Shared scopes are
+combined by `agy`). Without `--agent`, it uses the project's
+last CLI agent (`claude`, `codex`, or `agy`), else `claude`, `codex`, or `agy`
+on the PATH. It
 needs a clean working tree. Each confirmed finding, highest severity first,
 gets its own branch, `breakmyapp/fix-<id>`, from the branch you are on:
 
@@ -313,6 +322,16 @@ server by hand:
 codex plugin marketplace add render-oss/breakmyapp
 # or add only the MCP server:
 codex mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
+```
+
+Antigravity: install the plugin in `plugins/antigravity` from a local checkout
+(it bundles `mcp_config.json`, `breakmyapp-fix-loop`, and `breakmyapp-fix`), or
+add the MCP server directly:
+
+```bash
+agy plugin install ./plugins/antigravity
+# or add only the MCP server:
+agy mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
 ```
 
 Other MCP clients: BreakMyApp is published in the official [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.render-oss%2Fbreakmyapp/versions/latest) as `io.github.render-oss/breakmyapp` (stdio transport via `npx -y breakmyapp mcp --allow-writes`).
@@ -432,7 +451,7 @@ Node 22 or newer. The first run downloads Chromium for Playwright.
 npx breakmyapp test <url>         # explore and test an application
 npx breakmyapp report [run-id]    # print the HTML report's path, and open it when run in a terminal (defaults to latest)
 npx breakmyapp verify BMA-0001    # replay a finding and run its saved check: exit 0 fixed, 1 still broken, 2 steps no longer run (--auth for a page behind a login)
-npx breakmyapp fix BMA-0001       # write the fix brief and hand it to a coding agent (--agent claude|codex|vscode|copy|none)
+npx breakmyapp fix BMA-0001       # write the fix brief and hand it to a coding agent (--agent claude|codex|agy|vscode|copy|none)
 npx breakmyapp fix --all --headless  # fix each finding on its own branch, verify it, and open one pull request per verified fix
 npx breakmyapp replay BMA-0001    # rerun a finding's steps in a visible browser
 npx breakmyapp ignore BMA-0001 --reason "…"  # leave a finding out of the counts, score, and fail-on in every run (writes .breakmyapp/ignore.json)

@@ -23,7 +23,7 @@ import { findFinding, loadRun, runFixContext } from "../core/runs.js";
 import { verifyFinding } from "../findings/verify.js";
 import { writeBrief, writeBriefs } from "../fix/brief.js";
 import { createRunHooks } from "../core/hooks.js";
-import { AGENTS, defaultAgent, defaultHeadlessAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
+import { AGENTS, CLI_AGENTS, defaultAgent, defaultHeadlessAgent, isCliAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
 import { runHeadlessFixes, summaryLine } from "../fix/headless.js";
 import { rememberAgent } from "../fix/remember.js";
 import { fixAllPrompt, projectPath } from "../fix/prompt.js";
@@ -37,6 +37,11 @@ import type { LoadedRun } from "../core/runs.js";
 
 /** How long one headless agent run may take before it is stopped. */
 const AGENT_TIMEOUT_MINUTES = 15;
+
+/** Formats a list of names as "a, b, or c" for help and error messages. */
+function orList(items: readonly string[]): string {
+  return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}`;
+}
 
 /** What to do instead of each option that was removed, keyed by the option. */
 const insteadOf = new Map<Option, string>();
@@ -439,8 +444,8 @@ export function buildProgram(): Command {
     .description("Write a fix brief for a confirmed finding and hand it to a coding agent with a two-line prompt.")
     .argument("[finding-id]", "finding ID, for example BMA-0001")
     .option("--all", "hand over every confirmed finding in one prompt, highest severity first", false)
-    .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: the agent this project used last, else claude or codex when on the PATH, else copy`)
-    .option("--headless", "fix each finding with no one at the keyboard: its own branch, the agent run headless, verify, and one pull request per verified fix (claude or codex)", false)
+    .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: the agent this project used last, else ${orList(CLI_AGENTS)} when on the PATH, else copy`)
+    .option("--headless", `fix each finding with no one at the keyboard: its own branch, the agent run headless, verify, and one pull request per verified fix (${orList(CLI_AGENTS)})`, false)
     .option("--url <url>", "with --headless: the app verify replays against after each fix; defaults to the run's target")
     .option("--auth <file>", "with --headless: a Playwright storage state for verify, as for breakmyapp verify --auth")
     .option("--restart <command>", "with --headless: a command run before each verify, for an app that does not reload on its own")
@@ -460,11 +465,11 @@ export function buildProgram(): Command {
       if (opts.headless) {
         const chosen = opts.agent !== undefined ? (opts.agent as AgentTarget) : defaultHeadlessAgent(process.env, ctx.projectDir);
         if (!chosen) {
-          process.stderr.write(`Neither "claude" nor "codex" is on the PATH. Install Claude Code or Codex, or pass --agent claude or --agent codex.\n`);
+          process.stderr.write(`No coding agent CLI (${orList(CLI_AGENTS.map((name) => `"${name}"`))}) is on the PATH. Install Claude Code, Codex, or Antigravity CLI, or pass ${orList(CLI_AGENTS.map((name) => `--agent ${name}`))}.\n`);
           process.exitCode = 2;
           return;
         }
-        if (opts.agent !== undefined && (chosen === "claude" || chosen === "codex")) rememberAgent(ctx.projectDir, chosen);
+        if (opts.agent !== undefined && isCliAgent(chosen)) rememberAgent(ctx.projectDir, chosen);
         await headlessFix(findingId, opts, chosen, run, ctx);
         return;
       }
@@ -693,8 +698,8 @@ if (invokedDirectly) {
 
 /** `fix --headless`: one branch, one headless agent run, verify, and one pull request per finding. */
 async function headlessFix(findingId: string | undefined, opts: Record<string, unknown>, agent: AgentTarget, run: ReturnType<typeof loadRun>, ctx: ReturnType<typeof runFixContext>): Promise<void> {
-  if (agent !== "claude" && agent !== "codex") {
-    process.stderr.write(`--headless runs claude or codex, not "${agent}". Pass --agent claude or --agent codex.\n`);
+  if (!isCliAgent(agent)) {
+    process.stderr.write(`--headless runs ${orList(CLI_AGENTS)}, not "${agent}". Pass ${orList(CLI_AGENTS.map((name) => `--agent ${name}`))}.\n`);
     process.exitCode = 2;
     return;
   }

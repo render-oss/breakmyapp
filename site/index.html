@@ -52,7 +52,7 @@
     <h2 class="intro">Real bugs, reproduced, with everything needed to fix them.</h2>
     <div class="grid4">
       <div><h3>No guesses</h3><p>Every finding is replayed in a fresh browser. If it does not happen twice, it is not reported.</p></div>
-      <div><h3>Fix-ready</h3><p>Steps, screenshot, trace, and a failing Playwright test per bug. Hand <code>findings.json</code> to Claude Code or Codex.</p></div>
+      <div><h3>Fix-ready</h3><p>Steps, screenshot, trace, and a failing Playwright test per bug. Hand <code>findings.json</code> to Claude Code, Codex, or Antigravity.</p></div>
       <div><h3>Where apps break</h3><p>Signup, login, and forms first. Apostrophes, bad emails, empty fields, filters on empty lists.</p></div>
       <div><h3>Phone too</h3><p>Overflow, covered buttons, and menus that do not open. Add <code>--a11y</code> for axe-core accessibility, reported separately.</p></div>
     </div>
@@ -77,10 +77,11 @@
     <div class="loops">
       <div class="loop">
         <h3>Let your agent fix it</h3>
-        <p>Claude Code, Codex, or any MCP Registry client (<code>io.github.render-oss/breakmyapp</code>) drives BreakMyApp over MCP, finds a bug, fixes it, and reruns the test until it passes. No extra API key.</p>
+        <p>Claude Code, Codex, Antigravity, or any MCP Registry client (<code>io.github.render-oss/breakmyapp</code>) drives BreakMyApp over MCP, finds a bug, fixes it, and reruns the test until it passes. No extra API key.</p>
         <pre>claude plugin marketplace add render-oss/breakmyapp
 claude plugin install breakmyapp@breakmyapp
-codex plugin marketplace add render-oss/breakmyapp</pre>
+codex plugin marketplace add render-oss/breakmyapp
+agy mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes</pre>
       </div>
       <div class="loop">
         <h3>Share the result</h3>
@@ -108,7 +109,7 @@ npx breakmyapp badge</pre>
     <table>
       <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Coverage</th><th>Report</th></tr></thead>
       <tbody>
-        <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.0 · Gemini 4 Neon · <code>4ada671</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>11 pages · 201 interactions · 3/11 crawler checks + 58 AI actions</td><td><a href="examples/builders/2026-12-26/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/antigravity">App</a></td></tr>
+        <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.0 · Gemini 4 Neon High · <code>4ada671</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>11 pages · 201 interactions · 3/11 crawler checks + 58 AI actions</td><td><a href="examples/builders/2026-12-26/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/antigravity">App</a></td></tr>
         <tr><td>Claude Code<br><span class="muted" style="font-size:13px">Claude Code 2.1.319 · Opus 5.5 · <code>4ada671</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>10 pages · 162 interactions · 2/11 crawler checks + 48 AI actions (reached 60-step cap)</td><td><a href="examples/builders/2026-12-26/claude-code/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/claude-code">App</a></td></tr>
         <tr><td>Codex<br><span class="muted" style="font-size:13px">Codex CLI 0.167.0 · GPT-6.1 · <code>4ada671</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>8 pages · 139 interactions · 2/11 crawler checks + 51 AI actions (reached 60-step cap)</td><td><a href="examples/builders/2026-12-26/codex/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/codex">App</a></td></tr>
         <tr><td>Lovable<br><span class="muted" style="font-size:13px">Lovable · Lovable Cloud · <code>69a66ad</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>9 pages · 155 interactions · 2/11 crawler checks + 54 AI actions</td><td><a href="examples/builders/2026-12-26/lovable/index.html">Report</a> · <a href="https://project-pebble-planner.lovable.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/lovable">Config</a></td></tr>
