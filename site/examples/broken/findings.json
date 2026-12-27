@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "summary": {
     "schemaVersion": 1,
-    "version": "0.6.1",
-    "runId": "2026-12-26_03-37-58",
+    "version": "0.6.3",
+    "runId": "2026-12-27_21-26-03",
     "target": "http://127.0.0.1:4318/",
-    "startedAt": "2026-12-26T03:37:58.208Z",
-    "finishedAt": "2026-12-26T03:39:42.388Z",
-    "durationMs": 104180,
+    "startedAt": "2026-12-27T21:26:03.834Z",
+    "finishedAt": "2026-12-27T21:27:44.751Z",
+    "durationMs": 100917,
     "pages": 12,
     "interactions": 76,
     "viewports": [
@@ -36,7 +36,7 @@
       "pages": 12,
       "interactions": 76
     },
-    "timeToFirstFindingMs": 3383,
+    "timeToFirstFindingMs": 3301,
     "checks": [
       {
         "id": "enter",
@@ -93,7 +93,7 @@
         "skipped": [
           {
             "route": "/signup",
-            "reason": "the application failed on o'brien+bma-819d55@example.com rather than refused it (POST /api/signup → 500; that failure is not reported from this check)"
+            "reason": "the application failed on o'brien+bma-e9c90f@example.com rather than refused it (POST /api/signup → 500; that failure is not reported from this check)"
           },
           {
             "route": "/login",
@@ -193,7 +193,7 @@
         ],
         "summary": "GET /seg/cdn/v1/projects/abc123def456/settings → 500"
       },
-      "timestamp": "2026-12-26T03:38:01.590Z",
+      "timestamp": "2026-12-27T21:26:07.133Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -268,7 +268,7 @@
         ],
         "summary": "GET /vendor/flags.js → 500"
       },
-      "timestamp": "2026-12-26T03:38:03.996Z",
+      "timestamp": "2026-12-27T21:26:09.498Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -333,16 +333,16 @@
           "locator": {
             "label": "Name"
           },
-          "value": "O'Brien bma-819d55",
-          "description": "fill Name \"O'Brien bma-819d55\""
+          "value": "O'Brien bma-e9c90f",
+          "description": "fill Name \"O'Brien bma-e9c90f\""
         },
         {
           "kind": "fill",
           "locator": {
             "label": "Email"
           },
-          "value": "o'brien+bma-819d55@example.com",
-          "description": "fill Email \"o'brien+bma-819d55@example.com\""
+          "value": "o'brien+bma-e9c90f@example.com",
+          "description": "fill Email \"o'brien+bma-e9c90f@example.com\""
         },
         {
           "kind": "fill",
@@ -377,7 +377,7 @@
         ],
         "summary": "POST /api/signup → 500"
       },
-      "timestamp": "2026-12-26T03:38:09.426Z",
+      "timestamp": "2026-12-27T21:26:14.879Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -433,8 +433,8 @@
           "locator": {
             "label": "Name"
           },
-          "value": "Test User bma-819d55",
-          "description": "fill Name \"Test User bma-819d55\""
+          "value": "Test User bma-e9c90f",
+          "description": "fill Name \"Test User bma-e9c90f\""
         },
         {
           "kind": "fill",
@@ -477,7 +477,7 @@
         ],
         "summary": "POST /api/signup → 201 with email \"not-an-email\""
       },
-      "timestamp": "2026-12-26T03:38:13.377Z",
+      "timestamp": "2026-12-27T21:26:18.757Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -549,7 +549,7 @@
         ],
         "summary": "GET /api/reports → 500"
       },
-      "timestamp": "2026-12-26T03:38:21.706Z",
+      "timestamp": "2026-12-27T21:26:26.787Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -612,7 +612,7 @@
         ],
         "summary": "GET 127.0.0.1:6318/status → net::ERR_CONNECTION_REFUSED"
       },
-      "timestamp": "2026-12-26T03:38:24.984Z",
+      "timestamp": "2026-12-27T21:26:29.966Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -678,7 +678,7 @@
         ],
         "summary": "GET 127.0.0.1:5318/prices → 500"
       },
-      "timestamp": "2026-12-26T03:38:27.375Z",
+      "timestamp": "2026-12-27T21:26:32.326Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -744,7 +744,7 @@
         ],
         "summary": "GET 127.0.0.1:5318/ping → 500"
       },
-      "timestamp": "2026-12-26T03:38:29.768Z",
+      "timestamp": "2026-12-27T21:26:34.677Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -828,7 +828,7 @@
         ],
         "summary": "Error: Access-Control-Allow-Origin is not set for the price feed"
       },
-      "timestamp": "2026-12-26T03:38:32.163Z",
+      "timestamp": "2026-12-27T21:26:37.036Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -892,7 +892,7 @@
         ],
         "summary": "GET /docs → 404"
       },
-      "timestamp": "2026-12-26T03:38:37.321Z",
+      "timestamp": "2026-12-27T21:26:42.055Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -963,7 +963,7 @@
         "network": [],
         "summary": "TypeError: Cannot read properties of undefined (reading 'length')"
       },
-      "timestamp": "2026-12-26T03:38:41.472Z",
+      "timestamp": "2026-12-27T21:26:46.117Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1020,7 +1020,7 @@
         "network": [],
         "summary": "net::ERR_TOO_MANY_REDIRECTS"
       },
-      "timestamp": "2026-12-26T03:38:43.138Z",
+      "timestamp": "2026-12-27T21:26:47.790Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1060,8 +1060,8 @@
       "browser": "chromium",
       "viewport": "desktop",
       "description": "The form was submitted with a new value and the application accepted it (POST /api/settings → 200), without showing an error. After a reload of the page the field holds the value it had before, so the change was lost.",
-      "expected": "After a reload, Display name holds \"Test User bma-819d55\" and Timezone holds \"Europe/Berlin\".",
-      "actual": "Display name was saved as \"Test User bma-819d55\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload.",
+      "expected": "After a reload, Display name holds \"Test User bma-e9c90f\" and Timezone holds \"Europe/Berlin\".",
+      "actual": "Display name was saved as \"Test User bma-e9c90f\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload.",
       "steps": [
         {
           "kind": "navigate",
@@ -1073,8 +1073,8 @@
           "locator": {
             "label": "Display name"
           },
-          "value": "Test User bma-819d55",
-          "description": "fill Display name \"Test User bma-819d55\""
+          "value": "Test User bma-e9c90f",
+          "description": "fill Display name \"Test User bma-e9c90f\""
         },
         {
           "kind": "select",
@@ -1112,9 +1112,9 @@
             "resourceType": "fetch"
           }
         ],
-        "summary": "Display name was saved as \"Test User bma-819d55\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload."
+        "summary": "Display name was saved as \"Test User bma-e9c90f\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload."
       },
-      "timestamp": "2026-12-26T03:38:48.793Z",
+      "timestamp": "2026-12-27T21:26:53.295Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1146,13 +1146,13 @@
         "/settings?tab=billing"
       ],
       "proof": {
-        "line": "Expected: After a reload, Display name holds \"Test User bma-819d55\" and Timezone holds \"Europe/Berlin\". After the steps, the field \"Display name\" held \"Ada\"; the field \"Timezone\" held \"UTC\", and right before the last step, the field \"Display name\" held \"Test User bma-819d55\"; the field \"Timezone\" held \"Europe/Berlin\".",
+        "line": "Expected: After a reload, Display name holds \"Test User bma-e9c90f\" and Timezone holds \"Europe/Berlin\". After the steps, the field \"Display name\" held \"Ada\"; the field \"Timezone\" held \"UTC\", and right before the last step, the field \"Display name\" held \"Test User bma-e9c90f\"; the field \"Timezone\" held \"Europe/Berlin\".",
         "observed": [
           "the field \"Display name\" held \"Ada\"",
           "the field \"Timezone\" held \"UTC\""
         ],
         "before": [
-          "the field \"Display name\" held \"Test User bma-819d55\"",
+          "the field \"Display name\" held \"Test User bma-e9c90f\"",
           "the field \"Timezone\" held \"Europe/Berlin\""
         ],
         "replays": 1,
@@ -1199,7 +1199,7 @@
         ],
         "summary": "GET /crash → 500"
       },
-      "timestamp": "2026-12-26T03:38:56.267Z",
+      "timestamp": "2026-12-27T21:27:00.524Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1264,7 +1264,7 @@
         "network": [],
         "summary": "10 hidden links stay hidden after tapping \"Menu\""
       },
-      "timestamp": "2026-12-26T03:39:04.048Z",
+      "timestamp": "2026-12-27T21:27:08.122Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1340,7 +1340,7 @@
         "network": [],
         "summary": "TypeError: Cannot read properties of null (reading 'focus')"
       },
-      "timestamp": "2026-12-26T03:39:08.531Z",
+      "timestamp": "2026-12-27T21:27:12.491Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1397,7 +1397,7 @@
         "network": [],
         "summary": "horizontal overflow 1230px from div.wide (1600px wide)"
       },
-      "timestamp": "2026-12-26T03:39:29.477Z",
+      "timestamp": "2026-12-27T21:27:32.859Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1451,7 +1451,7 @@
         "network": [],
         "summary": "\"Start free trial\" is covered by div.banner"
       },
-      "timestamp": "2026-12-26T03:39:32.731Z",
+      "timestamp": "2026-12-27T21:27:35.224Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
@@ -1519,7 +1519,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 834
+      "loadMs": 778
     },
     {
       "url": "http://127.0.0.1:4318/signup",
@@ -1593,7 +1593,7 @@
         "BMA-0003",
         "BMA-0004"
       ],
-      "loadMs": 813
+      "loadMs": 760
     },
     {
       "url": "http://127.0.0.1:4318/login",
@@ -1656,7 +1656,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 819
+      "loadMs": 760
     },
     {
       "url": "http://127.0.0.1:4318/reports",
@@ -1688,7 +1688,7 @@
         "BMA-0002",
         "BMA-0005"
       ],
-      "loadMs": 816
+      "loadMs": 759
     },
     {
       "url": "http://127.0.0.1:4318/pricing",
@@ -1742,7 +1742,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 817
+      "loadMs": 765
     },
     {
       "url": "http://127.0.0.1:4318/docs",
@@ -1763,7 +1763,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 815
+      "loadMs": 760
     },
     {
       "url": "http://127.0.0.1:4318/dashboard",
@@ -1815,7 +1815,7 @@
         "BMA-0002",
         "BMA-0011"
       ],
-      "loadMs": 815
+      "loadMs": 763
     },
     {
       "url": "http://127.0.0.1:4318/old-dashboard",
@@ -1833,7 +1833,7 @@
       "findingIds": [
         "BMA-0012"
       ],
-      "loadMs": 12
+      "loadMs": 15
     },
     {
       "url": "http://127.0.0.1:4318/settings",
@@ -1897,7 +1897,7 @@
         "BMA-0002",
         "BMA-0013"
       ],
-      "loadMs": 835
+      "loadMs": 785
     },
     {
       "url": "http://127.0.0.1:4318/settings?tab=billing",
@@ -1961,7 +1961,7 @@
         "BMA-0002",
         "BMA-0013"
       ],
-      "loadMs": 812
+      "loadMs": 759
     },
     {
       "url": "http://127.0.0.1:4318/crash",
@@ -1982,7 +1982,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 813
+      "loadMs": 765
     },
     {
       "url": "http://127.0.0.1:4318/pricing?ref=hidden-menu",
@@ -2028,15 +2028,15 @@
       "interactions": 2,
       "findingIds": [
         "BMA-0001",
-        "BMA-0002",
         "BMA-0006",
+        "BMA-0002",
         "BMA-0007",
         "BMA-0008",
         "BMA-0009",
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 815
+      "loadMs": 765
     },
     {
       "url": "http://127.0.0.1:4318/",
@@ -2094,7 +2094,7 @@
         "BMA-0015",
         "BMA-0016"
       ],
-      "loadMs": 819
+      "loadMs": 767
     },
     {
       "url": "http://127.0.0.1:4318/signup",
@@ -2176,7 +2176,7 @@
         "BMA-0003",
         "BMA-0004"
       ],
-      "loadMs": 815
+      "loadMs": 757
     },
     {
       "url": "http://127.0.0.1:4318/login",
@@ -2247,7 +2247,7 @@
       "findingIds": [
         "BMA-0015"
       ],
-      "loadMs": 812
+      "loadMs": 764
     },
     {
       "url": "http://127.0.0.1:4318/settings",
@@ -2318,7 +2318,7 @@
       "findingIds": [
         "BMA-0015"
       ],
-      "loadMs": 819
+      "loadMs": 761
     },
     {
       "url": "http://127.0.0.1:4318/pricing",
@@ -2376,7 +2376,7 @@
         "BMA-0018",
         "BMA-0015"
       ],
-      "loadMs": 812
+      "loadMs": 761
     },
     {
       "url": "http://127.0.0.1:4318/dashboard",
@@ -2435,7 +2435,7 @@
         "BMA-0015",
         "BMA-0011"
       ],
-      "loadMs": 817
+      "loadMs": 761
     }
   ],
   "accessibility": []

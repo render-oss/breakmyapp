@@ -41,6 +41,10 @@ test("BMA-0013 The \"Save\" form does not save Display name and Timezone: the ol
     for (let seen = -1; seen !== started; ) {
       seen = started;
       await turn();
+      // In multi-process engines such as WebKit, the first turn lets a queued form submit finish its
+      // policy check and dispatch the load; a second turn lets the network process report that request
+      // to Playwright before settled concludes that nothing started.
+      if (seen === started && loading.size === 0) await turn();
       await loaded;
       await page.waitForLoadState("load");
     }
@@ -63,7 +67,7 @@ test("BMA-0013 The \"Save\" form does not save Display name and Timezone: the ol
     }
   };
   await page.goto("http://127.0.0.1:4318/settings");
-  await page.getByLabel("Display name", { exact: true }).first().fill("Test User bma-819d55");
+  await page.getByLabel("Display name", { exact: true }).first().fill("Test User bma-e9c90f");
   await page.getByLabel("Timezone", { exact: true }).first().selectOption({ label: "Europe/Berlin" });
   await page.locator("main > form > button").filter({ visible: true }).first().click();
   await visit("http://127.0.0.1:4318/settings");
