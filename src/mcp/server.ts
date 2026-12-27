@@ -209,6 +209,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           signups: current.recorder.signups,
           coverage: current.recorder.coverage,
           onAccessibility: (violations) => current.recorder.addAccessibility(violations),
+          onAccessibilityError: (message) => output.warn(message),
           shouldStop,
           log: () => undefined,
         });
@@ -216,7 +217,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
         if (extra?.signal?.aborted) current.recorder.stoppedEarly ??= "cancelled by the MCP client";
         // The coverage summary says which checks the stop cut short, as the CLI run does.
         current.recorder.stoppedEarly ??= result.stopped;
-        if (!shouldStop()) await runMobilePass(current.recorder, current.recorder.pages, () => undefined);
+        if (!shouldStop()) await runMobilePass(current.recorder, current.recorder.pages, () => undefined, (message) => output.warn(message));
         current.recorder.interactions += await runDeletePass(current.recorder.session, config, current.recorder.pages, {
           onCandidate: (candidate, context) => current.recorder.record(candidate, context),
           shouldStop,

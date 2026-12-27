@@ -6,7 +6,7 @@ import { checkClick } from "../../src/agent/policy.js";
 import { checkWriteOrigin, loadProjectConfig, writeAllowed } from "../../src/core/config.js";
 import { describeWrite, idFromBody } from "../../src/core/ledger.js";
 import { makeRunTag } from "../../src/core/recorder.js";
-import { VARIANTS, syntheticValue } from "../../src/explorer/forms.js";
+import { APOSTROPHE_ADDRESS_ONLY, VARIANTS, syntheticValue } from "../../src/explorer/forms.js";
 import { isDeleteControl, isSafeToClick, isSafeToFollow } from "../../src/explorer/priority.js";
 
 const field = (type: string, name = type) => ({ name, label: name, type, required: false, locator: {} });
@@ -79,6 +79,17 @@ describe("write ledger", () => {
     expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 200, body: [{ id: 1 }] })).toEqual({ unattributed: true });
     expect(describeWrite({ method: "POST", url: "http://app.test/api/items", status: 422 })).toEqual({});
   });
+  it("skips API version prefixes when reading a record ID from a path", () => {
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/v2/user/token/refresh", status: 200 })).toEqual({ unattributed: true });
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/v2/user/token/refresh", status: 401 })).toEqual({});
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/v2/projects", status: 201, body: { id: 3 } })).toEqual({ id: "3", record: "projects/3", created: true });
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/v2/projects", status: 422 })).toEqual({});
+    expect(describeWrite({ method: "PATCH", url: "http://app.test/api/v2/projects/2", status: 200 })).toEqual({ id: "2", record: "projects/2" });
+    expect(describeWrite({ method: "POST", url: "http://app.test/rest/v1/auth", status: 200 })).toEqual({ unattributed: true });
+    expect(describeWrite({ method: "POST", url: "http://app.test/api/v1", status: 201, body: { id: 5 } })).toEqual({ id: "5", record: "v1/5", created: true });
+    // A version-like ID under a real resource collection stays a record.
+    expect(describeWrite({ method: "DELETE", url: "http://app.test/releases/v2", status: 204 })).toEqual({ id: "v2", record: "releases/v2" });
+  });
 });
 
 describe("write origins", () => {
@@ -118,11 +129,18 @@ describe("tagged test data", () => {
     expect(tag).toMatch(/^bma-[0-9a-f]{6}$/);
     expect(syntheticValue(field("email"), tag)).toBe(`qa.tester+${tag}@example.com`);
     expect(syntheticValue(field("text", "full_name"), tag)).toBe(`Test User ${tag}`);
+    expect(syntheticValue(field("text", "username"), tag)).toBe(`tester-${tag}`);
+    expect(syntheticValue(field("text", "user_name"), tag)).toBe(`tester-${tag}`);
+    expect(syntheticValue(field("text", "login_username"), tag)).toBe(`tester-${tag}`);
+    expect(syntheticValue(field("text", "txtUsername"), tag)).toBe(`tester-${tag}`);
+    expect(syntheticValue(field("text", "username"))).toBe("tester");
     expect(syntheticValue(field("text", "title"), tag)).toBe(`Test title ${tag}`);
     expect(syntheticValue(field("textarea"), tag)).toContain(tag);
     expect(syntheticValue(field("password"), tag)).toBe("Passw0rd!Test");
     expect(syntheticValue(field("search"), tag)).toBe("test");
     expect(VARIANTS.find((variant) => variant.name === "apostrophe")!.value(field("text", "name"), tag)).toBe(`O'Brien ${tag}`);
+    expect(VARIANTS.find((variant) => variant.name === "apostrophe")!.value(field("text", "username"), tag)).toBe(`O'Brien ${tag}`);
+    expect(APOSTROPHE_ADDRESS_ONLY.value(field("text", "username"), tag)).toBe(`tester-${tag}`);
     expect(VARIANTS.find((variant) => variant.name === "invalid-email")!.value(field("email"), tag)).toBe("not-an-email");
     expect(syntheticValue(field("email"))).toBe("qa.tester@example.com");
   });

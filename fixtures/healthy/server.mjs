@@ -34,7 +34,8 @@ const layout = (title, body) => `<!doctype html>
 <style>body{font-family:system-ui,sans-serif;margin:0;color:#222}header{display:flex;gap:16px;padding:12px 20px;border-bottom:1px solid #ddd}header a{color:#2563eb;text-decoration:none}main{padding:20px;max-width:900px}label{display:block;margin:10px 0 4px}input,select,textarea{padding:6px 8px;font:inherit}button{padding:8px 14px;font:inherit;cursor:pointer}
 #menu-btn{display:none}aside#drawer{display:none;padding:12px 20px;border-bottom:1px solid #ddd}aside#drawer.open{display:block}aside#drawer a{display:block;padding:6px 0}
 .more{max-height:0;overflow:hidden;transition:max-height .2s}.more.open{max-height:200px}
-@media (max-width:600px){#menu-btn{display:inline-block}header nav{display:none}}</style></head><body>
+.mobile-bar{display:none}
+@media (max-width:600px){#menu-btn{display:inline-block}header nav{display:none}main{padding-bottom:96px}.mobile-bar{display:block;position:fixed;bottom:0;left:0;right:0;height:56px;padding:14px 20px;background:#fff;color:#222;border-top:1px solid #ddd;box-sizing:border-box}}</style></head><body>
 <header><strong>Lumen Notes</strong><button id="menu-btn" type="button" aria-expanded="false" aria-controls="drawer">Open menu</button><nav><a href="/">Home</a> <a href="/signup">Sign up</a> <a href="/login">Log in</a> <a href="/notes">Notes</a> <a href="/contact">Contact</a> <a href="/settings">Settings</a> <a href="/about">About</a></nav></header>
 <aside id="drawer"><a href="/notes">Notes</a><a href="/contact">Contact</a><a href="/settings">Settings</a></aside>
 <main>${body}</main>
@@ -86,6 +87,11 @@ const pages = {
 <script>
 document.getElementById('more-btn').addEventListener('click', function () { var m = document.getElementById('more'); var open = m.classList.toggle('open'); this.setAttribute('aria-expanded', String(open)); });
 console.error("Loading the script 'https://static.ads-twitter.com/uwt.js' violates the following Content Security Policy directive: script-src self. The action has been blocked.");
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js')
+    .then(function (reg) { if (reg.waiting) reg.update(); })
+    .catch(function (err) { console.error('Error during service worker registration: ' + err); });
+}
 </script>`,
     ),
   "/signup": () =>
@@ -238,7 +244,12 @@ document.getElementById('join').addEventListener('submit', async (event) => {
       "About",
       `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a> <a href="/team">Team</a> <a href="/roster">Roster</a> <a href="/chat">Chat</a></p>
 <form method="post" action="/subscribe"><label for="newsletter">Email for the newsletter</label><input id="newsletter" name="email" type="email" required>
-<button type="submit">Subscribe</button></form>`,
+<button type="submit">Subscribe</button></form>
+<div style="height:470px" aria-hidden="true"></div>
+<p><button type="button" id="scroll-cta">Back to top</button></p>
+<div style="height:320px" aria-hidden="true"></div>
+<div class="mobile-bar">Lumen Notes mobile footer</div>
+<script>document.getElementById('scroll-cta').addEventListener('click', function () { window.scrollTo(0, 0); });</script>`,
     ),
 };
 
@@ -262,6 +273,7 @@ const server = createServer(async (request, response) => {
   };
   if (request.method === "GET") {
     if (url.pathname === "/favicon.ico") return send(204, "");
+    if (url.pathname === "/sw.js") return send(200, "self.addEventListener('install', () => {});", "text/javascript");
     if (url.pathname === "/chat-worker.js") return send(200, "onconnect = (event) => event.ports[0].postMessage('Connected');", "text/javascript");
     if (url.pathname === "/seg/cdn/analytics.min.js") {
       // A vendor script that loads fine but logs an error, like Segment does when its settings request fails.

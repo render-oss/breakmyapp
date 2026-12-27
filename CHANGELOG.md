@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+- Improved real-world detection precision and coverage from open-source app
+  testing: loaded `axe-core` via `page.evaluate` instead of inline
+  `addScriptTag` so strict Content Security Policy headers do not block
+  `--a11y` or log CSP errors, warned on open-page `axe-core` errors, and set
+  `summary.accessibilityChecked` only after `axe-core` actually runs
+  (`src/detectors/a11y.ts`, `src/core/recorder.ts`, `src/report/html.ts`);
+  returned an inert `EventTarget` registration stub when Playwright's
+  `serviceWorkers: "block"` resolves `register()` to `undefined`
+  (`src/browser/session.ts`); filled `username` text inputs with space-free
+  `tester-<tag>` handles (`src/explorer/forms.ts`); re-tested covered mobile
+  controls after instant scroll-to-center (rejecting scroll-locked containers)
+  using one `COVERED_CONTROLS_SOURCE` shared across live crawl, `verify`, and
+  exported tests (`src/detectors/responsive.ts`, `src/findings/assertion.ts`);
+  and skipped `api/vN` and `rest/vN` version prefixes in `WriteLedger`
+  (`src/core/ledger.ts`).
 - Added Antigravity CLI (`--agent agy`, running `gemini-4-neon-high`) to
   `breakmyapp fix` and `breakmyapp fix --headless` (`src/fix/launch.ts`,
   `src/fix/headless.ts`, `src/cli/index.ts`; bare `breakmyapp fix` and
