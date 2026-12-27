@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+- Further reduced noise and duplicate findings from open-source app runs:
+  deduplicated shared-handler interaction exceptions and stacked console errors
+  across routes in `Recorder` via interaction kind and normalized in-scope call
+  stack while keeping `finding.signature` engine-neutral and build-stable
+  (`src/detectors/index.ts`, `src/core/recorder.ts`); exempted HTTP 429
+  WebSocket handshake rejections across Chromium, Firefox, and WebKit via
+  Playwright's `websocket` `socketerror` event (`src/browser/session.ts`); and
+  classified ConnectRPC and gRPC-Web `Get*`, `List*`, and `BatchGet*` POST
+  calls as read-only RPCs (`src/core/rpc.ts`, `NetworkEvent.rpcRead`) so they
+  stay out of `writes.json`, submit-write attribution, and dismissed-confirm
+  findings while keeping `--allow-writes` write guards strict
+  (`src/core/ledger.ts`, `src/findings/identity.ts`, `src/explorer/explore.ts`,
+  `src/explorer/statechecks.ts`).
 - Improved real-world detection precision and coverage from open-source app
   testing: loaded `axe-core` via `page.evaluate` instead of inline
   `addScriptTag` so strict Content Security Policy headers do not block

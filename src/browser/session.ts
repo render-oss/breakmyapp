@@ -8,6 +8,7 @@ import type { WriteLedger } from "../core/ledger.js";
 import { writeAllowed, type WritePolicy } from "../core/config.js";
 import { preflightRefused } from "./cors.js";
 import { isGraphQLRead, isGraphQLRequest } from "../core/graphql.js";
+import { isConnectRead } from "../core/rpc.js";
 import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -17,6 +18,57 @@ export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
 
 // The browser's own lines about a request. The network capture reports the request itself.
 const NOISE_CONSOLE = [/Failed to load resource/i, /the server responded with a status/i];
+
+const URL_CONTINUATION_PUNCT = "/_?&#=%~:+@,;-";
+
+function isAsciiAlnum(code: number): boolean {
+  return (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122);
+}
+
+/** True when a console line references `url` at a URL boundary (not as a prefix of `/ws-other`). */
+function mentionsSocketUrl(text: string, url: string): boolean {
+  let from = 0;
+  for (;;) {
+    const idx = text.indexOf(url, from);
+    if (idx < 0) return false;
+    const after = idx + url.length;
+    const next = text[after];
+    const continuation =
+      next !== undefined &&
+      (isAsciiAlnum(next.charCodeAt(0)) ||
+        URL_CONTINUATION_PUNCT.includes(next) ||
+        (next === "." && text[after + 1] !== undefined && isAsciiAlnum(text.charCodeAt(after + 1))));
+    if (!continuation) return true;
+    from = after;
+  }
+}
+
+/** Normalize ws:// and wss:// to the same host/path key (Playwright's Firefox driver reports wss:// sockets as ws://). */
+function socketKey(url: string): string {
+  if (url.startsWith("wss://")) return url.slice(6);
+  if (url.startsWith("ws://")) return url.slice(5);
+  return url;
+}
+
+function mentionsSocketKey(text: string, key: string): boolean {
+  return mentionsSocketUrl(text, `wss://${key}`) || mentionsSocketUrl(text, `ws://${key}`);
+}
+
+/** True when a console line ends with ": <3-digit HTTP status>" other than ": 429". */
+function hasNon429StatusSuffix(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 5 || trimmed.slice(-5, -3) !== ": ") return false;
+  const code = trimmed.slice(-3);
+  if (code === "429") return false;
+  return (
+    code.charCodeAt(0) >= 48 &&
+    code.charCodeAt(0) <= 57 &&
+    code.charCodeAt(1) >= 48 &&
+    code.charCodeAt(1) <= 57 &&
+    code.charCodeAt(2) >= 48 &&
+    code.charCodeAt(2) <= 57
+  );
+}
 
 /**
  * True when a frame of another origin than its page sent a request, such as an embedded widget or
@@ -270,6 +322,8 @@ export class SessionContext {
   private blockedWrites: string[] = [];
   /** Calls this context saw get no answer the page could read (noteUnread). */
   private unread: Array<{ address: string; errorText: string }> = [];
+  /** Count of HTTP 429 WebSocket handshake rejections in this capture, keyed by scheme-free host/path. */
+  private readonly rateLimitedSockets = new Map<string, number>();
   private readonly inFlight = new Set<Request>();
   private readonly requestWaiters = new Set<() => void>();
   private readonly idleWaiters = new Set<() => void>();
@@ -299,6 +353,15 @@ export class SessionContext {
       this.lastCaptureAt = Date.now();
       this.consoleErrors.push({ type: "console", text, url: message.location().url });
     });
+    page.on("websocket", (ws) => {
+      ws.on("socketerror", (error) => {
+        this.lastCaptureAt = Date.now();
+        if (error.trim().endsWith(": 429")) {
+          const key = socketKey(ws.url());
+          this.rateLimitedSockets.set(key, (this.rateLimitedSockets.get(key) ?? 0) + 1);
+        }
+      });
+    });
     page.on("request", (request) => {
       if (request.isNavigationRequest() && request.frame() === page.mainFrame()) this.settlingDocument = true;
       const previous = request.redirectedFrom();
@@ -327,6 +390,7 @@ export class SessionContext {
         resourceType: request.resourceType(),
         ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
+        ...(isConnectRead(request) ? { rpcRead: true } : {}),
       };
       this.network.push(event);
       this.noteUnread(event, errorText);
@@ -353,6 +417,7 @@ export class SessionContext {
         resourceType: type,
         ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
+        ...(isConnectRead(request) ? { rpcRead: true } : {}),
         ...(sentInvalidEmail !== undefined ? { sentInvalidEmail } : {}),
       });
     });
@@ -430,7 +495,13 @@ export class SessionContext {
       this.blockedRequests.add(request);
       this.finishInFlight(request);
       this.lastCaptureAt = Date.now();
-      this.network.push({ method: request.method(), url: request.url(), failure: HELD_AFTER_DISMISS, resourceType: request.resourceType() });
+      this.network.push({
+        method: request.method(),
+        url: request.url(),
+        failure: HELD_AFTER_DISMISS,
+        resourceType: request.resourceType(),
+        ...(isConnectRead(request) ? { rpcRead: true } : {}),
+      });
       return route.abort("blockedbyclient");
     };
     await this.page.route("**/*", guard);
@@ -599,6 +670,7 @@ export class SessionContext {
     this.consoleErrors = [];
     this.network = [];
     this.navigations = [];
+    this.rateLimitedSockets.clear();
   }
 
   /** What the context has seen since the last flush, without clearing it. */
@@ -606,9 +678,21 @@ export class SessionContext {
     // The browser's own lines about a call it gave the page no answer to are about that call, which the
     // network capture holds: each engine words them its own way, so they are told by the call, not the words.
     const own = (event: ConsoleEvent) => !this.unread.some(({ address, errorText }) => event.text === errorText || event.text.includes(address));
+    const remaining = new Map(this.rateLimitedSockets);
+    const consoleErrors = this.consoleErrors.filter((event) => {
+      if (!own(event)) return false;
+      if (hasNon429StatusSuffix(event.text)) return true;
+      for (const [key, count] of remaining) {
+        if (count > 0 && mentionsSocketKey(event.text, key)) {
+          remaining.set(key, count - 1);
+          return false;
+        }
+      }
+      return true;
+    });
     return {
       pageErrors: this.pageErrors.filter(own),
-      consoleErrors: this.consoleErrors.filter(own),
+      consoleErrors,
       network: [...this.network],
       navigations: [...this.navigations],
       ...(this.blockedWrites.length ? { blockedWrites: [...this.blockedWrites] } : {}),

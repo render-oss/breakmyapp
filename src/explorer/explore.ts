@@ -6,6 +6,7 @@ import { detect, failedApiCall, isAppRequest, isServerFailure, refusesInput, typ
 import { plural } from "../core/output.js";
 import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routePath, routePattern } from "../core/scope.js";
 import { isGraphQLRead } from "../core/graphql.js";
+import { isConnectRead } from "../core/rpc.js";
 import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
 import { isUnreadApiCall } from "../findings/assertion.js";
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type NetworkEvent, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
@@ -697,7 +698,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         ctx.page.off("requestfailed", markDone);
       }
       const capture = ctx.flushCapture();
-      const isPendingWrite = (request: Request) => isWriteMethod(request.method()) && !isGraphQLRead(request) && !done.has(request);
+      const isPendingWrite = (request: Request) => isWriteMethod(request.method()) && !isGraphQLRead(request) && !isConnectRead(request) && !done.has(request);
       // A write still unanswered is not in the capture yet. Requests the next page sends as it loads do not count.
       const unansweredWrites = sent.filter(isPendingWrite).length;
       // The writes the application answered, then the ones still waiting for an answer, which the

@@ -139,6 +139,8 @@ export class Recorder {
   private readonly deduper = new Deduper();
   /** Ids of findings whose error was first seen on an interaction, by the signature the error has at load. */
   private readonly loadKeys = new Map<string, string[]>();
+  /** Id of the finding that owns a route-independent shared-stack interaction error in this run. */
+  private readonly sharedKeys = new Map<string, string>();
   /** For each suspected finding, the step sequences already replayed. */
   private readonly retried = new Map<string, Set<string>>();
   private firstFindingAt: number | null = null;
@@ -313,6 +315,15 @@ export class Recorder {
     // An error that already shows when the page loads is one bug, whatever interaction logs it again.
     const atLoad = candidate.loadSignature ? this.findings.find((finding) => finding.signature === candidate.loadSignature) : undefined;
     if (atLoad) return [atLoad.id];
+    // An interaction error thrown from the same shared in-scope call stack on another route is the same bug.
+    // Check before deduper so folded route signatures are never orphaned in Deduper.seen.
+    const sharedId = candidate.sharedSignature ? this.sharedKeys.get(candidate.sharedSignature) : undefined;
+    const shared = sharedId ? this.findings.find((finding) => finding.id === sharedId) : undefined;
+    if (shared) {
+      if (shared.status === "suspected" && (await this.reverify(shared, candidate, verify, options))) return [shared.id];
+      this.addOccurrence(shared, candidate.url);
+      return [shared.id];
+    }
     if (!this.deduper.isNew(candidate)) {
       const existing = this.findings.find((finding) => finding.signature === candidate.signature);
       if (!existing) return [];
@@ -348,6 +359,7 @@ export class Recorder {
     const finding = this.buildFinding(id, candidate, reproduction, steps);
     this.findings.push(finding);
     if (candidate.loadSignature) this.loadKeys.set(candidate.loadSignature, [...(this.loadKeys.get(candidate.loadSignature) ?? []), id]);
+    if (candidate.sharedSignature) this.sharedKeys.set(candidate.sharedSignature, id);
     if (finding.status === "confirmed" && this.firstFindingAt === null) this.firstFindingAt = Date.now();
     this.options.output.finding(finding);
     this.persist();
@@ -402,6 +414,10 @@ export class Recorder {
     if (occurrences.length > 0) upgraded.occurrences = occurrences;
     upgraded.reproduction.note = `${upgraded.reproduction.note} ${note}`;
     for (const file of [existing.evidence.screenshot, existing.evidence.trace]) if (file) rmSync(path.join(this.dir, file), { force: true });
+    if (candidate.signature !== existing.signature) {
+      this.deduper.forget(existing.signature);
+      this.deduper.isNew(candidate);
+    }
     this.findings[this.findings.indexOf(existing)] = upgraded;
     if (this.firstFindingAt === null) this.firstFindingAt = Date.now();
     this.options.output.finding(upgraded);
