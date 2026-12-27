@@ -120,6 +120,8 @@ export interface NetworkEvent {
   graphqlRead?: true;
   /** True when the request is a GraphQL operation POST (HTTP 200 can still hold GraphQL errors). */
   graphql?: true;
+  /** True when the request is a Connect or gRPC-Web POST for a standard Get, List, or BatchGet read method. */
+  rpcRead?: true;
   /** For a state-changing response: whether the request URL or body carried the invalid-email probe value. */
   sentInvalidEmail?: boolean;
 }
@@ -418,6 +420,8 @@ export interface Candidate {
   assertion?: Assertion;
   /** For an error seen during an interaction: the signature the same error has when it shows at page load. */
   loadSignature?: string;
+  /** For an interaction error with an in-scope call stack: the route-independent signature shared across routes. */
+  sharedSignature?: string;
   /** Why the expected behavior is right. A finding without one gets the rule of its check (see proof.ts). */
   rationale?: Rationale;
 }

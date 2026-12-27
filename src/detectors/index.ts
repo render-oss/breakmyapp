@@ -85,14 +85,87 @@ function subject(context: DetectContext, pageUrl: string): string {
   }
 }
 
+interface StackFrame {
+  url: string;
+  lineCol: string;
+}
+
+function isDigits(value: string): boolean {
+  if (value.length === 0) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+}
+
+function nextHttpIndex(line: string, from: number): number {
+  const http = line.indexOf("http://", from);
+  const https = line.indexOf("https://", from);
+  if (http < 0) return https;
+  if (https < 0) return http;
+  return Math.min(http, https);
+}
+
+/** Extract the first located `<http(s)://...>:<line>:<col>` frame from one stack trace line. */
+function locatedFrame(line: string): StackFrame | undefined {
+  let from = 0;
+  for (;;) {
+    const start = nextHttpIndex(line, from);
+    if (start < 0) return undefined;
+    let end = start;
+    while (end < line.length) {
+      const ch = line[end]!;
+      if (ch === ")" || ch <= " ") break;
+      end += 1;
+    }
+    const raw = line.slice(start, end);
+    const lastColon = raw.lastIndexOf(":");
+    const prevColon = lastColon > 0 ? raw.lastIndexOf(":", lastColon - 1) : -1;
+    if (prevColon > 0) {
+      const col = raw.slice(lastColon + 1);
+      const lineNum = raw.slice(prevColon + 1, lastColon);
+      const url = raw.slice(0, prevColon);
+      const schemeEnd = url.indexOf("://") + 3;
+      if (schemeEnd > 3 && url.length > schemeEnd && isDigits(lineNum) && isDigits(col)) {
+        return { url, lineCol: `${lineNum}:${col}` };
+      }
+    }
+    from = end;
+  }
+}
+
+/** Extract located HTTP/HTTPS script frames from a Chromium, Firefox, or WebKit stack trace. */
+function stackFrames(stack: string | undefined): StackFrame[] {
+  if (!stack) return [];
+  const frames: StackFrame[] = [];
+  for (const line of stack.split("\n")) {
+    const frame = locatedFrame(line);
+    if (frame) frames.push(frame);
+  }
+  return frames;
+}
+
 /** The first script URL in a stack trace, if any. */
 function firstStackUrl(stack: string | undefined): string | undefined {
   if (!stack) return undefined;
   // A frame location ends in :line:column. The message line can hold a URL too, such as the link to
   // React's error decoder in "Minified React error #418; visit https://react.dev/...": that is not the source.
-  const located = stack.match(/https?:\/\/[^\s)]+?(?=:\d+:\d+)/)?.[0];
+  const located = stackFrames(stack)[0]?.url;
   if (located) return located;
   return stack.split("\n").slice(1).join("\n").match(/https?:\/\/[^\s)]+?(?=\)|\s|$)/)?.[0];
+}
+
+/**
+ * Normalized in-scope call stack locations (`<script-path>:<line>:<col>` joined by `|`), or
+ * undefined when the error carries no located in-scope stack frames. Shared handlers across routes
+ * produce the same call stack, while inline route scripts and route-specific callers stay distinct.
+ */
+function stackSignature(stack: string | undefined, origin: string): string | undefined {
+  const frames = stackFrames(stack)
+    .filter((frame) => ownSource(frame.url, origin))
+    .map((frame) => `${requestName(frame.url, origin, routePattern)}:${frame.lineCol}`);
+  return frames.length > 0 ? frames.join("|") : undefined;
 }
 
 /**
@@ -383,6 +456,7 @@ export function detect(input: DetectInput): Candidate[] {
       const key = normalizeMessage(message);
       if (seenErrors.has(key)) continue;
       seenErrors.add(key);
+      const frames = context.kind === "load" ? undefined : stackSignature(error.stack, origin);
       candidates.push({
         title: `${who} throws ${message}`,
         category: "javascript-error",
@@ -400,6 +474,7 @@ export function detect(input: DetectInput): Candidate[] {
         signature: `js:${scope}:${key}`,
         assertion: { kind: "no_page_error", value: message },
         ...(context.kind === "load" ? {} : { loadSignature: `js:load:${key}` }),
+        ...(frames ? { sharedSignature: `js:shared:${kind}:${frames}:${key}` } : {}),
       });
     }
   }
@@ -411,6 +486,7 @@ export function detect(input: DetectInput): Candidate[] {
       const key = normalizeMessage(message);
       if (seenConsole.has(key)) continue;
       seenConsole.add(key);
+      const frames = context.kind === "load" ? undefined : stackSignature(error.stack ?? error.text, origin);
       candidates.push({
         title: `${who} logs a console error: ${message.slice(0, 100)}`,
         category: "javascript-error",
@@ -424,6 +500,7 @@ export function detect(input: DetectInput): Candidate[] {
         signature: `console:${scope}:${key}`,
         assertion: { kind: "no_page_error", value: message },
         ...(context.kind === "load" ? {} : { loadSignature: `console:load:${key}` }),
+        ...(frames ? { sharedSignature: `console:shared:${kind}:${frames}:${key}` } : {}),
       });
     }
   }

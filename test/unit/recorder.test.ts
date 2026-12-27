@@ -573,3 +573,48 @@ describe("Recorder.addAccessibility", () => {
     expect(okHtml).toContain("No axe-core violations on the pages tested.");
   });
 });
+
+describe("Recorder sharedSignature folding", () => {
+  it("folds candidates with the same sharedSignature across routes, repeats, sibling URLs, and suspected upgrades", async () => {
+    reproducesWhen = () => true;
+    const run = recorder();
+    const sharedSignature = "js:shared:input:pressing:/assets/app.js:20:5:typeerror: cannot access properties of null";
+    const make = (url: string, routeSig: string) => ({
+      title: `Pressing Enter in "Jump" on ${new URL(url).pathname} throws TypeError`,
+      category: "javascript-error" as const,
+      severity: "high" as const,
+      url,
+      description: "Unhandled exception.",
+      expected: "No errors.",
+      actual: "TypeError",
+      steps: [{ kind: "navigate" as const, url, description: new URL(url).pathname }],
+      evidence: { console: [], network: [], summary: "TypeError" },
+      signature: routeSig,
+      sharedSignature,
+    });
+    const first = make("http://app.test/", "js:/:input:pressing:typeerror: cannot access properties of null");
+    const second = make("http://app.test/user/show/1", "js:/user/show/:id:input:pressing:typeerror: cannot access properties of null");
+    const sibling = make("http://app.test/user/show/2", "js:/user/show/:id:input:pressing:typeerror: cannot access properties of null");
+    expect(await run.recordWith(first, async () => true)).toEqual(["BMA-0001"]);
+    expect(await run.recordWith(second, async () => true)).toEqual(["BMA-0001"]);
+    // Repeat on the folded route and a sibling record URL sharing second's per-route signature both resolve to BMA-0001.
+    expect(await run.recordWith(second, async () => true)).toEqual(["BMA-0001"]);
+    expect(await run.recordWith(sibling, async () => true)).toEqual(["BMA-0001"]);
+    expect(run.findings).toHaveLength(1);
+    expect(run.findings[0]?.signature).toBe("js:/:input:pressing:typeerror: cannot access properties of null");
+    expect(run.findings[0]?.occurrences).toEqual(["/user/show/1", "/user/show/2"]);
+
+    // A suspected owner upgraded from another route keeps resolving repeats on both the original and upgraded routes.
+    reproducesWhen = (steps) => steps.includes("/user/show/1");
+    const upgradeRun = recorder(undefined, { runId: "run-upgrade" });
+    expect(await upgradeRun.recordWith(first, async () => true)).toEqual(["BMA-0001"]);
+    expect(upgradeRun.findings[0]?.status).toBe("suspected");
+    expect(await upgradeRun.recordWith(second, async () => true)).toEqual(["BMA-0001"]);
+    expect(upgradeRun.findings[0]?.status).toBe("confirmed");
+    expect(upgradeRun.findings[0]?.signature).toBe(second.signature);
+    expect(upgradeRun.findings[0]?.occurrences).toEqual(["/"]);
+    expect(await upgradeRun.recordWith(first, async () => true)).toEqual(["BMA-0001"]);
+    expect(await upgradeRun.recordWith({ ...second, sharedSignature: undefined }, async () => true)).toEqual(["BMA-0001"]);
+    expect(upgradeRun.findings).toHaveLength(1);
+  });
+});
