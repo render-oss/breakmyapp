@@ -12,25 +12,25 @@ finds in a fresh browser context, and prints each one the moment it is
 confirmed. No account, no API key, nothing leaves your machine.
 
 ```
-BreakMyApp 0.6.1
+BreakMyApp 0.6.3
 Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900 + mobile 390×844
 
   0:01  /                      12 links, 1 button
-  0:07  /signup                10 links, form: Name, Email, Password
+  0:06  /signup                10 links, form: Name, Email, Password
   0:11  ✗ HIGH  Submitting the "Sign up" form on /signup with an apostrophe fails: POST /api/signup → 500
                POST /api/signup → 500
                seen: POST /api/signup got 500
-               repro: /signup → fill Name "O'Brien bma-819d55" → fill Email "o'brien+bma-819d55@example.com" → fill Password "O'Brien1!" → click "Sign up"
+               repro: /signup → fill Name "O'Brien bma-e9c90f" → fill Email "o'brien+bma-e9c90f@example.com" → fill Password "O'Brien1!" → click "Sign up"
   0:23  ✗ HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
-  0:43  ✗ HIGH  Selecting "Archived" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')
-  0:50  ✗ CRIT  The "Save" form does not save Display name and Timezone: the old value is back after a reload
+  0:42  ✗ HIGH  Selecting "Archived" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')
+  0:49  ✗ CRIT  The "Save" form does not save Display name and Timezone: the old value is back after a reload
                seen: the field "Display name" held "Ada"; the field "Timezone" held "UTC"
-               repro: /settings → fill Display name "Test User bma-819d55" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
-  1:01  mobile 390×844: /, /signup, /login, /settings, /pricing, /dashboard
-  1:34  ✗ MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
-  1:44  done
+               repro: /settings → fill Display name "Test User bma-e9c90f" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
+  0:59  mobile 390×844: /, /signup, /login, /settings, /pricing, /dashboard
+  1:31  ✗ MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
+  1:41  done
 
-Results   12 pages  ·  76 interactions  ·  1m 44s
+Results   12 pages  ·  76 interactions  ·  1m 41s
   1 critical  ·  10 high  ·  5 medium  ·  2 low  ·  0 suspected
 Checks    1 of the crawler's 11 page checks ran
 Not run   Enter check (tried no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), …
