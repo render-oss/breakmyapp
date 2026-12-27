@@ -1,6 +1,7 @@
-import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
+import { createServer as createHttpsServer, type Server as HttpsServer } from "node:https";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -311,7 +312,12 @@ fetch('http://127.0.0.1:${DRAFTS_PORT}/drafts', { method: 'POST', headers: { 'co
 
 describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRPC reads", () => {
   let server: Server;
+  let httpsServer: HttpsServer;
+  let certDir = "";
   let baseUrl = "";
+  let httpsBaseUrl = "";
+  let reuseStatus = "429 Too Many Requests";
+  let sameCaptureAttempt = 0;
 
   beforeAll(async () => {
     server = createServer((request, response) => {
@@ -363,6 +369,36 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
         </script></body></html>`);
         return;
       }
+      if (request.method === "GET" && url.pathname === "/ws-reuse-1") {
+        reuseStatus = "429 Too Many Requests";
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>WS Reuse 1</title></head><body><h1>WS Reuse 1</h1><a href="/ws-reuse-2">Next</a><script>
+          const ws = new WebSocket("ws://" + location.host + "/ws-reuse");
+          ws.onerror = () => {};
+        </script></body></html>`);
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/ws-reuse-2") {
+        reuseStatus = "500 Internal Server Error";
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>WS Reuse 2</title></head><body><h1>WS Reuse 2</h1><script>
+          const ws = new WebSocket("ws://" + location.host + "/ws-reuse");
+          ws.onerror = () => {};
+        </script></body></html>`);
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/ws-same-capture") {
+        sameCaptureAttempt = 0;
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>WS Same Capture</title></head><body><h1>WS Same Capture</h1><script>
+          const first = new WebSocket("ws://" + location.host + "/ws-same");
+          first.onerror = () => {
+            const second = new WebSocket("ws://" + location.host + "/ws-same");
+            second.onerror = () => {};
+          };
+        </script></body></html>`);
+        return;
+      }
       const title = url.pathname === "/about" ? "About" : "Home";
       const extra =
         url.pathname === "/"
@@ -381,20 +417,74 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
       </body></html>`);
     });
     server.on("upgrade", (request, socket) => {
-      const status = request.url === "/ws-429" ? "429 Too Many Requests" : "500 Internal Server Error";
+      let status = "500 Internal Server Error";
+      if (request.url === "/ws-429") status = "429 Too Many Requests";
+      else if (request.url === "/ws-reuse") status = reuseStatus;
+      else if (request.url === "/ws-same") {
+        sameCaptureAttempt += 1;
+        status = sameCaptureAttempt === 1 ? "429 Too Many Requests" : "500 Internal Server Error";
+      }
       socket.write(`HTTP/1.1 ${status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`);
       socket.end();
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
     baseUrl = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+
+    certDir = mkdtempSync(path.join(os.tmpdir(), "bma-wss-cert-"));
+    const keyPath = path.join(certDir, "key.pem");
+    const certPath = path.join(certDir, "cert.pem");
+    execFileSync("openssl", [
+      "req",
+      "-x509",
+      "-newkey",
+      "rsa:2048",
+      "-nodes",
+      "-keyout",
+      keyPath,
+      "-out",
+      certPath,
+      "-days",
+      "1",
+      "-subj",
+      "/CN=127.0.0.1",
+      "-addext",
+      "subjectAltName=IP:127.0.0.1",
+    ]);
+    httpsServer = createHttpsServer({ key: readFileSync(keyPath), cert: readFileSync(certPath) }, (request, response) => {
+      const url = new URL(request.url ?? "/", "https://127.0.0.1");
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      if (url.pathname === "/ws-broken") {
+        response.end(`<!doctype html><html lang="en"><head><title>WSS Broken</title></head><body><h1>WSS Broken</h1><script>
+          const wsOk429 = new WebSocket("wss://" + location.host + "/ws-429");
+          wsOk429.onerror = () => {};
+          const wsFail500 = new WebSocket("wss://" + location.host + "/ws-429-fail");
+          wsFail500.onerror = () => {};
+        </script></body></html>`);
+        return;
+      }
+      response.end(`<!doctype html><html lang="en"><head><title>WSS 429</title></head><body><h1>WSS 429</h1><script>
+        const ws = new WebSocket("wss://" + location.host + "/ws-429");
+        ws.onerror = () => {};
+      </script></body></html>`);
+    });
+    httpsServer.on("upgrade", (request, socket) => {
+      const status = request.url === "/ws-429" ? "429 Too Many Requests" : "500 Internal Server Error";
+      socket.write(`HTTP/1.1 ${status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`);
+      socket.end();
+    });
+    await new Promise<void>((resolve) => httpsServer.listen(0, "127.0.0.1", resolve));
+    const httpsAddress = httpsServer.address();
+    httpsBaseUrl = `https://127.0.0.1:${typeof httpsAddress === "object" && httpsAddress ? httpsAddress.port : 0}`;
   });
 
   afterAll(async () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
+    await new Promise<void>((resolve) => httpsServer.close(() => resolve()));
+    if (certDir) rmSync(certDir, { recursive: true, force: true });
   });
 
-  it("folds shared-header exceptions across routes, ignores HTTP 429 WebSockets, keeps HTTP 500 WebSockets, and excludes ConnectRPC reads from writes.json", async () => {
+  it("folds shared-header exceptions across routes, ignores HTTP 429 WebSockets (ws and wss), keeps later/500 WebSockets, and excludes ConnectRPC reads from writes.json", async () => {
     const run = await runAgainst(`${baseUrl}/`, { allowWrites: true, viewport: "desktop" });
     const confirmed = run.findings.filter((finding) => finding.status === "confirmed");
     expect(confirmed, run.log).toHaveLength(1);
@@ -409,5 +499,27 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
     const wsFindings = brokenWs.findings.filter((finding) => finding.status === "confirmed");
     expect(wsFindings, brokenWs.log).toHaveLength(1);
     expect(wsFindings[0]?.evidence.summary, brokenWs.log).toContain("/ws-429-fail");
+
+    // A 429 on /ws-reuse on page 1 must not hide a later HTTP 500 on the same /ws-reuse URL on page 2.
+    const reuseWs = await runAgainst(`${baseUrl}/ws-reuse-1`, { viewport: "desktop" });
+    const reuseFindings = reuseWs.findings.filter((finding) => finding.status === "confirmed");
+    expect(reuseFindings, reuseWs.log).toHaveLength(1);
+    expect(reuseFindings[0]?.route, reuseWs.log).toBe("/ws-reuse-2");
+    expect(reuseFindings[0]?.evidence.summary, reuseWs.log).toContain("/ws-reuse");
+
+    // A 429 followed by a 500 on the same URL within one capture must still report the 500 failure.
+    const sameCaptureWs = await runAgainst(`${baseUrl}/ws-same-capture`, { viewport: "desktop" });
+    const sameFindings = sameCaptureWs.findings.filter((finding) => finding.status === "confirmed");
+    expect(sameFindings, sameCaptureWs.log).toHaveLength(1);
+    expect(sameFindings[0]?.evidence.summary, sameCaptureWs.log).toContain("/ws-same");
+
+    // HTTPS wss:// 429 handshakes are exempted across all engines (including Firefox) while wss:// 500 stays reported.
+    const cleanWss = await runAgainst(`${httpsBaseUrl}/`, { viewport: "desktop" });
+    expect(cleanWss.findings.filter((finding) => finding.status === "confirmed"), cleanWss.log).toHaveLength(0);
+
+    const brokenWss = await runAgainst(`${httpsBaseUrl}/ws-broken`, { viewport: "desktop" });
+    const wssFindings = brokenWss.findings.filter((finding) => finding.status === "confirmed");
+    expect(wssFindings, brokenWss.log).toHaveLength(1);
+    expect(wssFindings[0]?.evidence.summary, brokenWss.log).toContain("/ws-429-fail");
   });
 });

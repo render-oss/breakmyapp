@@ -43,6 +43,33 @@ function mentionsSocketUrl(text: string, url: string): boolean {
   }
 }
 
+/** Normalize ws:// and wss:// to the same host/path key (Playwright's Firefox driver reports wss:// sockets as ws://). */
+function socketKey(url: string): string {
+  if (url.startsWith("wss://")) return url.slice(6);
+  if (url.startsWith("ws://")) return url.slice(5);
+  return url;
+}
+
+function mentionsSocketKey(text: string, key: string): boolean {
+  return mentionsSocketUrl(text, `wss://${key}`) || mentionsSocketUrl(text, `ws://${key}`);
+}
+
+/** True when a console line ends with ": <3-digit HTTP status>" other than ": 429". */
+function hasNon429StatusSuffix(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < 5 || trimmed.slice(-5, -3) !== ": ") return false;
+  const code = trimmed.slice(-3);
+  if (code === "429") return false;
+  return (
+    code.charCodeAt(0) >= 48 &&
+    code.charCodeAt(0) <= 57 &&
+    code.charCodeAt(1) >= 48 &&
+    code.charCodeAt(1) <= 57 &&
+    code.charCodeAt(2) >= 48 &&
+    code.charCodeAt(2) <= 57
+  );
+}
+
 /**
  * True when a frame of another origin than its page sent a request, such as an embedded widget or
  * video: its traffic is the embed's, not the application's. A request with no frame, such as a
@@ -295,8 +322,8 @@ export class SessionContext {
   private blockedWrites: string[] = [];
   /** Calls this context saw get no answer the page could read (noteUnread). */
   private unread: Array<{ address: string; errorText: string }> = [];
-  /** WebSocket URLs whose upgrade handshake was rejected with HTTP 429 in this context. */
-  private readonly rateLimitedSockets = new Set<string>();
+  /** Count of HTTP 429 WebSocket handshake rejections in this capture, keyed by scheme-free host/path. */
+  private readonly rateLimitedSockets = new Map<string, number>();
   private readonly inFlight = new Set<Request>();
   private readonly requestWaiters = new Set<() => void>();
   private readonly idleWaiters = new Set<() => void>();
@@ -328,7 +355,11 @@ export class SessionContext {
     });
     page.on("websocket", (ws) => {
       ws.on("socketerror", (error) => {
-        if (error.trim().endsWith(": 429")) this.rateLimitedSockets.add(ws.url());
+        this.lastCaptureAt = Date.now();
+        if (error.trim().endsWith(": 429")) {
+          const key = socketKey(ws.url());
+          this.rateLimitedSockets.set(key, (this.rateLimitedSockets.get(key) ?? 0) + 1);
+        }
       });
     });
     page.on("request", (request) => {
@@ -639,6 +670,7 @@ export class SessionContext {
     this.consoleErrors = [];
     this.network = [];
     this.navigations = [];
+    this.rateLimitedSockets.clear();
   }
 
   /** What the context has seen since the last flush, without clearing it. */
@@ -646,10 +678,21 @@ export class SessionContext {
     // The browser's own lines about a call it gave the page no answer to are about that call, which the
     // network capture holds: each engine words them its own way, so they are told by the call, not the words.
     const own = (event: ConsoleEvent) => !this.unread.some(({ address, errorText }) => event.text === errorText || event.text.includes(address));
-    const ownConsole = (event: ConsoleEvent) => own(event) && ![...this.rateLimitedSockets].some((url) => mentionsSocketUrl(event.text, url));
+    const remaining = new Map(this.rateLimitedSockets);
+    const consoleErrors = this.consoleErrors.filter((event) => {
+      if (!own(event)) return false;
+      if (hasNon429StatusSuffix(event.text)) return true;
+      for (const [key, count] of remaining) {
+        if (count > 0 && mentionsSocketKey(event.text, key)) {
+          remaining.set(key, count - 1);
+          return false;
+        }
+      }
+      return true;
+    });
     return {
       pageErrors: this.pageErrors.filter(own),
-      consoleErrors: this.consoleErrors.filter(ownConsole),
+      consoleErrors,
       network: [...this.network],
       navigations: [...this.navigations],
       ...(this.blockedWrites.length ? { blockedWrites: [...this.blockedWrites] } : {}),
