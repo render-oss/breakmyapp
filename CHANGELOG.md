@@ -41,14 +41,16 @@
   `plugins/antigravity/` (`plugin.json`, `mcp_config.json`, `assets/logo.svg`,
   `breakmyapp-fix-loop`, and `breakmyapp-fix`).
 - Tracked in-flight SPA `fetch` and `XHR` requests across `settle`
-  (`src/browser/session.ts`) and guarded invalid-email probe writes
-  (`src/explorer/forms.ts`).
+  (`src/browser/session.ts`) and guarded invalid-email probe writes via
+  `NetworkEvent.sentInvalidEmail` (`src/browser/session.ts`,
+  `src/detectors/index.ts`, `src/core/types.ts`).
 - Disabled npm Sigstore provenance while the repository is private
   (`.github/workflows/release.yml`), published the 2026-12-26 AI builder
   benchmark reports for Antigravity CLI and Lovable, and synced nightly
   bugbench history on commit `9f8e735` (`benchmark/bugbench/history.jsonl:275-277`:
   `25/30` crawler, `25/30` OpenAI, and `26/30` Anthropic recall, all at 100%
-  precision and 0 clean false positives).
+  precision and 0 clean false positives; `9f8e735` predates PRs #69 and #70,
+  which do not yet have a committed nightly bugbench run).
 
 ## 0.6.2
 
