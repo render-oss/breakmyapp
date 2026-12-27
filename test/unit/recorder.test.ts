@@ -1,10 +1,11 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { A11yViolation, Candidate, PageRecord, TestConfig } from "../../src/core/types.js";
 import type { Output } from "../../src/core/output.js";
 import type { BrowserSession } from "../../src/browser/session.js";
+import { writeHtml } from "../../src/report/html.js";
 
 // Each test sets which replays reproduce. A replay writes its screenshot and trace like the real one.
 // `withState` marks a replay with the cookies of the context that saw the failure.
@@ -58,7 +59,7 @@ const silent: Output = {
 
 let outDir: string;
 
-function recorder(originAnswers?: (origin: string) => Promise<boolean>) {
+function recorder(originAnswers?: (origin: string) => Promise<boolean>, extra: Partial<TestConfig> = {}) {
   const config = {
     targetUrl: "http://app.test/",
     origin: "http://app.test",
@@ -75,6 +76,7 @@ function recorder(originAnswers?: (origin: string) => Promise<boolean>) {
     footer: false,
     ignore: [],
     runId: "run",
+    ...extra,
   } satisfies TestConfig;
   return new Recorder({ session: {} as BrowserSession, config, output: silent, originAnswers });
 }
@@ -534,5 +536,40 @@ describe("Recorder.addAccessibility", () => {
       viewport: "mobile",
       nodes: [{ target: "button.mobile-cta" }],
     });
+  });
+
+  it("marks accessibilityChecked false until axe-core succeeds on at least one page, including zero-page runs", () => {
+    const empty = recorder(undefined, { a11y: true });
+    expect(empty.summary().accessibilityChecked).toBe(false);
+
+    const run = recorder(undefined, { a11y: true });
+    run.addPage({
+      url: "http://app.test/",
+      route: "/",
+      title: "Home",
+      depth: 0,
+      viewport: "desktop",
+      links: [],
+      buttons: [],
+      forms: [],
+      selects: [],
+      interactions: 0,
+      findingIds: [],
+      loadMs: 10,
+    });
+    run.addAccessibility(undefined);
+    expect(run.summary().accessibilityChecked).toBe(false);
+    const persisted = run.persist();
+    const failedHtml = readFileSync(path.join(run.dir, "index.html"), "utf8");
+    expect(failedHtml).toContain("Accessibility checks did not run on any tested page");
+    // Rewriting the HTML from findings.json produces the same message.
+    writeHtml(run.dir, persisted, { footer: false, runDir: run.dir });
+    expect(readFileSync(path.join(run.dir, "index.html"), "utf8")).toContain("Accessibility checks did not run on any tested page");
+
+    run.addAccessibility([]);
+    expect(run.summary().accessibilityChecked).toBe(true);
+    run.persist();
+    const okHtml = readFileSync(path.join(run.dir, "index.html"), "utf8");
+    expect(okHtml).toContain("No axe-core violations on the pages tested.");
   });
 });

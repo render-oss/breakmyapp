@@ -150,6 +150,8 @@ export class Recorder {
   readonly coverage: Coverage;
   /** The signatures of candidates dropped because their replay sent a blocked write. */
   private readonly droppedSignatures = new Set<string>();
+  /** True once axe-core completed on at least one page of this run. */
+  private a11yRan = false;
 
   /** Whether a candidate with this signature was dropped because its replay sent a blocked write. */
   droppedForBlockedWrite(signature: string): boolean {
@@ -178,7 +180,9 @@ export class Recorder {
     return this.options.config.viewport === "mobile" ? "mobile" : "desktop";
   }
 
-  addAccessibility(violations: A11yViolation[]): void {
+  addAccessibility(violations: A11yViolation[] | undefined): void {
+    if (violations === undefined) return;
+    this.a11yRan = true;
     // The same rule on an element already recorded is one violation, whatever page it was seen on:
     // a header button without a name is one bug, not one per page. New elements on the same route
     // and viewport (such as a row added during the crawl) merge into that entry for the rule.
@@ -540,7 +544,7 @@ export class Recorder {
       viewports: config.viewport === "both" ? ["desktop", "mobile"] : [config.viewport],
       limits: { maxPages: config.maxPages, maxActions: config.maxActions, maxDepth: config.maxDepth, timeoutMs: config.timeoutMs },
       unlimited: config.unlimited || undefined,
-      accessibilityChecked: config.a11y === true,
+      accessibilityChecked: config.a11y === true && this.a11yRan,
       counts: countFindings(this.findings, this.accessibility.length),
       score: computeScore(this.findings, pages, interactions),
       timeToFirstFindingMs: this.firstFindingAt === null ? null : this.firstFindingAt - this.startedAt.getTime(),

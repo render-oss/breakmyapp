@@ -2,6 +2,134 @@ import type { Page } from "playwright";
 import { routePath, routePattern } from "../core/scope.js";
 import type { BrowserAction, Candidate } from "../core/types.js";
 
+/**
+ * Finds visible controls whose center is covered by a fixed, sticky, or absolute element, and stays
+ * covered after scrolling the control to the center of the viewport. Restores window and scrollable
+ * ancestor positions synchronously so the scan leaves scroll state unchanged.
+ *
+ * JavaScript source shared by live detection, `breakmyapp verify`, and exported Playwright tests.
+ */
+export const COVERED_CONTROLS_SOURCE = String.raw`function coveredControls(onlyName) {
+  function label(el) {
+    return (el.getAttribute("aria-label") || el.value || el.textContent || el.getAttribute("title") || el.tagName.toLowerCase())
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 60);
+  }
+  function describe(el) {
+    const id = el.id ? "#" + el.id : "";
+    const cls = typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
+    return el.tagName.toLowerCase() + id + cls;
+  }
+  // Visible means: has a box, not hidden by CSS or opacity, and not clipped away by an ancestor
+  // with overflow hidden (a collapsed "more options" section keeps its children in layout).
+  function visible(el) {
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    if (typeof el.checkVisibility === "function" && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    let node = el.parentElement;
+    while (node && node !== document.documentElement) {
+      const style = getComputedStyle(node);
+      if (style.overflow !== "visible" || style.overflowX !== "visible" || style.overflowY !== "visible") {
+        const box = node.getBoundingClientRect();
+        const overlapX = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+        const overlapY = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
+        if (overlapX <= 1 || overlapY <= 1) return false;
+      }
+      node = node.parentElement;
+    }
+    return true;
+  }
+  // A cover is only a real obstruction when it is taken out of normal flow: a sticky header,
+  // a fixed banner, an absolutely positioned overlay. A sibling block in normal flow that
+  // happens to overlap is a layout quirk, not something a user cannot tap through.
+  function positionedCover(hit) {
+    let node = hit;
+    while (node && node !== document.body) {
+      const position = getComputedStyle(node).position;
+      if (position === "fixed" || position === "sticky" || position === "absolute") return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+  function coverAt(el) {
+    const rect = el.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return null;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return null;
+    return positionedCover(hit) ? hit : null;
+  }
+  function isLocked(value) {
+    return value === "hidden" || value === "clip";
+  }
+  function axisLocks(node) {
+    const style = getComputedStyle(node);
+    return { x: isLocked(style.overflowX), y: isLocked(style.overflowY) };
+  }
+  function saveScroll(el) {
+    const saved = [];
+    let node = el.parentElement;
+    while (node && node !== document.documentElement) {
+      if (node.scrollTop !== 0 || node.scrollLeft !== 0 || node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) {
+        const lock = axisLocks(node);
+        saved.push({ node: node, top: node.scrollTop, left: node.scrollLeft, lockedX: lock.x, lockedY: lock.y });
+      }
+      node = node.parentElement;
+    }
+    const docLock = axisLocks(document.documentElement);
+    const bodyLock = document.body ? axisLocks(document.body) : { x: false, y: false };
+    return {
+      x: window.scrollX,
+      y: window.scrollY,
+      rootLockedX: docLock.x || bodyLock.x,
+      rootLockedY: docLock.y || bodyLock.y,
+      saved: saved,
+    };
+  }
+  function usedLockedScroll(state) {
+    if (state.rootLockedX && window.scrollX !== state.x) return true;
+    if (state.rootLockedY && window.scrollY !== state.y) return true;
+    for (const item of state.saved) {
+      if (item.lockedX && item.node.scrollLeft !== item.left) return true;
+      if (item.lockedY && item.node.scrollTop !== item.top) return true;
+    }
+    return false;
+  }
+  function restoreScroll(state) {
+    window.scrollTo({ left: state.x, top: state.y, behavior: "instant" });
+    for (const item of state.saved) {
+      if (typeof item.node.scrollTo === "function") item.node.scrollTo({ left: item.left, top: item.top, behavior: "instant" });
+      else {
+        item.node.scrollTop = item.top;
+        item.node.scrollLeft = item.left;
+      }
+    }
+  }
+
+  const wanted = typeof onlyName === "string" ? onlyName.toLowerCase() : undefined;
+  const blocked = [];
+  const controls = Array.from(document.querySelectorAll("button, a[href], [role=button], input[type=submit]")).filter(visible);
+  for (const el of controls) {
+    const name = label(el);
+    if (wanted !== undefined && name.toLowerCase() !== wanted) continue;
+    const hit = coverAt(el);
+    if (!hit) continue;
+    const state = saveScroll(el);
+    let afterScroll = hit;
+    try {
+      el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      afterScroll = usedLockedScroll(state) ? hit : coverAt(el);
+    } finally {
+      restoreScroll(state);
+    }
+    if (!afterScroll) continue;
+    blocked.push({ name: name, coveredBy: describe(afterScroll) });
+  }
+  return blocked;
+}`;
+
 interface ResponsiveScan {
   overflowPx: number;
   viewportWidth: number;
@@ -10,7 +138,7 @@ interface ResponsiveScan {
   menu?: { name: string; hiddenLinks: number };
 }
 
-function scanPage(): ResponsiveScan {
+function scanPage(): Omit<ResponsiveScan, "blocked"> {
   const label = (el: Element): string =>
     (el.getAttribute("aria-label") || (el as HTMLInputElement).value || el.textContent || el.getAttribute("title") || el.tagName.toLowerCase())
       .replace(/\s+/g, " ")
@@ -21,8 +149,6 @@ function scanPage(): ResponsiveScan {
     const cls = typeof el.className === "string" && el.className ? `.${el.className.trim().split(/\s+/).slice(0, 2).join(".")}` : "";
     return `${el.tagName.toLowerCase()}${id}${cls}`;
   };
-  // Visible means: has a box, not hidden by CSS or opacity, and not clipped away by an ancestor
-  // with overflow hidden (a collapsed "more options" section keeps its children in layout).
   const visible = (el: Element): boolean => {
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
@@ -41,18 +167,6 @@ function scanPage(): ResponsiveScan {
     }
     return true;
   };
-  // A cover is only a real obstruction when it is taken out of normal flow: a sticky header,
-  // a fixed banner, an absolutely positioned overlay. A sibling block in normal flow that
-  // happens to overlap is a layout quirk, not something a user cannot tap through.
-  const positionedCover = (hit: Element): boolean => {
-    let node: Element | null = hit;
-    while (node && node !== document.body) {
-      const position = getComputedStyle(node).position;
-      if (position === "fixed" || position === "sticky" || position === "absolute") return true;
-      node = node.parentElement;
-    }
-    return false;
-  };
 
   const viewportWidth = window.innerWidth;
   const overflowPx = Math.max(0, document.documentElement.scrollWidth - viewportWidth);
@@ -70,20 +184,6 @@ function scanPage(): ResponsiveScan {
     if (widest) widestElement = `${describe(widest)} (${Math.round(widest.getBoundingClientRect().width)}px wide)`;
   }
 
-  const blocked: ResponsiveScan["blocked"] = [];
-  const controls = Array.from(document.querySelectorAll("button, a[href], [role=button], input[type=submit]")).filter(visible);
-  for (const el of controls) {
-    const rect = el.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
-    const hit = document.elementFromPoint(x, y);
-    if (!hit) continue;
-    if (hit === el || el.contains(hit) || hit.contains(el)) continue;
-    if (!positionedCover(hit)) continue;
-    blocked.push({ name: label(el), coveredBy: describe(hit) });
-  }
-
   let menu: ResponsiveScan["menu"];
   const toggles = Array.from(document.querySelectorAll("button, [role=button]")).filter(
     (el) => visible(el) && (/menu|navigation|☰|hamburger/i.test(label(el)) || /menu|nav|hamburger|burger/i.test(el.id + " " + el.className)),
@@ -93,7 +193,7 @@ function scanPage(): ResponsiveScan {
     if (hiddenLinks > 0) menu = { name: label(toggles[0]!), hiddenLinks };
   }
 
-  return { overflowPx, viewportWidth, widestElement, blocked: blocked.slice(0, 5), menu };
+  return { overflowPx, viewportWidth, widestElement, menu };
 }
 
 /** A snapshot of what a menu could reveal: visible links anywhere, open menus and dialogs, and expanded toggles. */
@@ -115,7 +215,9 @@ function menuSnapshot(): { links: number; panels: number; expanded: number } {
  * toggle when there is one, so the page's state can change.
  */
 export async function detectResponsive(page: Page, pageUrl: string): Promise<Candidate[]> {
-  const scan = await page.evaluate(scanPage).catch((): ResponsiveScan => ({ overflowPx: 0, viewportWidth: 0, blocked: [] }));
+  const layout = await page.evaluate(scanPage).catch((): Omit<ResponsiveScan, "blocked"> => ({ overflowPx: 0, viewportWidth: 0 }));
+  const blocked = (await page.evaluate(`(${COVERED_CONTROLS_SOURCE})()`).catch((): ResponsiveScan["blocked"] => [])) as ResponsiveScan["blocked"];
+  const scan: ResponsiveScan = { ...layout, blocked: blocked.slice(0, 5) };
   const route = routePattern(pageUrl);
   const path = routePath(pageUrl);
   const navigate: BrowserAction = { kind: "navigate", url: pageUrl, description: `${path} @ mobile` };

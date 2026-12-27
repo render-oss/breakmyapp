@@ -318,7 +318,7 @@ ${findings.length ? findingCards : `<div class="empty">No findings. ${plural(sum
 ${ignoredCards}
 
 <h2>Accessibility</h2>
-<p class="note">${!summary.accessibilityChecked ? "Accessibility checks were not run. Pass <code>--a11y</code> to include axe-core violations in the report." : file.accessibility.length ? `${plural(file.accessibility.length, "axe-core rule violation")} across the pages tested. These do not affect the score.` : "No axe-core violations on the pages tested."}</p>
+<p class="note">${!summary.accessibilityChecked ? "Accessibility checks did not run on any tested page (pass <code>--a11y</code> to enable axe-core)." : file.accessibility.length ? `${plural(file.accessibility.length, "axe-core rule violation")} across the pages tested. These do not affect the score.` : "No axe-core violations on the pages tested."}</p>
 ${file.accessibility.length ? `<table><thead><tr><th>Impact</th><th>Rule</th><th>Route</th><th>Elements</th><th>Fix</th></tr></thead><tbody>${a11yRows}</tbody></table>` : ""}
 
 ${checksSection}

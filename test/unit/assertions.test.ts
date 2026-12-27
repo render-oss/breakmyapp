@@ -197,6 +197,13 @@ describe("assertion test code", () => {
     expect(normalize("TypeError: can't read user's profile")).not.toBe(normalize("TypeError: can't delete team's profile"));
     expect(normalize("TypeError: 'alpha' is not a function")).toBe(normalize("TypeError: 'beta' is not a function"));
   });
+
+  it("shares scroll-aware coveredControls source between live checks and exported layout tests", () => {
+    const code = assertionCheckCode({ kind: "layout", value: "covered:Save" }).join("\n");
+    expect(code).toContain("function coveredControls");
+    expect(code).toContain("scrollIntoView");
+    expect(code).toContain('expect(covered, "the control should not be covered").toEqual([])');
+  });
 });
 
 describe("element check guards", () => {

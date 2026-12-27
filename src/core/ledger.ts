@@ -33,6 +33,8 @@ export interface WriteLedgerFile {
 }
 
 const ID_LIKE = /^(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{1,64}$/;
+const API_VERSION = /^v\d+$/i;
+const API_ROOTS = new Set(["api", "rest"]);
 const ID_KEYS = ["id", "_id", "uuid"];
 
 function pathSegments(pathname: string): string[] {
@@ -97,10 +99,17 @@ function requestIds(url: URL, segments: string[], requestBody: string | undefine
   return ids;
 }
 
-/** The record a path names, as "items/17" for /api/items/17 or /api/items/17/archive. */
+function isRecordSegment(segments: string[], index: number): boolean {
+  const segment = segments[index];
+  if (!segment || !ID_LIKE.test(segment)) return false;
+  if (index >= 1 && API_VERSION.test(segment) && API_ROOTS.has(segments[index - 1]!.toLowerCase())) return false;
+  return true;
+}
+
+/** The record a path names, as "items/17" for /api/items/17 or /api/items/17/archive. Skips API version prefixes such as /api/v2. */
 function recordOnPath(segments: string[]): Pick<WriteEntry, "id" | "record"> {
   let index = segments.length - 1;
-  while (index >= 0 && !ID_LIKE.test(segments[index]!)) index -= 1;
+  while (index >= 0 && !isRecordSegment(segments, index)) index -= 1;
   return index >= 1 ? { id: segments[index], record: `${segments[index - 1]}/${segments[index]}`.toLowerCase() } : {};
 }
 
@@ -128,14 +137,14 @@ export function describeWrite(input: {
   const last = segments.at(-1);
   const ok = input.status >= 200 && input.status < 400;
   const onPath = recordOnPath(segments);
-  if (input.method !== "POST" || !last || ID_LIKE.test(last)) return onPath;
+  if (input.method !== "POST" || !last || isRecordSegment(segments, segments.length - 1)) return onPath;
   const named = idFromBody(input.body);
   let id = named.id;
   let collection = last;
   if (!id && !named.several && input.location) {
     const located = pathSegments(new URL(input.location, url).pathname);
     const locatedId = located.at(-1);
-    if (locatedId && ID_LIKE.test(locatedId) && located.length >= 2) {
+    if (locatedId && located.length >= 2 && isRecordSegment(located, located.length - 1)) {
       id = locatedId;
       collection = located.at(-2)!;
     }

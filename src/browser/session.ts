@@ -66,6 +66,53 @@ const LISTENER_SCRIPT = `(() => {
 })();`;
 
 
+/**
+ * Playwright's `serviceWorkers: "block"` stubs `navigator.serviceWorker.register()` to resolve to
+ * `undefined`, which violates `Promise<ServiceWorkerRegistration>` and throws TypeError in Workbox
+ * and register-service-worker apps when they read `registration.waiting`. Keep service workers
+ * blocked at the context level, and return an inert EventTarget shaped like a registration when
+ * Playwright resolves to `undefined`.
+ */
+const SERVICE_WORKER_STUB = `(() => {
+  const sw = globalThis.navigator && globalThis.navigator.serviceWorker;
+  if (!sw || typeof sw.register !== "function") return;
+  const original = sw.register.bind(sw);
+  sw.register = function register(scriptURL, options) {
+    return Promise.resolve(original(scriptURL, options)).then((reg) => {
+      if (reg !== undefined) return reg;
+      let scope = location.origin + "/";
+      try {
+        const base = new URL(String(scriptURL), location.href);
+        scope = new URL((options && options.scope) || "./", base).href;
+      } catch {}
+      const stub = Object.assign(new EventTarget(), {
+        installing: null,
+        waiting: null,
+        active: null,
+        scope,
+        updateViaCache: (options && options.updateViaCache) || "imports",
+        onupdatefound: null,
+        navigationPreload: {
+          enable: () => Promise.resolve(),
+          disable: () => Promise.resolve(),
+          setHeaderValue: () => Promise.resolve(),
+          getState: () => Promise.resolve({ enabled: false, headerValue: "" }),
+        },
+        pushManager: {
+          getSubscription: () => Promise.resolve(null),
+          permissionState: () => Promise.resolve("denied"),
+          subscribe: () => Promise.reject(new DOMException("Push unavailable", "NotAllowedError")),
+        },
+        getNotifications: () => Promise.resolve([]),
+        showNotification: () => Promise.resolve(),
+        update: () => Promise.resolve(stub),
+        unregister: () => Promise.resolve(false),
+      });
+      return stub;
+    });
+  };
+})();`;
+
 /** The page function a blocked SharedWorker reports to: it lists the attempt with the blocked writes. */
 const BLOCKED_BINDING = "__breakmyappBlocked";
 
@@ -173,6 +220,7 @@ export class BrowserSession {
     // Define it in the page so those functions run. The tsc build never emits the helper.
     await context.addInitScript("globalThis.__name = globalThis.__name || ((fn) => fn);");
     await context.addInitScript(LISTENER_SCRIPT);
+    await context.addInitScript(SERVICE_WORKER_STUB);
     this.options.ledger?.watch(context);
     if (opts.trace) {
       await context.tracing.start({ screenshots: true, snapshots: true });
