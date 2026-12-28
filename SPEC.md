@@ -40,7 +40,7 @@ The central experience is hiring an exceptionally diligent QA engineer who start
 
 ### 2.1 The benchmark
 
-Give the same product brief to each major AI app builder: Lovable, Bolt, v0, Replit Agent, Cursor, Claude Code, and Codex. The brief describes a small SaaS application with signup, login, a dashboard, projects, search and filters, settings, and a responsive layout. Deploy each generated application. Run BreakMyApp on each with identical settings.
+Give the same product brief to each major AI app builder: Antigravity, Base44, Claude Code, Codex, Grok Build, Lovable, and Replit Agent. The brief describes a small SaaS application with signup, login, a dashboard, projects, search and filters, settings, and a responsive layout. Deploy each generated application. Run BreakMyApp on each with identical settings.
 
 Publish:
 
@@ -69,7 +69,7 @@ The post is titled in the form "I asked 7 AI tools to build the same app. Then I
 
 ### 3.1 Primary user
 
-Developers building web applications with Claude Code, Codex, Cursor, Replit, Lovable, Bolt, or similar tools. They produce working applications quickly and skip formal QA. They want to know whether the application actually works across its main user flows, and they want their coding agent to fix what does not.
+Developers building web applications with Antigravity, Base44, Claude Code, Codex, Grok Build, Lovable, Replit, or similar tools. They produce working applications quickly and skip formal QA. They want to know whether the application actually works across its main user flows, and they want their coding agent to fix what does not.
 
 ### 3.2 Secondary users
 
@@ -474,7 +474,7 @@ Sequence, over roughly two weeks:
 
 1. Soft launch. Publish to npm. Ask twenty developers in the target audience to run it on their own apps and send a card. Fix what they hit.
 2. Benchmark post. Publish on the project site. Post the thread with one card per builder. The thread ends with the install command.
-3. Same day: Show HN with the benchmark as the hook, and posts in the Claude Code, Cursor, Lovable, Bolt, and r/webdev communities, each leading with that community's own result.
+3. Same day: Show HN with the benchmark as the hook, and posts in the Antigravity, Claude Code, Codex, Grok Build, Lovable, Replit, and r/webdev communities, each leading with that community's own result.
 4. Same week: submit the Claude Code plugin, the MCP server to registries, and the Action to the GitHub Marketplace.
 5. Second week: a recording of the fix loop, where an agent builds an app, BreakMyApp breaks it, and the agent fixes every finding. Post the before and after scores.
 6. Ongoing: rerun the benchmark monthly as builders improve and publish the trend. This gives the project a recurring reason to be shared.

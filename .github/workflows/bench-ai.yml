@@ -215,8 +215,8 @@ jobs:
   builders:
     if: github.event_name == 'workflow_dispatch' && inputs.passes == 'builders' && (vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != '')
     runs-on: ubuntu-latest
-    # Five apps (antigravity, claude-code, codex, lovable, and replit); benchmark/run.sh caps each crawl at 10 minutes while AI exploration runs under its step, action, and cost caps.
-    timeout-minutes: 90
+    # Seven apps (antigravity, base44, claude-code, codex, grok-build, lovable, and replit); benchmark/run.sh caps each crawl at 10 minutes while AI exploration runs under its step, action, and cost caps.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
         with:
@@ -253,9 +253,23 @@ jobs:
           OPENAI_IDENTITY_PROVIDER_ID: ${{ vars.OPENAI_IDENTITY_PROVIDER_ID }}
           OPENAI_SERVICE_ACCOUNT_ID: ${{ vars.OPENAI_SERVICE_ACCOUNT_ID }}
           OPENAI_WIF_AUDIENCE: ${{ vars.OPENAI_WIF_AUDIENCE }}
+          BASE44_BENCH_EMAIL: ${{ secrets.BASE44_BENCH_EMAIL }}
+          BASE44_BENCH_PASSWORD: ${{ secrets.BASE44_BENCH_PASSWORD }}
+      - if: always()
+        name: Scrub session state and traces from authenticated builder runs
+        run: |
+          for dir in benchmark/apps/*/; do
+            if [ -f "$dir/app.json" ] && [ "$(jq -r '.auth // empty' "$dir/app.json")" != "" ]; then
+              app="$(basename "$dir")"
+              find benchmark/results -type d -path "*/$app/*" \( -name state -o -name traces \) -prune -exec rm -rf {} + 2>/dev/null || true
+            fi
+          done
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: builder-benchmark-results
-          path: benchmark/results/
+          path: |
+            benchmark/results/
+            !benchmark/results/**/state/**
+            !benchmark/results/**/traces/**
           if-no-files-found: error

@@ -1,0 +1,13 @@
+{
+  "builder": "base44",
+  "url": "https://bright-flow-sync-pro.base44.app",
+  "generated": "2026-12-28",
+  "tool": "Base44",
+  "auth": {
+    "loginUrl": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/auth/login",
+    "emailEnv": "BASE44_BENCH_EMAIL",
+    "passwordEnv": "BASE44_BENCH_PASSWORD",
+    "localStorageTokenKey": "base44_access_token"
+  },
+  "notes": "Built in Base44 (base44.com) in a new project from benchmark/prompt.md without its heading, with one prompt and no follow-up, and published to bright-flow-sync-pro.base44.app. Because Base44's built-in email/password registration enforces a mandatory 6-digit email OTP code with no setting to disable it, benchmark runs authenticate via --auth with a pre-verified disposable benchmark account."
+}
