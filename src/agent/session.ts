@@ -1626,8 +1626,7 @@ export class AgentSession {
           if (!stated) return;
           const check = values.fresh(stated);
           baseline = await baselineOf(check, page);
-          const cleaned = cleanReplay(capture, undefined, values);
-          control = await bugShows(check, { capture: cleaned.capture, page, steps: values.steps(controlSteps), baseline, once: true });
+          control = await bugShows(check, { capture, page, steps: values.steps(controlSteps), baseline, once: true });
           if (control) controlShowed = true;
         },
       },
