@@ -28,6 +28,7 @@ for app in "${apps[@]}"; do
   node - "$app" "$out" "$summary" <<'NODE' || failed=1
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 
 const [app, out, summaryFile] = process.argv.slice(2);
@@ -56,13 +57,118 @@ async function waitReady(target, child) {
   throw new Error(`${app} did not become reachable at ${target} within 60 seconds.`);
 }
 
-function runCli() {
+function isLoopback(hostname) {
+  const host = hostname.toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]" || host.startsWith("127.");
+}
+
+function buildChildEnv() {
+  const env = { ...process.env, BREAKMYAPP_TELEMETRY: "0" };
+  for (const key of Object.keys(env)) {
+    if (/_BENCH_(EMAIL|PASSWORD)$/.test(key)) delete env[key];
+  }
+  if (meta.auth?.emailEnv) delete env[meta.auth.emailEnv];
+  if (meta.auth?.passwordEnv) delete env[meta.auth.passwordEnv];
+  return env;
+}
+
+function loadWriteOrigins() {
+  const file = path.join(appDir, "breakmyapp.config.json");
+  if (!fs.existsSync(file)) return [];
+  const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+  return Array.isArray(cfg.writeOrigins) ? cfg.writeOrigins.map((entry) => new URL(entry).origin) : [];
+}
+
+async function mintAuthStorageState(authDir, authConfig, targetUrl) {
+  const targetParsed = new URL(targetUrl);
+  const loginParsed = new URL(authConfig.loginUrl);
+  const safeLoginLabel = `${loginParsed.origin}${loginParsed.pathname}`;
+  const local = isLoopback(loginParsed.hostname);
+  if (!local && loginParsed.protocol !== "https:") {
+    throw new Error(`${app}: auth loginUrl must use https (${safeLoginLabel}).`);
+  }
+  const writeOrigins = loadWriteOrigins();
+  if (loginParsed.origin !== targetParsed.origin || (!local && !writeOrigins.includes(loginParsed.origin))) {
+    throw new Error(`${app}: auth loginUrl origin ${loginParsed.origin} is not authorized in breakmyapp.config.json.`);
+  }
+  const email = process.env[authConfig.emailEnv]?.trim();
+  const password = process.env[authConfig.passwordEnv];
+  if (!email || !password) {
+    throw new Error(`${app}: ${authConfig.emailEnv} and ${authConfig.passwordEnv} must be set to authenticate this benchmark app.`);
+  }
+  const { request } = require("playwright");
+  const api = await request.newContext();
+  try {
+    const res = await api.post(loginParsed.toString(), {
+      data: { email, password },
+      headers: { "content-type": "application/json" },
+      maxRedirects: 0,
+    });
+    if (res.status() < 200 || res.status() >= 300) {
+      throw new Error(`${app}: auth login at ${safeLoginLabel} failed with HTTP ${res.status()}.`);
+    }
+    const data = await res.json().catch(() => null);
+    const token = data && typeof data === "object" ? (data.access_token ?? data.token) : undefined;
+    if (authConfig.localStorageTokenKey && (typeof token !== "string" || token.trim().length === 0)) {
+      throw new Error(`${app}: auth login response did not include a string access token.`);
+    }
+    const state = await api.storageState();
+    const cookies = Array.isArray(state.cookies) ? state.cookies : [];
+    const origins = Array.isArray(state.origins) ? [...state.origins] : [];
+    if (authConfig.localStorageTokenKey) {
+      const existing = origins.find((entry) => entry.origin === targetParsed.origin);
+      const item = { name: authConfig.localStorageTokenKey, value: token };
+      if (existing) {
+        existing.localStorage = [...(existing.localStorage ?? []).filter((entry) => entry.name !== item.name), item];
+      } else {
+        origins.push({ origin: targetParsed.origin, localStorage: [item] });
+      }
+    }
+    const hasSession = cookies.length > 0 || origins.some((entry) => (entry.localStorage?.length ?? 0) > 0);
+    if (!hasSession) {
+      throw new Error(`${app}: auth login at ${safeLoginLabel} produced no session cookies or storage token.`);
+    }
+    const authFile = path.join(authDir, "auth.json");
+    fs.writeFileSync(authFile, JSON.stringify({ cookies, origins }, null, 2), { mode: 0o600 });
+    return authFile;
+  } finally {
+    await api.dispose();
+  }
+}
+
+function scrubAuthArtifacts(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === "traces" || entry.name === "state") fs.rmSync(full, { recursive: true, force: true });
+      else scrubAuthArtifacts(full);
+    } else if (entry.name.endsWith("-state.json")) {
+      fs.rmSync(full, { force: true });
+    }
+  }
+}
+
+function runCli(authFile, childEnv) {
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      process.execPath,
-      [cliBin, "test", url, "--allow-writes", "--allow-deletes", "--yes", "--out", outDir, "--max-pages", "40", "--max-actions", "150", "--timeout", "600"],
-      { cwd: appDir, stdio: "inherit", env: { ...process.env, BREAKMYAPP_TELEMETRY: "0" } },
-    );
+    const args = [
+      cliBin,
+      "test",
+      url,
+      ...(authFile ? ["--auth", authFile] : []),
+      "--allow-writes",
+      "--allow-deletes",
+      "--yes",
+      "--out",
+      outDir,
+      "--max-pages",
+      "40",
+      "--max-actions",
+      "150",
+      "--timeout",
+      "600",
+    ];
+    const child = spawn(process.execPath, args, { cwd: appDir, stdio: "inherit", env: childEnv });
     child.on("error", reject);
     child.on("exit", (code, signal) => resolve(code ?? (signal ? 1 : 0)));
   });
@@ -72,20 +178,42 @@ function runCli() {
   // Remove any earlier latest/ output so a failed run never reads stale findings.json.
   fs.rmSync(latestDir, { recursive: true, force: true });
 
+  const childEnv = buildChildEnv();
   let server;
+  let authDir;
   let cliCode = 1;
   let runError = null;
   try {
     if (!meta.url) {
-      server = spawn("bash", ["-c", meta.start], { cwd: appDir, stdio: "inherit", detached: true });
+      server = spawn("bash", ["-c", meta.start], { cwd: appDir, stdio: "inherit", detached: true, env: childEnv });
       await waitReady(url, server);
     }
+    let authFile;
+    if (meta.auth) {
+      authDir = fs.mkdtempSync(path.join(os.tmpdir(), "bma-bench-auth-"));
+      fs.chmodSync(authDir, 0o700);
+      authFile = await mintAuthStorageState(authDir, meta.auth, url);
+    }
     console.log(`== ${app} (${url})`);
-    cliCode = await runCli();
+    cliCode = await runCli(authFile, childEnv);
   } catch (err) {
     runError = err instanceof Error ? err.message : String(err);
     console.error(runError);
   } finally {
+    if (authDir) {
+      try {
+        fs.rmSync(authDir, { recursive: true, force: true });
+      } catch (err) {
+        console.error(`Failed to remove temporary auth directory: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (meta.auth) {
+      try {
+        scrubAuthArtifacts(outDir);
+      } catch (err) {
+        console.error(`Failed to scrub authenticated artifacts: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
     if (server?.pid) {
       const exited =
         server.exitCode !== null || server.signalCode !== null

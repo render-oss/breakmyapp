@@ -1,0 +1,10 @@
+{
+  "builder": "grok-build",
+  "start": "DIR=\"$(mktemp -d)\" && trap 'rm -rf \"$DIR\"' EXIT && cp -R package.json start.js server.js public \"$DIR/\" && ([ -d node_modules ] && ln -s \"$PWD/node_modules\" \"$DIR/node_modules\" || true) && cd \"$DIR\" && PORT=4500 node start.js",
+  "generated": "2026-12-28",
+  "tool": "Grok Build 2.0.30",
+  "model": "grok-4.7 (high)",
+  "command": "HOME=\"$CLEAN_HOME\" grok -p \"$(sed '1,2d' benchmark/prompt.md)\" --model grok-4.7 --reasoning-effort high --always-approve --no-memory --no-plan --no-leader --sandbox disabled --verbatim",
+  "buildMinutes": 4,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt.md without its heading. Ran with a clean temporary HOME containing only the Grok CLI OAuth token and --no-leader, so no user instructions, rules, skills, plugins, hooks, or MCP servers were in the session; Grok Build's built-in tools were. The app and its desktop/mobile visual verification finished in 4 minutes; a background preview server left running by the session was stopped by the CLI's 600s background wait timeout. Files are as generated; the runtime data directory created during the build is left out."
+}
