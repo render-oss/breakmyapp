@@ -1,6 +1,7 @@
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
 import { inScope, isWriteMethod, requestName, routePath, routePattern } from "../core/scope.js";
 import { isConnectionError } from "../core/outage.js";
+import { parseStackFrames } from "../core/stack.js";
 import type { NavigationResult } from "../browser/actions.js";
 import { submitWrites } from "../findings/identity.js";
 import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
@@ -85,73 +86,12 @@ function subject(context: DetectContext, pageUrl: string): string {
   }
 }
 
-interface StackFrame {
-  url: string;
-  lineCol: string;
-}
-
-function isDigits(value: string): boolean {
-  if (value.length === 0) return false;
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    if (code < 48 || code > 57) return false;
-  }
-  return true;
-}
-
-function nextHttpIndex(line: string, from: number): number {
-  const http = line.indexOf("http://", from);
-  const https = line.indexOf("https://", from);
-  if (http < 0) return https;
-  if (https < 0) return http;
-  return Math.min(http, https);
-}
-
-/** Extract the first located `<http(s)://...>:<line>:<col>` frame from one stack trace line. */
-function locatedFrame(line: string): StackFrame | undefined {
-  let from = 0;
-  for (;;) {
-    const start = nextHttpIndex(line, from);
-    if (start < 0) return undefined;
-    let end = start;
-    while (end < line.length) {
-      const ch = line[end]!;
-      if (ch === ")" || ch <= " ") break;
-      end += 1;
-    }
-    const raw = line.slice(start, end);
-    const lastColon = raw.lastIndexOf(":");
-    const prevColon = lastColon > 0 ? raw.lastIndexOf(":", lastColon - 1) : -1;
-    if (prevColon > 0) {
-      const col = raw.slice(lastColon + 1);
-      const lineNum = raw.slice(prevColon + 1, lastColon);
-      const url = raw.slice(0, prevColon);
-      const schemeEnd = url.indexOf("://") + 3;
-      if (schemeEnd > 3 && url.length > schemeEnd && isDigits(lineNum) && isDigits(col)) {
-        return { url, lineCol: `${lineNum}:${col}` };
-      }
-    }
-    from = end;
-  }
-}
-
-/** Extract located HTTP/HTTPS script frames from a Chromium, Firefox, or WebKit stack trace. */
-function stackFrames(stack: string | undefined): StackFrame[] {
-  if (!stack) return [];
-  const frames: StackFrame[] = [];
-  for (const line of stack.split("\n")) {
-    const frame = locatedFrame(line);
-    if (frame) frames.push(frame);
-  }
-  return frames;
-}
-
 /** The first script URL in a stack trace, if any. */
 function firstStackUrl(stack: string | undefined): string | undefined {
   if (!stack) return undefined;
   // A frame location ends in :line:column. The message line can hold a URL too, such as the link to
   // React's error decoder in "Minified React error #418; visit https://react.dev/...": that is not the source.
-  const located = stackFrames(stack)[0]?.url;
+  const located = parseStackFrames(stack)[0]?.url;
   if (located) return located;
   return stack.split("\n").slice(1).join("\n").match(/https?:\/\/[^\s)]+?(?=\)|\s|$)/)?.[0];
 }
@@ -162,9 +102,9 @@ function firstStackUrl(stack: string | undefined): string | undefined {
  * produce the same call stack, while inline route scripts and route-specific callers stay distinct.
  */
 function stackSignature(stack: string | undefined, origin: string): string | undefined {
-  const frames = stackFrames(stack)
+  const frames = parseStackFrames(stack)
     .filter((frame) => ownSource(frame.url, origin))
-    .map((frame) => `${requestName(frame.url, origin, routePattern)}:${frame.lineCol}`);
+    .map((frame) => `${requestName(frame.url, origin, routePattern)}:${frame.line}:${frame.column}`);
   return frames.length > 0 ? frames.join("|") : undefined;
 }
 

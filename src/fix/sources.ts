@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { TraceMap, originalPositionFor, type SourceMapInput } from "@jridgewell/trace-mapping";
+import { parseStackFrames, type StackFrame } from "../core/stack.js";
 import type { Finding } from "../core/types.js";
 import { checksOf } from "../findings/assertion.js";
 
@@ -55,22 +56,16 @@ export function matchTrackedFile(source: string, files: readonly string[]): stri
   return undefined;
 }
 
-interface Frame {
-  url: string;
-  line: number;
-  column: number;
-}
-
 /** Script frames from the stack traces and messages of the finding's console evidence. */
-export function stackFrames(finding: Pick<Finding, "evidence">): Frame[] {
-  const frames: Frame[] = [];
+export function stackFrames(finding: Pick<Finding, "evidence">): StackFrame[] {
+  const frames: StackFrame[] = [];
   const seen = new Set<string>();
   for (const event of finding.evidence.console) {
-    for (const match of `${event.stack ?? ""}\n${event.text}`.matchAll(/(https?:\/\/[^\s()'"]+?):(\d+):(\d+)/g)) {
-      const key = match[0];
+    for (const frame of parseStackFrames(`${event.stack ?? ""}\n${event.text}`)) {
+      const key = `${frame.url}:${frame.line}:${frame.column}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      frames.push({ url: match[1]!, line: Number(match[2]), column: Number(match[3]) });
+      frames.push(frame);
     }
   }
   return frames.slice(0, MAX_FRAMES);

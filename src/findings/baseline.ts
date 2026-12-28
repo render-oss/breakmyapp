@@ -2,7 +2,7 @@ import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { loadRun, loadRunDir, type LoadedRun } from "../core/runs.js";
 import { routePattern } from "../core/scope.js";
-import type { Assertion, BaselineComparison, BaselineEntry, Finding, RunSummary } from "../core/types.js";
+import type { Assertion, BaselineComparison, BaselineEntry, Finding, RunSummary, Viewport } from "../core/types.js";
 import { verifyFinding, type VerifyOptions, type VerifyResult } from "./verify.js";
 import { checksOf } from "./assertion.js";
 import type { WriteFlags } from "../core/config.js";
@@ -59,6 +59,14 @@ export function stableSignature(finding: Pick<Finding, "url" | "signature" | "as
   return stableText(finding.signature, finding);
 }
 
+function routeOf(url: string): string {
+  try {
+    return routePattern(url);
+  } catch {
+    return url;
+  }
+}
+
 /**
  * The second way to tell that two findings are the same bug: the same page pattern, viewport, and
  * saved check. It holds when the signature does not, as for an agent's finding, whose signature
@@ -66,14 +74,48 @@ export function stableSignature(finding: Pick<Finding, "url" | "signature" | "as
  */
 export function checkKey(finding: Pick<Finding, "url" | "viewport" | "assertion">): string | undefined {
   if (!finding.assertion) return undefined;
-  let route: string;
-  try {
-    route = routePattern(finding.url);
-  } catch {
-    route = finding.url;
-  }
   const check = stableText(JSON.stringify(canonical(finding.assertion)), finding).replace(RECORD_NUMBER, "/:id");
-  return `${finding.viewport} ${route} ${check}`;
+  return `${finding.viewport} ${routeOf(finding.url)} ${check}`;
+}
+
+/** Normalized route patterns for each concrete routePath in `finding.occurrences`, excluding the primary route. */
+function occurrenceRoutes(finding: Pick<Finding, "url" | "occurrences">): string[] {
+  if (!finding.occurrences?.length) return [];
+  const base = originOf(finding) || "http://bma.local";
+  const primary = routeOf(finding.url);
+  const seen = new Set<string>([primary]);
+  const routes: string[] = [];
+  for (const occurrence of finding.occurrences) {
+    let route: string;
+    try {
+      route = routePattern(new URL(occurrence, base).toString());
+    } catch {
+      route = occurrence;
+    }
+    if (!seen.has(route)) {
+      seen.add(route);
+      routes.push(route);
+    }
+  }
+  return routes;
+}
+
+/**
+ * Route-scoped signatures for every other route folded into `finding.occurrences`. Only rewrites
+ * route-scoped signatures of the shape `<category>:${primaryRoute}:<rest>` (so route-less
+ * signatures like `net:GET:/:500` or `js:load:...` are left untouched).
+ */
+export function occurrenceSignatures(finding: Pick<Finding, "url" | "signature" | "assertion" | "occurrences">): string[] {
+  const routes = occurrenceRoutes(finding);
+  if (routes.length === 0) return [];
+  const base = stableSignature(finding);
+  const primary = routeOf(finding.url);
+  const marker = `:${primary}:`;
+  const at = base.indexOf(marker);
+  if (at <= 0 || base.slice(0, at).includes(":")) return [];
+  const prefix = base.slice(0, at + 1);
+  const suffix = base.slice(at + marker.length - 1);
+  return routes.map((route) => `${prefix}${route}${suffix}`);
 }
 
 /** The check with its keys in a fixed order, so two runs that write them in another order still match. */
@@ -89,7 +131,8 @@ function canonical(assertion: Assertion): unknown {
 
 /**
  * Pairs each finding of this run with the finding of the baseline that is the same bug, one to one:
- * by signature first, preferring the same viewport, then by page pattern and saved check.
+ * by primary signature first, then by primary page pattern and saved check, and finally across
+ * routes folded into `occurrences` when crawl order visited another route first.
  */
 export function matchFindings(current: Finding[], baseline: Finding[]): Map<Finding, Finding> {
   const pairs = new Map<Finding, Finding>();
@@ -109,6 +152,12 @@ export function matchFindings(current: Finding[], baseline: Finding[]): Map<Find
     const key = checkKey(finding);
     if (key) pick(finding, byCheck.get(key) ?? []);
   }
+  const byAnySignature = groupByMany(baseline, (finding) => [stableSignature(finding), ...occurrenceSignatures(finding)]);
+  for (const finding of current) {
+    if (pairs.has(finding)) continue;
+    const keys = [stableSignature(finding), ...occurrenceSignatures(finding)];
+    pick(finding, collectCandidates(byAnySignature, keys));
+  }
   return pairs;
 }
 
@@ -122,6 +171,29 @@ function groupBy(findings: Finding[], keyOf: (finding: Finding) => string | unde
   return groups;
 }
 
+function groupByMany(findings: Finding[], keysOf: (finding: Finding) => string[]): Map<string, Finding[]> {
+  const groups = new Map<string, Finding[]>();
+  for (const finding of findings) {
+    for (const key of new Set(keysOf(finding))) {
+      groups.set(key, [...(groups.get(key) ?? []), finding]);
+    }
+  }
+  return groups;
+}
+
+function collectCandidates(groups: Map<string, Finding[]>, keys: string[]): Finding[] {
+  const seen = new Set<Finding>();
+  const candidates: Finding[] = [];
+  for (const key of keys) {
+    for (const candidate of groups.get(key) ?? []) {
+      if (seen.has(candidate)) continue;
+      seen.add(candidate);
+      candidates.push(candidate);
+    }
+  }
+  return candidates;
+}
+
 /**
  * Labels each finding of this run against the baseline, in place: new when the baseline does not
  * have it, flaky when the baseline confirmed it and this run only suspects it, and still open
@@ -129,6 +201,7 @@ function groupBy(findings: Finding[], keyOf: (finding: Finding) => string | unde
  */
 export function labelFindings(current: Finding[], baseline: Finding[]): Finding[] {
   const pairs = matchFindings(current, baseline);
+  const coveredSigs = new Map<Viewport, Set<string>>();
   for (const finding of current) {
     const before = pairs.get(finding);
     if (!before) {
@@ -138,9 +211,18 @@ export function labelFindings(current: Finding[], baseline: Finding[]): Finding[
     }
     finding.change = before.status === "confirmed" && finding.status === "suspected" ? "flaky" : "open";
     finding.baselineId = before.id;
+    if (finding.status === "confirmed") {
+      const sigs = coveredSigs.get(finding.viewport) ?? new Set<string>();
+      for (const sig of occurrenceSignatures(finding)) sigs.add(sig);
+      coveredSigs.set(finding.viewport, sigs);
+    }
   }
   const seen = new Set(pairs.values());
-  return baseline.filter((finding) => !seen.has(finding) && finding.status === "confirmed" && finding.ignored === undefined);
+  return baseline.filter((finding) => {
+    if (seen.has(finding) || finding.status !== "confirmed" || finding.ignored !== undefined) return false;
+    if (coveredSigs.get(finding.viewport)?.has(stableSignature(finding))) return false;
+    return true;
+  });
 }
 
 /**

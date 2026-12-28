@@ -434,23 +434,27 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
     certDir = mkdtempSync(path.join(os.tmpdir(), "bma-wss-cert-"));
     const keyPath = path.join(certDir, "key.pem");
     const certPath = path.join(certDir, "cert.pem");
-    execFileSync("openssl", [
-      "req",
-      "-x509",
-      "-newkey",
-      "rsa:2048",
-      "-nodes",
-      "-keyout",
-      keyPath,
-      "-out",
-      certPath,
-      "-days",
-      "1",
-      "-subj",
-      "/CN=127.0.0.1",
-      "-addext",
-      "subjectAltName=IP:127.0.0.1",
-    ]);
+    execFileSync(
+      "openssl",
+      [
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-keyout",
+        keyPath,
+        "-out",
+        certPath,
+        "-days",
+        "1",
+        "-subj",
+        "/CN=127.0.0.1",
+        "-addext",
+        "subjectAltName=IP:127.0.0.1",
+      ],
+      { stdio: ["ignore", "ignore", "pipe"] },
+    );
     httpsServer = createHttpsServer({ key: readFileSync(keyPath), cert: readFileSync(certPath) }, (request, response) => {
       const url = new URL(request.url ?? "/", "https://127.0.0.1");
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
@@ -484,17 +488,19 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
     if (certDir) rmSync(certDir, { recursive: true, force: true });
   });
 
-  it("folds shared-header exceptions across routes, ignores HTTP 429 WebSockets (ws and wss), keeps later/500 WebSockets, and excludes ConnectRPC reads from writes.json", async () => {
+  it("folds shared-header exceptions across routes and excludes ConnectRPC reads from writes.json", async () => {
     const run = await runAgainst(`${baseUrl}/`, { allowWrites: true, viewport: "desktop" });
     const confirmed = run.findings.filter((finding) => finding.status === "confirmed");
     expect(confirmed, run.log).toHaveLength(1);
-    expect(confirmed[0]?.title).toContain('Jump to project');
+    expect(confirmed[0]?.title).toContain("Jump to project");
     expect(confirmed[0]?.occurrences).toContain("/about");
     const ledger = JSON.parse(readFileSync(path.join(run.dir, "writes.json"), "utf8")) as WriteLedgerFile;
     expect(ledger.writes.some((write) => write.url.includes("ListNotes"))).toBe(false);
     expect(ledger.writes.some((write) => write.url.includes("CreateNote"))).toBe(true);
     expect(run.summary.unattributedWrites ?? []).not.toContain("POST /acme.v1.NoteService/ListNotes");
+  });
 
+  it("exempts HTTP 429 WebSocket handshakes per capture while still reporting HTTP 500 WebSocket failures", async () => {
     const brokenWs = await runAgainst(`${baseUrl}/ws-broken`, { viewport: "desktop" });
     const wsFindings = brokenWs.findings.filter((finding) => finding.status === "confirmed");
     expect(wsFindings, brokenWs.log).toHaveLength(1);
@@ -512,8 +518,9 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
     const sameFindings = sameCaptureWs.findings.filter((finding) => finding.status === "confirmed");
     expect(sameFindings, sameCaptureWs.log).toHaveLength(1);
     expect(sameFindings[0]?.evidence.summary, sameCaptureWs.log).toContain("/ws-same");
+  });
 
-    // HTTPS wss:// 429 handshakes are exempted across all engines (including Firefox) while wss:// 500 stays reported.
+  it("exempts HTTPS wss:// 429 handshakes while still reporting wss:// 500 failures", async () => {
     const cleanWss = await runAgainst(`${httpsBaseUrl}/`, { viewport: "desktop" });
     expect(cleanWss.findings.filter((finding) => finding.status === "confirmed"), cleanWss.log).toHaveLength(0);
 

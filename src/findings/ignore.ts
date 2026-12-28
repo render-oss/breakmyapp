@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import type { Finding } from "../core/types.js";
-import { checkKey, stableSignature } from "./baseline.js";
+import { checkKey, occurrenceSignatures, stableSignature } from "./baseline.js";
 
 /** The team's list of findings to leave out, in the project folder. Commit it, so it is reviewed like code. */
 export const IGNORE_FILE = path.join(".breakmyapp", "ignore.json");
@@ -46,11 +46,17 @@ function saveIgnores(projectDir: string, ignored: IgnoreEntry[]): string {
   return file;
 }
 
-/** The entry that ignores this finding, if any. */
+function matchesIgnoreEntry(signatures: ReadonlySet<string>, check: string | undefined, entry: IgnoreEntry): boolean {
+  return signatures.has(entry.signature) || (check !== undefined && entry.check === check);
+}
+
+/** The entry that ignores this finding, if any (matching its primary route or any folded occurrence route). */
 export function ignoreEntryFor(finding: Finding, ignored: IgnoreEntry[]): IgnoreEntry | undefined {
-  const signature = stableSignature(finding);
+  const signatures = new Set([stableSignature(finding), ...occurrenceSignatures(finding)]);
+  const bySignature = ignored.find((entry) => signatures.has(entry.signature));
+  if (bySignature) return bySignature;
   const check = checkKey(finding);
-  return ignored.find((entry) => entry.signature === signature) ?? (check ? ignored.find((entry) => entry.check === check) : undefined);
+  return check !== undefined ? ignored.find((entry) => entry.check === check) : undefined;
 }
 
 /** Marks the ignored findings with their reason, in place, and clears the mark from the others. Returns the number ignored. */
@@ -68,18 +74,34 @@ export function applyIgnores(findings: Finding[], ignored: IgnoreEntry[]): numbe
   return count;
 }
 
-/** Adds a finding to the ignore file, or replaces the reason of the entry that already ignores it. Returns the file. */
+/** Adds a finding to the ignore file, or replaces any matching entries with one updated entry. Returns the file. */
 export function addIgnore(projectDir: string, finding: Finding, reason: string, now = new Date()): string {
   const ignored = loadIgnores(projectDir);
-  const existing = ignoreEntryFor(finding, ignored);
-  const entry: IgnoreEntry = { signature: stableSignature(finding), check: checkKey(finding), title: finding.title, reason, added: now.toISOString().slice(0, 10) };
-  return saveIgnores(projectDir, existing ? ignored.map((item) => (item === existing ? entry : item)) : [...ignored, entry]);
+  const signatures = new Set([stableSignature(finding), ...occurrenceSignatures(finding)]);
+  const check = checkKey(finding);
+  const entry: IgnoreEntry = { signature: stableSignature(finding), check, title: finding.title, reason, added: now.toISOString().slice(0, 10) };
+  let replaced = false;
+  const next: IgnoreEntry[] = [];
+  for (const item of ignored) {
+    if (matchesIgnoreEntry(signatures, check, item)) {
+      if (!replaced) {
+        next.push(entry);
+        replaced = true;
+      }
+      continue;
+    }
+    next.push(item);
+  }
+  if (!replaced) next.push(entry);
+  return saveIgnores(projectDir, next);
 }
 
-/** Removes the entry that ignores this finding. Returns the file, or undefined when nothing ignored it. */
+/** Removes every entry that ignores this finding. Returns the file, or undefined when nothing ignored it. */
 export function removeIgnore(projectDir: string, finding: Finding): string | undefined {
   const ignored = loadIgnores(projectDir);
-  const existing = ignoreEntryFor(finding, ignored);
-  if (!existing) return undefined;
-  return saveIgnores(projectDir, ignored.filter((item) => item !== existing));
+  const signatures = new Set([stableSignature(finding), ...occurrenceSignatures(finding)]);
+  const check = checkKey(finding);
+  const next = ignored.filter((item) => !matchesIgnoreEntry(signatures, check, item));
+  if (next.length === ignored.length) return undefined;
+  return saveIgnores(projectDir, next);
 }
