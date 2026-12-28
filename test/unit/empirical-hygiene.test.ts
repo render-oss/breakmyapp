@@ -21,10 +21,20 @@ const noise = "| Noise | Opus reviewer | Accept | 90/100 | The healthy fixture s
 const drift = "| Engine drift | Haiku triage | Not relevant | — | No browser code changed. |";
 
 describe("Empirical hygiene review check", () => {
-  it("AGENTS.md summarizes exactly the lenses in the guide", () => {
-    const inGuide = lenses(readFileSync("docs/EMPIRICAL_HYGIENE.md", "utf8")).map((lens: { name: string }) => lens.name);
-    const inAgents = [...readFileSync("AGENTS.md", "utf8").matchAll(/^ {2}- \*\*(.+?):\*\*/gm)].map((match) => match[1]);
+  it("AGENTS.md summarizes exactly the lenses in the guide, including which are always reviewed", () => {
+    const inGuide = lenses(readFileSync("docs/EMPIRICAL_HYGIENE.md", "utf8"));
+    const inAgents = [...readFileSync("AGENTS.md", "utf8").matchAll(/^ {2}- \*\*(.+?):\*\*/gm)].map(([, label]) => ({
+      name: label.split(" (")[0].trim(),
+      always: label.includes("(always reviewed)"),
+    }));
     expect(inAgents).toEqual(inGuide);
+    expect(inGuide.filter((lens: { always: boolean }) => lens.always).map((lens: { name: string }) => lens.name)).toEqual([
+      "Fabricated findings",
+      "Noise",
+      "Discarded error evidence",
+      "Scope and safety",
+      "Overclaiming",
+    ]);
   });
 
   it("passes a report with an accepted or not relevant row per lens at the head", () => {

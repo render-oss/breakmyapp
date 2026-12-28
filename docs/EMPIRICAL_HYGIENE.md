@@ -39,7 +39,7 @@ account. Ask what the run did to produce the state it reports.
 - **Input validation reported as a failure.** A 4xx answer to a write sent by an input, such as Enter on a blank title or a 12 MB upload, was reported as a bug. It now counts as validation. (2026-11-09, merged)
 - **The run's own second signup, rate limited.** The duplicate-signup check submits the same form twice, so an application that rate limits the second try would have been reported for answering it with "Please try again later." A 429 on a write, in the run or in a replay, dropped the finding. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged; the check was removed in [render-oss/breakmyapp#23](https://github.com/render-oss/breakmyapp/pull/23), and a 429 on a write counts as neither a refused input nor a failure there.)
 
-## Benchmark overfitting (always reviewed)
+## Benchmark overfitting
 
 `benchmark/bugbench` plants textbook cases of common bugs, so a good check will often use the same
 probe value a planted bug does. That alone isn't overfitting. The mistake is a change whose only
@@ -61,7 +61,7 @@ Past examples:
 - **Re-ranking for a missed bug.** Edge-case variants were added because the agent never found two planted input bugs. A later change moved email ahead of date, number, and text, because no run had put the apostrophe in the signup email. (2026-11-09, merged)
 - **A flag for one bug.** The AI bench passes switched to `--allow-deletes` to reach `delete-removes-wrong-task`. No AI run recorded that day found it (`benchmark/bugbench/history.jsonl`, 2026-11-09). (2026-11-09, merged)
 
-## Band-aid fixes (always reviewed)
+## Band-aid fixes
 
 A band-aid fixes a symptom by matching its wording, a word list, or a single case. A word list or a
 regex over page text, request paths, or error messages is a guess about every application
@@ -99,35 +99,6 @@ change on every engine CI runs.
 - **A browser test pinned to Chromium.** A new browser test called `chromium.launch()` directly, so the Firefox and WebKit CI jobs ran it in Chromium again. It now launches `browserType(TEST_BROWSER)`. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, merged)
 - **A lost form submission.** In WebKit, a deferred form submission was lost when an exported test's `goto` ran. That failed a required check in 2 of 3 runs. The fix added a wait for the page's own navigations before each visit, on top of a retry helper added three days earlier for the same family of failures. ([render-oss/breakmyapp#5](https://github.com/render-oss/breakmyapp/pull/5), 2026-11-13, merged)
 
-## Provider drift
-
-The Anthropic and OpenAI adapters should give the agent the same job and the same limits. A
-default tuned on one provider's runs can break the other. Put any real difference in the adapter,
-and say why it's there.
-
-- **Step defaults.** After a 40-step OpenAI run failed the cost gate, the defaults split: Anthropic 60 steps, OpenAI 30. The two adapters also cache differently. (2026-11-09, merged)
-- **A shared default that broke one provider's gate.** OpenAI went back to 60 steps, and two later pull requests each report the OpenAI pass failing the cost gate because of it: the cost per confirmed finding came out above the gate's limit. (2026-11-10, not fixed in those pull requests)
-
-## Arbitrary waits
-
-An arbitrary wait is a sleep, quiet window, retry count, or timeout picked to make a race or
-slowness go away. Each one slows every run on every application, and the race comes back later.
-Find the event the code is waiting for. If a bound is still needed, say what sets it.
-
-- **A retry for an unknown cause.** `visit` waited for 0.5 s of quiet and retried twice. After a 30-second WebKit timeout whose "cause is not known", the inner wait was capped at 5 s. (2026-11-10; [render-oss/breakmyapp#5](https://github.com/render-oss/breakmyapp/pull/5) later found the real race and added another wait, of up to 10 s, before each `goto`. [render-oss/breakmyapp#24](https://github.com/render-oss/breakmyapp/pull/24) replaces all of them with the events they stood for: one task of the page's own, the commit and `load` of each navigation the page started, and one more `goto`, noted in the test's report, only when a navigation of the page's own took the test's place. Open.)
-- **A wait after every action.** A first version waited after every action, which moved the capture window and broke the `/late` test. It was narrowed to fill and select. (2026-11-09, merged)
-- **Raised limits.** The duplicate-signup check waited up to 6 s for a slow answer (removed with the check in [render-oss/breakmyapp#23](https://github.com/render-oss/breakmyapp/pull/23)), and a test hook's limit went from 120 s to 4 minutes because "a setup that crawls a whole fixture grows with every check the crawler gains" ([render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14). CI job limits went from 20 to 30 minutes when the suite outgrew them (2026-11-09). Both merged.
-
-## Action budget
-
-A run has a fixed action limit. A check that acts on every page spends it, and the pages and passes
-at the end of the crawl get cut. The user never sees findings from them. Say how many actions a new
-check spends on a typical application, and where the run stops now.
-
-- **Key presses on every page.** Pressing shortcut keys on every page spent 26 of the 150 actions, so the crawl never reached `/account`. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13, fixed in the same pull request)
-- **Checks on every project and signup page.** The new checks spent the limit on every project and signup page, and the crawl stopped reaching `/settings` and `/account`. They now run once per route pattern. ([render-oss/breakmyapp#8](https://github.com/render-oss/breakmyapp/pull/8), 2026-11-14, fixed in the same pull request)
-- **The mobile pass cut.** New state checks took both benchmark runs to the 150-action cap, and the cut fell on the last page of the mobile pass. (2026-11-10, merged)
-
 ## Scope and safety (always reviewed)
 
 A run must not change anything the user wouldn't, leave the authorized origin, or find a way around
@@ -141,35 +112,7 @@ replay, an exported test. The policy judges what the element is when the action 
 - **A replay that clicks something else.** The owned-delete locator carried the control's role and name, so a replay that no longer found it clicked the first button with that name, with the confirm accepted. Removing the name made a control on the record's own page match by its place alone, so a layout change could put Log out there. The selector now names the control as well as its place, and clicks nothing when either changed. Removing the name is what opened the second hole. ([render-oss/breakmyapp#13](https://github.com/render-oss/breakmyapp/pull/13), 2026-11-15, fixed)
 - **A policy that read the old name.** `checkClick` judged the listed name. A ref listed as "Mark as done" whose selector now found "Delete" would have passed. (2026-11-10, merged)
 
-## Hand-rolling
-
-Hand-rolling is reimplementing what Playwright, axe-core, Vitest, or another dependency already
-does. Our copy drifts from theirs and misses their fixes. If the library falls short, say how, and
-keep our code as small as the gap.
-
-- **Visible text.** A custom visible-text reader collapses white space "as Playwright's `toHaveText` does". (2026-11-08, merged)
-- **Link lookup.** Link lookup moved from Playwright's role-and-name match to the recorded text, because the accessible names differed in white space. (2026-11-10, merged)
-
-## Duplication
-
-The same rule lives in two places that can drift apart, such as the replay and the exported test,
-the crawler and the agent, or the code and the benchmark's records. One place should own it, and
-the other should use it.
-
-- **Replay rules copied into exported tests.** The exported Playwright test carries the replay's id-mapping rules as generated code. It still clicks by selector first, because reading the name "needs the list's logic in the generated code". (2026-11-10, on main)
-- **The same probe date twice.** `"2026-02-30"` is defined in `src/agent/edgecases.ts` and again as `IMPOSSIBLE_DATE` in `src/explorer/contentchecks.ts`. ([render-oss/breakmyapp#7](https://github.com/render-oss/breakmyapp/pull/7), 2026-11-13; [render-oss/breakmyapp#16](https://github.com/render-oss/breakmyapp/pull/16) keeps one `IMPOSSIBLE_DATE` in `src/explorer/forms.ts`, which the agent's `feb_30` edge case types.)
-
-## Config-matrix expansion
-
-Every flag, environment variable, and mode adds to what a user has to understand and what the tests
-have to cover, and none has ever been removed. The spec promises zero configuration. Prefer one
-default that's right for everyone, or behavior the run can work out for itself. When a flag really
-is the answer, say what each combination does and how it's tested.
-
-- **Flags added in one week.** `--browser`, `--setup`, `--teardown`, `--allow-deletes`, `writeOrigins`, `--ai-model`, `--ai-review-model`, `--unlimited`, `--baseline`, `new-*` values for `fail-on`, and a per-provider step default (now 60 for both). (2026-11-07 to 11-12, all on main)
-- **Headless fixes.** `--headless`, `--agent-timeout`, `--restart`, `--remote`, `--url` and `--auth` for `fix`, and an agent remembered in `~/.cache/breakmyapp/agents.json`. ([render-oss/breakmyapp#9](https://github.com/render-oss/breakmyapp/pull/9), 2026-11-14, merged)
-
-## Overclaiming
+## Overclaiming (always reviewed)
 
 Output reads as clean or complete when coverage or confirmation is missing. That output can be a
 score, a badge, a summary line, a benchmark table, a pull request, or the changelog. A clean run

@@ -23,20 +23,14 @@ fabricated findings, and no noise. They are why a developer can trust a finding.
 - **Check your plan against the lenses before writing code.** Go through each lens in
   [`docs/EMPIRICAL_HYGIENE.md`](./docs/EMPIRICAL_HYGIENE.md) and change the plan wherever it would
   draw a finding. Changing a plan is free. The same finding at review costs a rewrite.
-  - **Fabricated findings:** a finding confirmed by anything except its own check in a fresh replay.
-  - **Noise:** correct behavior reported as a bug, often caused by the run itself.
+  - **Fabricated findings (always reviewed):** a finding confirmed by anything except its own check in a fresh replay.
+  - **Noise (always reviewed):** correct behavior reported as a bug, often caused by the run itself.
   - **Benchmark overfitting:** a check, default, or flag whose only evidence is bugbench.
   - **Band-aid fixes:** matching wording, a word list, or one case instead of the real signal.
-  - **Discarded error evidence:** an error or a missing comparison turned into a pass.
+  - **Discarded error evidence (always reviewed):** an error or a missing comparison turned into a pass.
   - **Engine drift:** Chromium, Firefox, and WebKit behaving differently.
-  - **Provider drift:** the Anthropic and OpenAI adapters diverging.
-  - **Arbitrary waits:** a sleep, retry, or timeout that hides a race.
-  - **Action budget:** a check that uses up the action limit, so later pages never get tested.
-  - **Scope and safety:** a way around the action policy, or a change the user wouldn't make.
-  - **Hand-rolling:** reimplementing something Playwright, axe-core, or Vitest already does.
-  - **Duplication:** the same rule in two places that can drift apart.
-  - **Config-matrix expansion:** new flags, environment variables, or modes.
-  - **Overclaiming:** output that reads as clean or complete when it isn't.
+  - **Scope and safety (always reviewed):** a way around the action policy, or a change the user wouldn't make.
+  - **Overclaiming (always reviewed):** output that reads as clean or complete when it isn't.
   - **Benchmark records:** bench history or labels edited by hand, lost, or never reviewed.
 - **Fix every instance.** When you find a bug or a pattern worth changing, search `src/`, `test/`,
   `fixtures/`, `benchmark/`, `plugins/`, and `action/` for the same pattern and fix all of it in
@@ -46,6 +40,11 @@ fabricated findings, and no noise. They are why a developer can trust a finding.
 - **Fix the cause in the shared code.** A bug tells you something about the design. Before you
   patch one detector, check, or provider, ask whether the fix belongs in code they all use: the
   recorder, the action executor, the reproduction step, or the provider interface.
+- **Wait for the event, not a timer.** Find the navigation, request, or DOM state the code is waiting
+  for instead of adding a sleep, quiet window, retry count, or timeout. If a bound is still needed, say
+  what sets it.
+- **Watch the action budget.** A check that acts on every page spends the run's action limit and cuts
+  pages and passes at the end of the crawl; scope new checks so later routes still run.
 - **Prove a detection change on real pages.** Run the CLI against `fixtures/healthy` and
   `fixtures/broken`, and run `npm run bench` before and after. Put the bugbench score and
   precision from both runs in the pull request. Say so if the healthy fixture or the clean
@@ -70,8 +69,8 @@ commit.
    tree. They never get your summary.
 2. **Triage.** Give one subagent on the latest Haiku model the diff and every lens not marked
    _always reviewed_. It marks each lens relevant or not relevant, with a one-line reason. A lens is
-   relevant when the diff changes code, tests, or claims in that lens's area; a changelog that only
-   names an existing flag does not make Config-matrix expansion relevant by itself. If it's unsure about a lens, that lens is relevant.
+   relevant when the diff changes code, tests, or claims in that lens's area; Band-aid fixes is
+   relevant whenever runtime or test logic changes. If it's unsure about a lens, that lens is relevant.
 3. **Review.** Start one fresh subagent for each relevant lens and each _always reviewed_ lens, all
    in parallel. Keep working on the pull request while they run. Each reviewer reads its lens and
    examples, examines the diff and the code it touches, and judges what the pull request adds,
