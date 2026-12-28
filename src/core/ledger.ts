@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
-import { isAppTraffic } from "../detectors/thirdparty.js";
+import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
 import { isGraphQLRead } from "./graphql.js";
 import { isConnectRead } from "./rpc.js";
-import { isWriteMethod, requestName } from "./scope.js";
+import { inScope, isWriteMethod, requestName } from "./scope.js";
 
 /** One state-changing request to the target origin or to the application's API on another origin. */
 export interface WriteEntry {
@@ -161,8 +161,9 @@ export function describeWrite(input: {
 
 /**
  * Lists every state-changing request (POST, PUT, PATCH, DELETE) that any browser context of the
- * run sends as the application's own traffic (isAppTraffic): to the target origin, or to its API on
- * another origin. It writes the list to writes.json in the run folder.
+ * run sends as the application's own traffic (isAppTraffic), excluding known third-party vendors
+ * (thirdPartyVendor): to the target origin, or to its API on another origin. It writes the list to
+ * writes.json in the run folder.
  * Teardown commands and people use it to find and remove what the run created.
  */
 export class WriteLedger {
@@ -186,8 +187,9 @@ export class WriteLedger {
     context.on("response", (response) => {
       const request = response.request();
       const method = request.method();
-      // A GraphQL query or Connect/gRPC-Web read sent by POST reads: it is not a write.
-      if (!isWriteMethod(method, { withDelete: true }) || isGraphQLRead(request) || isConnectRead(request) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin)) return;
+      // A GraphQL query or Connect/gRPC-Web read sent by POST reads: it is not a write. Same-origin proxied vendors are excluded too.
+      const sameOriginVendor = inScope(response.url(), this.meta.origin) && Boolean(thirdPartyVendor(response.url()));
+      if (!isWriteMethod(method, { withDelete: true }) || isGraphQLRead(request) || isConnectRead(request) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin) || sameOriginVendor) return;
       const task = this.add(method, response).finally(() => this.pending.delete(task));
       this.pending.add(task);
     });

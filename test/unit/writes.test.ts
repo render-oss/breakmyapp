@@ -1,10 +1,12 @@
+import { EventEmitter } from "node:events";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { BrowserContext } from "playwright";
 import { describe, expect, it } from "vitest";
 import { checkClick } from "../../src/agent/policy.js";
 import { checkWriteOrigin, loadProjectConfig, writeAllowed } from "../../src/core/config.js";
-import { describeWrite, idFromBody } from "../../src/core/ledger.js";
+import { describeWrite, idFromBody, WriteLedger } from "../../src/core/ledger.js";
 import { makeRunTag } from "../../src/core/recorder.js";
 import { APOSTROPHE_ADDRESS_ONLY, VARIANTS, syntheticValue } from "../../src/explorer/forms.js";
 import { isDeleteControl, isSafeToClick, isSafeToFollow } from "../../src/explorer/priority.js";
@@ -90,6 +92,44 @@ describe("write ledger", () => {
     // A version-like ID under a real resource collection stays a record.
     expect(describeWrite({ method: "DELETE", url: "http://app.test/releases/v2", status: 204 })).toEqual({ id: "v2", record: "releases/v2" });
   });
+
+  it("excludes cross-origin and same-origin proxied third-party vendor writes from the ledger", async () => {
+    const ledger = new WriteLedger("http://app.test", { runId: "test", tag: "bma-000000" });
+    const context = new EventEmitter();
+    ledger.watch(context as unknown as BrowserContext);
+    const emit = (url: string, status: number, body?: unknown) => {
+      context.emit("response", {
+        url: () => url,
+        status: () => status,
+        headers: () => (body !== undefined ? { "content-type": "application/json" } : {}),
+        json: async () => body,
+        request: () => ({
+          method: () => "POST",
+          resourceType: () => "fetch",
+          url: () => url,
+          headers: () => ({}),
+          postData: () => null,
+        }),
+      });
+    };
+    emit("https://i.replit.com/api/send", 200);
+    emit("http://app.test/__l5e/trackevents", 202);
+    emit("http://app.test/api/app-logs/6b32d49a771a6d2a60e85c53/log-user-in-app/Home", 200);
+    emit("http://app.test/api/apps/6b32d49a771a6d2a60e85c53/analytics/track/batch", 200);
+    emit("http://app.test/api/items", 201, { id: 9 });
+    // Cross-origin app API whose path matches a vendor pattern (/ingest/) stays in the ledger (host-only rule).
+    emit("https://api.myapp.com/ingest/batch", 201, { id: 42 });
+    // Same-origin app endpoint carrying a vendor URL in a query parameter stays in the ledger.
+    emit("http://app.test/api/bookmarks?url=https://i.replit.com/script.js", 201, { id: 10 });
+    await ledger.flush();
+    expect(ledger.writes.map((entry) => ({ url: entry.url, record: entry.record, created: entry.created }))).toEqual([
+      { url: "http://app.test/api/items", record: "items/9", created: true },
+      { url: "https://api.myapp.com/ingest/batch", record: "batch/42", created: true },
+      { url: "http://app.test/api/bookmarks?url=https://i.replit.com/script.js", record: "bookmarks/10", created: true },
+    ]);
+    expect(ledger.createdRecords()).toEqual(["items/9", "batch/42", "bookmarks/10"]);
+    expect(ledger.unattributed()).toEqual([]);
+  });
 });
 
 describe("write origins", () => {
@@ -109,6 +149,9 @@ describe("write origins", () => {
     expect(writeAllowed("https://api.example.com/graphql", "xhr", policy)).toBe(false);
     // Not the application's own traffic (isAppTraffic): a vendor's host, or a request that is not a fetch or XHR.
     expect(writeAllowed("https://api.segment.io/v1/t", "fetch", policy)).toBe(true);
+    expect(writeAllowed("https://i.replit.com/api/send", "fetch", policy)).toBe(true);
+    expect(writeAllowed("https://other.replit.app/api/items", "fetch", policy)).toBe(false);
+    expect(writeAllowed("https://i.replit.com/api/send", "fetch", { ...policy, allowWrites: false })).toBe(false);
     expect(writeAllowed("https://api.example.com/items", "document", policy)).toBe(true);
     expect(writeAllowed("http://127.0.0.1:3000/api/items", "fetch", { ...policy, allowWrites: false })).toBe(false);
   });

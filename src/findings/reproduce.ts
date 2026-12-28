@@ -4,9 +4,10 @@ import type { Page } from "playwright";
 import type { BrowserSession, StorageState } from "../browser/session.js";
 import { performSteps, type NavigationResult } from "../browser/actions.js";
 import { markElement } from "../browser/mark.js";
-import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, type Baseline, type Inspection } from "./assertion.js";
+import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, requestShows, type Baseline, type Inspection } from "./assertion.js";
 import { replayValues, uniqueValues, type ReplayValues } from "./identity.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
+import { failedVendor } from "../detectors/thirdparty.js";
 import { canonicalUrl } from "../core/scope.js";
 import { BLOCKED_WRITE } from "../core/coverage.js";
 import type { Assertion, BrowserAction, Candidate, Capture } from "../core/types.js";
@@ -81,6 +82,13 @@ export function deterministicVerifier(candidate: Candidate, context: DetectConte
     const match = detect({ capture, pageUrl: candidate.url, origin, steps: candidate.steps, context, navigation, isLanding, ignore }).find(
       (item) => item.signature === candidate.signature,
     );
+    if (match && failedVendor(candidate) && candidate.assertion?.kind === "http_status") {
+      const expected = candidate.assertion;
+      const sameEndpoint = capture.network.some(
+        (event) => requestShows(expected, event, origin) && String(event.status ?? event.failure) === expected.value,
+      );
+      return sameEndpoint ? expected : false;
+    }
     if (match) return match.assertion ?? candidate.assertion ?? true;
     // The replay sees every step at once. When the page also failed a request as it loaded, the
     // detectors fold the exception into that request's finding, so its own signature is missing.
