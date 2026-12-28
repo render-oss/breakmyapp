@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst } from "../helpers/run.js";
@@ -245,6 +247,74 @@ describe("AI exploration with a scripted provider", () => {
     });
     expect(result.summary.agent).toMatch(/token limit/);
     expect(provider.results.length).toBeLessThan(10);
+  });
+
+  it("does not send nudges past the step or cost limit", async () => {
+    const atStepLimit = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+    ]);
+    const stepRun = await runAgainst(fixture.url, {
+      maxPages: 3,
+      agent: { provider: atStepLimit, maxSteps: 2, maxTokens: 1_000_000, maxActions: 30 },
+    });
+    expect(atStepLimit.prompts).toHaveLength(0);
+    expect(stepRun.summary.agent).toMatch(/2 steps .*reached the limit of 2 model steps/);
+
+    const atCostLimit = new ScriptedProvider(
+      [{ calls: [{ name: "navigate_internal", input: { path: "/" } }] }],
+      100_000,
+      "claude-opus-5-6",
+    );
+    const costRun = await runAgainst(fixture.url, {
+      maxPages: 3,
+      agent: { provider: atCostLimit, maxSteps: 10, maxTokens: 10_000_000, maxActions: 30, maxCostUsd: 0.5 },
+    });
+    expect(atCostLimit.prompts).toHaveLength(0);
+    expect(costRun.summary.agent).toMatch(/cost limit of \$0\.50/);
+  });
+
+  it("enforces the action budget on respond_dialog and dismisses the open dialog cleanly", async () => {
+    let accepted = 0;
+    const server = createServer((req, res) => {
+      if (req.url === "/confirm" && req.method === "POST") {
+        accepted += 1;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"ok":true}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      res.end(`<!doctype html><html><body>
+        <button id="go" type="button">Archive board</button>
+        <script>
+          document.getElementById("go").addEventListener("click", () => {
+            if (confirm("Archive the board?")) fetch("/confirm", { method: "POST" });
+          });
+        </script>
+      </body></html>`);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        { calls: [{ name: "list_interactive_elements", input: {} }] },
+        // Action 1 of 1 opens the confirm dialog; the dialog answer must not exceed maxActions = 1.
+        { calls: [{ name: "click_element", input: { ref: "b1" } }] },
+        { calls: [{ name: "respond_dialog", input: { action: "accept" } }] },
+      ]);
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        allowWrites: true,
+        agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 1 },
+      });
+      expect(String(provider.resultData(3, 0).error)).toMatch(/budget|limit/i);
+      expect(String(provider.resultData(3, 0).error)).toContain("dismissed");
+      expect(accepted).toBe(0);
+      expect(result.summary.agent).toMatch(/1 action\b/);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });
 

@@ -84,6 +84,77 @@ describe("compactTranscript", () => {
     const first = messages[1]!.content as Anthropic.Beta.BetaToolResultBlockParam[];
     expect(first[0]!.content).toHaveLength(100);
   });
+
+  it("strips signed thinking blocks after the first elided result while keeping earlier ones", () => {
+    const thinkingTurn = (index: number, chars: number, redacted = false): Anthropic.Beta.BetaMessageParam[] => [
+      {
+        role: "assistant",
+        content: [
+          redacted
+            ? { type: "redacted_thinking", data: `enc-${index}` }
+            : { type: "thinking", thinking: `step ${index}`, signature: `sig-${index}` },
+          { type: "tool_use", id: `call-${index}`, name: "list_interactive_elements", input: {} },
+        ],
+      },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: `call-${index}`, content: "x".repeat(chars) }] },
+    ];
+    // Turn 1 has a small result (not elided); turn 2 is the first elided result; turns 3 and 4 are inside keepTurns.
+    const messages: Anthropic.Beta.BetaMessageParam[] = [
+      { role: "user", content: "start" },
+      ...thinkingTurn(1, 100),
+      ...thinkingTurn(2, 3000),
+      ...thinkingTurn(3, 3000, true),
+      ...thinkingTurn(4, 3000),
+    ];
+    expect(compactTranscript(messages, 2)).toBe(1);
+    // Assistant turns before the first elided result (indices 1 and 3) keep their thinking blocks.
+    expect(blocks(messages[1]!).map((b) => b.type)).toEqual(["thinking", "tool_use"]);
+    expect(blocks(messages[3]!).map((b) => b.type)).toEqual(["thinking", "tool_use"]);
+    // Assistant turns after the first elided result (indices 5 and 7, inside keepTurns) lose bound thinking blocks.
+    expect(blocks(messages[5]!).map((b) => b.type)).toEqual(["tool_use"]);
+    expect(blocks(messages[7]!).map((b) => b.type)).toEqual(["tool_use"]);
+  });
+
+  it("replaces a thinking-only assistant message after an elided result with non-empty text", () => {
+    const messages: Anthropic.Beta.BetaMessageParam[] = [
+      { role: "user", content: "start" },
+      ...turn(1, 3000),
+      { role: "assistant", content: [{ type: "thinking", thinking: "hit max_tokens", signature: "sig-only" }] },
+      { role: "user", content: "go on" },
+      ...turn(2, 100),
+    ];
+    expect(compactTranscript(messages, 1)).toBe(1);
+    expect(messages[3]!.content).toEqual([{ type: "text", text: "(continued)" }]);
+  });
+
+  it("leaves the anchored prefix unchanged on a later compaction", () => {
+    const thinkingTurn = (index: number, chars: number): Anthropic.Beta.BetaMessageParam[] => [
+      {
+        role: "assistant",
+        content: [
+          { type: "thinking", thinking: `step ${index}`, signature: `sig-${index}` },
+          { type: "tool_use", id: `call-${index}`, name: "list_interactive_elements", input: {} },
+        ],
+      },
+      { role: "user", content: [{ type: "tool_result", tool_use_id: `call-${index}`, content: "x".repeat(chars) }] },
+    ];
+    const messages: Anthropic.Beta.BetaMessageParam[] = [
+      { role: "user", content: "start" },
+      ...thinkingTurn(1, 100),
+      ...thinkingTurn(2, 3000),
+      ...thinkingTurn(3, 3000),
+      ...thinkingTurn(4, 3000),
+    ];
+    expect(compactTranscript(messages, 2)).toBe(1);
+    const anchor = compactionBoundary(messages, 2)!;
+    const prefixBefore = structuredClone(messages.slice(0, anchor + 1));
+
+    messages.push(...thinkingTurn(5, 3000), ...thinkingTurn(6, 3000));
+    expect(compactTranscript(messages, 2)).toBe(2);
+    expect(messages.slice(0, anchor + 1)).toEqual(prefixBefore);
+    // New assistant turns after the second compaction's first elided result also lose thinking blocks.
+    expect(blocks(messages[messages.length - 2]!).map((b) => b.type)).toEqual(["tool_use"]);
+  });
 });
 
 describe("reproductionSequences", () => {

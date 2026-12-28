@@ -164,4 +164,13 @@ describe("OpenAIProvider.complete", () => {
     const answer = await new OpenAIProvider("gpt-4.1", rejecting).complete("survey", "page", schema, { effort: "low" });
     expect(answer.text).toBe('{"leads":["a"]}');
   });
+
+  it("rejects responses that omit token usage so spend and token limits cannot be bypassed", async () => {
+    const missingExplore = new FakeClient([{ output: [call("c1", "get_page_state", "{}")] }]);
+    await expect(new OpenAIProvider("gpt-6.2-sol", missingExplore).start("system", "go")).rejects.toThrow(/returned no token usage/);
+
+    const missingComplete = new FakeClient([{ output_text: '{"leads":[]}' }]);
+    const schema = { type: "object", additionalProperties: false, required: ["leads"], properties: { leads: { type: "array", items: { type: "string" } } } };
+    await expect(new OpenAIProvider("gpt-6.2-sol", missingComplete).complete("survey", "page", schema)).rejects.toThrow(/returned no token usage/);
+  });
 });

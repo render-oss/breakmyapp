@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import type { DialogInfo, SessionContext } from "../browser/session.js";
 import { browserToday, linkTo, navigate, performAction, resolveLocator, settlesItself, uploadTarget, type NavigationResult } from "../browser/actions.js";
 import type { Recorder } from "../core/recorder.js";
-import { canonicalUrl, namesRecord, originOf, requestName, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, namesRecord, NO_LIMIT, originOf, requestName, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
 import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesError, namesFailure, requestShows, type Baseline } from "../findings/assertion.js";
@@ -561,11 +561,15 @@ export class AgentSession {
     return fresh.slice(0, 4).map((echo) => ({ ...echo, typed: redactString(echo.typed), shown: redactString(echo.shown) }));
   }
 
+  private remainingActions(): { actions_remaining?: number } {
+    return this.maxActions === NO_LIMIT ? {} : { actions_remaining: Math.max(0, this.maxActions - this.actionsUsed) };
+  }
+
   private async pageState() {
     const page = this.ctx.page;
     const dialog = this.ctx.pendingDialog;
     // The page can run nothing while a dialog is open, so the dialog is the state.
-    if (dialog) return { url: redactString(page.url()), path: routePath(page.url()), ...this.dialogNote(dialog), actions_remaining: Math.max(0, this.maxActions - this.actionsUsed) };
+    if (dialog) return { url: redactString(page.url()), path: routePath(page.url()), ...this.dialogNote(dialog), ...this.remainingActions() };
     const state = await page
       .evaluate(() => {
         const clean = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
@@ -589,7 +593,7 @@ export class AgentSession {
       text: redactString(text),
       ...this.newFailures(this.sinceNavigate),
       actions_used: this.actionsUsed,
-      actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+      ...this.remainingActions(),
       steps_since_navigation: this.steps.map((step) => step.description),
     };
   }
@@ -724,7 +728,7 @@ export class AgentSession {
       ...blocked,
       ...this.newFailures(capture),
       findings_recorded: recorded,
-      actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+      ...this.remainingActions(),
     };
   }
 
@@ -960,6 +964,11 @@ export class AgentSession {
   private async respondDialog(accept: boolean, text: string | undefined): Promise<ToolResult> {
     const dialog = this.ctx.pendingDialog;
     if (!dialog) return { ok: false, data: { error: "No dialog is open. When an action opens one, its result says dialog_open." } };
+    const budget = checkBudget(this.actionsUsed, this.maxActions);
+    if (!budget.allowed) {
+      await this.dismissOpenDialog();
+      return { ok: false, data: { error: `${budget.reason} The open dialog was dismissed.` } };
+    }
     const decision = checkDialog(accept, dialog, this.recorder.config.allowWrites);
     if (!decision.allowed) return { ok: false, data: { error: decision.reason, ...this.dialogNote(dialog) } };
     if (accept && text !== undefined) {
@@ -1522,7 +1531,7 @@ export class AgentSession {
     return {
       findings: this.recorder.findings.map((finding) => ({ id: finding.id, status: finding.status, severity: finding.severity, title: finding.title, route: finding.route })),
       pages_explored: this.recorder.pages.map((page) => ({ path: routePath(page.url), title: page.title, status: page.status, findings: page.findingIds })),
-      actions_remaining: Math.max(0, this.maxActions - this.actionsUsed),
+      ...this.remainingActions(),
     };
   }
 }

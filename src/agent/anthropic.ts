@@ -5,15 +5,26 @@ import { TOOLS, toolJsonSchema } from "./tools.js";
 
 type Messages = Anthropic.Beta.BetaMessageParam[];
 
+/** Indices of user turns in the transcript that carry at least one tool result. */
+function resultTurnIndexes(messages: Messages): number[] {
+  return messages.flatMap((message, index) =>
+    message.role === "user" && typeof message.content !== "string" && message.content.some((block) => block.type === "tool_result") ? [index] : [],
+  );
+}
+
 /** How many user turns of the transcript carry tool results. */
 export function countResultTurns(messages: Messages): number {
-  return messages.filter((message) => message.role === "user" && typeof message.content !== "string" && message.content.some((block) => block.type === "tool_result")).length;
+  return resultTurnIndexes(messages).length;
 }
+
+const BOUND_BLOCKS = new Set(["thinking", "redacted_thinking", "connector_text"]);
 
 /**
  * Replaces large tool results in old turns with a short note, and returns how many it replaced.
  * The model keeps its own messages and the recent turns, so it knows what it did and where it is,
  * while element lists and page states from long ago stop costing tokens on every request.
+ * When any earlier tool result changes, signed thinking blocks in later assistant messages have
+ * signatures bound to the unchanged prefix, so those blocks are removed to avoid HTTP 400 errors.
  */
 export function compactTranscript(messages: Messages, keepTurns: number, aboveChars = ELIDE_ABOVE_CHARS): number {
   const names = new Map<string, string>();
@@ -21,11 +32,11 @@ export function compactTranscript(messages: Messages, keepTurns: number, aboveCh
     if (message.role !== "assistant" || typeof message.content === "string") continue;
     for (const block of message.content) if (block.type === "tool_use") names.set(block.id, block.name);
   }
-  const resultTurns = messages.filter(
-    (message) => message.role === "user" && typeof message.content !== "string" && message.content.some((block) => block.type === "tool_result"),
-  );
+  const indexes = resultTurnIndexes(messages);
   let elided = 0;
-  for (const message of resultTurns.slice(0, Math.max(0, resultTurns.length - keepTurns))) {
+  let firstElided: number | undefined;
+  for (const index of indexes.slice(0, Math.max(0, indexes.length - keepTurns))) {
+    const message = messages[index]!;
     for (const block of message.content as Anthropic.Beta.BetaContentBlockParam[]) {
       if (block.type !== "tool_result") continue;
       const content = block.content;
@@ -35,6 +46,16 @@ export function compactTranscript(messages: Messages, keepTurns: number, aboveCh
       if (text.startsWith(ELIDED_PREFIX) || (!hasImage && text.length <= aboveChars)) continue;
       block.content = elidedNote(text.length, names.get(block.tool_use_id));
       elided += 1;
+      firstElided ??= index;
+    }
+  }
+  if (firstElided !== undefined) {
+    for (let i = firstElided + 1; i < messages.length; i += 1) {
+      const message = messages[i]!;
+      if (message.role !== "assistant" || typeof message.content === "string") continue;
+      const kept = message.content.filter((block) => !BOUND_BLOCKS.has(block.type));
+      if (kept.length === message.content.length) continue;
+      message.content = kept.length > 0 ? kept : [{ type: "text", text: "(continued)" }];
     }
   }
   return elided;
@@ -46,9 +67,7 @@ export function compactTranscript(messages: Messages, keepTurns: number, aboveCh
  * stay below the size that compaction elides.
  */
 export function compactionBoundary(messages: Messages, keepTurns: number): number | undefined {
-  const indexes = messages.flatMap((message, index) =>
-    message.role === "user" && typeof message.content !== "string" && message.content.some((block) => block.type === "tool_result") ? [index] : [],
-  );
+  const indexes = resultTurnIndexes(messages);
   return indexes[indexes.length - keepTurns - 1];
 }
 
