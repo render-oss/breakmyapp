@@ -27,7 +27,7 @@ jobs:
   breakmyapp:
     runs-on: ubuntu-latest
     steps:
-      - uses: render-oss/breakmyapp/action@main
+      - uses: render-oss/breakmyapp/action@v0.6.4
         with:
           url: ${{ github.event_name == 'pull_request' && format('https://pr-{0}.example.com', github.event.pull_request.number) || 'https://staging.example.com' }}
           fail-on: new-high      # none (default), low, medium, high, critical, or new-low … new-critical
@@ -83,7 +83,7 @@ and the commands usually run scripts from the repository:
 ```yaml
     steps:
       - uses: actions/checkout@v7
-      - uses: render-oss/breakmyapp/action@main
+      - uses: render-oss/breakmyapp/action@v0.6.4
         with:
           url: https://staging.example.com
           allow-writes: "true"
