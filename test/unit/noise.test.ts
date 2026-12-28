@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { APP_TRAFFIC_SOURCE, isAppTraffic, isIgnored, thirdPartyVendor } from "../../src/detectors/thirdparty.js";
 import { detect, type DetectInput } from "../../src/detectors/index.js";
+import { replayValues } from "../../src/findings/identity.js";
+import { deterministicVerifier } from "../../src/findings/reproduce.js";
 import type { Capture } from "../../src/core/types.js";
 
 const origin = "http://app.test";
@@ -23,6 +25,17 @@ describe("thirdPartyVendor", () => {
     expect(thirdPartyVendor("https://www.googletagmanager.com/gtm.js?id=GTM-1")).toBe("Google Tag Manager");
     expect(thirdPartyVendor("https://app.lovable.app/__l5e/trackevents")).toBe("Lovable Analytics");
     expect(thirdPartyVendor("https://app.lovable.app/__l5e/events.1aaeb38f4bee2c20.js")).toBe("Lovable Analytics");
+    expect(thirdPartyVendor("https://i.replit.com/script.js")).toBe("Replit Analytics");
+    expect(thirdPartyVendor("https://i.replit.com/api/send")).toBe("Replit Analytics");
+    expect(thirdPartyVendor("https://team-task-hub-bma.replit.app/api/projects")).toBeUndefined();
+    expect(thirdPartyVendor("https://api.replit.com/v1/repls")).toBeUndefined();
+    expect(thirdPartyVendor("https://evil-i.replit.com/api/send")).toBeUndefined();
+    expect(thirdPartyVendor("https://bright-flow-sync-pro.base44.app/api/app-logs/6b32d49a771a6d2a60e85c53/log-user-in-app/Home")).toBe("Base44 Analytics");
+    expect(thirdPartyVendor("https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/analytics/track/batch")).toBe("Base44 Analytics");
+    expect(thirdPartyVendor("https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project")).toBeUndefined();
+    expect(thirdPartyVendor("http://localhost:3000/api/app-logs/list")).toBeUndefined();
+    expect(thirdPartyVendor("http://localhost:3000/api/bookmarks?url=https://i.replit.com/script.js")).toBeUndefined();
+    expect(thirdPartyVendor("http://localhost:3000/api/bookmarks?next=/api/app-logs/6b32d49a771a6d2a60e85c53/log-user-in-app/Home")).toBeUndefined();
     expect(thirdPartyVendor("http://localhost:3000/api/projects")).toBeUndefined();
     expect(thirdPartyVendor("http://localhost:3000/settings")).toBeUndefined();
   });
@@ -40,6 +53,10 @@ describe("isAppTraffic", () => {
     expect(isAppTraffic("https://api.myapp.com/v1/browser-logs", "xhr", origin)).toBe(true);
     expect(isAppTraffic("https://us.i.posthog.com/e/?ip=1", "fetch", origin)).toBe(false);
     expect(isAppTraffic("https://api.segment.io/v1/batch", "fetch", origin)).toBe(false);
+    expect(isAppTraffic("https://i.replit.com/api/send", "fetch", origin)).toBe(false);
+    expect(isAppTraffic("https://sub.i.replit.com:8443/api/send", "xhr", origin)).toBe(false);
+    expect(isAppTraffic("https://api.replit.com/v1/repls", "fetch", origin)).toBe(true);
+    expect(isAppTraffic("https://evil-i.replit.com/api/send", "fetch", origin)).toBe(true);
     expect(isAppTraffic("https://cdn.example.com/app.js", "script", origin)).toBe(false);
   });
 
@@ -119,7 +136,38 @@ describe("noise handling in detect", () => {
       ["Segment request fails", "low"],
       ["Osano request fails", "low"],
     ]);
-    expect(findings[0]?.description).toContain("--ignore");
+    expect(findings[0]?.description).toContain('--ignore "/seg/cdn*"');
+
+    const base44 = empty();
+    base44.network.push({ method: "POST", url: `${origin}/api/apps/6b32d49a771a6d2a60e85c53/analytics/track/batch`, status: 500, resourceType: "fetch" });
+    const [b44] = detect(load(`${origin}/`, base44));
+    expect(b44?.title).toContain("Base44 Analytics request fails:");
+    expect(b44?.severity).toBe("low");
+    expect(b44?.description).toContain('--ignore "/api/apps/6b32d49a771a6d2a60e85c53/analytics*"');
+  });
+
+  it("pins multi-endpoint vendor replay confirmation to the original endpoint and outcome", async () => {
+    const logUrl = `${origin}/api/app-logs/6b32d49a771a6d2a60e85c53/log-user-in-app/Home`;
+    const batchUrl = `${origin}/api/apps/6b32d49a771a6d2a60e85c53/analytics/track/batch`;
+    const crawl = empty();
+    crawl.network.push({ method: "POST", url: logUrl, status: 500, resourceType: "fetch" });
+    const [candidate] = detect(load(`${origin}/`, crawl));
+    expect(candidate?.assertion).toEqual({ kind: "http_status", method: "POST", url: logUrl, value: "500" });
+
+    const verify = deterministicVerifier(candidate!, { kind: "load" }, origin, false);
+    const values = replayValues(candidate!.steps);
+
+    // Original endpoint succeeds while another endpoint of the same vendor fails: must not confirm.
+    const swapped = empty();
+    swapped.network.push({ method: "POST", url: logUrl, status: 200, resourceType: "fetch" });
+    swapped.network.push({ method: "POST", url: batchUrl, status: 500, resourceType: "fetch" });
+    expect(await verify(swapped, undefined, undefined as never, values)).toBe(false);
+
+    // Both endpoints fail with the sibling first: confirms with the candidate's own endpoint assertion.
+    const both = empty();
+    both.network.push({ method: "POST", url: batchUrl, status: 500, resourceType: "fetch" });
+    both.network.push({ method: "POST", url: logUrl, status: 500, resourceType: "fetch" });
+    expect(await verify(both, undefined, undefined as never, values)).toEqual(candidate!.assertion);
   });
 
   it("leaves out requests matching --ignore patterns", () => {

@@ -32,6 +32,8 @@ const VENDORS: Array<[string, RegExp]> = [
   ["Fathom", /usefathom|cdn\.fathom/i],
   ["Vercel Analytics", /\/_vercel\/insights|\/_vercel\/speed-insights|va\.vercel-scripts/i],
   ["Lovable Analytics", /\/__l5e\/(trackevents|events\.)/i],
+  ["Replit Analytics", /^(?:https?:\/\/)?(?:[a-z0-9-]+\.)*i\.replit\.com(?=$|[:/])/i],
+  ["Base44 Analytics", /^(?:\/api\/app-logs\/[a-f0-9]{24}\/log-user-in-app\/|\/api\/apps\/[a-f0-9]{24}\/analytics\/track\/)/i],
   ["New Relic", /newrelic|nr-data\.net/i],
   ["LaunchDarkly", /launchdarkly/i],
   ["Statsig", /statsig/i],

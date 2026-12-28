@@ -509,12 +509,19 @@ export function detect(input: DetectInput): Candidate[] {
     if (!vendor || seenVendors.has(vendor)) continue;
     seenVendors.add(vendor);
     const label = networkLabel(event, origin);
+    let ignorePrefix = routePath(event.url).split("/").slice(0, 3).join("/");
+    try {
+      const parts = new URL(event.url).pathname.split("/");
+      ignorePrefix = parts.slice(0, parts.length > 4 && isRecordId(parts[3]!) ? 5 : 3).join("/");
+    } catch {
+      // Keep the routePath fallback for non-URL strings.
+    }
     candidates.push({
       title: `${vendor} request fails: ${label}`,
       category: "resource-failure",
       severity: "low",
       url: pageUrl,
-      description: `A request to ${vendor} failed. ${vendor} is a third-party analytics, consent, or monitoring service, so this is rated low: it usually means an ad blocker, a network policy, or a development proxy, not a bug in the application. Pass --ignore "${routePath(event.url).split("/").slice(0, 3).join("/")}*" to leave it out.`,
+      description: `A request to ${vendor} failed. ${vendor} is a third-party analytics, consent, or monitoring service, so this is rated low: it usually means an ad blocker, a network policy, or a development proxy, not a bug in the application. Pass --ignore "${ignorePrefix}*" to leave it out.`,
       expected: "Third-party scripts load, or the application works without them.",
       actual: label,
       steps,
