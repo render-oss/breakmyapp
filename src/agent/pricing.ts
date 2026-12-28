@@ -55,9 +55,41 @@ const PRICES: Array<[string, Price]> = [
   ["gpt-5-nano", { input: 0.05, cachedInput: 0.005, cacheWrite: 0.05, output: 0.4 }],
 ];
 
-/** True when the model is the key itself or a dated snapshot of it. `gpt-5` does not match `gpt-5.6-sol` or `gpt-5-mini`. */
+function allDigits(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code < 48 || code > 57) return false;
+  }
+  return text.length > 0;
+}
+
+/** True for dated snapshot suffixes such as `-20261101` or `-2025-08-07`, and false for model sizes like `-30b`. */
+function isDateSuffix(rest: string): boolean {
+  if (rest.length === 9 && rest[0] === "-") return allDigits(rest.slice(1));
+  if (rest.length === 11 && rest[0] === "-" && rest[5] === "-" && rest[8] === "-") {
+    return allDigits(rest.slice(1, 5)) && allDigits(rest.slice(6, 8)) && allDigits(rest.slice(9, 11));
+  }
+  return false;
+}
+
+/**
+ * True when `model` is `key` itself, a dated snapshot of it (`-YYYYMMDD` or `-YYYY-MM-DD`), or
+ * for Claude family keys (such as `claude-haiku-4`), a 1- or 2-digit minor-version suffix (`-5`)
+ * with an optional dated snapshot (`-5-20251001`). Rejects unpriced sizes like `gpt-5-30b`.
+ */
 function matches(model: string, key: string): boolean {
-  return model === key || (model.startsWith(key) && /^-\d/.test(model.slice(key.length)));
+  if (model === key) return true;
+  if (!model.startsWith(key)) return false;
+  const rest = model.slice(key.length);
+  if (isDateSuffix(rest)) return true;
+  if (key.startsWith("claude-") && rest[0] === "-") {
+    const nextDash = rest.indexOf("-", 1);
+    const minor = nextDash === -1 ? rest.slice(1) : rest.slice(1, nextDash);
+    if (minor.length >= 1 && minor.length <= 2 && allDigits(minor)) {
+      return nextDash === -1 || isDateSuffix(rest.slice(nextDash));
+    }
+  }
+  return false;
 }
 
 export function priceFor(model: string): Price | undefined {

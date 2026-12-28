@@ -10,7 +10,8 @@ import { createOutput, plural } from "../core/output.js";
 import { makeRunId, makeRunTag, runTest, VERSION, type RunOptions } from "../core/run.js";
 import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
 import { reachable } from "../core/outage.js";
-import { createProvider, createReviewer, DEFAULT_MAX_AGENT_ACTIONS, DEFAULT_MAX_TOKENS, defaultMaxSteps, detectProvider, NO_REVIEW } from "../agent/registry.js";
+import { agentLimits, createProvider, createReviewer, DEFAULT_MAX_TOKENS, detectProvider, NO_REVIEW } from "../agent/registry.js";
+import { formatCost } from "../agent/pricing.js";
 import { describeModels } from "../agent/loop.js";
 import { MCP_AGENT_ACTIONS, serveMcp } from "../mcp/server.js";
 import { renderCards } from "../report/cards.js";
@@ -102,7 +103,7 @@ export function buildProgram(): Command {
     .argument("<url>", "URL of the application to test, for example http://localhost:3000")
     .option("--max-pages <n>", "maximum number of pages to explore", positiveInt, 25)
     .option("--max-actions <n>", "maximum number of interactions", positiveInt, 100)
-    .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration stops at --ai-max-cost or its fixed step, action, and token limits", positiveInt, 300)
+    .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration stops at --ai-max-cost or its step, action, and token limits (lifted by --unlimited)", positiveInt, 300)
     .option("--viewport <name>", "viewports to test: both, desktop, or mobile. both runs a mobile subset after the desktop pass", "both")
     .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
     .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
@@ -120,15 +121,15 @@ export function buildProgram(): Command {
     .option("--setup <command>", "shell command to run before the crawl; it writes a Playwright storage state for a fresh test account to $BREAKMYAPP_STORAGE_STATE")
     .option("--teardown <command>", "shell command to run after the report is written, even when the run fails or is interrupted; $BREAKMYAPP_WRITES is the write ledger")
     .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
-    .option("--unlimited", `no cap on pages, actions, link depth (${MAX_DEPTH} otherwise), or time; --timeout still caps the crawl when given. AI exploration keeps --ai-max-cost and its fixed limits`, false)
+    .option("--unlimited", `no cap on pages, actions, link depth (${MAX_DEPTH} otherwise), time, or AI steps and actions; --timeout still caps the crawl when given, and AI exploration stops at --ai-max-cost when model prices are known or ${DEFAULT_MAX_TOKENS.toLocaleString("en-US")} uncached tokens otherwise`, false)
     .option("--a11y", "run axe-core accessibility checks and list the violations in the report (off by default; never scored)", false)
     .option("--no-footer", "omit the BreakMyApp footer from the HTML report")
     .option("--verbose", "print skipped actions and other detail", false)
     .addOption(removed("--model <id>", "Use --ai-model."))
     .addOption(removed("--max-depth <n>", `Links are followed ${MAX_DEPTH} deep, and --unlimited lifts that with the other caps.`))
-    .addOption(removed("--ai-max-steps <n>", "The AI step limit is fixed now; --ai-max-cost is the AI limit you can change."))
-    .addOption(removed("--ai-max-tokens <n>", "The AI token limit is fixed now; --ai-max-cost is the AI limit you can change."))
-    .addOption(removed("--ai-max-actions <n>", "The AI action limit is fixed now; --ai-max-cost is the AI limit you can change."))
+    .addOption(removed("--ai-max-steps <n>", "The AI step limit is 100 by default; --unlimited lifts it, and --ai-max-cost caps spend."))
+    .addOption(removed("--ai-max-tokens <n>", "The AI token limit is fixed by default; --unlimited lifts it for priced models, and --ai-max-cost caps spend."))
+    .addOption(removed("--ai-max-actions <n>", "The AI action limit is 100 by default; --unlimited lifts it, and --ai-max-cost caps spend."))
     .action(async (rawUrl: string, opts, command: Command) => {
       const check = checkTarget(rawUrl);
       if (!check.ok) {
@@ -202,12 +203,12 @@ export function buildProgram(): Command {
       const providerName = opts.ai === "auto" ? detectProvider() : opts.ai === "none" ? undefined : opts.ai;
       if (providerName) {
         try {
+          const provider = createProvider(providerName, opts.aiModel);
+          const reviewer = createReviewer(providerName, opts.aiReviewModel);
           agent = {
-            provider: createProvider(providerName, opts.aiModel),
-            reviewer: createReviewer(providerName, opts.aiReviewModel),
-            maxSteps: defaultMaxSteps(providerName),
-            maxTokens: DEFAULT_MAX_TOKENS,
-            maxActions: DEFAULT_MAX_AGENT_ACTIONS,
+            provider,
+            reviewer,
+            ...agentLimits(providerName, { explore: provider.model, review: reviewer?.model }, opts.unlimited),
             maxCostUsd: opts.aiMaxCost,
             log: (message) => output.info(message),
           };
@@ -276,7 +277,12 @@ export function buildProgram(): Command {
         browser: opts.browser,
       };
       if (opts.unlimited) {
-        output.warn(`No limit on pages, actions, or depth${timeoutGiven ? `; stops after ${opts.timeout}s` : ", or time"}. Ctrl-C keeps everything found so far.`);
+        const aiCap = agent
+          ? agent.maxTokens === NO_LIMIT
+            ? `; AI stops at ${formatCost(opts.aiMaxCost)}`
+            : `; AI stops at ${agent.maxTokens.toLocaleString("en-US")} uncached tokens`
+          : "";
+        output.warn(`No limit on pages, actions, or depth${timeoutGiven ? `; stops after ${opts.timeout}s` : ", or time"}${aiCap}. Ctrl-C keeps everything found so far.`);
       }
 
       const controller = new AbortController();

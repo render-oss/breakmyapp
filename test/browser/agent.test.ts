@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { BrowserSession } from "../../src/browser/session.js";
+import { NO_LIMIT } from "../../src/core/scope.js";
 import { discover } from "../../src/explorer/discover.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst, TEST_BROWSER } from "../helpers/run.js";
@@ -432,5 +433,34 @@ describe("AI exploration with a scripted provider", () => {
       await browser.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it("formats unlimited AI budgets cleanly, omits actions_remaining, and nudges only for unvisited pages", async () => {
+    const withUnvisited = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+      { calls: [{ name: "list_interactive_elements", input: {} }, { name: "get_page_state", input: {} }, { name: "get_findings", input: {} }] },
+      { calls: [{ name: "click_element", input: { ref: "b1" } }] },
+    ]);
+    await runAgainst(fixture.url, {
+      maxPages: 2,
+      agent: { provider: withUnvisited, maxSteps: NO_LIMIT, maxTokens: NO_LIMIT, maxActions: NO_LIMIT },
+    });
+    expect(withUnvisited.opening).toContain("Action budget: unlimited");
+    expect(withUnvisited.opening).not.toContain(String(NO_LIMIT));
+    expect(withUnvisited.resultData(1, 1).actions_remaining).toBeUndefined();
+    expect(withUnvisited.resultData(1, 2).actions_remaining).toBeUndefined();
+    expect(withUnvisited.resultData(2, 0).actions_remaining).toBeUndefined();
+    expect(withUnvisited.prompts.length).toBeGreaterThan(0);
+    expect(withUnvisited.prompts[0]).toContain("pages from the crawl remain unvisited");
+    expect(withUnvisited.prompts[0]).not.toContain(String(NO_LIMIT));
+
+    const allVisited = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+    ]);
+    await runAgainst(fixture.url, {
+      maxPages: 1,
+      agent: { provider: allVisited, maxSteps: NO_LIMIT, maxTokens: NO_LIMIT, maxActions: NO_LIMIT },
+    });
+    expect(allVisited.prompts).toEqual([]);
   });
 });

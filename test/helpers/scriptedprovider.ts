@@ -12,6 +12,8 @@ export class ScriptedProvider implements Provider {
   readonly name = "scripted";
   readonly model: string;
   readonly results: ToolResultMessage[][] = [];
+  /** The initial user prompt sent to start(). */
+  opening = "";
   /** The plain messages the loop sent after the script ran out, such as a request to go on. */
   readonly prompts: string[] = [];
   /** The answers complete() gives, in order, and the messages it got. */
@@ -27,7 +29,8 @@ export class ScriptedProvider implements Provider {
     this.model = model;
   }
 
-  async start(): Promise<ProviderTurn> {
+  async start(_system: string, message: string): Promise<ProviderTurn> {
+    this.opening = message;
     return this.next();
   }
 

@@ -1,7 +1,9 @@
 import { AnthropicProvider } from "./anthropic.js";
 import { hasAnthropicCredentials, hasOpenAICredentials } from "./credentials.js";
 import { OpenAIProvider } from "./openai.js";
+import { priceFor } from "./pricing.js";
 import type { Provider } from "./provider.js";
+import { NO_LIMIT } from "../core/scope.js";
 
 export const PROVIDERS = ["anthropic", "openai"] as const;
 
@@ -15,20 +17,19 @@ export const DEFAULT_MODELS: Record<(typeof PROVIDERS)[number], { explore: strin
 };
 
 /**
- * The default step limit of each provider, with the default models. Haiku's steps are cheap enough
- * that 60 of them cost less per confirmed bug on bugbench than 40 did before, and it finds more
- * bugs with them. gpt-6-luna found no more bugs on bugbench at 60 or 120 steps than at 40, but on
- * the builder apps 30 steps ended after signup, a project, and a few tasks, before the agent
- * reached settings or archive. 60 steps cost about two cents there, so it gets 60 as well.
+ * The default step limit of each provider, with the default models. Two of the four builder
+ * comparison runs hit 60 steps mid-exploration at $0.05 to $0.06, so both providers get 100 steps
+ * by default to match the crawler's 100-action budget (typically $0.10 to $0.20 with Haiku and
+ * prompt caching).
  */
 export const DEFAULT_MAX_STEPS: Record<(typeof PROVIDERS)[number], number> = {
-  anthropic: 60,
-  openai: 60,
+  anthropic: 100,
+  openai: 100,
 };
 
 /** The step limit of AI exploration for a provider. */
 export function defaultMaxSteps(name: string): number {
-  return DEFAULT_MAX_STEPS[name as (typeof PROVIDERS)[number]] ?? 40;
+  return DEFAULT_MAX_STEPS[name as (typeof PROVIDERS)[number]] ?? 100;
 }
 
 /**
@@ -36,7 +37,32 @@ export function defaultMaxSteps(name: string): number {
  * --ai-max-cost. The token cap is also what stops a model the price table has no price for.
  */
 export const DEFAULT_MAX_TOKENS = 400_000;
-export const DEFAULT_MAX_AGENT_ACTIONS = 60;
+export const DEFAULT_MAX_AGENT_ACTIONS = 100;
+
+/**
+ * Step, action, and uncached-token caps for an AI exploration pass. `--unlimited` lifts the step
+ * and action caps, and lifts the token cap when every configured model has a known price so
+ * `--ai-max-cost` bounds the run; an unpriced model keeps DEFAULT_MAX_TOKENS as its safety bound.
+ */
+export function agentLimits(
+  providerName: string,
+  models: { explore: string; review?: string },
+  unlimited = false,
+): { maxSteps: number; maxActions: number; maxTokens: number } {
+  if (!unlimited) {
+    return {
+      maxSteps: defaultMaxSteps(providerName),
+      maxActions: DEFAULT_MAX_AGENT_ACTIONS,
+      maxTokens: DEFAULT_MAX_TOKENS,
+    };
+  }
+  const priced = priceFor(models.explore) !== undefined && (models.review === undefined || priceFor(models.review) !== undefined);
+  return {
+    maxSteps: NO_LIMIT,
+    maxActions: NO_LIMIT,
+    maxTokens: priced ? NO_LIMIT : DEFAULT_MAX_TOKENS,
+  };
+}
 
 /** The value of --ai-review-model that turns the review off. */
 export const NO_REVIEW = "none";

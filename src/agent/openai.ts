@@ -169,10 +169,11 @@ export class OpenAIProvider implements Provider {
       throw error;
     }
 
+    const usage = openAIUsage(response);
     for (const item of response.output) {
       if (item.type === "message" || item.type === "function_call" || item.type === "reasoning") this.input.push(item);
     }
-    this.compaction.observe(response.usage?.input_tokens ?? 0);
+    this.compaction.observe(usage.input + usage.cachedInput + usage.cacheWrite);
 
     const toolCalls = response.output.flatMap((item) => (item.type === "function_call" ? [{ id: item.call_id, name: item.name, input: parseArguments(item.arguments) }] : []));
     const refused = response.output.some((item) => item.type === "message" && item.content.some((part) => part.type === "refusal"));
@@ -182,20 +183,21 @@ export class OpenAIProvider implements Provider {
       toolCalls,
       text: response.output_text ?? "",
       stop,
-      usage: openAIUsage(response),
+      usage,
     };
   }
 }
 
 function openAIUsage(response: Response): TokenUsage {
   const usage = response.usage;
-  const cached = usage?.input_tokens_details?.cached_tokens ?? 0;
-  const written = usage?.input_tokens_details?.cache_write_tokens ?? 0;
+  if (!usage) throw new Error("OpenAI returned no token usage, so spend and token limits cannot be enforced.");
+  const cached = usage.input_tokens_details?.cached_tokens ?? 0;
+  const written = usage.input_tokens_details?.cache_write_tokens ?? 0;
   return {
     // input_tokens counts cache reads and cache writes too; the four buckets must not overlap.
-    input: Math.max(0, (usage?.input_tokens ?? 0) - cached - written),
+    input: Math.max(0, usage.input_tokens - cached - written),
     cachedInput: cached,
     cacheWrite: written,
-    output: usage?.output_tokens ?? 0,
+    output: usage.output_tokens,
   };
 }

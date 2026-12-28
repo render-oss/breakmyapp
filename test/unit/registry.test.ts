@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createProvider, createReviewer, DEFAULT_MODELS, defaultMaxSteps, NO_REVIEW } from "../../src/agent/registry.js";
+import { agentLimits, createProvider, createReviewer, DEFAULT_MAX_AGENT_ACTIONS, DEFAULT_MAX_TOKENS, DEFAULT_MODELS, defaultMaxSteps, NO_REVIEW } from "../../src/agent/registry.js";
+import { NO_LIMIT } from "../../src/core/scope.js";
 
 describe("model roles", () => {
   // The clients need a key to be made. These tests send no requests, so a dummy key is enough.
@@ -23,8 +24,42 @@ describe("model roles", () => {
     expect(() => createProvider("gemini")).toThrow(/Unknown AI provider "gemini"/);
   });
 
-  it("gives both providers 60 steps by default, enough to get past signup and a first project", () => {
-    expect(defaultMaxSteps("anthropic")).toBe(60);
-    expect(defaultMaxSteps("openai")).toBe(60);
+  it("gives both providers 100 steps and 100 actions by default", () => {
+    expect(defaultMaxSteps("anthropic")).toBe(100);
+    expect(defaultMaxSteps("openai")).toBe(100);
+    expect(DEFAULT_MAX_AGENT_ACTIONS).toBe(100);
+    expect(agentLimits("anthropic", { explore: "claude-haiku-5-5", review: "claude-opus-5-6" })).toEqual({
+      maxSteps: 100,
+      maxActions: 100,
+      maxTokens: DEFAULT_MAX_TOKENS,
+    });
+  });
+
+  it("lifts step, action, and token caps under --unlimited for priced models, and keeps the token cap for unpriced ones", () => {
+    expect(agentLimits("anthropic", { explore: "claude-sonnet-5-6", review: "claude-opus-5-6" }, true)).toEqual({
+      maxSteps: NO_LIMIT,
+      maxActions: NO_LIMIT,
+      maxTokens: NO_LIMIT,
+    });
+    expect(agentLimits("openai", { explore: "gpt-6-luna" }, true)).toEqual({
+      maxSteps: NO_LIMIT,
+      maxActions: NO_LIMIT,
+      maxTokens: NO_LIMIT,
+    });
+    expect(agentLimits("anthropic", { explore: "custom-unpriced-model", review: "claude-opus-5-6" }, true)).toEqual({
+      maxSteps: NO_LIMIT,
+      maxActions: NO_LIMIT,
+      maxTokens: DEFAULT_MAX_TOKENS,
+    });
+    expect(agentLimits("openai", { explore: "gpt-6-luna", review: "custom-unpriced-reviewer" }, true)).toEqual({
+      maxSteps: NO_LIMIT,
+      maxActions: NO_LIMIT,
+      maxTokens: DEFAULT_MAX_TOKENS,
+    });
+    expect(agentLimits("openai", { explore: "gpt-6-luna", review: "gpt-5-30b" }, true)).toEqual({
+      maxSteps: NO_LIMIT,
+      maxActions: NO_LIMIT,
+      maxTokens: DEFAULT_MAX_TOKENS,
+    });
   });
 });

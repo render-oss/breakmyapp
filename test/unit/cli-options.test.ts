@@ -46,9 +46,9 @@ afterEach(() => {
 const REMOVED: Array<[string[], string]> = [
   [["test", "http://127.0.0.1:9", "--model", "claude-haiku-5-5"], "--model was removed. Use --ai-model."],
   [["test", "http://127.0.0.1:9", "--max-depth", "2"], "--max-depth was removed. Links are followed 4 deep"],
-  [["test", "http://127.0.0.1:9", "--ai-max-steps=30"], "--ai-max-steps was removed. The AI step limit is fixed now; --ai-max-cost is the AI limit you can change."],
-  [["test", "http://127.0.0.1:9", "--ai-max-tokens", "1000"], "--ai-max-tokens was removed. The AI token limit is fixed now; --ai-max-cost is the AI limit you can change."],
-  [["test", "http://127.0.0.1:9", "--ai-max-actions", "10"], "--ai-max-actions was removed. The AI action limit is fixed now; --ai-max-cost is the AI limit you can change."],
+  [["test", "http://127.0.0.1:9", "--ai-max-steps=30"], "--ai-max-steps was removed. The AI step limit is 100 by default; --unlimited lifts it, and --ai-max-cost caps spend."],
+  [["test", "http://127.0.0.1:9", "--ai-max-tokens", "1000"], "--ai-max-tokens was removed. The AI token limit is fixed by default; --unlimited lifts it for priced models, and --ai-max-cost caps spend."],
+  [["test", "http://127.0.0.1:9", "--ai-max-actions", "10"], "--ai-max-actions was removed. The AI action limit is 100 by default; --unlimited lifts it, and --ai-max-cost caps spend."],
   [["report", "--no-open"], "--no-open was removed. The report opens only when the output is a terminal"],
   [["replay", "BMA-0001", "--headless"], "--headless was removed. Use breakmyapp verify"],
   [["fix", "--all", "--headless", "--agent-timeout", "5"], "--agent-timeout was removed. Each agent run gets 15 minutes."],
