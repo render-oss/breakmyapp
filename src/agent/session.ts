@@ -2,14 +2,14 @@ import path from "node:path";
 import type { Page } from "playwright";
 import { readFileSync } from "node:fs";
 import type { DialogInfo, SessionContext } from "../browser/session.js";
-import { browserToday, linkTo, navigate, performAction, resolveLocator, settlesItself, uploadTarget, type NavigationResult } from "../browser/actions.js";
+import { browserToday, inspectLink, navigate, performAction, resolveLocator, settlesItself, uploadTarget, visibleNavigationLinks, type NavigationResult } from "../browser/actions.js";
 import type { Recorder } from "../core/recorder.js";
-import { canonicalUrl, namesRecord, NO_LIMIT, originOf, requestName, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, isRecordId, namesRecord, NO_LIMIT, originOf, requestName, routeParts, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
 import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
-import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesError, namesFailure, requestShows, type Baseline } from "../findings/assertion.js";
+import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesError, namesFailure, namesRequest, requestShows, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
-import { detect, failedApiCall, normalizeMessage, rateLimited, refusesInput, type DetectContext } from "../detectors/index.js";
+import { detect, failedApiCall, isTypedProbeMissing, normalizeMessage, rateLimited, refusesInput, resourceStem, typedProbeStatus, withoutTypedProbeMissing, type DetectContext } from "../detectors/index.js";
 import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import { replayOptions, type Account } from "../explorer/explore.js";
@@ -83,6 +83,10 @@ interface Hypothesis {
   assertion?: Assertion;
   url: string;
   steps: BrowserAction[];
+  /** Unlinked paths typed by the agent in `steps`, so replays keep ignoring their expected 404/410s. */
+  typedProbes: string[];
+  /** True when the last step in `steps` is an unlinked typed-probe navigation. */
+  endsOnTypedProbe: boolean;
   /** What the detectors saw during the agent's own steps, in load context like the replay. */
   seen: Candidate[];
 }
@@ -414,6 +418,14 @@ export class AgentSession {
   private readonly rejections = new Map<string, string[]>();
   /** Canonical URLs of the in-scope pages the agent has been on. */
   readonly visited = new Set<string>();
+  /** Canonical URLs of genuine navigation links observed in the current account context. */
+  private readonly knownLinks = new Set<string>();
+  /** Navigate step objects in `this.steps` that were unlinked typed probes (unlinked steps never carry `via`, so `reproductionSequences` preserves their identity). */
+  private readonly typedProbeSteps = new Set<BrowserAction>();
+  /** Canonical URL of the current page when opened via an unlinked typed probe. */
+  private currentTypedProbe?: string;
+  private hadCookies = false;
+  private hadLocalStorage = false;
 
   private constructor(
     private readonly recorder: Recorder,
@@ -426,6 +438,17 @@ export class AgentSession {
     session.ctx = await recorder.session.newContext();
     // A dialog stays open for the agent to read and answer with respond_dialog.
     session.ctx.holdDialogs = true;
+    const snapshot = await session.ctx.storageSnapshot();
+    session.hadCookies = (snapshot.state?.cookies.length ?? 0) > 0;
+    session.hadLocalStorage = (snapshot.state?.origins.find((entry) => entry.origin === session.origin)?.localStorage.length ?? 0) > 0;
+    // When the crawler never signed up for an account of its own, its discovered links share this
+    // session's initial auth context. When it did sign up, only non-record routes are shared.
+    const crawlerSignedUp = recorder.signups.addresses().length > 0;
+    for (const page of recorder.pages) {
+      if (page.status !== undefined && page.status >= 400) continue;
+      if (!crawlerSignedUp || !namesRecord(page.url)) session.rememberLinks([page.url]);
+      if (!crawlerSignedUp) session.rememberLinks(page.links);
+    }
     return session;
   }
 
@@ -493,7 +516,7 @@ export class AgentSession {
         case "get_console_errors":
           return { ok: true, data: { console_errors: summarizeCapture(this.sinceNavigate, this.origin, this.recorder.config.ignore).console_errors } };
         case "get_network_failures":
-          return { ok: true, data: { network_failures: summarizeCapture(this.sinceNavigate, this.origin, this.recorder.config.ignore).network_failures } };
+          return { ok: true, data: { network_failures: summarizeCapture(this.visibleSinceNavigate(), this.origin, this.recorder.config.ignore).network_failures } };
         case "inspect_element":
           return await this.inspect(input.ref ?? "");
         case "propose_bug":
@@ -591,16 +614,88 @@ export class AgentSession {
       path: routePath(page.url()),
       ...state,
       text: redactString(text),
-      ...this.newFailures(this.sinceNavigate),
+      ...this.newFailures(this.visibleSinceNavigate()),
       actions_used: this.actionsUsed,
       ...this.remainingActions(),
       steps_since_navigation: this.steps.map((step) => step.description),
     };
   }
 
+  /** Capture since the last navigation with expected typed-probe 404/410s removed when on a typed probe. */
+  private visibleSinceNavigate(): Capture {
+    return this.currentTypedProbe
+      ? withoutTypedProbeMissing(this.sinceNavigate, undefined, [this.currentTypedProbe], true, this.origin, this.recorder.config.ignore).capture
+      : this.sinceNavigate;
+  }
+
+  private rememberLinks(urls: Iterable<string>, exclude?: string): void {
+    for (const href of urls) {
+      try {
+        if (!inScope(href, this.origin)) continue;
+        const canonical = canonicalUrl(href);
+        if (exclude !== undefined && canonical === exclude) continue;
+        this.knownLinks.add(canonical);
+      } catch {
+        // Ignore malformed URLs.
+      }
+    }
+  }
+
+  private async rememberVisiblePageLinks(): Promise<void> {
+    let current: string | undefined;
+    try {
+      current = canonicalUrl(this.ctx.page.url());
+    } catch {
+      current = undefined;
+    }
+    this.rememberLinks(await visibleNavigationLinks(this.ctx.page), current);
+  }
+
+  /** Removes known record links whose deepest record (id + resource stem) was deleted by an accepted DELETE request. */
+  private dropDeletedLinks(capture: Capture): void {
+    const deleted: Array<{ id: string; stem?: string }> = [];
+    for (const event of capture.network) {
+      if (event.method.toUpperCase() !== "DELETE" || event.status === undefined || event.status < 200 || event.status >= 400) continue;
+      if (!inScope(event.url, this.origin)) continue;
+      try {
+        const parts = routeParts(event.url).slice(1).filter((part) => part.length > 0 && part !== "#" && part !== "#!");
+        let lastIndex = -1;
+        for (let index = 0; index < parts.length; index += 1) {
+          if (isRecordId(parts[index]!)) lastIndex = index;
+        }
+        if (lastIndex < 0) continue;
+        const stem = resourceStem(parts[lastIndex - 1]);
+        deleted.push({ id: parts[lastIndex]!.toLowerCase(), stem });
+      } catch {
+        // Ignore malformed URLs.
+      }
+    }
+    if (deleted.length === 0) return;
+    for (const link of [...this.knownLinks]) {
+      try {
+        const parts = routeParts(link).slice(1).filter((part) => part.length > 0 && part !== "#" && part !== "#!");
+        let lastIndex = -1;
+        for (let index = 0; index < parts.length; index += 1) {
+          if (isRecordId(parts[index]!)) lastIndex = index;
+        }
+        if (lastIndex < 0) continue;
+        const id = parts[lastIndex]!.toLowerCase();
+        const prev = parts[lastIndex - 1]?.toLowerCase();
+        if (deleted.some((item) => item.id === id && (!item.stem || !prev || prev.includes(item.stem)))) {
+          this.knownLinks.delete(link);
+        }
+      } catch {
+        // Ignore malformed URLs.
+      }
+    }
+  }
+
   private async listElements(request: ListRequest) {
     const discovery = await discover(this.ctx.page, this.origin);
     const pageUrl = canonicalUrl(this.currentUrl);
+    // Remember all in-scope navigation links (including hidden menu links, which clickLink advises
+    // opening via navigate_internal) while excluding self-links to the current page.
+    this.rememberLinks(discovery.links, pageUrl);
     const { data, refs } = this.lists.list(pageUrl, discovery, this.turn, this.visited, request, this.recorder.config.allowWrites);
     this.refs = refs;
     return { url: redactString(this.ctx.page.url()), ...data };
@@ -685,14 +780,25 @@ export class AgentSession {
     const capture: Capture = settled.blockedWrites?.length || !loadWrites ? settled : { ...settled, blockedWrites: loadWrites };
     if (navigated) this.loadWrites = settled.blockedWrites;
     const blocked = this.blockedWrites(pageUrl, action.description, capture, { actions: 1 });
-    if (action.kind !== "fill" && action.kind !== "select") await this.noteSignup(capture);
+    if (action.kind !== "fill" && action.kind !== "select") {
+      this.dropDeletedLinks(capture);
+      await this.noteSignup(capture);
+    }
     const landed = navigated && inScope(now, this.origin);
-    if (landed) this.visited.add(canonicalUrl(now));
+    if (navigated) this.currentTypedProbe = undefined;
+    if (landed) {
+      this.visited.add(canonicalUrl(now));
+      if (extra.navigation?.status === undefined || extra.navigation.status < 400) await this.rememberVisiblePageLinks();
+    }
     // The page of a record, as after a form that creates one: in a replay it has another number.
     if (landed && namesRecord(now)) action.lands = canonicalUrl(now);
     const effectiveContext: DetectContext = landed ? { kind: "load", sourceUrl: pageUrl, linkText: extra.linkText } : context;
+    const actionCapture =
+      !navigated && this.currentTypedProbe
+        ? withoutTypedProbeMissing(capture, undefined, [this.currentTypedProbe], false, this.origin, this.recorder.config.ignore, this.sinceNavigate).capture
+        : capture;
     const candidates = detect({
-      capture,
+      capture: actionCapture,
       pageUrl: landed ? canonicalUrl(now) : pageUrl,
       origin: this.origin,
       steps: [...this.steps],
@@ -726,7 +832,7 @@ export class AgentSession {
       ...(leads ? { reviewer_leads: leads } : {}),
       ...(dismissed.length ? { dialogs_dismissed: dismissed } : {}),
       ...blocked,
-      ...this.newFailures(capture),
+      ...this.newFailures(actionCapture),
       findings_recorded: recorded,
       ...this.remainingActions(),
     };
@@ -752,8 +858,16 @@ export class AgentSession {
    */
   private async noteSignup(capture: Capture): Promise<void> {
     if (!submitAccepted(capture, this.origin)) return;
+    const snapshot = await this.ctx.storageSnapshot();
+    const cookies = snapshot.state?.cookies ?? [];
+    const originStorage = snapshot.state?.origins.find((entry) => entry.origin === this.origin)?.localStorage ?? [];
+    const signedIn = this.beforePassword !== undefined && snapshot.key !== this.beforePassword;
+    const cleared = (this.hadCookies && cookies.length === 0) || (this.hadLocalStorage && originStorage.length === 0);
+    if (signedIn || cleared) this.knownLinks.clear();
+    if (signedIn) this.beforePassword = snapshot.key;
+    this.hadCookies = cookies.length > 0;
+    this.hadLocalStorage = originStorage.length > 0;
     const sinceLoad = reproductionSequences(this.steps)[0] ?? this.steps;
-    const signedIn = this.beforePassword !== undefined && (await this.ctx.storedState()) !== this.beforePassword;
     const signedUp = this.recorder.signups.submitted(sinceLoad, { accepted: true, signedIn });
     if (signedUp) this.account.setup = signedUp;
   }
@@ -995,39 +1109,66 @@ export class AgentSession {
     if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
     if (!isSafeToFollow(target, "", this.recorder.config.allowWrites)) return { ok: false, data: { error: `${routePath(new URL(target, this.origin).toString())} looks destructive. BreakMyApp never opens it.` } };
     const url = canonicalUrl(new URL(target, this.origin).toString());
-    // The address of a record, read from a link on this page: a replay in a new account finds the
-    // record through that link, where it has another number.
-    const via = namesRecord(url) ? await linkTo(this.ctx.page, url) : undefined;
+    let fromUrl: string | undefined;
+    try {
+      fromUrl = canonicalUrl(this.ctx.page.url());
+    } catch {
+      fromUrl = undefined;
+    }
+    // Inspect visible navigation links on the current page in one DOM snapshot: `via` lets a replay
+    // in a new account locate a renamed record ID, and self-links on the current URL do not prove
+    // another page links to it.
+    const inspection = await inspectLink(this.ctx.page, url);
+    const via = namesRecord(url) && fromUrl !== url ? inspection.via : undefined;
+    const positiveLink =
+      viaLink ||
+      (inspection.linked === true && fromUrl !== url) ||
+      this.knownLinks.has(url) ||
+      (!namesRecord(url) && this.recorder.pages.some((page) => (page.status === undefined || page.status < 400) && canonicalUrl(page.url) === url));
     this.ctx.resetCapture();
     // A dialog that opens while a page loads would stop the load, so it is dismissed as it opens.
     this.ctx.holdDialogs = false;
     const nav = await navigate(this.ctx, url).finally(() => {
       this.ctx.holdDialogs = true;
     });
+    // When DOM inspection fails ("unknown"), never fabricate a document broken-link finding without
+    // positive link evidence, while still keeping SPA API failures unsuppressed on 2xx loads.
+    const linked = positiveLink || (inspection.linked === "unknown" && nav.status !== 404 && nav.status !== 410);
     this.sinceNavigate = emptyCapture();
     this.beforePassword = undefined;
     const capture = await this.settleAndCapture();
     const blocked = this.blockedWrites(url, "loading the page", capture, { page: true });
     this.loadWrites = capture.blockedWrites;
     this.visited.add(url);
+    if (!nav.error && inScope(this.ctx.page.url(), this.origin) && (nav.status === undefined || nav.status < 400)) {
+      await this.rememberVisiblePageLinks();
+    }
     // A navigation after interactions extends the sequence so a reload can show state that did not persist.
     // A navigation after nothing but navigations starts a new sequence.
     const navigateStep: BrowserAction = { kind: "navigate", url, description: routePath(url) };
     // The link is on the page the steps before this one end on, so it is of use only with them.
-    if (this.steps.some((step) => step.kind !== "navigate")) this.steps.push(via ? { ...navigateStep, via } : navigateStep);
-    else this.steps = [navigateStep];
+    const extendsSteps = this.steps.some((step) => step.kind !== "navigate");
+    const recordedStep = extendsSteps && via ? { ...navigateStep, via } : navigateStep;
+    if (extendsSteps) this.steps.push(recordedStep);
+    else this.steps = [recordedStep];
+    if (!linked) this.typedProbeSteps.add(recordedStep);
     this.refs.clear();
-    const context: DetectContext = { kind: "load" };
-    // A 404 for a path the agent typed is expected: it probes for pages that may not exist.
+    // A 404 or 410 for an unlinked path the agent typed is expected: on a server-rendered app the
+    // document answers 404, and on an SPA the shell answers 200 while its data read answers 404.
     // A 404 behind a link the site shows is a broken link, so it stays a finding.
-    const probe = !viaLink && (nav.status === 404 || nav.status === 410);
+    const context: DetectContext = linked ? { kind: "load" } : { kind: "load", typedProbe: true };
+    const probeStatus = !linked
+      ? typedProbeStatus({ capture, pageUrl: url, origin: this.origin, navigation: nav, ignore: this.recorder.config.ignore })
+      : undefined;
+    // Only keep in-page typed-probe filtering active when the typed load itself actually missed.
+    this.currentTypedProbe = !linked && probeStatus !== undefined ? url : undefined;
     const candidates = detect({
       capture,
       pageUrl: url,
       origin: this.origin,
       steps: [...this.steps],
       context,
-      navigation: probe ? undefined : nav,
+      navigation: nav,
       isLanding: false,
       ignore: this.recorder.config.ignore,
     });
@@ -1035,8 +1176,11 @@ export class AgentSession {
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, context, await replayOptions(this.ctx, this.account))));
     const title = await this.ctx.page.title().catch(() => "");
     this.loadText = nav.error ? "" : await this.readableText(REVIEW_TEXT_CHARS);
-    const leads = !nav.error && !probe ? await this.surveyOnce() : undefined;
+    const leads = !nav.error && !probeStatus ? await this.surveyOnce() : undefined;
     const echoes = nav.error ? [] : await this.echoes();
+    const visibleCapture = !linked
+      ? withoutTypedProbeMissing(capture, nav, [url], true, this.origin, this.recorder.config.ignore).capture
+      : capture;
     return {
       ok: !nav.error,
       data: {
@@ -1047,9 +1191,9 @@ export class AgentSession {
         ...(nav.error ? {} : { text: redactString(await this.readableText(PAGE_EXCERPT_CHARS)) }),
         ...(echoes.length ? { shown_again: echoes } : {}),
         ...(leads ? { reviewer_leads: leads } : {}),
-        ...this.newFailures(capture),
+        ...this.newFailures(visibleCapture),
         findings_recorded: recorded,
-        ...(probe ? { note: `A ${nav.status} for a path you typed is expected and is not a finding. Report a missing page only when a link on the site points to it.` } : {}),
+        ...(probeStatus ? { note: `A ${probeStatus} for a path you typed is expected and is not a finding. Report a missing page only when a link on the site points to it.` } : {}),
         ...blocked,
       },
     };
@@ -1104,6 +1248,38 @@ export class AgentSession {
     }
     const elementInvalid = stated.map((check) => elementCheckError(steps, check)).find(Boolean);
     if (elementInvalid) return { ok: false, data: { error: elementInvalid } };
+    const typedProbes = [...new Set(steps.filter((step) => this.typedProbeSteps.has(step) && step.url).map((step) => step.url!))];
+    const lastStep = steps.at(-1);
+    const endsOnTypedProbe = lastStep !== undefined && this.typedProbeSteps.has(lastStep);
+    if (typedProbes.length > 0) {
+      const cleaned = withoutTypedProbeMissing(this.sinceNavigate, undefined, typedProbes, endsOnTypedProbe, this.origin, this.recorder.config.ignore).capture;
+      for (const check of stated) {
+        if (check.kind !== "http_status") continue;
+        const code = Number(check.value);
+        if (Number.isFinite(code) && code < 400) continue;
+        const matching = this.sinceNavigate.network.filter((event) => namesRequest(check, event) && ((event.status ?? 0) >= 400 || event.failure !== undefined));
+        const remaining = cleaned.network.filter((event) => namesRequest(check, event) && ((event.status ?? 0) >= 400 || event.failure !== undefined));
+        const syntheticMissing =
+          matching.length === 0 &&
+          (code === 404 || code === 410) &&
+          check.url !== undefined &&
+          typedProbes.some((probeUrl) => {
+            const probeEvent: NetworkEvent = { method: check.method ?? "GET", url: check.url!, status: code, resourceType: "fetch" };
+            if (isTypedProbeMissing(probeEvent, probeUrl, this.sinceNavigate, this.origin, this.recorder.config.ignore)) return true;
+            try {
+              return canonicalUrl(check.url!) === canonicalUrl(probeUrl);
+            } catch {
+              return false;
+            }
+          });
+        if ((matching.length > 0 && remaining.length === 0) || syntheticMissing) {
+          return {
+            ok: false,
+            data: { error: "A 404 or 410 for a path you typed is expected and is not a finding. Report a missing page only when a link on the site points to it." },
+          };
+        }
+      }
+    }
     let proposal = input;
     let review: { reason: string; changed: string[] } | undefined;
     if (this.options.review) {
@@ -1143,12 +1319,14 @@ export class AgentSession {
       ]),
       url: canonicalUrl(this.currentUrl),
       steps: steps.map((step) => ({ ...step })),
+      typedProbes,
+      endsOnTypedProbe,
       seen: detect({
         capture: this.sinceNavigate,
         pageUrl: canonicalUrl(this.currentUrl),
         origin: this.origin,
         steps,
-        context: { kind: "load" },
+        context: typedProbes.length > 0 ? { kind: "load", typedProbe: endsOnTypedProbe, typedProbes } : { kind: "load" },
         isLanding: false,
         ignore: this.recorder.config.ignore,
       }),
@@ -1263,7 +1441,7 @@ export class AgentSession {
       }))
       .catch(() => ({ title: "", values: [] as string[] }));
     const text = await this.readableText(REVIEW_TEXT_CHARS);
-    const failures = reviewFailures(this.sinceNavigate, this.origin, this.recorder.config.ignore);
+    const failures = reviewFailures(this.visibleSinceNavigate(), this.origin, this.recorder.config.ignore);
     const shortSteps = reproductionSequences(steps)[0] ?? steps;
     const hasInPageAction = shortSteps.length > 1 && shortSteps[0]?.kind === "navigate" && canonicalUrl(shortSteps[0].url ?? "") === canonicalUrl(this.currentUrl);
     const pageTextBefore = hasInPageAction && this.loadText && this.loadText !== text ? redactString(this.loadText) : undefined;
@@ -1382,6 +1560,19 @@ export class AgentSession {
     // The finding the hypothesis was attached to instead of becoming a new one, and its status before.
     let attached: { id: string; status: Finding["status"] } | undefined;
     const origin = this.origin;
+    const probeContext: DetectContext =
+      hypothesis.typedProbes.length > 0
+        ? { kind: "load", typedProbe: hypothesis.endsOnTypedProbe, typedProbes: hypothesis.typedProbes }
+        : { kind: "load" };
+    const cleanReplay = (rawCapture: Capture, rawNavigation: NavigationResult | undefined, values: ReplayValues) =>
+      withoutTypedProbeMissing(
+        rawCapture,
+        rawNavigation,
+        hypothesis.typedProbes.map((probeUrl) => values.records.inReplay(probeUrl)),
+        hypothesis.endsOnTypedProbe,
+        origin,
+        this.recorder.config.ignore,
+      );
     const verifier = async (seen: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues): Promise<Assertion | boolean> => {
       // A replay that signed up with an address of its own shows that address. The detectors and the
       // evidence get what it saw in the recorded values; the stated checks are held against the page in the replay's.
@@ -1392,13 +1583,14 @@ export class AgentSession {
         origin,
         steps: hypothesis.steps,
         // Load context, so site-wide failures that are already recorded keep their known signature.
-        context: { kind: "load" },
+        context: probeContext,
         navigation: values.recorded(navigation),
         isLanding: false,
         ignore: this.recorder.config.ignore,
       });
       // The checks the agent stated come first, and all must hold. Only they can prove the hypothesis.
-      if (stated && control !== true && (await bugShows(values.fresh(stated), { capture: seen, navigation, page, steps: values.steps(hypothesis.steps), baseline }))) {
+      const cleaned = cleanReplay(seen, navigation, values);
+      if (stated && control !== true && (await bugShows(values.fresh(stated), { capture: cleaned.capture, navigation: cleaned.navigation, page, steps: values.steps(hypothesis.steps), baseline }))) {
         // A stated console error or request that the run already holds is that finding seen again, as for the detectors below.
         const failuresOnly = checksOf(stated).every(namesFailure);
         known = failuresOnly ? this.knownFailure(hypothesis, deterministic) : undefined;
@@ -1406,7 +1598,7 @@ export class AgentSession {
           observed = { console: known.failure.evidence.console, network: known.failure.evidence.network, summary: known.failure.evidence.summary };
           return known.failure.assertion ?? true;
         }
-        observed = statedEvidence(stated, capture, values.recorded(page.url()));
+        observed = statedEvidence(stated, values.recorded(cleaned.capture), values.recorded(page.url()));
         return stated;
       }
       // Failures already recorded in this run are not evidence for a new hypothesis. This includes
@@ -1453,7 +1645,7 @@ export class AgentSession {
     const recordUnclaimed = () =>
       (recording ??= unclaimed
         ? (async () => {
-            const otherIds = await this.recorder.record(unclaimed, { kind: "load" }, await replayOptions(this.ctx, this.account));
+            const otherIds = await this.recorder.record(unclaimed, probeContext, await replayOptions(this.ctx, this.account));
             return this.recorder.findings.find((item) => otherIds.includes(item.id));
           })()
         : Promise.resolve(undefined));

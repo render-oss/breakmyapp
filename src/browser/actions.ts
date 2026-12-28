@@ -1,7 +1,7 @@
 import type { Locator as PwLocator, Page } from "playwright";
 import type { BrowserAction, Locator } from "../core/types.js";
 import type { SessionContext } from "./session.js";
-import { canonicalUrl, routeHash, sameDocument, sameRoute } from "../core/scope.js";
+import { canonicalUrl, isNavigationHref, routeHash, sameDocument, sameRoute } from "../core/scope.js";
 import { listedAs } from "../explorer/discover.js";
 import { netErrorCode } from "./engines.js";
 import { isUploadKind, syntheticFile } from "./files.js";
@@ -82,13 +82,21 @@ async function submitTarget(page: Page, locator: Locator): Promise<PwLocator> {
   return byRoleAndName(page, locator.role, locator.name);
 }
 
-/** The links a visitor can see on the page: where each points, and its text. */
+/** The navigation links a visitor can see on the page: where each points, and its text. */
 async function visibleLinks(page: Page): Promise<Array<{ href: string; name: string }>> {
   const links = await page
     .locator("a[href]")
     .filter({ visible: true })
-    .evaluateAll((anchors) => anchors.map((anchor) => ({ href: (anchor as HTMLAnchorElement).href, name: (anchor.getAttribute("aria-label") ?? anchor.textContent ?? "").replace(/\s+/g, " ").trim() })));
+    .evaluateAll((anchors) =>
+      anchors.map((anchor) => ({
+        rawHref: anchor.getAttribute("href") ?? "",
+        download: anchor.hasAttribute("download"),
+        href: (anchor as HTMLAnchorElement).href,
+        name: (anchor.getAttribute("aria-label") ?? anchor.textContent ?? "").replace(/\s+/g, " ").trim(),
+      })),
+    );
   return links.flatMap((link) => {
+    if (!isNavigationHref(link.rawHref, link.download)) return [];
     try {
       return [{ href: canonicalUrl(link.href), name: link.name }];
     } catch {
@@ -117,22 +125,46 @@ async function addressOf(page: Page, locator: Locator): Promise<string | undefin
   return href ? canonicalUrl(href) : undefined;
 }
 
+export interface LinkInspection {
+  /** True when a visible navigation link points to the URL, false when none does, or "unknown" if the page could not be read. */
+  linked: boolean | "unknown";
+  /** Role-and-name locator for the link when its name uniquely resolves to the URL on this page. */
+  via?: Locator;
+}
+
+/**
+ * Inspect visible navigation links on `page` in one DOM snapshot to determine whether any points to
+ * `url` and, if so, whether its visible name uniquely identifies it for replay (`via`).
+ */
+export async function inspectLink(page: Page, url: string): Promise<LinkInspection> {
+  let links: Array<{ href: string; name: string }>;
+  try {
+    links = await visibleLinks(page);
+  } catch {
+    return { linked: "unknown" };
+  }
+  const target = canonicalUrl(url);
+  const matching = links.filter((link) => link.href === target);
+  if (matching.length === 0) return { linked: false };
+  const named = matching.find((link) => link.name.length > 0 && links.find((other) => other.name === link.name)?.href === target);
+  return { linked: true, ...(named ? { via: { role: "link", name: named.name } } : {}) };
+}
+
 /**
  * The link on the page that points to this address, by role and name, for the `via` of a navigate
  * step. Undefined when no visible link points there, or when its name finds another link first.
  */
 export async function linkTo(page: Page, url: string): Promise<Locator | undefined> {
+  return (await inspectLink(page, url)).via;
+}
+
+/** Canonical URLs of visible navigation links on `page`, or empty when the page cannot be read. */
+export async function visibleNavigationLinks(page: Page): Promise<string[]> {
   try {
-    const target = canonicalUrl(url);
-    for (const link of await visibleLinks(page)) {
-      if (link.href !== target || !link.name) continue;
-      const via: Locator = { role: "link", name: link.name };
-      if ((await addressOf(page, via)) === target) return via;
-    }
+    return [...new Set((await visibleLinks(page)).map((link) => link.href))];
   } catch {
-    // A page that is navigating away has no links to read.
+    return [];
   }
-  return undefined;
 }
 
 /**
