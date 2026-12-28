@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { checkKey, compareWithBaseline, countChanges, labelFindings, matchFindings, resolveBaseline, stableSignature } from "../../src/findings/baseline.js";
+import { checkKey, compareWithBaseline, countChanges, labelFindings, matchFindings, occurrenceSignatures, resolveBaseline, stableSignature } from "../../src/findings/baseline.js";
 import { addIgnore, applyIgnores, IGNORE_FILE, loadIgnores, removeIgnore } from "../../src/findings/ignore.js";
 import { computeScore, countFindings } from "../../src/findings/score.js";
 import type { LoadedRun } from "../../src/core/runs.js";
@@ -125,9 +125,101 @@ describe("matching findings between runs", () => {
     expect(pairs.get(now)).toBe(mobile);
     expect(pairs.get(other)).toBe(desktop);
   });
+
+  it("matches a folded shared-handler finding when crawl order visits another route first, without rewriting route-less net signatures", () => {
+    const before = finding({
+      id: "BMA-0001",
+      url: "http://127.0.0.1:4100/",
+      route: "/",
+      signature: "js:/:click:typeerror: cannot access properties of undefined",
+      occurrences: ["/projects/12?tab=open"],
+      assertion: { kind: "no_page_error", value: "TypeError: x is undefined" },
+    });
+    const swapped = finding(
+      {
+        id: "BMA-0004",
+        url: "https://pr.example.com/projects/99",
+        route: "/projects/99",
+        signature: "js:/projects/:id:click:typeerror: cannot access properties of undefined",
+        occurrences: ["/"],
+        assertion: { kind: "no_page_error", value: "TypeError: x is undefined" },
+      },
+      "https://pr.example.com",
+    );
+    const singleRoute = finding(
+      {
+        id: "BMA-0005",
+        url: "https://pr.example.com/projects/99",
+        route: "/projects/99",
+        signature: "js:/projects/:id:click:typeerror: cannot access properties of undefined",
+        assertion: { kind: "no_page_error", value: "TypeError: x is undefined" },
+      },
+      "https://pr.example.com",
+    );
+    expect(occurrenceSignatures(before)).toEqual(["js:/projects/:id:click:typeerror: cannot access properties of undefined"]);
+    expect(matchFindings([swapped], [before]).get(swapped)).toBe(before);
+    expect(matchFindings([singleRoute], [before]).get(singleRoute)).toBe(before);
+
+    const rootNet = finding({ url: "http://127.0.0.1:4100/", route: "/", signature: "net:GET:/:500", occurrences: ["/about"] });
+    expect(occurrenceSignatures(rootNet)).toEqual([]);
+  });
 });
 
 describe("labels", () => {
+  it("treats pre-0.6.3 duplicate per-route baseline findings as seen when folded into occurrences, but replays them if absent from occurrences", async () => {
+    const baseRoot = finding({
+      id: "BMA-0001",
+      url: "http://127.0.0.1:4100/",
+      route: "/",
+      signature: "js:/:click:typeerror: boom",
+      assertion: { kind: "no_page_error", value: "TypeError: boom" },
+    });
+    const baseDash = finding({
+      id: "BMA-0002",
+      url: "http://127.0.0.1:4100/dashboard",
+      route: "/dashboard",
+      signature: "js:/dashboard:click:typeerror: boom",
+      assertion: { kind: "no_page_error", value: "TypeError: boom" },
+    });
+
+    const folded = [
+      finding({
+        id: "BMA-0001",
+        url: "http://127.0.0.1:4100/",
+        route: "/",
+        signature: "js:/:click:typeerror: boom",
+        occurrences: ["/dashboard"],
+        assertion: { kind: "no_page_error", value: "TypeError: boom" },
+      }),
+    ];
+    expect(labelFindings(folded, [baseRoot, baseDash])).toEqual([]);
+    expect(folded[0]?.change).toBe("open");
+
+    const fixedOnDash = [
+      finding({
+        id: "BMA-0001",
+        url: "http://127.0.0.1:4100/",
+        route: "/",
+        signature: "js:/:click:typeerror: boom",
+        assertion: { kind: "no_page_error", value: "TypeError: boom" },
+      }),
+    ];
+    const comparison = await compareWithBaseline(fixedOnDash, run([baseRoot, baseDash]), {
+      target: "http://127.0.0.1:4100/",
+      writes: { allowWrites: false, writeOrigins: [] },
+      verify: verifyAs({ "BMA-0002": "fixed" }),
+    });
+    expect(comparison.fixed.map((entry) => entry.id)).toEqual(["BMA-0002"]);
+
+    // A suspected folded finding paired with a suspected baseline entry must not suppress a confirmed occurrence route from replay.
+    const suspectedBaseRoot = finding({ ...baseRoot, status: "suspected" });
+    const suspectedFolded = [finding({ ...folded[0]!, status: "suspected" })];
+    expect(labelFindings(suspectedFolded, [suspectedBaseRoot, baseDash])).toEqual([baseDash]);
+
+    // A confirmed ignored folded finding covers its folded occurrence routes consistently with its primary paired baseline entry.
+    const ignoredFolded = [finding({ ...folded[0]!, ignored: "known" })];
+    expect(labelFindings(ignoredFolded, [baseRoot, baseDash])).toEqual([]);
+  });
   it("labels new, still open, and flaky, and returns the baseline's confirmed findings this run did not see", () => {
     const kept = finding({ id: "BMA-0001", signature: "kept" });
     const shaky = finding({ id: "BMA-0002", signature: "shaky" });
@@ -244,6 +336,51 @@ describe("the ignore file", () => {
     expect(removeIgnore(project, later[0]!)).toBeDefined();
     expect(applyIgnores(later, loadIgnores(project))).toBe(0);
     expect(later[0]!.ignored).toBeUndefined();
+  });
+
+  it("ignores a folded finding when any occurrence route matches pre-0.6.3 per-route entries, collapses them on update, and removes all of them on --remove", () => {
+    const project = mkdtempSync(path.join(os.tmpdir(), "bma-ignore-folded-"));
+    const atRoot = finding({
+      url: "http://127.0.0.1:4100/",
+      route: "/",
+      signature: "js:/:click:typeerror: boom",
+      assertion: { kind: "no_page_error", value: "TypeError: boom" },
+    });
+    const onProject = finding({
+      url: "http://127.0.0.1:4100/projects/12",
+      route: "/projects/12",
+      signature: "js:/projects/:id:click:typeerror: boom",
+      assertion: { kind: "no_page_error", value: "TypeError: boom" },
+    });
+    addIgnore(project, atRoot, "Old root ignore", new Date("2026-12-26T10:00:00Z"));
+    addIgnore(project, onProject, "Old project ignore", new Date("2026-12-26T10:00:00Z"));
+    expect(loadIgnores(project)).toHaveLength(2);
+
+    const foldedAtRoot = finding(
+      {
+        url: "https://pr.example.com/",
+        route: "/",
+        signature: "js:/:click:typeerror: boom",
+        occurrences: ["/projects/99?sort=name"],
+        assertion: { kind: "no_page_error", value: "TypeError: boom" },
+      },
+      "https://pr.example.com",
+    );
+    expect(applyIgnores([foldedAtRoot], loadIgnores(project))).toBe(1);
+    expect(foldedAtRoot.ignored).toBe("Old root ignore");
+
+    // Removing the folded finding must drop both pre-0.6.3 entries so re-applying leaves it unignored.
+    expect(removeIgnore(project, foldedAtRoot)).toBeDefined();
+    expect(loadIgnores(project)).toEqual([]);
+    expect(applyIgnores([foldedAtRoot], loadIgnores(project))).toBe(0);
+    expect(foldedAtRoot.ignored).toBeUndefined();
+
+    // Updating the reason collapses both pre-0.6.3 duplicate entries into one.
+    addIgnore(project, atRoot, "Old root ignore", new Date("2026-12-26T10:00:00Z"));
+    addIgnore(project, onProject, "Old project ignore", new Date("2026-12-26T10:00:00Z"));
+    addIgnore(project, foldedAtRoot, "Known shared header crash", new Date("2026-12-27T10:00:00Z"));
+    expect(loadIgnores(project)).toHaveLength(1);
+    expect(loadIgnores(project)[0]?.reason).toBe("Known shared header crash");
   });
 
   it("leaves ignored findings out of the counts and the score", () => {

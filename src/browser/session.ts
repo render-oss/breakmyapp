@@ -476,9 +476,13 @@ export class SessionContext {
 
   /**
    * Run a click or a submit that may open a confirm dialog. When the confirm is dismissed under
-   * guard, the state-changing requests the page then sends to its own origin or its API (isAppTraffic), other than a GraphQL query (isGraphQLRead), are held back and
-   * recorded with HELD_AFTER_DISMISS. The route is set before the action: a browser answers no
-   * routing command while a dialog is open. Requests before the dismissal pass as always.
+   * guard, the state-changing requests the page then sends to its own origin or its API
+   * (isAppTraffic), other than a GraphQL query (isGraphQLRead), are held back and recorded with
+   * HELD_AFTER_DISMISS. ConnectRPC/gRPC-Web POSTs stay held here because Protobuf POST bodies carry
+   * no wire-level side-effect-free guarantee (unlike parsed GraphQL queries), while heldWrites
+   * filters out `rpcRead` so background Connect polls do not trigger false dismissed-confirm
+   * findings. The route is set before the action: a browser answers no routing command while a
+   * dialog is open. Requests before the dismissal pass as always.
    */
   async guarding<T>(run: () => Promise<T>): Promise<T> {
     if (!this.guardDismiss && !this.armed?.guard) return run();

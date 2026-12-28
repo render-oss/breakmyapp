@@ -10,7 +10,8 @@ import { retargetSteps } from "../../src/findings/verify.js";
 import { renderTest } from "../../src/report/tests.js";
 import { renderBrief } from "../../src/fix/brief.js";
 import { CLAUDE_LINK_LIMIT, claudeLink, codexLink, fixAllPrompt, fixPrompt, projectPath, verifyCommand, type FixContext } from "../../src/fix/prompt.js";
-import { frameHints, matchTrackedFile, searchStrings, textHints } from "../../src/fix/sources.js";
+import { parseStackFrames } from "../../src/core/stack.js";
+import { frameHints, matchTrackedFile, searchStrings, stackFrames, textHints } from "../../src/fix/sources.js";
 import { defaultAgent, interactiveArgs } from "../../src/fix/launch.js";
 import { commentBody } from "../../action/body.mjs";
 import type { Assertion, Finding } from "../../src/core/types.js";
@@ -238,6 +239,39 @@ describe("source hints", () => {
       ["src/widget.ts", "src/signup.tsx"],
     );
     expect(hints[0]).toMatchObject({ file: "src/widget.ts", line: 2 });
+  });
+
+  it("extracts stack frames across Chromium, Firefox, WebKit, quoted console messages, and multi-URL lines", () => {
+    const text = [
+      "TypeError: boom",
+      "    at handle (http://app.test/a.js:10:5)",
+      "click@https://app.test/b.js:22:9",
+      "http://app.test/c.js:3:4",
+      "Error loading http://cdn.test/x.js in 'http://app.test/d.js:7:8' from (http://app.test/e.js:9:1), see [http://app.test/f.js:11:2].",
+      "Ignore https://api.vendor.com/slots?from=09:30:00Z and http://localhost:8080.",
+    ].join("\n");
+    expect(parseStackFrames(text)).toEqual([
+      { url: "http://app.test/a.js", line: 10, column: 5 },
+      { url: "https://app.test/b.js", line: 22, column: 9 },
+      { url: "http://app.test/c.js", line: 3, column: 4 },
+      { url: "http://app.test/d.js", line: 7, column: 8 },
+      { url: "http://app.test/e.js", line: 9, column: 1 },
+      { url: "http://app.test/f.js", line: 11, column: 2 },
+    ]);
+    expect(
+      stackFrames({
+        evidence: {
+          console: [
+            { type: "pageerror", text: "See http://app.test/a.js:10:5", stack: "at handle (http://app.test/a.js:10:5)\nfn@http://app.test/b.js:2:3" },
+          ],
+          network: [],
+          summary: "",
+        },
+      }),
+    ).toEqual([
+      { url: "http://app.test/a.js", line: 10, column: 5 },
+      { url: "http://app.test/b.js", line: 2, column: 3 },
+    ]);
   });
 
   it("searches tracked files for the wrong text and the link's href, code before prose", () => {
