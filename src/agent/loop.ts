@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Recorder } from "../core/recorder.js";
 import { plural } from "../core/output.js";
-import { canonicalUrl, routePath } from "../core/scope.js";
+import { canonicalUrl, NO_LIMIT, routePath } from "../core/scope.js";
 import { AgentSession } from "./session.js";
 import { reviewHypothesis, surveyPage, type ReviewRequest, type ReviewVerdict, type SurveyRequest } from "./review.js";
 import { addUsage, formatUsage, totalTokens, uncachedTokens, ZERO_USAGE, type Provider, type ProviderTurn, type TokenUsage, type ToolResultMessage } from "./provider.js";
@@ -79,14 +79,14 @@ A stronger reviewing model checks every propose_bug before the replay, and it ca
 /** How many times the loop asks the model to go on after it stops with most of the budget left. */
 const MAX_NUDGES = 2;
 
-function initialMessage(recorder: Recorder, maxActions: number): string {
+function initialMessage(recorder: Recorder, maxActions: number, costBounded: boolean): string {
   const pages = recorder.pages
     .map((page) => `- ${routePath(page.url)}${page.title ? ` (${page.title})` : ""}${page.status && page.status >= 400 ? ` HTTP ${page.status}` : ""}: ${page.links.length} links, ${page.buttons.length} buttons, ${page.forms.length} forms`)
     .join("\n");
   const findings = recorder.findings.map((finding) => `- ${finding.id} [${finding.status}] (${finding.route}) ${finding.title}`).join("\n");
   return [
     `Target: ${recorder.config.origin}`,
-    `Action budget: ${maxActions} browser actions.`,
+    `Action budget: ${maxActions === NO_LIMIT ? `unlimited (bounded by the run's ${costBounded ? "cost" : "token"} cap; stop when nothing in scope is left to try)` : `${maxActions} browser actions`}.`,
     `State-changing forms ${recorder.config.allowWrites ? "may be submitted with test data." : "must not be submitted (the user did not pass --allow-writes). Test validation without submitting them."}`,
     `Test data tag: ${recorder.config.runTag ?? "none"}. Put it in every name, email, and title you type, for example "Test project ${recorder.config.runTag ?? ""}", or leave out the value in fill_input to get a tagged value.`,
     ...(recorder.config.allowDeletes ? ["Delete buttons may be clicked only on records this run created. Create a record before you test deleting one."] : []),
@@ -116,7 +116,9 @@ function unvisitedPages(recorder: Recorder, session: AgentSession): string[] {
 function nudgeMessage(recorder: Recorder, session: AgentSession, maxActions: number): string {
   const pages = unvisitedPages(recorder, session);
   return [
-    `You used ${session.actionsUsed} of ${maxActions} actions. Most of the budget is left, so keep exploring.`,
+    maxActions === NO_LIMIT
+      ? `You used ${plural(session.actionsUsed, "action")}, and pages from the crawl remain unvisited.`
+      : `You used ${session.actionsUsed} of ${maxActions} actions. Most of the budget is left, so keep exploring.`,
     pages.length > 0
       ? `Pages from the crawl you have not visited:\n${pages.map((page) => `- ${page}`).join("\n")}`
       : "You have visited every page from the crawl. Go deeper on them: forms, filters, menus, edge-case input, and sequences that depend on earlier state.",
@@ -132,12 +134,39 @@ export function describeModels(options: Pick<AgentLoopOptions, "provider" | "rev
 export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions): Promise<AgentLoopResult> {
   const log = options.log ?? (() => undefined);
   const reviewer = options.reviewer;
+  let usage: TokenUsage = ZERO_USAGE;
   let reviewUsage: TokenUsage = ZERO_USAGE;
   const calls: CallUsage[] = [];
   let steps = 0;
+  // The spend of both roles, or undefined when either model has no known price.
+  const spent = (): number | undefined => {
+    const explore = estimateCost(options.provider.model, usage);
+    const check = reviewer ? estimateCost(reviewer.model, reviewUsage) : 0;
+    return explore === undefined || check === undefined ? undefined : explore + check;
+  };
+  const spendOrCancelStop = (): string | undefined => {
+    const stop = recorder.shouldStop();
+    if (stop) return stop;
+    // Cache reads are cheap and are most of a long run, so the cap counts the tokens processed in full.
+    if (uncachedTokens(usage) + uncachedTokens(reviewUsage) >= options.maxTokens) {
+      return `reached the token limit of ${options.maxTokens} (tokens not served from the prompt cache)`;
+    }
+    const cost = spent();
+    if (options.maxCostUsd !== undefined && cost !== undefined && cost >= options.maxCostUsd) {
+      return `reached the cost limit of ${formatCost(options.maxCostUsd)}`;
+    }
+    return undefined;
+  };
+  const budgetStop = (): string | undefined =>
+    spendOrCancelStop() ?? (steps >= options.maxSteps ? `reached the limit of ${plural(options.maxSteps, "model step")}` : undefined);
   // A failed or unreadable review lets the hypothesis go on as proposed: the replay still decides.
   const review = reviewer
     ? async (request: ReviewRequest): Promise<ReviewVerdict | undefined> => {
+        const stop = spendOrCancelStop();
+        if (stop) {
+          log(`review skipped (${stop}); the hypothesis goes on unreviewed`);
+          return undefined;
+        }
         try {
           const result = await reviewHypothesis(reviewer, request);
           reviewUsage = addUsage(reviewUsage, result.usage);
@@ -154,6 +183,7 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
   // A failed survey gives no leads; the agent explores the page on its own.
   const survey = reviewer
     ? async (request: SurveyRequest): Promise<string[]> => {
+        if (spendOrCancelStop()) return [];
         try {
           const result = await surveyPage(reviewer, request);
           reviewUsage = addUsage(reviewUsage, result.usage);
@@ -168,16 +198,10 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
     : undefined;
   const session = await AgentSession.start(recorder, options.maxActions, { review, survey });
   const before = new Set(recorder.findings.map((finding) => finding.id));
-  let usage: TokenUsage = ZERO_USAGE;
   let stoppedBecause = "the agent finished";
   let nudges = 0;
-  // The spend of both roles, or undefined when either model has no known price.
-  const spent = (): number | undefined => {
-    const explore = estimateCost(options.provider.model, usage);
-    const check = reviewer ? estimateCost(reviewer.model, reviewUsage) : 0;
-    return explore === undefined || check === undefined ? undefined : explore + check;
-  };
-  if (options.maxCostUsd !== undefined && spent() === undefined) {
+  const costBounded = options.maxCostUsd !== undefined && spent() !== undefined;
+  if (options.maxCostUsd !== undefined && !costBounded) {
     log(`no price is known for ${reviewer ? `${options.provider.model} or ${reviewer.model}` : options.provider.model}, so --ai-max-cost cannot be enforced; the token cap still applies`);
   }
   // Every exploring request goes through here, so the usage log has one line per model step.
@@ -187,7 +211,7 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
     return turn;
   };
   try {
-    const opening = initialMessage(recorder, options.maxActions);
+    const opening = initialMessage(recorder, options.maxActions, costBounded);
     let turn = explored(await options.provider.start(reviewer ? SYSTEM_PROMPT + REVIEW_PROMPT : SYSTEM_PROMPT, opening), [["opening", opening.length]]);
     while (true) {
       steps += 1;
@@ -201,10 +225,28 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
       }
       if (turn.toolCalls.length === 0) {
         if (turn.text) log(`agent: ${turn.text.slice(0, 300)}`);
+        const over = spendOrCancelStop();
+        if (over) {
+          stoppedBecause = over;
+          break;
+        }
         // A model that stops with most of the budget left usually ran out of ideas, not of pages.
-        if (nudges < MAX_NUDGES && budgetMostlyLeft(session.actionsUsed, options.maxActions)) {
+        const shouldNudge =
+          options.maxActions === NO_LIMIT
+            ? unvisitedPages(recorder, session).length > 0
+            : budgetMostlyLeft(session.actionsUsed, options.maxActions);
+        if (nudges < MAX_NUDGES && shouldNudge) {
+          const stepStop = budgetStop();
+          if (stepStop) {
+            stoppedBecause = stepStop;
+            break;
+          }
           nudges += 1;
-          log(`agent stopped after ${session.actionsUsed} of ${plural(options.maxActions, "action")}; asking it to go on`);
+          log(
+            options.maxActions === NO_LIMIT
+              ? `agent stopped after ${plural(session.actionsUsed, "action")} with unvisited pages; asking it to go on`
+              : `agent stopped after ${session.actionsUsed} of ${plural(options.maxActions, "action")}; asking it to go on`,
+          );
           const nudge = nudgeMessage(recorder, session, options.maxActions);
           turn = explored(await options.provider.prompt(nudge), [["nudge", nudge.length]]);
           continue;
@@ -214,27 +256,14 @@ export async function runAgentLoop(recorder: Recorder, options: AgentLoopOptions
       const results: ToolResultMessage[] = [];
       session.turn = steps;
       for (const call of turn.toolCalls) {
+        if (recorder.shouldStop()) break;
         log(`agent → ${call.name} ${JSON.stringify(call.input).slice(0, 120)}`);
         const result = await session.call(call.name, call.input);
         results.push({ id: call.id, content: JSON.stringify(result.data), isError: !result.ok, image: result.image });
       }
-      const stop = recorder.shouldStop();
+      const stop = budgetStop();
       if (stop) {
         stoppedBecause = stop;
-        break;
-      }
-      if (steps >= options.maxSteps) {
-        stoppedBecause = `reached the limit of ${plural(options.maxSteps, "model step")}`;
-        break;
-      }
-      // Cache reads are cheap and are most of a long run, so the cap counts the tokens processed in full.
-      if (uncachedTokens(usage) + uncachedTokens(reviewUsage) >= options.maxTokens) {
-        stoppedBecause = `reached the token limit of ${options.maxTokens} (tokens not served from the prompt cache)`;
-        break;
-      }
-      const cost = spent();
-      if (options.maxCostUsd !== undefined && cost !== undefined && cost >= options.maxCostUsd) {
-        stoppedBecause = `reached the cost limit of ${formatCost(options.maxCostUsd)}`;
         break;
       }
       turn = explored(await options.provider.continue(results), turn.toolCalls.map((call, index) => [call.name, results[index]?.content.length ?? 0]));

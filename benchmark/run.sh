@@ -60,7 +60,7 @@ function runCli() {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      [cliBin, "test", url, "--allow-writes", "--yes", "--out", outDir, "--max-pages", "40", "--max-actions", "150", "--timeout", "600"],
+      [cliBin, "test", url, "--allow-writes", "--allow-deletes", "--yes", "--out", outDir, "--max-pages", "40", "--max-actions", "150", "--timeout", "600"],
       { cwd: appDir, stdio: "inherit", env: { ...process.env, BREAKMYAPP_TELEMETRY: "0" } },
     );
     child.on("error", reject);

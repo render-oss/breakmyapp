@@ -206,7 +206,7 @@ Forms come early because form bugs are the most common confirmed functional bugs
 
 Prefer accessibility roles and semantic attributes over CSS selectors. Track visited states and skip actions that lead to equivalent states.
 
-Default limits: 25 pages, 100 actions, depth 4, five minutes. Pages, actions, and time are configurable by flag; `--unlimited` lifts all four.
+Default limits: 25 pages, 100 actions, depth 4, five minutes. Pages, actions, and time are configurable by flag; `--unlimited` lifts all four and lifts the default AI step, action, and token caps (keeping the token cap only for unpriced models).
 
 ## 6. Out of scope
 
@@ -254,7 +254,7 @@ All actions pass through the authorization, scope, and safety layer. The model c
 
 ### 7.4 Planning loop (standalone mode)
 
-At each step: read structured page state, pick an unexplored meaningful interaction, propose an action, validate it against policy, execute through Playwright, inspect, record, repeat until budgets are reached. Prefer high information value. Avoid equivalent states. Enforce token and cost limits with default caps. One flag, `--ai-max-cost`, changes the cost cap.
+At each step: read structured page state, pick an unexplored meaningful interaction, propose an action, validate it against policy, execute through Playwright, inspect, record, repeat until budgets are reached. Prefer high information value. Avoid equivalent states. Enforce token and cost limits with default caps (100 steps, 100 actions, 400,000 uncached tokens; `--unlimited` lifts the step and action caps, and lifts the token cap when model prices are known). One flag, `--ai-max-cost`, changes the cost cap.
 
 ### 7.5 Hypothesis validation
 

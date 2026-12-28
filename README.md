@@ -407,9 +407,10 @@ says so, and the token cap still applies. `findings.json` carries the numbers
 under `summary.agentTokens`, `summary.agentCostUsd`, and
 `summary.agentConfirmed`. When exploration stops on an error, such as refused
 credentials, the run keeps the deterministic findings, warns, and records the
-error in `summary.agentError`. The other limits are fixed: 60 model steps, 60
-browser actions, and 400,000 tokens not served from the prompt cache.
-`--ai-max-cost` is the one to change. Anthropic requests use
+error in `summary.agentError`. By default, AI exploration also stops at 100
+model steps, 100 browser actions, or 400,000 tokens not served from the prompt
+cache. `--unlimited` lifts those caps (keeping the 400,000-token cap only when
+a model has no known price), leaving `--ai-max-cost` as the bound. Anthropic requests use
 the server-side refusal fallback so a declined request continues on a fallback
 model. OpenAI requests use the Responses API with `store: false`, so OpenAI
 keeps no copy of the page summaries.
@@ -545,9 +546,9 @@ Flags for `test`:
 | --- | --- | --- |
 | `--max-pages <n>` | 25 | Stop after this many pages |
 | `--max-actions <n>` | 100 | Stop after this many clicks, fills, and submits |
-| `--timeout <seconds>` | 300 | Stop the crawl after this many seconds. AI exploration stops at `--ai-max-cost` or its fixed step, action, and token limits |
+| `--timeout <seconds>` | 300 | Stop the crawl after this many seconds. AI exploration stops at `--ai-max-cost` or its step, action, and token limits (lifted by `--unlimited`) |
 | `--a11y` | off | Run axe-core accessibility checks and list the violations in the report |
-| `--unlimited` | off | No cap on pages, actions, link depth (4 otherwise), or time. `--timeout` still applies when you pass it; AI exploration keeps `--ai-max-cost` and its fixed limits |
+| `--unlimited` | off | No cap on pages, actions, link depth (4 otherwise), time, or AI steps and actions. `--timeout` still applies when you pass it, and AI exploration stops at `--ai-max-cost` when model prices are known or 400,000 uncached tokens otherwise |
 | `--viewport <name>` | both | `both` runs the desktop pass, then revisits a subset at 390×844; or `desktop`, or `mobile` |
 | `--browser <name>` | chromium | Browser engine: `chromium`, `firefox`, or `webkit`. Downloaded automatically on first use if missing |
 | `--auth <file>` | | Playwright storage state for an authenticated session |

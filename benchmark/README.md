@@ -107,7 +107,7 @@ An AI pass runs when its provider has a credential: an API key (`ANTHROPIC_API_K
 `OPENAI_API_KEY`), or the workload identity variables described under *CI*. Each provider is
 reported on its own line, so the two can be compared. An AI pass includes the crawl, because that is
 what a user gets from `--ai`. It keeps the CLI's default step, action, and token limits, so it
-measures what users get; the budget is only a ceiling. A run that stops at the default step limit (60 model steps)
+measures what users get; the budget is only a ceiling. A run that stops at the default step limit (100 model steps)
 costs far less than the budget.
 
 ### The numbers
@@ -426,7 +426,7 @@ with either a deployed `url` or a `start` command that serves it on `http://127.
 ./benchmark/run.sh lovable bolt    # a subset
 ```
 
-`run.sh` passes `--allow-writes` because every benchmark app is disposable. By
+`run.sh` passes `--allow-writes` and `--allow-deletes` because every benchmark app is disposable. By
 default (`--ai auto`), `breakmyapp test` runs with Anthropic when Anthropic
 credentials are configured, with OpenAI when only OpenAI credentials are
 configured, and otherwise runs the deterministic pass only. Both are reported in

@@ -7,6 +7,10 @@ describe("pricing", () => {
     expect(priceFor("claude-opus-5-5")?.input).toBe(4);
     expect(priceFor("claude-opus-5")?.input).toBe(5);
     expect(priceFor("claude-sonnet-5-6-20261101")?.cachedInput).toBe(0.1);
+    expect(priceFor("claude-haiku-4-5")?.input).toBe(1);
+    expect(priceFor("claude-haiku-4-5-20251001")?.input).toBe(1);
+    expect(priceFor("claude-sonnet-4-6")?.input).toBe(3);
+    expect(priceFor("claude-sonnet-4-5-20250929")?.input).toBe(3);
     expect(priceFor("claude-fable-5-2")?.input).toBe(8);
   });
 
@@ -18,9 +22,11 @@ describe("pricing", () => {
     expect(priceFor("gpt-5-2025-08-07")?.input).toBe(1.25);
     expect(priceFor("gpt-5-mini")?.input).toBe(0.25);
     expect(priceFor("gpt-5.4-pro")?.output).toBe(180);
-    // A family the table does not list stays unpriced instead of borrowing a shorter key's price.
+    // A family or size variant the table does not list stays unpriced instead of borrowing a shorter key's price.
     expect(priceFor("gpt-5.6-cyber")).toBeUndefined();
     expect(priceFor("gpt-5-codex")).toBeUndefined();
+    expect(priceFor("gpt-5-30b")).toBeUndefined();
+    expect(priceFor("claude-sonnet-5-200k")).toBeUndefined();
   });
 
   it("charges OpenAI cache writes on gpt-5.6 and later", () => {
