@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { detect, normalizeMessage, type DetectInput } from "../../src/detectors/index.js";
+import { detect, isTypedProbeMissing, normalizeMessage, typedProbeStatus, withoutTypedProbeMissing, type DetectInput } from "../../src/detectors/index.js";
+import { isNavigationHref } from "../../src/core/scope.js";
 import type { Capture } from "../../src/core/types.js";
 
 const origin = "http://app.test";
@@ -141,6 +142,120 @@ describe("detect", () => {
     );
     expect(missing[0]?.title).toBe('Link "Docs" on / points to a missing page (/docs → 404)');
     expect(missing[0]?.severity).toBe("medium");
+  });
+
+  it("skips attributable 404 and 410 data reads during a typed probe while keeping unrelated, 5xx, write, and linked failures", () => {
+    const capture = empty();
+    capture.network.push(
+      { method: "GET", url: `${origin}/api/projects/2`, status: 404, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/projects/2/tasks`, status: 410, resourceType: "xhr" },
+      { method: "GET", url: `${origin}/api/tasks?projectId=2`, status: 404, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/notifications`, status: 404, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/users/2`, status: 404, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/embed/projects/2`, status: 404, resourceType: "document" },
+      { method: "GET", url: `${origin}/api/projects/2/crash`, status: 500, resourceType: "fetch" },
+      { method: "POST", url: `${origin}/api/projects/2/touch`, status: 404, resourceType: "fetch" },
+    );
+    const probe = detect(base({ pageUrl: `${origin}/projects/2`, context: { kind: "load", typedProbe: true }, capture }));
+    expect(probe.map((finding) => finding.signature)).toEqual([
+      "net:GET:/api/notifications:404",
+      "net:GET:/api/users/:id:404",
+      "net:GET:/api/projects/:id/crash:500",
+      "net:POST:/api/projects/:id/touch:404",
+    ]);
+
+    const linked = detect(base({ pageUrl: `${origin}/projects/2`, context: { kind: "load" }, capture }));
+    expect(linked.map((finding) => finding.signature)).toEqual([
+      "net:GET:/api/projects/:id:404",
+      "net:GET:/api/projects/:id/tasks:410",
+      "net:GET:/api/tasks:404",
+      "net:GET:/api/notifications:404",
+      "net:GET:/api/users/:id:404",
+      "net:GET:/api/projects/:id/crash:500",
+      "net:POST:/api/projects/:id/touch:404",
+    ]);
+  });
+
+  it("keeps sub-resource 404s when the primary typed record returns 200, while suppressing nested missing records and respecting ignore rules", () => {
+    const existingRecord = empty();
+    existingRecord.network.push(
+      { method: "GET", url: `${origin}/api/projects/2`, status: 200, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/projects/2/tasks`, status: 404, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/notifications`, status: 404, resourceType: "fetch" },
+    );
+    expect(typedProbeStatus({ capture: existingRecord, pageUrl: `${origin}/projects/2`, origin })).toBeUndefined();
+    expect(
+      detect(base({ pageUrl: `${origin}/projects/2`, context: { kind: "load", typedProbe: true }, capture: existingRecord })).map((f) => f.signature),
+    ).toEqual(["net:GET:/api/projects/:id/tasks:404", "net:GET:/api/notifications:404"]);
+
+    const nestedMissing = empty();
+    nestedMissing.network.push(
+      { method: "GET", url: `${origin}/api/projects/1`, status: 200, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/projects/1/tasks/99`, status: 404, resourceType: "fetch" },
+    );
+    expect(typedProbeStatus({ capture: nestedMissing, pageUrl: `${origin}/projects/1/tasks/99`, origin })).toBe(404);
+    expect(detect(base({ pageUrl: `${origin}/projects/1/tasks/99`, context: { kind: "load", typedProbe: true }, capture: nestedMissing }))).toEqual([]);
+
+    const ignored = empty();
+    ignored.network.push({ method: "GET", url: `${origin}/api/projects/2`, status: 404, resourceType: "fetch" });
+    expect(typedProbeStatus({ capture: ignored, pageUrl: `${origin}/projects/2`, origin, ignore: ["/api/projects/*"] })).toBeUndefined();
+    expect(isTypedProbeMissing(ignored.network[0]!, `${origin}/projects/2`, ignored, origin, ["/api/projects/*"])).toBe(false);
+
+    const staticSlug = empty();
+    staticSlug.network.push(
+      { method: "GET", url: `${origin}/api/pages/no-such-page`, status: 404, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/no-such-page/stats`, status: 404, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/notifications`, status: 404, resourceType: "fetch" },
+    );
+    const cleaned = withoutTypedProbeMissing(
+      staticSlug,
+      { status: 404, finalUrl: `${origin}/no-such-page`, loadMs: 5 },
+      [`${origin}/no-such-page`],
+      true,
+      origin,
+    );
+    expect(cleaned.navigation).toBeUndefined();
+    expect(cleaned.capture.network.map((event) => event.url)).toEqual([`${origin}/api/no-such-page/stats`, `${origin}/api/notifications`]);
+    expect(
+      detect(
+        base({
+          pageUrl: `${origin}/no-such-page`,
+          context: { kind: "load", typedProbe: true },
+          capture: staticSlug,
+          navigation: { status: 404, finalUrl: `${origin}/no-such-page`, loadMs: 5 },
+        }),
+      ).map((f) => f.signature),
+    ).toEqual(["net:GET:/api/no-such-page/stats:404", "net:GET:/api/notifications:404"]);
+
+    const queryPrimary = empty();
+    queryPrimary.network.push(
+      { method: "GET", url: `${origin}/api/project?id=2`, status: 200, resourceType: "fetch" },
+      { method: "GET", url: `${origin}/api/projects/2/tasks`, status: 404, resourceType: "fetch" },
+    );
+    expect(typedProbeStatus({ capture: queryPrimary, pageUrl: `${origin}/projects/2`, origin })).toBeUndefined();
+    expect(
+      detect(base({ pageUrl: `${origin}/projects/2`, context: { kind: "load", typedProbe: true }, capture: queryPrimary })).map((f) => f.signature),
+    ).toEqual(["net:GET:/api/projects/:id/tasks:404"]);
+
+    const hashProbe = empty();
+    hashProbe.network.push({ method: "GET", url: `${origin}/api/projects/550e8400-e29b-41d4-a716-446655440000`, status: 404, resourceType: "fetch" });
+    expect(typedProbeStatus({ capture: hashProbe, pageUrl: `${origin}/#/projects/550e8400-e29b-41d4-a716-446655440000`, origin })).toBe(404);
+    expect(
+      detect(base({ pageUrl: `${origin}/#/projects/550e8400-e29b-41d4-a716-446655440000`, context: { kind: "load", typedProbe: true }, capture: hashProbe })),
+    ).toEqual([]);
+  });
+
+  it("classifies navigation hrefs using the same exclusions as link discovery", () => {
+    expect(isNavigationHref("#top")).toBe(false);
+    expect(isNavigationHref("#")).toBe(false);
+    expect(isNavigationHref("mailto:qa@example.com")).toBe(false);
+    expect(isNavigationHref("tel:+15551234")).toBe(false);
+    expect(isNavigationHref("javascript:void(0)")).toBe(false);
+    expect(isNavigationHref("/report.csv", true)).toBe(false);
+    expect(isNavigationHref("#/projects/2")).toBe(true);
+    expect(isNavigationHref("#!/inbox")).toBe(true);
+    expect(isNavigationHref("/projects/2")).toBe(true);
+    expect(isNavigationHref("https://example.com/about")).toBe(true);
   });
 
   it("reports console errors as low severity only when nothing else failed", () => {

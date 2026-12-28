@@ -215,8 +215,8 @@ jobs:
   builders:
     if: github.event_name == 'workflow_dispatch' && inputs.passes == 'builders' && (vars.ANTHROPIC_FEDERATION_RULE_ID != '' || vars.OPENAI_IDENTITY_PROVIDER_ID != '')
     runs-on: ubuntu-latest
-    # Four apps (antigravity, claude-code, codex, and lovable), each capped at 10 minutes in benchmark/run.sh, plus setup and build.
-    timeout-minutes: 55
+    # Five apps (antigravity, claude-code, codex, lovable, and replit); benchmark/run.sh caps each crawl at 10 minutes while AI exploration runs under its step, action, and cost caps.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:

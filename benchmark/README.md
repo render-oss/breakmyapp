@@ -413,9 +413,9 @@ benchmark/
   run.sh               runs every app and writes a dated results directory
 ```
 
-Three generated apps (`antigravity`, `claude-code`, and `codex`) and one hosted builder config (`lovable`, deployed at `https://project-pebble-planner.lovable.app`) are committed. Each local app was built headless from the
+Three generated apps (`antigravity`, `claude-code`, and `codex`) and two hosted builder configs (`lovable` at `https://project-pebble-planner.lovable.app` and `replit` at `https://team-task-hub-bma.replit.app`) are committed. Each local app was built headless from the
 brief with one prompt and no follow-up, and its `app.json` records the tool version, the model, and
-the exact command; `lovable/app.json` records the hosted build details and auth setting. Published `2026-12-26` results (BreakMyApp `0.6.2` via `.github/workflows/bench-ai.yml`
+the exact command; `lovable/app.json` and `replit/app.json` record the hosted build details and auth setting. Published `2026-12-26` results (BreakMyApp `0.6.2` via `.github/workflows/bench-ai.yml`
 `passes=builders`: run `51929262209` at commit `4ada671` for `antigravity`, `claude-code`, and `codex`, and run `52024278636` at commit `69a66ad` for `lovable`) are committed under `site/examples/builders/2026-12-26/`
 (`summary.json`, plus `findings.json`, `index.html`, `writes.json`, and `agent-usage.json` per builder).
 Add an app by creating `apps/<builder>/app.json`

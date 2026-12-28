@@ -281,6 +281,389 @@ describe("AI exploration with a scripted provider", () => {
     expect(result.findings.filter((finding) => finding.title.includes("no-such-page"))).toEqual([]);
   });
 
+  it("ignores SPA data 404s on an unlinked typed record path while still reporting a linked record 404", async () => {
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/projects/2" || req.url === "/api/projects/3") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end('{"error":"Not found"}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url?.startsWith("/projects/")) {
+        const id = req.url.split("/")[2];
+        res.end(`<!doctype html><html><body><h1>Project</h1><p id="msg">Loading</p><script>
+          fetch('/api/projects/${id}').then(r => { document.getElementById('msg').textContent = r.ok ? 'Loaded' : 'No project here'; });
+        </script></body></html>`);
+        return;
+      }
+      res.end('<!doctype html><html><body><h1>Dashboard</h1><a href="/projects/3">Broken project</a></body></html>');
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        // /projects/2 has no visible link on /, so its SPA GET /api/projects/2 -> 404 is a typed probe.
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/2" } }] },
+        // Back on /, /projects/3 IS visibly linked, so opening it reports the broken 404.
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/3" } }] },
+      ]);
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+      });
+      expect(String(provider.resultData(1, 0).note)).toMatch(/404 for a path you typed is expected/);
+      expect(result.findings.filter((finding) => finding.url.endsWith("/projects/2"))).toEqual([]);
+      const linked = result.findings.find((finding) => finding.url.endsWith("/projects/3"));
+      expect(linked?.status).toBe("confirmed");
+      expect(linked?.actual).toBe("GET /api/projects/3 → 404");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("keeps unrelated API 404s and reviewer surveys when a typed probe resource succeeds", async () => {
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/projects/2") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"id":2,"name":"Alpha"}');
+        return;
+      }
+      if (req.url === "/api/notifications") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end('{"error":"Missing endpoint"}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/projects/2") {
+        res.end(`<!doctype html><html><body><h1>Project Alpha</h1><p id="msg">Loading</p><script>
+          Promise.all([fetch('/api/projects/2'), fetch('/api/notifications')]).then(() => { document.getElementById('msg').textContent = 'Ready'; });
+        </script></body></html>`);
+        return;
+      }
+      res.end("<!doctype html><html><body><h1>Home</h1></body></html>");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/2" } }] },
+      ]);
+      const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-6");
+      reviewer.answers.push(
+        JSON.stringify({ leads: [] }),
+        JSON.stringify({ leads: ["Check broken notifications feed."] }),
+      );
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        agent: { provider, reviewer, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+      });
+      expect(provider.resultData(1, 0).note).toBeUndefined();
+      expect(provider.resultData(1, 0).reviewer_leads).toEqual(["Check broken notifications feed."]);
+      const notif = result.findings.find((finding) => finding.actual === "GET /api/notifications → 404");
+      expect(notif?.status).toBe("confirmed");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("reports in-page sub-resource 404s on an unlinked typed record whose primary load returned 200", async () => {
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/projects/7") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"id":7,"name":"Existing"}');
+        return;
+      }
+      if (req.url === "/api/projects/7/activity") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end('{"error":"Activity endpoint missing"}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/projects/7") {
+        res.end(`<!doctype html><html><body><h1>Project 7</h1>
+          <button id="act" type="button">Activity</button>
+          <p id="out"></p>
+          <script>
+            fetch('/api/projects/7');
+            document.getElementById('act').addEventListener('click', async () => {
+              const r = await fetch('/api/projects/7/activity');
+              document.getElementById('out').textContent = String(r.status);
+            });
+          </script></body></html>`);
+        return;
+      }
+      res.end("<!doctype html><html><body><h1>Home</h1></body></html>");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/7" } }, { name: "list_interactive_elements", input: {} }] },
+        { calls: [{ name: "click_element", input: { ref: "b1" } }] },
+      ]);
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+      });
+      const activity = result.findings.find((finding) => finding.actual === "GET /api/projects/7/activity → 404");
+      expect(activity?.status).toBe("confirmed");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("keeps typed-probe 404s suppressed through propose_bug and request_reproduction", async () => {
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/projects/2") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end('{"error":"Not found"}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/projects/2") {
+        res.end(`<!doctype html><html><body><h1>Project</h1><p id="msg">Loading</p><script>
+          fetch('/api/projects/2').then(r => { document.getElementById('msg').textContent = r.ok ? 'Loaded' : 'No project here'; });
+        </script></body></html>`);
+        return;
+      }
+      res.end("<!doctype html><html><body><h1>Dashboard</h1></body></html>");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const baseProposal = {
+        title: "Missing typed project fails to load",
+        impact: "blocked_task",
+        why_expected: "Opening a project URL should load the project.",
+        basis: "convention",
+        expected: "The project loads.",
+        actual: "GET /api/projects/2 returned 404.",
+      };
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/2" } }, { name: "get_page_state", input: {} }] },
+        { calls: [{ name: "propose_bug", input: { ...baseProposal, request: { method: "GET", path: "/api/projects/2", status: 404 } } }] },
+        { calls: [{ name: "propose_bug", input: { ...baseProposal, request: { method: "GET", path: "/api/projects/2", status: 500 } } }] },
+        { calls: [{ name: "propose_bug", input: { ...baseProposal, visible_text: "Text that never appears" } }] },
+        { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+      ]);
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        agent: { provider, maxSteps: 12, maxTokens: 1_000_000, maxActions: 10 },
+      });
+      expect(provider.resultData(1, 1).network_failures).toEqual([]);
+      expect(String(provider.resultData(2, 0).error)).toMatch(/404 or 410 for a path you typed is expected/);
+      expect(String(provider.resultData(3, 0).error)).toMatch(/404 or 410 for a path you typed is expected/);
+      expect(provider.resultData(4, 0).hypothesis_id).toBe("H-1");
+      expect(provider.resultData(5, 0).status).toBe("suspected");
+      expect(result.findings.filter((finding) => finding.status === "confirmed")).toEqual([]);
+      expect(result.findings.filter((finding) => finding.actual === "GET /api/projects/2 → 404")).toEqual([]);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("retains discovered links across pages in the same account and clears them across account signup", async () => {
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/signup" && req.method === "POST") {
+        res.writeHead(200, { "content-type": "application/json", "set-cookie": "acct=b; Path=/" });
+        res.end('{"ok":true}');
+        return;
+      }
+      if (req.url === "/api/projects/1" || req.url === "/api/projects/3") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end('{"error":"Not found"}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/settings") {
+        res.end("<!doctype html><html><body><h1>Settings</h1></body></html>");
+        return;
+      }
+      if (req.url === "/signup") {
+        res.end(`<!doctype html><html><body><h1>Sign up</h1>
+          <form id="f"><label>Email <input name="email" type="email" /></label><label>Password <input name="password" type="password" /></label><button type="submit">Create account</button></form>
+          <p id="done"></p>
+          <script>
+            document.getElementById('f').addEventListener('submit', async (e) => {
+              e.preventDefault();
+              await fetch('/api/signup', { method: 'POST', headers: {'content-type': 'application/json'}, body: '{}' });
+              document.getElementById('done').textContent = 'Signed up';
+            });
+          </script></body></html>`);
+        return;
+      }
+      if (req.url?.startsWith("/projects/")) {
+        const id = req.url.split("/")[2];
+        res.end(`<!doctype html><html><body><h1>Project</h1><script>fetch('/api/projects/${id}');</script></body></html>`);
+        return;
+      }
+      const isB = (req.headers.cookie ?? "").includes("acct=b");
+      res.end(
+        isB
+          ? '<!doctype html><html><body><h1>Dashboard B</h1></body></html>'
+          : '<!doctype html><html><body><h1>Dashboard A</h1><a href="/projects/3">Broken project</a><a href="/projects/1">Old project</a></body></html>',
+      );
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        // Leaving / for /settings must not forget the /projects/3 link seen on / in this account.
+        { calls: [{ name: "navigate_internal", input: { path: "/settings" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/3" } }] },
+        // Signing up switches to Account B, clearing prior-account links such as /projects/1.
+        { calls: [{ name: "navigate_internal", input: { path: "/signup" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: [
+            { name: "fill_input", input: { ref: "f1.email", value: "acctb@example.com" } },
+            { name: "fill_input", input: { ref: "f1.password", value: "Password123!" } },
+            { name: "click_element", input: { ref: "f1.submit" } },
+          ],
+        },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects/1" } }] },
+      ]);
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        agent: { provider, maxSteps: 12, maxTokens: 1_000_000, maxActions: 12 },
+      });
+      const retained = result.findings.find((finding) => finding.url.endsWith("/projects/3"));
+      expect(retained?.status).toBe("confirmed");
+      expect(retained?.actual).toBe("GET /api/projects/3 → 404");
+      expect(String(provider.resultData(5, 0).note)).toMatch(/404 for a path you typed is expected/);
+      expect(result.findings.filter((finding) => finding.url.endsWith("/projects/1"))).toEqual([]);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("does not treat a fragment-only #top or self-link anchor on a missing page as a navigation link", async () => {
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/missing") {
+        res.writeHead(404, { "content-type": "application/json" });
+        res.end('{"error":"Not found"}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/missing") {
+        res.end(`<!doctype html><html><body id="top"><h1>Not found</h1><a href="#top">Back to top</a><a href="/missing">Retry</a><script>fetch('/api/missing');</script></body></html>`);
+        return;
+      }
+      res.end("<!doctype html><html><body><h1>Home</h1></body></html>");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/missing" } }] },
+        { calls: [{ name: "navigate_internal", input: { path: "/missing" } }] },
+      ]);
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+      });
+      expect(String(provider.resultData(1, 0).note)).toMatch(/404 for a path you typed is expected/);
+      expect(String(provider.resultData(2, 0).note)).toMatch(/404 for a path you typed is expected/);
+      expect(result.findings).toEqual([]);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("keeps beforePassword across a rejected signup that mutates cookies so retrying without retyping password still confirms authenticated findings", async () => {
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/signup" && req.method === "POST") {
+        let body = "";
+        req.on("data", (chunk) => (body += chunk));
+        req.on("end", () => {
+          const parsed = JSON.parse(body || "{}") as { email?: string };
+          if ((parsed.email ?? "").includes("reject")) {
+            // Rejected signup rotates a CSRF cookie without signing the user in.
+            res.writeHead(400, { "content-type": "application/json", "set-cookie": "csrf=rotated; Path=/" });
+            res.end('{"error":"Email rejected"}');
+            return;
+          }
+          res.writeHead(200, { "content-type": "application/json", "set-cookie": "session=signedin; Path=/" });
+          res.end('{"ok":true}');
+        });
+        return;
+      }
+      const signedIn = (req.headers.cookie ?? "").includes("session=signedin");
+      if (req.url === "/api/secret") {
+        res.writeHead(signedIn ? 500 : 401, { "content-type": "application/json" });
+        res.end(signedIn ? '{"error":"Boom"}' : '{"error":"Unauthorized"}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/signup") {
+        res.end(`<!doctype html><html><body><h1>Sign up</h1>
+          <form id="f">
+            <label>Email <input id="email" name="email" type="email" /></label>
+            <label>Password <input id="password" name="password" type="password" /></label>
+            <button type="submit">Create account</button>
+          </form>
+          <p id="status"></p>
+          <script>
+            document.getElementById('f').addEventListener('submit', async (e) => {
+              e.preventDefault();
+              const email = document.getElementById('email').value;
+              const r = await fetch('/api/signup', { method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({ email }) });
+              document.getElementById('status').textContent = r.ok ? 'Welcome' : 'Rejected';
+            });
+          </script></body></html>`);
+        return;
+      }
+      if (req.url === "/secret") {
+        res.end(`<!doctype html><html><body><h1>Secret</h1><script>fetch('/api/secret');</script></body></html>`);
+        return;
+      }
+      res.end('<!doctype html><html><body><h1>Home</h1><a href="/signup">Sign up</a><a href="/secret">Secret</a></body></html>');
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/signup" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: [
+            { name: "fill_input", input: { ref: "f1.email", value: "reject@example.com" } },
+            { name: "fill_input", input: { ref: "f1.password", value: "Password123!" } },
+            { name: "click_element", input: { ref: "f1.submit" } },
+          ],
+        },
+        // Retry with a fixed email without retyping password.
+        {
+          calls: [
+            { name: "fill_input", input: { ref: "f1.email", value: "good@example.com" } },
+            { name: "click_element", input: { ref: "f1.submit" } },
+          ],
+        },
+        { calls: [{ name: "navigate_internal", input: { path: "/secret" } }] },
+      ]);
+      const result = await runAgainst(base, {
+        maxPages: 1,
+        maxActions: 0,
+        agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 12 },
+      });
+      const secret = result.findings.find((finding) => finding.actual === "GET /api/secret → 500");
+      expect(secret?.status).toBe("confirmed");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
   it("trims a reproduction to the steps since the last navigation when those alone reproduce it", async () => {
     const provider = new ScriptedProvider([
       { calls: [{ name: "navigate_internal", input: { path: "/signup" } }] },

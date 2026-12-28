@@ -1,5 +1,5 @@
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Candidate, type Capture, type Category, type NetworkEvent, type Severity } from "../core/types.js";
-import { inScope, isWriteMethod, requestName, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, inScope, isRecordId, isWriteMethod, requestName, routeParts, routePath, routePattern } from "../core/scope.js";
 import { isConnectionError } from "../core/outage.js";
 import { parseStackFrames } from "../core/stack.js";
 import type { NavigationResult } from "../browser/actions.js";
@@ -7,7 +7,7 @@ import { submitWrites } from "../findings/identity.js";
 import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } from "./thirdparty.js";
 
 export type DetectContext =
-  | { kind: "load"; linkText?: string; sourceUrl?: string }
+  | { kind: "load"; linkText?: string; sourceUrl?: string; typedProbe?: boolean; typedProbes?: readonly string[] }
   | { kind: "click"; elementName: string }
   | { kind: "select"; label: string; option: string }
   /** A hover, key, scroll, drag, upload, or dialog answer. `submitted` marks a synthetic field submission (such as Enter in a standalone input). */
@@ -157,6 +157,180 @@ export function isAppRequest(event: { resourceType: string }): boolean {
   return ["fetch", "xhr", "document"].includes(event.resourceType);
 }
 
+const DATA_SUFFIXES = [".json", ".data", ".txt"];
+
+function stripDataSuffix(segment: string): string {
+  const lower = segment.toLowerCase();
+  for (const suffix of DATA_SUFFIXES) {
+    if (lower.endsWith(suffix) && segment.length > suffix.length) return segment.slice(0, -suffix.length);
+  }
+  return segment;
+}
+
+function hasAsciiLetter(text: string): boolean {
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index);
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) return true;
+  }
+  return false;
+}
+
+export function resourceStem(segment: string | undefined): string | undefined {
+  if (!segment || !hasAsciiLetter(segment)) return undefined;
+  const lower = segment.toLowerCase();
+  if (lower.length > 4 && lower.endsWith("ies")) return lower.slice(0, -3);
+  if (lower.length > 3 && lower.endsWith("s")) return lower.slice(0, -1);
+  return lower;
+}
+
+interface RequestParts {
+  segsLower: string[];
+  queryValuesLower: string[];
+  queryKeysLower: string[];
+}
+
+function parseRequestParts(rawUrl: string): RequestParts | undefined {
+  try {
+    const parsed = new URL(rawUrl);
+    const rawSegs = parsed.pathname.split("/").filter((part) => part.length > 0);
+    const segsLower = rawSegs.map((part, index) => (index === rawSegs.length - 1 ? stripDataSuffix(part) : part).toLowerCase());
+    const queryValuesLower = [...parsed.searchParams.values()].map((value) => value.toLowerCase());
+    const queryKeysLower = [...parsed.searchParams.keys()].map((key) => key.toLowerCase());
+    return { segsLower, queryValuesLower, queryKeysLower };
+  } catch {
+    return undefined;
+  }
+}
+
+function isSpaRead(event: NetworkEvent, origin: string, ignore: readonly string[]): boolean {
+  if (event.resourceType !== "fetch" && event.resourceType !== "xhr") return false;
+  if (!inScope(event.url, origin) || isIgnored(event.url, ignore) || thirdPartyVendor(event.url)) return false;
+  return !isWriteMethod(event.method, { withDelete: true }) || event.graphqlRead === true || event.rpcRead === true;
+}
+
+function matchesTypedRecord(parts: RequestParts, record: { id: string; stem?: string }): boolean {
+  const idLower = record.id.toLowerCase();
+  if (!parts.segsLower.includes(idLower) && !parts.queryValuesLower.includes(idLower)) return false;
+  if (record.id.length >= 16 || !record.stem) return true;
+  return parts.segsLower.some((seg) => seg.includes(record.stem!)) || parts.queryKeysLower.some((key) => key.includes(record.stem!));
+}
+
+/**
+ * True when `event` is an in-scope SPA data read (`fetch`/`xhr`) answered with 404 or 410 that is
+ * directly attributable to the unlinked path `pageUrl` the agent typed, and no 2xx read for that
+ * primary resource succeeded in the same capture.
+ */
+export function isTypedProbeMissing(
+  event: NetworkEvent,
+  pageUrl: string,
+  capture: Capture,
+  origin: string,
+  ignore: readonly string[] = [],
+): boolean {
+  if (!isSpaRead(event, origin, ignore)) return false;
+  if (event.status !== 404 && event.status !== 410) return false;
+  let pageSegments: string[];
+  try {
+    pageSegments = routeParts(pageUrl).slice(1).filter((part) => part.length > 0 && part !== "#" && part !== "#!");
+  } catch {
+    return false;
+  }
+  if (pageSegments.length === 0) return false;
+  const reqParts = parseRequestParts(event.url);
+  if (!reqParts) return false;
+
+  const records = pageSegments.flatMap((part, index) => (isRecordId(part) ? [{ id: part, stem: resourceStem(pageSegments[index - 1]) }] : []));
+  if (records.length > 0) {
+    const target = records.at(-1)!;
+    if (!matchesTypedRecord(reqParts, target)) return false;
+    const idLower = target.id.toLowerCase();
+    const primarySucceeded = capture.network.some((other) => {
+      if (!isSpaRead(other, origin, ignore)) return false;
+      if (other.status === undefined || other.status < 200 || other.status >= 300) return false;
+      const otherParts = parseRequestParts(other.url);
+      if (!otherParts || !matchesTypedRecord(otherParts, target)) return false;
+      if (otherParts.segsLower.at(-1) === idLower) return true;
+      return otherParts.queryValuesLower.includes(idLower) && (!target.stem || (otherParts.segsLower.at(-1)?.includes(target.stem) ?? false));
+    });
+    return !primarySucceeded;
+  }
+
+  const leaf = stripDataSuffix(pageSegments.at(-1)!).toLowerCase();
+  if (!leaf) return false;
+  if (reqParts.segsLower.at(-1) !== leaf && !reqParts.queryValuesLower.includes(leaf)) return false;
+  const primarySucceeded = capture.network.some((other) => {
+    if (!isSpaRead(other, origin, ignore)) return false;
+    if (other.status === undefined || other.status < 200 || other.status >= 300) return false;
+    return parseRequestParts(other.url)?.segsLower.at(-1) === leaf;
+  });
+  return !primarySucceeded;
+}
+
+/** The expected 404 or 410 status for an unlinked typed probe, using the same classification as `detect()`. */
+export function typedProbeStatus(input: {
+  capture: Capture;
+  pageUrl: string;
+  origin: string;
+  navigation?: NavigationResult;
+  ignore?: readonly string[];
+}): number | undefined {
+  const ignore = input.ignore ?? [];
+  if (!isIgnored(input.pageUrl, ignore) && (input.navigation?.status === 404 || input.navigation?.status === 410)) {
+    return input.navigation.status;
+  }
+  return input.capture.network.find((event) => isTypedProbeMissing(event, input.pageUrl, input.capture, input.origin, ignore))?.status;
+}
+
+/**
+ * Returns `capture` and `navigation` with expected 404/410 responses for unlinked typed-probe URLs
+ * removed, so hypothesis assertions and failure summaries do not confirm or surface them as bugs.
+ */
+export function withoutTypedProbeMissing(
+  capture: Capture,
+  navigation: NavigationResult | undefined,
+  probeUrls: readonly string[],
+  suppressDocument: boolean,
+  origin: string,
+  ignore: readonly string[] = [],
+  contextCapture: Capture = capture,
+): { capture: Capture; navigation: NavigationResult | undefined } {
+  if (probeUrls.length === 0 && !suppressDocument) return { capture, navigation };
+  const probeSet = new Set<string>();
+  for (const url of probeUrls) {
+    try {
+      probeSet.add(canonicalUrl(url));
+    } catch {
+      // Ignore malformed probe URLs.
+    }
+  }
+  const network = capture.network.filter((event) => {
+    if (probeUrls.some((probeUrl) => isTypedProbeMissing(event, probeUrl, contextCapture, origin, ignore))) return false;
+    if (
+      event.resourceType === "document" &&
+      (event.status === 404 || event.status === 410) &&
+      !isIgnored(event.url, ignore) &&
+      inScope(event.url, origin)
+    ) {
+      try {
+        if (probeSet.has(canonicalUrl(event.url))) return false;
+      } catch {
+        // Keep malformed document URLs.
+      }
+    }
+    return true;
+  });
+  const lastProbe = probeUrls.at(-1);
+  const clearNav =
+    suppressDocument &&
+    !navigation?.error &&
+    (navigation?.status === 404 || navigation?.status === 410) &&
+    (!lastProbe || !isIgnored(lastProbe, ignore));
+  return {
+    capture: { ...capture, network },
+    navigation: clearNav ? undefined : navigation,
+  };
+}
+
 /**
  * A state-changing request the application refused as input: a 4xx answer to a POST, PUT, PATCH, or
  * DELETE, such as a form with a blank name. A 429 is not one: the application turned the request
@@ -212,6 +386,7 @@ function navigationCandidates(input: DetectInput): Candidate[] {
   if (!navigation?.status || navigation.status < 400 || context.kind !== "load") return [];
   const status = navigation.status;
   const broken = status === 404 || status === 410;
+  if (broken && context.typedProbe) return [];
   const fromLink = context.linkText && context.sourceUrl;
   const title = broken
     ? fromLink
@@ -241,9 +416,11 @@ function navigationCandidates(input: DetectInput): Candidate[] {
   ];
 }
 
-function failedRequests(capture: Capture, origin: string, context: DetectContext, ignore: readonly string[]): NetworkEvent[] {
+function failedRequests(capture: Capture, origin: string, pageUrl: string, context: DetectContext, ignore: readonly string[]): NetworkEvent[] {
   const seen = new Set<string>();
   const result: NetworkEvent[] = [];
+  const probeUrls =
+    context.kind === "load" ? [...(context.typedProbe ? [pageUrl] : []), ...(context.typedProbes ?? [])] : [];
   for (const event of capture.network) {
     if (!inScope(event.url, origin) && !failedApiCall(event, origin)) continue;
     if (isIgnored(event.url, ignore)) continue;
@@ -260,6 +437,7 @@ function failedRequests(capture: Capture, origin: string, context: DetectContext
         if (context.kind === "input" && (refusesInput(event) || rateLimited(event))) continue;
         if (status === 401 || status === 403) continue;
         if (!isAppRequest(event)) continue;
+        if (probeUrls.some((probeUrl) => isTypedProbeMissing(event, probeUrl, capture, origin, ignore))) continue;
       }
     }
     const key = requestKey(event, origin);
@@ -318,7 +496,7 @@ export function detect(input: DetectInput): Candidate[] {
 
   const consoleErrors = capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
   const pageErrors = capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
-  const allFailures = failedRequests(capture, origin, context, ignore);
+  const allFailures = failedRequests(capture, origin, pageUrl, context, ignore);
   // A vendor proxied through the target's origin. A vendor on its own host never reaches the failures (isAppTraffic).
   const vendorOf = (event: NetworkEvent) => (inScope(event.url, origin) ? thirdPartyVendor(event.url) : undefined);
   const failures = allFailures.filter((event) => !vendorOf(event));

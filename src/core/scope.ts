@@ -79,6 +79,19 @@ export function routeHash(hash: string): string {
   return /^#!?\//.test(hash) ? hash : "";
 }
 
+/**
+ * True when an anchor's raw `href` attribute points to a navigation destination rather than an
+ * in-page fragment, download, or non-navigation scheme (matching `discover.ts`).
+ */
+export function isNavigationHref(rawHref: string, hasDownload = false): boolean {
+  if (hasDownload) return false;
+  const trimmed = rawHref.trim();
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith("mailto:") || lower.startsWith("tel:") || lower.startsWith("javascript:")) return false;
+  if (trimmed.startsWith("#") && !trimmed.startsWith("#/") && !trimmed.startsWith("#!/")) return false;
+  return true;
+}
+
 export function normalizeTargetUrl(rawUrl: string): string {
   const url = new URL(rawUrl.includes("://") ? rawUrl : `http://${rawUrl}`);
   url.hash = routeHash(url.hash);
