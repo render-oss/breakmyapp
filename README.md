@@ -533,7 +533,7 @@ critical findings that the pull request brought, so a bug already on the base
 branch does not block an unrelated change. See `action/README.md`.
 
 ```yaml
-- uses: render-oss/breakmyapp/action@main
+- uses: render-oss/breakmyapp/action@v0.6.4
   with:
     url: https://pr-${{ github.event.pull_request.number }}.example.com
     fail-on: new-high

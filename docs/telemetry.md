@@ -27,7 +27,7 @@ three-second timeout. A failure is silent and never affects the run.
 ```json
 {
   "schemaVersion": 1,
-  "version": "0.6.3",
+  "version": "0.6.4",
   "os": "darwin 25.2.0",
   "nodeVersion": "v22.23.3",
   "durationMs": 47210,

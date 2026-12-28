@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+## 0.6.4
+
+- Matched folded shared-handler findings across routes in baselines and ignore
+  files (`src/findings/baseline.ts`, `src/findings/ignore.ts`): `matchFindings`,
+  `labelFindings`, and `ignoreEntryFor` now normalize `finding.occurrences`
+  through `routePattern` so crawl order changes do not report an already-known
+  or ignored bug as new. Confirmed folded findings cover their folded
+  occurrence routes in `labelFindings` (while suspected findings do not), and
+  `ignore --remove` / `ignore` remove or collapse all matching pre-0.6.3
+  per-route entries cleanly (an ignore entry on one route now covers folded
+  findings listing that route).
+- Consolidated browser stack-frame extraction into a shared zero-regex scanner
+  in `src/core/stack.ts` used by both `src/detectors/index.ts` and
+  `src/fix/sources.ts`, documented why `SessionContext.guarding()` keeps
+  ConnectRPC/gRPC-Web POSTs held after dismissed confirm dialogs
+  (`src/browser/session.ts`), and split the multi-scenario browser test in
+  `test/browser/apiledger.test.ts`.
+- Pinned GitHub Action workflow examples in `README.md`, `action/README.md`,
+  and `site/index.html` to `render-oss/breakmyapp/action@v0.6.4`, added
+  top-level `permissions: contents: read` to `.github/workflows/ci.yml`,
+  published the public `render-oss/breakmyapp` repository (activating Sigstore
+  `--provenance` in `.github/workflows/release.yml`), and recorded post-launch
+  `0.6.3` `bugbench` runs on `f191676` (`benchmark/bugbench/history.jsonl:281-283`,
+  workflow run `52197418010`: `28/30` Anthropic `93.3%`, `26/30` OpenAI `86.7%`,
+  and `25/30` crawler `83.3%`, all at `100%` precision, `0` clean false
+  positives, and `pendingReview: 0`).
+
 ## 0.6.3
 
 - Further reduced noise and duplicate findings from open-source app runs:
