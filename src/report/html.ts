@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import type { FindingsFile } from "../findings/schema.js";
 import { claudeLink, codexLink, fixAllPrompt, fixContext, fixPrompt, type FixContext } from "../fix/prompt.js";
-import { describeNotRun, describeNotTested, describeUnattributed, describeUnread, untestedCount } from "../core/coverage.js";
+import { describeNotRun, describeNotTested, describeRateLimited, describeUnattributed, describeUnread, untestedCount } from "../core/coverage.js";
 import { plural } from "../core/output.js";
 import { BASIS_LABEL, IMPACT_LABEL, IMPACT_OF, keyEvidence } from "../findings/proof.js";
 
@@ -243,6 +243,8 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
   const notTestedNote = summary.notTested ? `<p class="note">${esc(describeNotTested(summary.notTested))}</p>` : "";
   // Calls to another origin whose answer the browser kept from the page: their status is unknown.
   const unreadNote = summary.unreadRequests?.length ? `<p class="note">${esc(describeUnread(summary.unreadRequests))}</p>` : "";
+  // Endpoints of the application's own traffic that answered HTTP 429 during the run.
+  const rateLimitedNote = summary.rateLimitedRequests?.length ? `<p class="note">${esc(describeRateLimited(summary.rateLimitedRequests))}</p>` : "";
   // With --allow-deletes: creates the ledger could not attribute, which the delete pass therefore left.
   const unattributedNote = summary.unattributedWrites?.length ? `<p class="note">${esc(describeUnattributed(summary.unattributedWrites))}</p>` : "";
   const skipList = (skipped: NonNullable<typeof checks>[number]["skipped"]) =>
@@ -302,6 +304,7 @@ ${baselineRows.trim() ? `<table><thead><tr><th>Change</th><th>Severity</th><th>B
 ${checksNote}
 ${notTestedNote}
 ${unreadNote}
+${rateLimitedNote}
 ${unattributedNote}
 ${summary.agent ? `<p class="note">AI exploration: ${esc(summary.agent)}</p>` : ""}
 ${baselineSection}
@@ -314,7 +317,7 @@ ${baselineSection}
   ${changes ? `<select id="f-change"><option value="all">New, still open, and flaky</option><option value="new">New</option><option value="open">Still open</option><option value="flaky">Flaky</option></select>` : ""}
 </div>
 ${fixAll}
-${findings.length ? findingCards : `<div class="empty">No findings. ${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")} were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}${summary.notTested ? ` ${summary.notTested.count} more action${summary.notTested.count === 1 ? " or page load was" : "s or page loads were"} not tested, because a write they sent was blocked.` : ""}${summary.unreadRequests?.length ? ` ${esc(describeUnread(summary.unreadRequests))}` : ""}</div>`}
+${findings.length ? findingCards : `<div class="empty">No findings. ${plural(summary.pages, "page")} and ${plural(summary.interactions, "interaction")} were tested.${notRun.length ? ` ${notRun.length} of the crawler's page checks did not run; see <a href="#checks">Checks</a>.` : ""}${summary.notTested ? ` ${summary.notTested.count} more action${summary.notTested.count === 1 ? " or page load was" : "s or page loads were"} not tested, because a write they sent was blocked.` : ""}${summary.unreadRequests?.length ? ` ${esc(describeUnread(summary.unreadRequests))}` : ""}${summary.rateLimitedRequests?.length ? ` ${esc(describeRateLimited(summary.rateLimitedRequests))}` : ""}</div>`}
 ${ignoredCards}
 
 <h2>Accessibility</h2>

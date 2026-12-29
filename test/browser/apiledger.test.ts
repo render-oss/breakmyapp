@@ -7,7 +7,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { WriteLedgerFile } from "../../src/core/ledger.js";
-import type { RunSummary } from "../../src/core/types.js";
+import type { Finding, RunSummary } from "../../src/core/types.js";
+import { BrowserSession } from "../../src/browser/session.js";
+import { verifyFinding } from "../../src/findings/verify.js";
 import { runAgainst, TEST_BROWSER } from "../helpers/run.js";
 
 // An application whose front end keeps its data in an API on another origin: items through REST,
@@ -359,6 +361,56 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
         response.end(JSON.stringify({ id: "note-1" }));
         return;
       }
+      if (request.method === "GET" && url.pathname === "/api/tasks/6b32ef147261097509fc7b34") {
+        response.writeHead(429, { "content-type": "application/json", "retry-after": "60" });
+        response.end(JSON.stringify({ error: "too many requests" }));
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/keys/sk-abcdefgh12345678/usage") {
+        response.writeHead(429, { "content-type": "application/json", "retry-after": "60" });
+        response.end(JSON.stringify({ error: "too many requests" }));
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/throttled.js") {
+        response.writeHead(429, { "content-type": "text/javascript; charset=utf-8" });
+        response.end("");
+        return;
+      }
+      if (request.method === "POST" && url.pathname === "/api/app-logs/6b32d49a771a6d2a60e85c53/log-user-in-app/home") {
+        response.writeHead(429, { "content-type": "application/json", "retry-after": "60" });
+        response.end(JSON.stringify({ error: "too many requests" }));
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/rate-limited") {
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>Rate Limited</title></head><body><h1>Rate Limited</h1><script src="/throttled.js"></script><script>
+          fetch("/api/tasks/6b32ef147261097509fc7b34").catch(() => {});
+          fetch("/api/keys/sk-abcdefgh12345678/usage").catch(() => {});
+          fetch("/api/app-logs/6b32d49a771a6d2a60e85c53/log-user-in-app/home", { method: "POST" }).catch(() => {});
+        </script></body></html>`);
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/verify-refresh") {
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>Refresh</title></head><body><h1>Refresh</h1><button id="refresh" type="button">Refresh</button><script>
+          let calls = 0;
+          const load = () => fetch("/api/refresh-items?n=" + (++calls)).catch(() => {});
+          load();
+          document.getElementById("refresh").addEventListener("click", load);
+        </script></body></html>`);
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/refresh-items") {
+        const n = Number(url.searchParams.get("n") ?? "1");
+        response.writeHead(n === 1 ? 200 : 429, { "content-type": "application/json" });
+        response.end(JSON.stringify(n === 1 ? { items: [] } : { error: "rate limited" }));
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/doc-429") {
+        response.writeHead(429, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>429</title></head><body><h1>Too Many Requests</h1></body></html>`);
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/ws-broken") {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
         response.end(`<!doctype html><html lang="en"><head><title>WS Broken</title></head><body><h1>WS Broken</h1><script>
@@ -457,6 +509,11 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
     );
     httpsServer = createHttpsServer({ key: readFileSync(keyPath), cert: readFileSync(certPath) }, (request, response) => {
       const url = new URL(request.url ?? "/", "https://127.0.0.1");
+      if (url.pathname === "/foreign-doc-429") {
+        response.writeHead(429, { "content-type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="en"><head><title>Foreign 429</title></head><body><h1>Foreign 429</h1></body></html>`);
+        return;
+      }
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       if (url.pathname === "/ws-broken") {
         response.end(`<!doctype html><html lang="en"><head><title>WSS Broken</title></head><body><h1>WSS Broken</h1><script>
@@ -518,6 +575,86 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
     const sameFindings = sameCaptureWs.findings.filter((finding) => finding.status === "confirmed");
     expect(sameFindings, sameCaptureWs.log).toHaveLength(1);
     expect(sameFindings[0]?.evidence.summary, sameCaptureWs.log).toContain("/ws-same");
+  });
+
+  it("exempts same-origin HTTP 429 API, script, and vendor responses while recording redacted app endpoints and handling late closes and verify", async () => {
+    const throttled = await runAgainst(`${baseUrl}/rate-limited`, { viewport: "desktop" });
+    expect(throttled.findings, throttled.log).toEqual([]);
+    expect(throttled.summary.rateLimitedRequests, throttled.log).toEqual([
+      "GET /api/keys/[redacted]/usage",
+      "GET /api/tasks/:id",
+      "GET /throttled.js",
+    ]);
+    expect(throttled.log).toContain("Rate limited: 3 endpoints answered HTTP 429 during the run");
+    expect(readFileSync(throttled.paths.report, "utf8")).toContain("GET /api/keys/[redacted]/usage");
+
+    // Late 429 arriving without flushCapture() is collected on close(), and foreign-origin document 429 is excluded.
+    const session = await BrowserSession.launch({
+      headed: false,
+      viewport: "desktop",
+      browser: TEST_BROWSER,
+      origin: baseUrl,
+    });
+    try {
+      const ctx = await session.newContext({ viewport: "desktop" });
+      await ctx.page.goto(`${baseUrl}/rate-limited`, { waitUntil: "networkidle" });
+      await ctx.page.goto(`${httpsBaseUrl}/foreign-doc-429`, { waitUntil: "domcontentloaded" }).catch(() => undefined);
+      await ctx.close();
+      expect([...session.rateLimitedRequests].sort()).toEqual([
+        "GET /api/keys/[redacted]/usage",
+        "GET /api/tasks/:id",
+        "GET /throttled.js",
+      ]);
+    } finally {
+      await session.close();
+    }
+
+    // verifyFinding returns steps_failed (exit 2) when Refresh gets 429 after initial load 200, and on main-document 429.
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "bma-verify-429-"));
+    try {
+      const refreshFinding: Finding = {
+        id: "BMA-0001",
+        title: "Clicking Refresh fails",
+        category: "http-failure",
+        severity: "high",
+        confidence: "high",
+        status: "confirmed",
+        url: `${baseUrl}/verify-refresh`,
+        route: "/verify-refresh",
+        browser: TEST_BROWSER,
+        viewport: "desktop",
+        description: "Refresh request failed.",
+        expected: "The request succeeds.",
+        actual: "GET /api/refresh-items → 500",
+        steps: [
+          { kind: "navigate", url: `${baseUrl}/verify-refresh`, description: "/verify-refresh" },
+          { kind: "click", locator: { role: "button", name: "Refresh" }, description: 'click "Refresh"' },
+        ],
+        evidence: { console: [], network: [], summary: "GET /api/refresh-items → 500" },
+        timestamp: "2026-12-28T00:00:00.000Z",
+        reproduction: { attempted: true, succeeded: true, note: "Reproduced." },
+        assertion: { kind: "http_status", method: "GET", url: `${baseUrl}/api/refresh-items`, value: "500" },
+        signature: "net:GET:/api/refresh-items:500",
+      };
+      const refreshResult = await verifyFinding(refreshFinding, tmpDir);
+      expect(refreshResult.status).toBe("steps_failed");
+      expect(refreshResult.exitCode).toBe(2);
+      expect(refreshResult.message).toContain("429");
+
+      const docFinding: Finding = {
+        ...refreshFinding,
+        id: "BMA-0002",
+        url: `${baseUrl}/doc-429`,
+        route: "/doc-429",
+        steps: [{ kind: "navigate", url: `${baseUrl}/doc-429`, description: "/doc-429" }],
+      };
+      const docResult = await verifyFinding(docFinding, tmpDir);
+      expect(docResult.status).toBe("steps_failed");
+      expect(docResult.exitCode).toBe(2);
+      expect(docResult.message).toContain("429");
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it("exempts HTTPS wss:// 429 handshakes while still reporting wss:// 500 failures", async () => {

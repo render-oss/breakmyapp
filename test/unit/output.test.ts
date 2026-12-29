@@ -138,6 +138,11 @@ describe("terminal summary", () => {
     expect(unreadHtml).toContain('<div class="stat score"><b>100 / 100</b><span>score · 3 pages, 14 interactions · 1 not tested</span></div>');
     expect(buildBadge(withUnread)).toMatchObject({ color: "yellowgreen", message: "0 bugs · 1 not tested · 3 pages" });
 
+    const withRateLimited: RunSummary = { ...clean, rateLimitedRequests: ["GET /api/tasks"] };
+    const rateLimitedHtml = renderHtml({ schemaVersion: 1, summary: withRateLimited, findings: [], pages: [], accessibility: [] }, { footer: false });
+    expect(rateLimitedHtml).toContain('<div class="stat score"><b>100 / 100</b><span>score · 3 pages, 14 interactions · 1 not tested</span></div>');
+    expect(buildBadge(withRateLimited)).toMatchObject({ color: "yellowgreen", message: "0 bugs · 1 not tested · 3 pages" });
+
     const ttyText = (summary: RunSummary) => {
       let out = "";
       const stream = new Writable({
@@ -160,5 +165,7 @@ describe("terminal summary", () => {
     expect(ttyText(clean)).toContain("\x1b[32mNo confirmed bugs in 3 pages and 14 interactions\x1b[39m");
     expect(ttyText(withBlockedWrite)).toContain("\x1b[33mNo confirmed bugs in 3 pages and 14 interactions\x1b[39m");
     expect(ttyText(withUnread)).toContain("\x1b[33mNo confirmed bugs in 3 pages and 14 interactions\x1b[39m");
+    expect(ttyText(withRateLimited)).toContain("\x1b[33mNo confirmed bugs in 3 pages and 14 interactions\x1b[39m");
+    expect(ttyText(withRateLimited)).toContain("Rate limited: 1 endpoint answered HTTP 429 during the run");
   });
 });

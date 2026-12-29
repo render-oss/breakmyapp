@@ -2,7 +2,7 @@ import net from "node:net";
 import type { Candidate } from "./types.js";
 
 /** Browser errors that mean no connection to the server was made, whatever address was asked for. */
-const CONNECTION_ERROR = /ERR_(CONNECTION_(REFUSED|RESET|CLOSED|FAILED|TIMED_OUT)|NAME_NOT_RESOLVED|ADDRESS_UNREACHABLE|EMPTY_RESPONSE|INTERNET_DISCONNECTED)/;
+export const CONNECTION_ERROR = /ERR_(CONNECTION_(REFUSED|RESET|CLOSED|FAILED|TIMED_OUT)|NAME_NOT_RESOLVED|ADDRESS_UNREACHABLE|EMPTY_RESPONSE|INTERNET_DISCONNECTED)/;
 
 /** True for a browser error that says the server could not be reached at all. */
 export function isConnectionError(error: string | undefined): boolean {

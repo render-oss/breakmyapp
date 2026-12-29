@@ -6,7 +6,7 @@ import type { BrowserSession } from "../browser/session.js";
 import type { DetectContext } from "../detectors/index.js";
 import { Deduper, nextId } from "../findings/dedup.js";
 import { buildProof, defaultRationale, IMPACT_OF } from "../findings/proof.js";
-import { redactFinding } from "../findings/redact.js";
+import { redactFinding, redactString } from "../findings/redact.js";
 import { Signups } from "../findings/identity.js";
 import { deterministicVerifier, reproduce, reproductionSequences, type ReproduceOptions, type ReproductionResult, type Verifier } from "../findings/reproduce.js";
 import { computeScore, countFindings } from "../findings/score.js";
@@ -543,10 +543,12 @@ export class Recorder {
   summary(): RunSummary {
     const finishedAt = new Date();
     const config = this.options.config;
-    // Only what tested something counts: a page whose load sent a blocked write, and an action that
-    // sent one, are in `notTested` instead, not in the headline, the score, or its coverage floor.
-    const pages = new Set(this.pages.map((page) => page.url).filter((url) => !this.coverage.untestedPage(url))).size;
+    // Only what tested something counts: a page whose load sent a blocked write, a page whose every
+    // visit was rate-limited with 429, and an action that sent a blocked write are excluded from the
+    // headline, the score, and its coverage floor.
+    const pages = new Set(this.pages.filter((page) => page.status !== 429 && !this.coverage.untestedPage(page.url)).map((page) => page.url)).size;
     const interactions = Math.max(0, this.interactions - this.coverage.untestedActions());
+    const rateLimited = [...new Set([...(this.options.session.rateLimitedRequests ?? [])].map((entry) => redactString(entry)))].sort();
     return {
       schemaVersion: 1,
       version: VERSION,
@@ -567,6 +569,7 @@ export class Recorder {
       stoppedEarly: this.outage?.reason ?? this.stoppedEarly,
       checks: this.coverage.summarize(config, this.outage?.reason ?? this.stoppedEarly),
       unreadRequests: this.options.session.unreadRequests?.size ? [...this.options.session.unreadRequests] : undefined,
+      rateLimitedRequests: rateLimited.length ? rateLimited : undefined,
       notTested: this.notTested(),
       unattributedWrites: config.allowDeletes && this.options.session.ledger?.unattributed().length ? this.options.session.ledger.unattributed() : undefined,
       agent: this.agentSummary,

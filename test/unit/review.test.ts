@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evidenceContainsText, parseLeads, parseVerdict, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM, surveyMessage } from "../../src/agent/review.js";
-import { assertionError, reviewFailures, sharpen } from "../../src/agent/session.js";
+import { assertionError, reviewFailures, sharpen, summarizeCapture } from "../../src/agent/session.js";
 import type { BrowserAction } from "../../src/core/types.js";
 
 const steps: BrowserAction[] = [
@@ -91,6 +91,7 @@ describe("review", () => {
         network: [
           { method: "POST", url: "http://app.test/api/signup", status: 400, resourceType: "fetch" },
           { method: "POST", url: "http://app.test/api/signup", status: 429, resourceType: "fetch" },
+          { method: "GET", url: "http://app.test/api/stats", status: 429, resourceType: "fetch" },
           { method: "POST", url: "https://api.segment.io/v1/t", status: 500, resourceType: "fetch" },
           { method: "POST", url: "http://app.test/api/signup", status: 500, resourceType: "fetch" },
           { method: "GET", url: "http://app.test/api/stats", status: 500, resourceType: "fetch" },
@@ -101,6 +102,22 @@ describe("review", () => {
     );
     expect(failures.console_errors).toEqual(["App error"]);
     expect(failures.network_failures).toEqual(["POST /api/signup → 500", "GET /api/stats → 500"]);
+
+    const agentSeen = summarizeCapture(
+      {
+        pageErrors: [],
+        consoleErrors: [],
+        network: [
+          { method: "POST", url: "http://app.test/api/signup", status: 400, resourceType: "fetch" },
+          { method: "GET", url: "http://app.test/api/stats", status: 429, resourceType: "fetch" },
+          { method: "POST", url: "http://app.test/api/signup", status: 429, resourceType: "fetch" },
+          { method: "GET", url: "http://app.test/api/stats", status: 500, resourceType: "fetch" },
+        ],
+        navigations: [],
+      },
+      "http://app.test",
+    );
+    expect(agentSeen.network_failures).toEqual(["POST /api/signup → 400", "GET /api/stats → 500"]);
   });
 
   it("shows the earlier steps of the session with a hypothesis that comes back with fewer steps", () => {

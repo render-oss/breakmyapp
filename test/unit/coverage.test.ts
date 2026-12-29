@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Coverage, describeNotTested, describeUnattributed } from "../../src/core/coverage.js";
+import { Coverage, describeNotTested, describeRateLimited, describeUnattributed } from "../../src/core/coverage.js";
 import { renderHtml } from "../../src/report/html.js";
 import { commentBody } from "../../action/body.mjs";
 import { buildBadge } from "../../src/report/badge.js";
@@ -134,5 +134,35 @@ describe("check coverage", () => {
     expect(line).toBe(
       'Not attributed: successful POSTs to 1 address named no record the run could tell was new (POST api.example.com/graphql). Any record they created was left by --allow-deletes, and writes.json marks those writes "unattributed" instead of listing a created record.',
     );
+  });
+
+  it("reports HTTP 429 rate-limited endpoints in the report, Action comment, and badge", () => {
+    const requests = ["GET /api/apps/:id/entities/Task/count", "GET /api/apps/:id/entities/Task/v2/list"];
+    const line = describeRateLimited(requests);
+    expect(line).toBe(
+      "Rate limited: 2 endpoints answered HTTP 429 during the run, so responses there were not checked (GET /api/apps/:id/entities/Task/count, GET /api/apps/:id/entities/Task/v2/list).",
+    );
+    const summary = {
+      schemaVersion: 1 as const,
+      version: "0.6.4",
+      runId: "r-429",
+      target: "http://localhost:3000",
+      startedAt: "2026-12-28T00:00:00.000Z",
+      finishedAt: "2026-12-28T00:01:00.000Z",
+      durationMs: 60_000,
+      pages: 3,
+      interactions: 9,
+      viewports: ["desktop" as const],
+      limits: { maxPages: 10, maxActions: 50, maxDepth: 3, timeoutMs: 60_000 },
+      accessibilityChecked: false,
+      counts: { critical: 0, high: 0, medium: 0, low: 0, informational: 0, confirmed: 0, suspected: 0, accessibility: 0 },
+      score: { value: 100, pages: 3, interactions: 9 },
+      timeToFirstFindingMs: null,
+      rateLimitedRequests: requests,
+    };
+    const file = { summary, findings: [], pages: [], accessibility: [] };
+    expect(renderHtml(file, { footer: false })).toContain(line);
+    expect(commentBody(file, {})).toContain(line);
+    expect(buildBadge(summary)).toMatchObject({ message: "0 bugs · 2 not tested · 3 pages", color: "yellowgreen" });
   });
 });

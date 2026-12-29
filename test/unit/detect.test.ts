@@ -104,6 +104,27 @@ describe("detect", () => {
     expect(finding?.title).toBe('Submitting the "Sign up" form on /dashboard fails: POST /api/signup → 500');
   });
 
+  it("skips HTTP 429 rate limits on same-origin reads, writes, navigations, and vendor beacons while keeping 5xx failures", () => {
+    const capture = empty();
+    capture.network.push(
+      { method: "GET", url: `${origin}/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/v2/list`, status: 429, resourceType: "xhr" },
+      { method: "POST", url: `${origin}/api/app-logs/6b32d49a771a6d2a60e85c53/log-user-in-app/settings`, status: 429, resourceType: "fetch" },
+      { method: "POST", url: `${origin}/api/tasks`, status: 429, resourceType: "fetch" },
+    );
+    expect(
+      detect(
+        base({
+          capture,
+          navigation: { status: 429, finalUrl: `${origin}/dashboard`, loadMs: 5 },
+        }),
+      ),
+    ).toEqual([]);
+    expect(detect(base({ capture, context: { kind: "click", elementName: "Refresh" } }))).toEqual([]);
+
+    capture.network.push({ method: "GET", url: `${origin}/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/v2/list`, status: 500, resourceType: "xhr" });
+    expect(detect(base({ capture })).map((finding) => finding.signature)).toEqual(["net:GET:/api/apps/:id/entities/Task/v2/list:500"]);
+  });
+
   it("flags a form that accepts an invalid email on the target origin or its API, and ignores GraphQL 200s and vendors", () => {
     const context = { kind: "submit", formLabel: '"Sign up" form', variant: "an invalid email address", variantName: "invalid-email", formIndex: 0 } as const;
     const capture = empty();

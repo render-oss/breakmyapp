@@ -143,7 +143,7 @@ export function clipboardPermissions(name: BrowserName): string[] {
 }
 
 // Firefox reports network errors as NS_* codes.
-const FIREFOX_CODES: Record<string, string> = {
+export const FIREFOX_CODES: Record<string, string> = {
   NS_BINDING_ABORTED: "ERR_ABORTED",
   NS_ERROR_ABORT: "ERR_ABORTED",
   NS_ERROR_REDIRECT_LOOP: "ERR_TOO_MANY_REDIRECTS",
@@ -166,12 +166,14 @@ const FIREFOX_CODES: Record<string, string> = {
  * page, with its status, where Chromium and WebKit report a failed request; the session records the
  * request as they do once Firefox reports the block.
  */
+export const CORS_BLOCKED_PATTERN = /Cross-Origin Request Blocked: .*? at \u2018?(\S+?)\u2019?\. \(Reason/;
+
 export function corsBlockedAddress(text: string): string | undefined {
-  return /Cross-Origin Request Blocked: .*? at \u2018?(\S+?)\u2019?\. \(Reason/.exec(text)?.[1];
+  return CORS_BLOCKED_PATTERN.exec(text)?.[1];
 }
 
 // WebKit reports network errors as sentences. They differ between macOS (CFNetwork) and Linux (libsoup).
-const WEBKIT_PATTERNS: Array<[RegExp, string]> = [
+export const WEBKIT_PATTERNS: Array<[RegExp, string]> = [
   [/too many (http )?redirects|cannot follow more than \d+ redirections/i, "ERR_TOO_MANY_REDIRECTS"],
   [/could not connect|connection refused/i, "ERR_CONNECTION_REFUSED"],
   [/hostname could not be found|name or service not known|error resolving/i, "ERR_NAME_NOT_RESOLVED"],

@@ -1,7 +1,8 @@
 import { request as apiRequest, type APIRequestContext, type Browser, type BrowserContext, type BrowserContextOptions, type Dialog, type Page, type Request, type Route } from "playwright";
 import { HELD_AFTER_DISMISS, type BrowserName, type Capture, type ConsoleEvent, type NetworkEvent, type Viewport } from "../core/types.js";
-import { canonicalUrl, inScope, isWriteMethod, originOf, requestName } from "../core/scope.js";
-import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
+import { canonicalUrl, inScope, isWriteMethod, originOf, requestName, routePattern } from "../core/scope.js";
+import { isAppTraffic, isIgnored, thirdPartyVendor } from "../detectors/thirdparty.js";
+import { redactString } from "../findings/redact.js";
 import { clipboardPermissions, corsBlockedAddress, launchBrowser, netErrorCode, stripRejectionPrefix } from "./engines.js";
 import { isConnectionError } from "../core/outage.js";
 import type { WriteLedger } from "../core/ledger.js";
@@ -197,6 +198,10 @@ export interface SessionOptions {
   viewport: Viewport;
   /** The browser engine. Chromium when not given. */
   browser?: BrowserName;
+  /** The target origin under test, used to classify application traffic even after redirects. */
+  origin?: string;
+  /** User patterns for requests to leave out of findings and coverage warnings. */
+  ignore?: readonly string[];
   /** Lists the state-changing requests of every context this session opens. */
   ledger?: WriteLedger;
   /**
@@ -250,6 +255,12 @@ export class BrowserSession {
   readonly unreadRequests = new Set<string>();
 
   /**
+   * Redacted, deduplicated application-traffic endpoints that answered HTTP 429 in non-replay
+   * contexts, recorded after CORS demotion has run.
+   */
+  readonly rateLimitedRequests = new Set<string>();
+
+  /**
    * With --allow-writes: the remote origins of the application's API that the run did not write to
    * because writeOrigins does not list them, so the report can say which to add.
    */
@@ -278,7 +289,16 @@ export class BrowserSession {
       await context.tracing.start({ screenshots: true, snapshots: true });
     }
     const page = await context.newPage();
-    const session = new SessionContext(context, page, opts.trace === true, viewport, this.unreadRequests);
+    const session = new SessionContext(
+      context,
+      page,
+      opts.trace === true,
+      viewport,
+      this.unreadRequests,
+      this.rateLimitedRequests,
+      this.options.origin ?? this.options.writes?.origin,
+      this.options.ignore ?? [],
+    );
     if (this.options.writes) await session.guardWrites(this.options.writes, this.unlistedOrigins, this.preflights);
     return session;
   }
@@ -336,6 +356,12 @@ export class SessionContext {
     readonly viewport: Viewport,
     /** Where this context lists the calls whose status it could not check (BrowserSession.unreadRequests). */
     private readonly unreadRequests = new Set<string>(),
+    /** Where this context lists application-traffic endpoints answered with HTTP 429 (BrowserSession.rateLimitedRequests). */
+    private readonly rateLimitedRequests = new Set<string>(),
+    /** Configured target origin under test, when known. */
+    private readonly targetOrigin?: string,
+    /** User --ignore patterns excluded from rate-limit coverage notes. */
+    private readonly ignore: readonly string[] = [],
   ) {
     page.setDefaultTimeout(5_000);
     page.setDefaultNavigationTimeout(15_000);
@@ -419,6 +445,7 @@ export class SessionContext {
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
         ...(isConnectRead(request) ? { rpcRead: true } : {}),
         ...(sentInvalidEmail !== undefined ? { sentInvalidEmail } : {}),
+        ...(type === "document" ? { mainFrame: request.frame() === page.mainFrame() } : {}),
       });
     });
     page.on("framenavigated", (frame) => {
@@ -664,12 +691,30 @@ export class SessionContext {
       .catch(() => undefined);
   }
 
+  /** Harvests redacted, deduplicated HTTP 429 app-traffic endpoints from pending network events. */
+  private collectRateLimited(): void {
+    if (this.tracing) return;
+    const origin = this.targetOrigin ?? originOf(this.page.url());
+    if (!origin) return;
+    for (const event of this.network) {
+      if (
+        event.status === 429 &&
+        isAppTraffic(event.url, event.resourceType, origin) &&
+        !(inScope(event.url, origin) && thirdPartyVendor(event.url)) &&
+        !isIgnored(event.url, this.ignore)
+      ) {
+        this.rateLimitedRequests.add(redactString(`${event.method} ${requestName(event.url, origin, routePattern)}`));
+      }
+    }
+  }
+
   /**
    * Start a capture afresh. A write blocked since the last flush stays: it can be the late save of
    * the action before, such as a debounced autosave, and the capture it lands in then tests
    * nothing. Only a flush hands it on.
    */
   resetCapture(): void {
+    this.collectRateLimited();
     this.pageErrors = [];
     this.consoleErrors = [];
     this.network = [];
@@ -856,6 +901,11 @@ export class SessionContext {
   }
 
   async close(): Promise<void> {
+    if (!this.tracing && !this.page.isClosed() && this.network.some((event) => event.status === 429)) {
+      // Allow any late Firefox console CORS-demotion event to clear status before collecting 429s.
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    this.collectRateLimited();
     await this.context.close().catch(() => undefined);
   }
 }

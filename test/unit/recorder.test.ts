@@ -617,4 +617,33 @@ describe("Recorder sharedSignature folding", () => {
     expect(await upgradeRun.recordWith({ ...second, sharedSignature: undefined }, async () => true)).toEqual(["BMA-0001"]);
     expect(upgradeRun.findings).toHaveLength(1);
   });
+
+  it("redacts token-bearing rateLimitedRequests and excludes 429 document loads from the coverage floor", () => {
+    const fakeSession = {
+      rateLimitedRequests: new Set(["GET /api/keys/sk-abcdefgh12345678/usage", "GET /api/tasks"]),
+    } as unknown as BrowserSession;
+    const cfg: TestConfig = {
+      targetUrl: "http://app.test/",
+      origin: "http://app.test",
+      maxPages: 10,
+      maxActions: 10,
+      maxDepth: 3,
+      timeoutMs: 60_000,
+      viewport: "desktop",
+      outDir,
+      headed: false,
+      allowWrites: true,
+      verbose: false,
+      json: false,
+      runId: "run-429-floor",
+    };
+    const run = new Recorder({ session: fakeSession, config: cfg, output: silent });
+    run.interactions = 20;
+    for (const p of ["/", "/dashboard", "/projects", "/settings"]) run.addPage(loadedPage(p));
+    run.addPage({ ...loadedPage("/billing"), status: 429, interactions: 0 });
+    const summary = run.summary();
+    expect(summary.rateLimitedRequests).toEqual(["GET /api/keys/[redacted]/usage", "GET /api/tasks"]);
+    expect(summary.pages).toBe(4);
+    expect(summary.score.value).toBeNull();
+  });
 });

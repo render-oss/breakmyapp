@@ -124,6 +124,8 @@ export interface NetworkEvent {
   rpcRead?: true;
   /** For a state-changing response: whether the request URL or body carried the invalid-email probe value. */
   sentInvalidEmail?: boolean;
+  /** For a document response: whether it loaded the page's main frame (false for subframes). */
+  mainFrame?: boolean;
 }
 
 export interface Capture {
@@ -477,6 +479,11 @@ export interface RunSummary {
    * block, as "GET api.example.com/stats": their status was not checked. Absent when there were none.
    */
   unreadRequests?: string[];
+  /**
+   * Endpoints of the application's own traffic that answered HTTP 429 during the run, as
+   * "GET /api/tasks" or "GET api.example.com/tasks". Absent when there were none.
+   */
+  rateLimitedRequests?: string[];
   /**
    * The actions and page loads during which the browser sent a write that the run blocked, and the
    * routes they were on (NotTested). Each tested nothing. Absent when there were none.
