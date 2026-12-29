@@ -1,0 +1,2391 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.5",
+    "runId": "2026-12-29_03-53-35",
+    "target": "https://team-task-hub-bma.replit.app/",
+    "startedAt": "2026-12-29T03:53:35.925Z",
+    "finishedAt": "2026-12-29T04:04:20.313Z",
+    "durationMs": 644388,
+    "pages": 9,
+    "interactions": 173,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 9007199254740991,
+      "maxActions": 9007199254740991,
+      "maxDepth": 9007199254740991,
+      "timeoutMs": 600000
+    },
+    "unlimited": true,
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 2,
+      "suspected": 1,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 90,
+      "pages": 9,
+      "interactions": 173
+    },
+    "timeToFirstFindingMs": 374507,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [
+          "/dashboard"
+        ],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "\"Rename Delete check first bma-ae5e74\" sent nothing to delete"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "no page the crawl reached showed a button it reads as delete, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "its date field is a date picker, which cannot hold a day that does not exist"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/signup",
+            "reason": "/signup now sends the run on to /dashboard"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/login",
+          "/signup",
+          "/pricing",
+          "/dashboard",
+          "/projects/:id",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check first bma-ae5e74\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check first bma-ae5e74\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check second bma-ae5e74\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check second bma-ae5e74\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check first bma-ae5e74\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check first bma-ae5e74\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check second bma-ae5e74\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check second bma-ae5e74\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 63 steps · 90 actions · 3 reviews (0 rejected) · 6 pages surveyed · 2747k tokens (2727k in, 2579k cached, 20k out) · est. $0.87 · $0.43 per confirmed finding (2) · stopped: the agent finished",
+    "agentTokens": {
+      "input": 9207,
+      "cachedInput": 2579096,
+      "cacheWrite": 138470,
+      "output": 20157,
+      "total": 2746930
+    },
+    "agentCostUsd": 0.8678982,
+    "agentConfirmed": 2,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [
+    {
+      "id": "BMA-0001",
+      "title": "Archived project still accepts new tasks",
+      "category": "form",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "https://team-task-hub-bma.replit.app/projects/106",
+      "route": "/projects/:id",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Archive a project, open it, type a task title and click Add task.",
+      "expected": "A project marked Archived is closed to new work: the New task form is absent or disabled, or the submission is refused.",
+      "actual": "The project page marked Archived still shows the New task form, and clicking Add task saves a new open task, raising the Open count from 4 to 5.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Name"
+          },
+          "value": "Sam Tester bma-ae5e74",
+          "description": "fill Name \"Sam Tester bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email"
+          },
+          "value": "sam.bma-ae5e74@example.com",
+          "description": "fill Email \"sam.bma-ae5e74@example.com\"",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Abc1234",
+          "description": "fill Password \"Abc1234\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create account",
+            "css": "div:nth-of-type(1) > div > main > div > form > button"
+          },
+          "description": "click \"Create account\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Abc12345",
+          "description": "fill Password \"Abc12345\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"Password\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "Alpha bma-ae5e74",
+          "description": "fill New project name \"Alpha bma-ae5e74\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"New project name\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "O'Brien bma-ae5e74.2",
+          "description": "fill New project name \"O'Brien bma-ae5e74.2\" (apostrophe edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Rename Alpha bma-ae5e74"
+          },
+          "description": "click \"Rename Alpha bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New name for Alpha bma-ae5e74"
+          },
+          "value": "Beta bma-ae5e74",
+          "description": "fill New name for Alpha bma-ae5e74 \"Beta bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save name",
+            "css": "main > ul > li:nth-of-type(1) > form > div > button:nth-of-type(1)"
+          },
+          "description": "click \"Save name\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive Beta bma-ae5e74"
+          },
+          "description": "click \"Archive Beta bma-ae5e74\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Beta bma-ae5e74",
+            "css": "a[href=\"https://team-task-hub-bma.replit.app/projects/106\"], a[href=\"/projects/106\"]"
+          },
+          "description": "click \"Beta bma-ae5e74\"",
+          "lands": "https://team-task-hub-bma.replit.app/projects/106"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Due today bma-ae5e74",
+          "description": "fill New task \"Due today bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-12-29",
+          "description": "fill Due date (optional) \"2026-12-29\" (today edge case)",
+          "today": true
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "No date bma-ae5e74",
+          "description": "fill New task \"No date bma-ae5e74\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"New task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "checkbox",
+            "name": "Due today bma-ae5e74, done"
+          },
+          "description": "click \"Due today bma-ae5e74, done\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Next year bma-ae5e74",
+          "description": "fill New task \"Next year bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2027-01-02",
+          "description": "fill Due date (optional) \"2027-01-02\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106",
+          "via": {
+            "role": "link",
+            "name": "Beta bma-ae5e74"
+          }
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Past bma-ae5e74",
+          "description": "fill New task \"Past bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-02-30",
+          "description": "fill Due date (optional) \"2026-02-30\" (feb 30 edge case)"
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "css": "main > form > fieldset > div > label:nth-of-type(3) > input"
+          },
+          "value": "ArrowRight",
+          "description": "press ArrowRight in \"High\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div:nth-of-type(1) > main > div > section:nth-of-type(1) > ul > li:nth-of-type(1) > button[aria-label=\"Delete No date bma-ae5e74\"]"
+          },
+          "description": "click \"Delete No date bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Cancel"
+          },
+          "description": "click \"Cancel\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div:nth-of-type(1) > main > div > section:nth-of-type(1) > ul > li:nth-of-type(2) > button[aria-label=\"Delete Next year bma-ae5e74\"]"
+          },
+          "description": "click \"Delete Next year bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div:nth-of-type(3) > div:nth-of-type(2) > button:nth-of-type(2):text-is(\"Delete task\")"
+          },
+          "description": "click \"Delete task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "checkbox",
+            "name": "Due today bma-ae5e74, done"
+          },
+          "description": "click \"Due today bma-ae5e74, done\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "<b>Bold bma-ae5e74</b>",
+          "description": "fill New task \"<b>Bold bma-ae5e74</b>\" (html edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "   ",
+          "description": "fill New task \"   \" (whitespace edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive Beta bma-ae5e74"
+          },
+          "description": "click \"Archive Beta bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Cancel"
+          },
+          "description": "click \"Cancel\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive Beta bma-ae5e74"
+          },
+          "description": "click \"Archive Beta bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive project"
+          },
+          "description": "click \"Archive project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard?status=archived",
+          "description": "/dashboard?status=archived"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106",
+          "via": {
+            "role": "link",
+            "name": "Beta bma-ae5e74"
+          }
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "After archive bma-ae5e74",
+          "description": "fill New task \"After archive bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0001.png",
+        "marked": "screenshots/BMA-0001-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The page shows \"Open 5\"; The last step adds 1 visible element that match \"After archive bma-ae5e74\""
+      },
+      "timestamp": "2026-12-29T03:59:50.431Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context. The replay signed up with an email address of its own, because the application accepts each address once. A record the steps created has another number there, and the replay opened it where the link or the step that led to it did."
+      },
+      "assertion": {
+        "kind": "all",
+        "value": "",
+        "all": [
+          {
+            "kind": "visible_text",
+            "value": "Open 5"
+          },
+          {
+            "kind": "element_count",
+            "value": "1",
+            "element": {
+              "text": "After archive bma-ae5e74"
+            }
+          }
+        ]
+      },
+      "signature": "agent:/projects/:id:archived project still accepts new tasks",
+      "proof": {
+        "line": "Expected: A project marked Archived is closed to new work: the New task form is absent or disabled, or the submission is refused. After the steps, the page showed \"Open 5\"; the last step added 1 visible element that match \"After archive bma-ae5e74\", and right before the last step, the page did not show \"Open 5\"; 0 visible elements matched \"After archive bma-ae5e74\".",
+        "observed": [
+          "the page showed \"Open 5\"",
+          "the last step added 1 visible element that match \"After archive bma-ae5e74\""
+        ],
+        "before": [
+          "the page did not show \"Open 5\"",
+          "0 visible elements matched \"After archive bma-ae5e74\""
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The archive dialog says the project moves to the archived list and can never be made active again, and by convention an archived project is closed to new tasks."
+      },
+      "impact": "wrong_information"
+    },
+    {
+      "id": "BMA-0002",
+      "title": "Creating a fourth active project succeeds on the free plan limited to 3 active projects",
+      "category": "form",
+      "severity": "medium",
+      "confidence": "low",
+      "status": "suspected",
+      "url": "https://team-task-hub-bma.replit.app/dashboard",
+      "route": "/dashboard",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Sign up, then create four projects without archiving them.",
+      "expected": "A new account on the free plan is refused a fourth active project, with a message about the 3-project limit.",
+      "actual": "The fourth project, P4, is created without any refusal or limit message, and the Active list shows four projects on an account that never chose a paid plan.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Name"
+          },
+          "value": "Sam Tester bma-ae5e74",
+          "description": "fill Name \"Sam Tester bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email"
+          },
+          "value": "sam.bma-ae5e74@example.com",
+          "description": "fill Email \"sam.bma-ae5e74@example.com\"",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Abc1234",
+          "description": "fill Password \"Abc1234\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create account",
+            "css": "div:nth-of-type(1) > div > main > div > form > button"
+          },
+          "description": "click \"Create account\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Abc12345",
+          "description": "fill Password \"Abc12345\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"Password\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "Alpha bma-ae5e74",
+          "description": "fill New project name \"Alpha bma-ae5e74\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"New project name\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "O'Brien bma-ae5e74.2",
+          "description": "fill New project name \"O'Brien bma-ae5e74.2\" (apostrophe edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Rename Alpha bma-ae5e74"
+          },
+          "description": "click \"Rename Alpha bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New name for Alpha bma-ae5e74"
+          },
+          "value": "Beta bma-ae5e74",
+          "description": "fill New name for Alpha bma-ae5e74 \"Beta bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save name",
+            "css": "main > ul > li:nth-of-type(1) > form > div > button:nth-of-type(1)"
+          },
+          "description": "click \"Save name\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive Beta bma-ae5e74"
+          },
+          "description": "click \"Archive Beta bma-ae5e74\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Beta bma-ae5e74",
+            "css": "a[href=\"https://team-task-hub-bma.replit.app/projects/106\"], a[href=\"/projects/106\"]"
+          },
+          "description": "click \"Beta bma-ae5e74\"",
+          "lands": "https://team-task-hub-bma.replit.app/projects/106"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Due today bma-ae5e74",
+          "description": "fill New task \"Due today bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-12-29",
+          "description": "fill Due date (optional) \"2026-12-29\" (today edge case)",
+          "today": true
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "No date bma-ae5e74",
+          "description": "fill New task \"No date bma-ae5e74\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"New task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "checkbox",
+            "name": "Due today bma-ae5e74, done"
+          },
+          "description": "click \"Due today bma-ae5e74, done\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Next year bma-ae5e74",
+          "description": "fill New task \"Next year bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2027-01-02",
+          "description": "fill Due date (optional) \"2027-01-02\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106",
+          "via": {
+            "role": "link",
+            "name": "Beta bma-ae5e74"
+          }
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Past bma-ae5e74",
+          "description": "fill New task \"Past bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-02-30",
+          "description": "fill Due date (optional) \"2026-02-30\" (feb 30 edge case)"
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "css": "main > form > fieldset > div > label:nth-of-type(3) > input"
+          },
+          "value": "ArrowRight",
+          "description": "press ArrowRight in \"High\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div:nth-of-type(1) > main > div > section:nth-of-type(1) > ul > li:nth-of-type(1) > button[aria-label=\"Delete No date bma-ae5e74\"]"
+          },
+          "description": "click \"Delete No date bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Cancel"
+          },
+          "description": "click \"Cancel\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div:nth-of-type(1) > main > div > section:nth-of-type(1) > ul > li:nth-of-type(2) > button[aria-label=\"Delete Next year bma-ae5e74\"]"
+          },
+          "description": "click \"Delete Next year bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div:nth-of-type(3) > div:nth-of-type(2) > button:nth-of-type(2):text-is(\"Delete task\")"
+          },
+          "description": "click \"Delete task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "checkbox",
+            "name": "Due today bma-ae5e74, done"
+          },
+          "description": "click \"Due today bma-ae5e74, done\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "<b>Bold bma-ae5e74</b>",
+          "description": "fill New task \"<b>Bold bma-ae5e74</b>\" (html edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "   ",
+          "description": "fill New task \"   \" (whitespace edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive Beta bma-ae5e74"
+          },
+          "description": "click \"Archive Beta bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Cancel"
+          },
+          "description": "click \"Cancel\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive Beta bma-ae5e74"
+          },
+          "description": "click \"Archive Beta bma-ae5e74\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive project"
+          },
+          "description": "click \"Archive project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard?status=archived",
+          "description": "/dashboard?status=archived"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/106",
+          "description": "/projects/106",
+          "via": {
+            "role": "link",
+            "name": "Beta bma-ae5e74"
+          }
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "After archive bma-ae5e74",
+          "description": "fill New task \"After archive bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Display name"
+          },
+          "value": "Renamed Sam bma-ae5e74",
+          "description": "fill Display name \"Renamed Sam bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > div:nth-of-type(1) > main > div > form > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "End",
+          "description": "press End in \"Timezone\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "ArrowUp",
+          "description": "press ArrowUp in \"Timezone\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "ArrowUp",
+          "description": "press ArrowUp in \"Timezone\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "ArrowUp",
+          "description": "press ArrowUp in \"Timezone\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "ArrowUp",
+          "description": "press ArrowUp in \"Timezone\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "ArrowUp",
+          "description": "press ArrowUp in \"Timezone\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > div:nth-of-type(1) > main > div > form > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/107",
+          "description": "/projects/107"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Tahiti today bma-ae5e74",
+          "description": "fill New task \"Tahiti today bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-12-28",
+          "description": "fill Due date (optional) \"2026-12-28\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New task"
+          },
+          "value": "Old bma-ae5e74",
+          "description": "fill New task \"Old bma-ae5e74\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-12-01",
+          "description": "fill Due date (optional) \"2026-12-01\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/107",
+          "description": "/projects/107"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Rename O'Brien bma-ae5e74.2"
+          },
+          "description": "click \"Rename O'Brien bma-ae5e74.2\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New name for O'Brien bma-ae5e74.2"
+          },
+          "value": "   ",
+          "description": "fill New name for O'Brien bma-ae5e74.2 \"   \" (whitespace edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New name for O'Brien bma-ae5e74.2"
+          },
+          "value": "R&amp;D &lt;Q1&gt; bma-ae5e74",
+          "description": "fill New name for O'Brien bma-ae5e74.2 \"R&amp;D &lt;Q1&gt; bma-ae5e74\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "New name for O'Brien bma-ae5e74.2"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"New name for O'Brien bma-ae5e74.2\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/107",
+          "description": "/projects/107",
+          "via": {
+            "role": "link",
+            "name": "R&amp;D &lt;Q1&gt; bma-ae5e74"
+          }
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Display name"
+          },
+          "value": "O'Brien bma-ae5e74.3",
+          "description": "fill Display name \"O'Brien bma-ae5e74.3\" (apostrophe edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > div:nth-of-type(1) > main > div > form > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/projects/99",
+          "description": "/projects/99"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/pricing",
+          "description": "/pricing"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "P2 bma-ae5e74",
+          "description": "fill New project name \"P2 bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "P3 bma-ae5e74",
+          "description": "fill New project name \"P3 bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "P4 bma-ae5e74",
+          "description": "fill New project name \"P4 bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        }
+      ],
+      "evidence": {
+        "console": [],
+        "network": [],
+        "summary": "The fourth project, P4, is created without any refusal or limit message, and the Active list shows four projects on an account that never chose a paid plan."
+      },
+      "timestamp": "2026-12-29T04:02:48.932Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": false,
+        "note": "Could not replay the steps in a fresh browser context: locator.fill: Timeout 5000ms exceeded."
+      },
+      "assertion": {
+        "kind": "element_count",
+        "value": "1",
+        "element": {
+          "text": "P4 bma-ae5e74"
+        }
+      },
+      "signature": "agent:/dashboard:creating a fourth active project succeeds on the free plan limited to <n> active projects",
+      "proof": {
+        "line": "Expected: A new account on the free plan is refused a fourth active project, with a message about the 3-project limit. The steps could not run again in any of 2 replays: locator.fill: Timeout 5000ms exceeded. Record the steps again rather than dismiss it.",
+        "observed": [],
+        "replays": 2,
+        "shown": 0,
+        "suspected": "The steps could not run again in any of 2 replays: locator.fill: Timeout 5000ms exceeded. Record the steps again rather than dismiss it."
+      },
+      "rationale": {
+        "basis": "other_page",
+        "text": "The Pricing page says Pocket ($0) has '3 active projects' and 'Only the number of active projects changes' between plans."
+      },
+      "impact": "wrong_information"
+    },
+    {
+      "id": "BMA-0003",
+      "title": "Creating a fourth or later active project succeeds on the free plan limited to 3",
+      "category": "form",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "https://team-task-hub-bma.replit.app/dashboard",
+      "route": "/dashboard",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Sign up, create four projects, then create one more.",
+      "expected": "An account with no paid plan that already has 3 or more active projects is refused another, with a message about the limit.",
+      "actual": "With four active projects already on an account that never chose a paid plan, a fifth is created without any refusal.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://team-task-hub-bma.replit.app/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New project name"
+          },
+          "value": "P5 bma-ae5e74",
+          "description": "fill New project name \"P5 bma-ae5e74\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create",
+            "css": "div > div:nth-of-type(1) > main > form > button"
+          },
+          "description": "click \"Create\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0003.png",
+        "marked": "screenshots/BMA-0003-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The last step adds 1 visible element that match \"P5 bma-ae5e74\""
+      },
+      "timestamp": "2026-12-29T04:03:22.502Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context with the session's cookies and local storage. It did not reproduce without them, so it depends on stored state.",
+        "signedOutUrl": "https://team-task-hub-bma.replit.app/login"
+      },
+      "assertion": {
+        "kind": "element_count",
+        "value": "1",
+        "element": {
+          "text": "P5 bma-ae5e74"
+        }
+      },
+      "signature": "agent:/dashboard:creating a fourth or later active project succeeds on the free plan limited to <n>",
+      "proof": {
+        "line": "Expected: An account with no paid plan that already has 3 or more active projects is refused another, with a message about the limit. After the steps, the last step added 1 visible element that match \"P5 bma-ae5e74\", and right before the last step, 1 visible element matched \"P5 bma-ae5e74\".",
+        "observed": [
+          "the last step added 1 visible element that match \"P5 bma-ae5e74\""
+        ],
+        "before": [
+          "1 visible element matched \"P5 bma-ae5e74\""
+        ],
+        "replays": 2,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "other_page",
+        "text": "The Pricing page says Pocket ($0) has '3 active projects' and that only the number of active projects differs between plans."
+      },
+      "impact": "wrong_information"
+    }
+  ],
+  "pages": [
+    {
+      "url": "https://team-task-hub-bma.replit.app/",
+      "route": "/",
+      "title": "Log in | Team Task Tracker",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/login",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div:nth-of-type(1) > div > main > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 1914,
+      "redirectedTo": "https://team-task-hub-bma.replit.app/login"
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/signup",
+      "route": "/signup",
+      "title": "Create account | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/login",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": false,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div:nth-of-type(1) > div > main > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1607
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1498
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/dashboard",
+      "route": "/dashboard",
+      "title": "Projects | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings",
+        "https://team-task-hub-bma.replit.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project name",
+              "required": false,
+              "locator": {
+                "label": "New project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Create"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 17,
+      "findingIds": [],
+      "loadMs": 1584
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/dashboard?status=archived",
+      "route": "/dashboard",
+      "title": "Projects | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings",
+        "https://team-task-hub-bma.replit.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1950
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/99",
+      "route": "/projects/:id",
+      "title": "Test User bma-ae5e74 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/projects/99",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Low",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(1) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Medium",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(2) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "High",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(3) > input"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1621
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/100",
+      "route": "/projects/:id",
+      "title": "Test User bma-ae5e74 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/projects/100",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Low",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(1) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Medium",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(2) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "High",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(3) > input"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1965
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/103",
+      "route": "/projects/:id",
+      "title": "O'Brien bma-ae5e74 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/projects/103",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Low",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(1) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Medium",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(2) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "High",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(3) > input"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 2007
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/settings",
+      "route": "/settings",
+      "title": "Settings | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > div > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 1500
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/signup",
+      "route": "/signup",
+      "title": "Create account | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/login",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": false,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div:nth-of-type(1) > div > main > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 1758
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/dashboard",
+      "route": "/dashboard",
+      "title": "Projects | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings",
+        "https://team-task-hub-bma.replit.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project name",
+              "required": false,
+              "locator": {
+                "label": "New project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Create"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 1564
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/settings",
+      "route": "/settings",
+      "title": "Settings | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > div > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 1311
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/99",
+      "route": "/projects/:id",
+      "title": "Test User bma-ae5e74 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1793
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1299
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/100",
+      "route": "/projects/:id",
+      "title": "Test User bma-ae5e74 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1559
+    }
+  ],
+  "accessibility": []
+}

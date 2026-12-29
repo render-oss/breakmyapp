@@ -1,0 +1,1548 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.5",
+    "runId": "2026-12-29_04-00-41",
+    "target": "http://127.0.0.1:4500/",
+    "startedAt": "2026-12-29T04:00:41.659Z",
+    "finishedAt": "2026-12-29T04:06:31.513Z",
+    "durationMs": 349854,
+    "pages": 8,
+    "interactions": 160,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 9007199254740991,
+      "maxActions": 9007199254740991,
+      "maxDepth": 9007199254740991,
+      "timeoutMs": 600000
+    },
+    "unlimited": true,
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 1,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 1,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 88,
+      "pages": 8,
+      "interactions": 160
+    },
+    "timeToFirstFindingMs": 273139,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"Log in\""
+          },
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"Get started\""
+          },
+          {
+            "route": "/",
+            "reason": "the forms past the first 2 that a click opens were not tried"
+          },
+          {
+            "route": "/pricing",
+            "reason": "the form opens only behind \"Start for free\""
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"Log in\""
+          },
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"Get started\""
+          },
+          {
+            "route": "/",
+            "reason": "the forms past the first 2 that a click opens were not tried"
+          },
+          {
+            "route": "/pricing",
+            "reason": "the form opens only behind \"Start for free\""
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"Log in\""
+          },
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"Get started\""
+          },
+          {
+            "route": "/",
+            "reason": "the forms past the first 2 that a click opens were not tried"
+          },
+          {
+            "route": "/pricing",
+            "reason": "the form opens only behind \"Start for free\""
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "no page the crawl reached showed a button it reads as delete, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no date field that takes typed text, by its type or its English name or label"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/",
+            "reason": "the form could not be filled in"
+          },
+          {
+            "route": "/pricing",
+            "reason": "the plain address it compares with was not accepted here"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/",
+          "/pricing",
+          "/projects/p1",
+          "/projects/p2",
+          "/projects/p3",
+          "/projects/p4",
+          "/projects/p5",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the page's buttons past the first 12 were not clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Make it yours\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Website redesign\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Mobile app\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Brand identity\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Q4 marketing\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Product launch\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/pricing",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p1",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p2",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p3",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p4",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p5",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the page's buttons past the first 12 were not clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Log in\" opened a dialog, so the reload check did not compare what the browser stores"
+          },
+          {
+            "route": "/",
+            "reason": "\"Make it yours\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Website redesign\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Mobile app\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Brand identity\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Q4 marketing\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"Actions for Product launch\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/pricing",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/pricing",
+            "reason": "\"Get started with Pro\" opened a dialog, so the reload check did not compare what the browser stores"
+          },
+          {
+            "route": "/pricing",
+            "reason": "\"Get started with Business\" opened a dialog, so the reload check did not compare what the browser stores"
+          },
+          {
+            "route": "/projects/p1",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p2",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p3",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p4",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/p5",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 49 steps · 72 actions · 1 review (0 rejected) · 9 pages surveyed · 1878k tokens (1865k in, 1754k cached, 13k out) · est. $0.61 · $0.61 per confirmed finding (1) · stopped: the agent finished",
+    "agentTokens": {
+      "input": 7585,
+      "cachedInput": 1754376,
+      "cacheWrite": 103253,
+      "output": 13035,
+      "total": 1878249
+    },
+    "agentCostUsd": 0.6129566000000001,
+    "agentConfirmed": 1,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [
+    {
+      "id": "BMA-0001",
+      "title": "Clicking \"Get started with Pro\" while signed in opens the \"Create your account\" form",
+      "category": "interaction",
+      "severity": "high",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Sign up, go to /pricing, click Get started with Pro.",
+      "expected": "A signed-in user is taken to a plan or upgrade step (or told the plan is unavailable), not asked to create an account.",
+      "actual": "The signup dialog \"Create your account. Give your ideas a home.\" opens for the signed-in user, so they cannot choose the Pro plan.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          },
+          "description": "click \"Archived\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          },
+          "description": "click \"Active\""
+        },
+        {
+          "kind": "press",
+          "value": "?",
+          "description": "press ?"
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "press",
+          "value": "/",
+          "description": "press /"
+        },
+        {
+          "kind": "press",
+          "value": "n",
+          "description": "press n"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Your name"
+          },
+          "value": "Tess Tester bma-88fe78",
+          "description": "fill Your name \"Tess Tester bma-88fe78\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email address"
+          },
+          "value": "o'brien+bma-88fe78.2@example.com",
+          "description": "fill Email address \"o'brien+bma-88fe78.2@example.com\" (apostrophe edge case)",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Synthetic-pass-123",
+          "description": "fill Password \"Synthetic-pass-123\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create your account",
+            "css": "div:nth-of-type(2) > div > section > form > button"
+          },
+          "description": "click \"Create your account\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "Alpha bma-88fe78",
+          "description": "fill Project name \"Alpha bma-88fe78\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"Project name\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Alpha bma-88fe78"
+          },
+          "description": "click \"Actions for Alpha bma-88fe78\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Rename project"
+          },
+          "description": "click \"Rename project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "O'Brien bma-88fe78.2",
+          "description": "fill Project name \"O'Brien bma-88fe78.2\" (apostrophe edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div:nth-of-type(2) > div > section > form > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "O'Brien bma-88fe78.2"
+          },
+          "description": "click \"O'Brien bma-88fe78.2\"",
+          "lands": "http://127.0.0.1:4500/projects/7945acce28df0634915d6bd4fbafe784"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Add task"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Task title"
+          },
+          "value": "First task bma-88fe78",
+          "description": "fill Task title \"First task bma-88fe78\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-12-29",
+          "description": "fill Due date (optional) \"2026-12-29\" (today edge case)",
+          "today": true
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div:nth-of-type(2) > div > section > form > div:nth-of-type(3) > button:nth-of-type(2)"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Mark First task bma-88fe78 complete"
+          },
+          "description": "click \"Mark First task bma-88fe78 complete\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Add task"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Task title"
+          },
+          "value": "<b>Bold bma-88fe78</b>",
+          "description": "fill Task title \"<b>Bold bma-88fe78</b>\" (html edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2028-02-29",
+          "description": "fill Due date (optional) \"2028-02-29\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div > section > form > div:nth-of-type(1) > label:nth-of-type(2) > select"
+          },
+          "value": "High",
+          "description": "fill Priority \"High\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add task",
+            "css": "div:nth-of-type(2) > div > section > form > div:nth-of-type(3) > button:nth-of-type(2)"
+          },
+          "description": "click \"Add task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "← All projects"
+          },
+          "description": "click \"← All projects\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/projects/7945acce28df0634915d6bd4fbafe784",
+          "description": "/projects/7945acce28df0634915d6bd4fbafe784",
+          "via": {
+            "role": "link",
+            "name": "O'Brien bma-88fe78.2"
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div:nth-of-type(1) > div > main > section > div:nth-of-type(2) > div:nth-of-type(2) > div > button[aria-label=\"Delete First task bma-88fe78\"]"
+          },
+          "description": "click \"Delete First task bma-88fe78\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Rename"
+          },
+          "description": "click \"Rename\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "   ",
+          "description": "fill Project name \"   \" (whitespace edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div:nth-of-type(2) > div > section > form > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          },
+          "description": "click \"Archive\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "← All projects"
+          },
+          "description": "click \"← All projects\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          },
+          "description": "click \"Archived\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Actions for O'Brien bma-88fe78.2"
+          },
+          "description": "click \"Actions for O'Brien bma-88fe78.2\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Restore project"
+          },
+          "description": "click \"Restore project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Display name"
+          },
+          "value": "Nora ?n/ Renamed bma-88fe78",
+          "description": "fill Display name \"Nora ?n/ Renamed bma-88fe78\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div > main > section > form > label:nth-of-type(2) > select"
+          },
+          "value": "America/New York",
+          "description": "fill Timezone Choose the timezone you work in. \"America/New York\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > main > section > form > div:nth-of-type(2) > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/pricing",
+          "description": "/pricing"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Get started with Pro"
+          },
+          "description": "click \"Get started with Pro\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0001.png",
+        "marked": "screenshots/BMA-0001-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The page shows \"Already have an account?\""
+      },
+      "timestamp": "2026-12-29T04:05:14.797Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context. The replay signed up with an email address of its own, because the application accepts each address once. A record the steps created has another number there, and the replay opened it where the link or the step that led to it did."
+      },
+      "assertion": {
+        "kind": "visible_text",
+        "value": "Already have an account?"
+      },
+      "signature": "agent:/pricing:clicking <str> while signed in opens the <str> form",
+      "proof": {
+        "line": "Expected: A signed-in user is taken to a plan or upgrade step (or told the plan is unavailable), not asked to create an account. After the steps, the page showed \"Already have an account?\", and right before the last step, the page did not show \"Already have an account?\".",
+        "observed": [
+          "the page showed \"Already have an account?\""
+        ],
+        "before": [
+          "the page did not show \"Already have an account?\""
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The sidebar shows the user is signed in, and signed-in users are never expected to register again to choose a plan."
+      },
+      "impact": "blocked_task"
+    }
+  ],
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/projects/p1",
+        "http://127.0.0.1:4500/projects/p2",
+        "http://127.0.0.1:4500/projects/p3",
+        "http://127.0.0.1:4500/projects/p4",
+        "http://127.0.0.1:4500/projects/p5"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log in",
+          "locator": {
+            "role": "button",
+            "name": "Log in",
+            "css": "div:nth-of-type(1) > aside > div:nth-of-type(3) > div:nth-of-type(2) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Log in",
+          "locator": {
+            "role": "button",
+            "name": "Log in",
+            "css": "div:nth-of-type(1) > div > header > div:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Get started",
+          "locator": {
+            "role": "button",
+            "name": "Get started"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Make it yours",
+          "locator": {
+            "role": "button",
+            "name": "Make it yours"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Website redesign",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Website redesign"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Mobile app",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Mobile app"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Brand identity",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Brand identity"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Q4 marketing",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Q4 marketing"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Product launch",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Product launch"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Create a new projectGive your next idea a place to grow.",
+          "locator": {
+            "role": "button",
+            "name": "Create a new projectGive your next idea a place to grow.",
+            "css": "div:nth-of-type(1) > div > main > section:nth-of-type(2) > div:nth-of-type(2) > button"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 25,
+      "findingIds": [],
+      "loadMs": 848
+    },
+    {
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Start for free",
+          "locator": {
+            "role": "button",
+            "name": "Start for free"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Get started with Pro",
+          "locator": {
+            "role": "button",
+            "name": "Get started with Pro"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Get started with Business",
+          "locator": {
+            "role": "button",
+            "name": "Get started with Business"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 20,
+      "findingIds": [],
+      "loadMs": 803
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p1",
+      "route": "/projects/p1",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 800
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p2",
+      "route": "/projects/p2",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 799
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p3",
+      "route": "/projects/p3",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 801
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p4",
+      "route": "/projects/p4",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 799
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p5",
+      "route": "/projects/p5",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 796
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone Choose the timezone you work in.",
+              "required": false,
+              "locator": {
+                "css": "div > main > section > form > label:nth-of-type(2) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > form > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 812
+    },
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 0,
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/projects/p1",
+        "http://127.0.0.1:4500/projects/p2",
+        "http://127.0.0.1:4500/projects/p3",
+        "http://127.0.0.1:4500/projects/p4",
+        "http://127.0.0.1:4500/projects/p5"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log in",
+          "locator": {
+            "role": "button",
+            "name": "Log in",
+            "css": "div:nth-of-type(1) > aside > div:nth-of-type(3) > div:nth-of-type(2) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Toggle navigation",
+          "locator": {
+            "role": "button",
+            "name": "Toggle navigation"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Log in",
+          "locator": {
+            "role": "button",
+            "name": "Log in",
+            "css": "div:nth-of-type(1) > div > header > div:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Get started",
+          "locator": {
+            "role": "button",
+            "name": "Get started"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Make it yours",
+          "locator": {
+            "role": "button",
+            "name": "Make it yours"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Website redesign",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Website redesign"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Mobile app",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Mobile app"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Brand identity",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Brand identity"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Q4 marketing",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Q4 marketing"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Actions for Product launch",
+          "locator": {
+            "role": "button",
+            "name": "Actions for Product launch"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Create a new projectGive your next idea a place to grow.",
+          "locator": {
+            "role": "button",
+            "name": "Create a new projectGive your next idea a place to grow.",
+            "css": "div:nth-of-type(1) > div > main > section:nth-of-type(2) > div:nth-of-type(2) > button"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 17,
+      "findingIds": [],
+      "loadMs": 815
+    },
+    {
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Toggle navigation",
+          "locator": {
+            "role": "button",
+            "name": "Toggle navigation"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Start for free",
+          "locator": {
+            "role": "button",
+            "name": "Start for free"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Get started with Pro",
+          "locator": {
+            "role": "button",
+            "name": "Get started with Pro"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Get started with Business",
+          "locator": {
+            "role": "button",
+            "name": "Get started with Business"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 797
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Toggle navigation",
+          "locator": {
+            "role": "button",
+            "name": "Toggle navigation"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone Choose the timezone you work in.",
+              "required": false,
+              "locator": {
+                "css": "div > main > section > form > label:nth-of-type(2) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > form > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 796
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p1",
+      "route": "/projects/p1",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Toggle navigation",
+          "locator": {
+            "role": "button",
+            "name": "Toggle navigation"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 800
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p2",
+      "route": "/projects/p2",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Toggle navigation",
+          "locator": {
+            "role": "button",
+            "name": "Toggle navigation"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 794
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/p3",
+      "route": "/projects/p3",
+      "title": "Projects · Taskly",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Toggle navigation",
+          "locator": {
+            "role": "button",
+            "name": "Toggle navigation"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 794
+    }
+  ],
+  "accessibility": []
+}

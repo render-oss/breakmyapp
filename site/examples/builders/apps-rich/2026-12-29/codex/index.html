@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BreakMyApp report · http://127.0.0.1:4500/</title>
+<style>
+:root{--bg:#ffffff;--bg-secondary:#f5f5f5;--border:#e3e3e3;--text:#0d0d0d;--text-secondary:#4d4d4d;--text-faint:#6b6b6b;--link:#581ccb;--link-hover:#2e1964;--accent:#6c35f5;--focus:#6c35f5;--badge-bg:#eeeffd;--badge-text:#581ccb;--ok:#006d4c;--err:#e23642;--warn:#8f6d00;--code-bg:#141414;--code-text:#f0f0f0;--hover:rgba(0,0,0,.02);
+--font:"PP Neue Montreal",Manrope,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"PP Neue Montreal Mono","Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--radius-button:2px;--radius-control:4px;--radius-card:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0d0d;--bg-secondary:#141414;--border:#272727;--text:#ffffff;--text-secondary:#c7c7c7;--text-faint:#b3b3b3;--link:#b3b1fa;--link-hover:#e1e3fc;--accent:#968dfa;--focus:#b3b1fa;--badge-bg:#2a2560;--badge-text:#cdcefb;--ok:#5cffb8;--err:#f0989e;--warn:#ecd60e;--hover:rgba(255,255,255,.03)}}
+:root[data-theme=dark]{--bg:#0d0d0d;--bg-secondary:#141414;--border:#272727;--text:#ffffff;--text-secondary:#c7c7c7;--text-faint:#b3b3b3;--link:#b3b1fa;--link-hover:#e1e3fc;--accent:#968dfa;--focus:#b3b1fa;--badge-bg:#2a2560;--badge-text:#cdcefb;--ok:#5cffb8;--err:#f0989e;--warn:#ecd60e;--hover:rgba(255,255,255,.03)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/24px var(--font);letter-spacing:.01em}
+a{color:var(--link);text-decoration:none;background-image:linear-gradient(currentColor,currentColor);background-size:0 1px;background-repeat:no-repeat;background-position:0 100%;transition:background-size 200ms cubic-bezier(.9,.1,.1,.9)}a:hover{color:var(--link-hover);background-size:100% 1px}
+.wrap{max-width:1242px;margin:0 auto;padding:32px 32px 80px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between;padding-bottom:24px;border-bottom:1px solid var(--border)}
+.eyebrow{font-weight:500;font-size:12px;line-height:16px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-faint);margin:0 0 12px}
+h1{font-size:32px;line-height:36px;letter-spacing:-.02em;font-weight:500;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:28px;letter-spacing:-.02em;font-weight:500;margin:40px 0 16px;padding-top:40px;border-top:1px solid var(--border)}
+.target{color:var(--text-faint);font-family:var(--mono);font-size:14px;line-height:20px;word-break:break-all}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border:1px solid var(--border);border-radius:var(--radius-card);margin:24px 0 16px;overflow:hidden}
+.stat{padding:16px 20px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:-1px}.stat:nth-child(7n+1):not(.score),.stat:last-child{border-right:0}
+.stat b{display:block;font-size:32px;line-height:36px;letter-spacing:-.02em;font-weight:500}.stat span{display:block;margin-top:4px;color:var(--text-faint);font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;font-weight:500}
+.stat.score{grid-column:span 2}.score b{color:var(--accent)}.score.ok b{color:var(--ok)}
+.sev-critical,.sev-high{color:var(--err)}.sev-medium{color:var(--warn)}.sev-low,.sev-informational{color:var(--text-faint)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.filters select,button{font:inherit;font-weight:500;padding:6px 10px;border-radius:var(--radius-control);border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}
+button{border-radius:var(--radius-button);border-color:var(--text)}button:hover{background:var(--text);color:var(--bg)}
+.filters select:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.finding{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);padding:24px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px}
+.finding:hover{border-color:var(--text-faint)}.finding.hidden{display:none}
+.finding h3{margin:0 0 6px;font-size:20px;line-height:24px;letter-spacing:-.015em;font-weight:500;text-wrap:balance}
+.finding .meta{color:var(--text-faint);font-size:14px;line-height:20px;margin-bottom:12px;font-family:var(--mono)}
+.finding p{margin:0 0 12px;color:var(--text-secondary);text-wrap:pretty}
+.finding img{width:100%;border:1px solid var(--border);border-radius:var(--radius-control);background:#fff;display:block}
+.block{margin:12px 0 0}.block h4{margin:0 0 4px;font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--text-faint)}
+ol.steps{margin:0;padding-left:20px;color:var(--text-secondary)}
+pre{margin:0;padding:12px 14px;background:var(--code-bg);color:var(--code-text);border-radius:var(--radius-control);font:13px/20px var(--mono);white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+code{font-family:var(--mono);font-size:14px;background:var(--bg-secondary);padding:1px 5px;border-radius:var(--radius-button)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-faint);font-weight:500;font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase}tbody tr:hover{background:var(--hover)}
+td.num{font-variant-numeric:tabular-nums}
+.empty{border:1px solid var(--border);border-radius:var(--radius-card);padding:32px;text-align:center;color:var(--text-secondary)}
+footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);color:var(--text-faint);font-size:14px;line-height:20px}
+.note{color:var(--text-faint);font-size:14px;line-height:20px}
+.chip{display:inline-block;padding:1px 6px;border-radius:var(--radius-button);border:1px solid var(--border);font-family:var(--font);font-size:11px;line-height:16px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--text-faint);vertical-align:middle}
+.impact-critical,.impact-serious{color:var(--err);font-weight:500}.impact-moderate{color:var(--warn)}.impact-minor{color:var(--text-faint)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a.action{font-weight:500;padding:6px 10px;border-radius:var(--radius-button);border:1px solid var(--text);color:var(--text);text-decoration:none;font-size:14px;line-height:20px}
+a.action:hover{background:var(--text);color:var(--bg)}a.action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.chip.change-new{color:var(--err);border-color:currentColor}.chip.change-flaky{color:var(--warn);border-color:currentColor}.chip.change-fixed{color:var(--ok);border-color:currentColor}
+.summary.changes{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}details.ignored{margin:16px 0}details.ignored>summary{cursor:pointer;color:var(--text-secondary);font-weight:500;margin-bottom:12px}
+.proof{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px;color:var(--text)}.proof.suspected{border-left-color:var(--warn)}
+details.more{margin-top:6px}details.more>summary{cursor:pointer;color:var(--text-faint);font-size:13px;line-height:20px}details.more pre{margin-top:6px}
+figure{margin:0 0 12px}figcaption{color:var(--text-faint);font-size:12px;line-height:16px;margin-top:4px}
+.actions button{font-size:14px;line-height:20px}.fixall{border:1px solid var(--border);border-radius:var(--radius-card);padding:16px 20px;margin:0 0 16px}
+@media(max-width:1000px){.summary{grid-template-columns:repeat(4,1fr)}.stat.score{grid-column:span 2}}
+@media(max-width:560px){.summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.wrap{padding:16px 16px 48px}.finding{grid-template-columns:1fr;padding:16px}h2{margin-top:24px;padding-top:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <p class="eyebrow">BreakMyApp report</p>
+    <h1>1 confirmed bug in 11 pages and 352 interactions</h1>
+    <div class="target">http://127.0.0.1:4500/ · 2026-12-29T07:28:07.258Z · 515s · desktop, mobile</div>
+  </div>
+  <button id="theme" type="button">Theme</button>
+</header>
+<div class="summary">
+  <div class="stat score"><b>95 / 100</b><span>score · 11 pages, 352 interactions</span></div>
+  <div class="stat"><b>11</b><span>pages explored</span></div>
+  <div class="stat"><b>352</b><span>interactions</span></div>
+  <div class="stat"><b class="sev-high">0</b><span>critical + high</span></div>
+  <div class="stat"><b class="sev-medium">1</b><span>medium</span></div>
+  <div class="stat"><b class="sev-low">0</b><span>low</span></div>
+  <div class="stat"><b>0</b><span>suspected</span></div>
+  
+  
+</div>
+<p class="note">The score starts at 100 and deducts 25 per critical, 12 per high, 5 per medium, and 1 per low confirmed finding. A suspected finding, one the replay did not confirm, is not deducted. It reflects the areas this run tested, not the whole application. No limits on pages, actions, or depth; 600s timeout.</p>
+<p class="note">3 of the crawler's 11 page checks ran. Not run: Enter check (/dashboard: the form opens only behind &quot;New project&quot;; and 1 more), lost-save check (/dashboard: the form opens only behind &quot;New project&quot;; and 2 more), delete check (/dashboard: the form opens only behind &quot;New project&quot;; and 1 more), delete pass (no page the crawl reached showed a button it reads as delete, by its English name), impossible-date check (/projects/:id: the form sent nothing to save), upload check (tried no form with a file field), drag check (tried no draggable item with a place to drop it), dismissed-confirm check (/dashboard: &quot;Active 0&quot; could not be clicked). A check that did not run found nothing because it tested nothing. See <a href="#checks">Checks</a>.</p>
+
+
+
+
+<p class="note">AI exploration: anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 101 steps · 195 actions · 1 review (0 rejected) · 6 pages surveyed · 7173k tokens (7144k in, 6830k cached, 29k out) · est. $1.78 · $1.78 per confirmed finding (1) · stopped: the agent finished</p>
+
+
+<h2>Findings</h2>
+<div class="filters">
+  <select id="f-severity"><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+  <select id="f-category"><option value="all">All categories</option><option value="javascript-error">JavaScript error</option><option value="navigation">Navigation</option><option value="http-failure">HTTP failure</option><option value="resource-failure">Resource failure</option><option value="form">Form</option><option value="interaction">Interaction</option><option value="responsive">Responsive</option></select>
+  <select id="f-status"><option value="all">Confirmed and suspected</option><option value="confirmed">Confirmed</option><option value="suspected">Suspected</option></select>
+  
+</div>
+
+<article class="finding" data-severity="medium" data-category="form" data-status="confirmed" data-change="" id="BMA-0001">
+  <div>
+    <h3><span class="sev-medium">MEDIUM</span> <span class="note">wrong information</span> · Sign up accepts a one-character password and creates the account</h3>
+    <div class="meta">BMA-0001 · form · confidence high · confirmed · /dashboard · <span class="chip">desktop 1440×900</span></div>
+    
+    <div class="block"><h4>Proof</h4><div class="proof">Expected: Sign up rejects a trivially short password such as &quot;a&quot; with a validation message. After the steps, the page showed &quot;No projects yet&quot;, and right before the last step, the page did not show &quot;No projects yet&quot;.</div></div>
+    <div class="block"><h4>Why this is a bug</h4><div>By common convention account creation enforces a minimum password length, since a one-character password can be guessed immediately. <span class="note">(a convention)</span></div></div>
+    <div class="block"><h4>What happened</h4><p>Submit the sign-up form with a valid name and new email and the password &quot;a&quot;.</p></div>
+    <div class="block"><h4>Expected</h4><div>Sign up rejects a trivially short password such as &quot;a&quot; with a validation message.</div></div>
+    <div class="block"><h4>Actual</h4><div><code>The account is created with password &quot;a&quot; and the user lands on the dashboard.</code></div></div>
+    <div class="block"><h4>Reproduction</h4><ol class="steps"><li>/signup</li><li>hover &quot;Create your account&quot;</li><li>hover &quot;Sign up to plan your projects and tasks.&quot;</li><li>fill Full name &quot;Test User bma-0bfea6&quot;</li><li>fill Email address &quot;o'brien+bma-0bfea6.2@example.com&quot; (apostrophe edge case)</li><li>fill Password &quot;Passw0rd-test-123&quot;</li><li>press Enter in &quot;Password&quot;</li><li>hover &quot;Active projects&quot;</li><li>hover &quot;Open tasks&quot;</li><li>click &quot;Archived 0&quot;</li><li>click &quot;Active 0&quot;</li><li>click &quot;New project&quot;</li><li>fill Project name &quot;O'Brien bma-0bfea6.2&quot; (apostrophe edge case)</li><li>fill Description (optional) &quot;Desc bma-0bfea6 first&quot;</li><li>click &quot;Create project&quot;</li><li>click &quot;Project options for O'Brien bma-0bfea6.2&quot;</li><li>click &quot;Edit project&quot;</li><li>fill Project name &quot;Renamed project bma-0bfea6&quot;</li><li>fill Description (optional) &quot;   &quot; (whitespace edge case)</li><li>click &quot;Save changes&quot;</li><li>click &quot;Renamed project bma-0bfea6&quot;</li><li>press /</li><li>click &quot;New task&quot;</li><li>fill Title &quot;Alpha task bma-0bfea6&quot;</li><li>fill Description (optional) &quot;Alpha description bma-0bfea6&quot;</li><li>fill Tags (comma-separated) &quot;design, qa&quot;</li><li>fill Due date (optional) &quot;2026-12-29&quot; (today edge case)</li><li>click &quot;Create task&quot;</li><li>click &quot;New task&quot;</li><li>fill Title &quot;&lt;b&gt;Bold bma-0bfea6&lt;/b&gt;&quot; (html edge case)</li><li>fill Priority &quot;High&quot;</li><li>fill Status &quot;In Progress&quot;</li><li>fill Tags (comma-separated) &quot;Ελένη 测试 مريم bma-0bfea6&quot; (non latin edge case)</li><li>fill Due date (optional) &quot;2026-02-30&quot; (feb 30 edge case)</li><li>click &quot;Create task&quot;</li><li>fill Due date (optional) &quot;2026-01-05&quot;</li><li>click &quot;Create task&quot;</li><li>click &quot;New task&quot;</li><li>fill Title &quot;Charlie done bma-0bfea6&quot;</li><li>fill Priority &quot;Low&quot;</li><li>fill Status &quot;Done&quot;</li><li>fill Due date (optional) &quot;2028-02-29&quot;</li><li>click &quot;Create task&quot;</li><li>select Sort by &quot;Due date&quot;</li><li>select Sort by &quot;Priority&quot;</li><li>select Filter by priority &quot;High&quot;</li><li>select Filter by status &quot;Done&quot;</li><li>click &quot;Clear search and filters&quot;</li><li>fill Search tasks &quot;ALPHA&quot;</li><li>fill Search tasks &quot;design&quot;</li><li>press Escape in &quot;Search tasks&quot;</li><li>click &quot;Board&quot;</li><li>click &quot;Clear search&quot;</li><li>drag &quot;Alpha task bma-0bfea6 Alpha description bma-0bfea6 design qa&quot; onto &quot;Charlie done bma-0bfea6 Low Feb 29, 2028 0&quot;</li><li>/projects/3</li><li>click &quot;List&quot;</li><li>click &quot;Alpha task bma-0bfea6&quot;</li><li>fill Comment &quot;O'Brien bma-0bfea6.3&quot; (apostrophe edge case)</li><li>click &quot;Add comment&quot;</li><li>fill Comment &quot;Line one bma-0bfea6&quot;</li><li>press Control+Enter in &quot;Comment&quot;</li><li>press Escape</li><li>click &quot;Alpha task bma-0bfea6&quot;</li><li>click &quot;Edit task&quot;</li><li>fill Title &quot;Alpha edited bma-0bfea6&quot;</li><li>click &quot;Save changes&quot;</li><li>click &quot;Export CSV&quot;</li><li>click &quot;Charlie done bma-0bfea6&quot;</li><li>click &quot;Delete task&quot;</li><li>click &quot;Cancel&quot;</li><li>click &quot;Charlie done bma-0bfea6&quot;</li><li>click &quot;Delete task&quot;</li><li>click &quot;Delete task&quot;</li><li>/dashboard</li><li>click &quot;Project options for Renamed project bma-0bfea6&quot;</li><li>click &quot;Archive project&quot;</li><li>click &quot;Archived 1&quot;</li><li>click &quot;Restore&quot;</li><li>/settings</li><li>upload a PNG image to &quot;Profile avatar&quot;</li><li>fill Display name &quot;Zoe Quill bma-0bfea6&quot;</li><li>click &quot;Save changes&quot;</li><li>/settings</li><li>fill Timezone &quot;Pacific/Kiritimati&quot;</li><li>click &quot;Save changes&quot;</li><li>/dashboard</li><li>/settings</li><li>fill Timezone &quot;Pacific/Pago_Pago&quot;</li><li>click &quot;Save changes&quot;</li><li>/dashboard</li><li>/projects/3</li><li>click &quot;New task&quot;</li><li>select Sort by &quot;Due date&quot;</li><li>select Sort by &quot;Priority&quot;</li><li>fill Title &quot;NoDate task bma-0bfea6&quot;</li><li>fill Priority &quot;Low&quot;</li><li>click &quot;Create task&quot;</li><li>click &quot;New task&quot;</li><li>fill Title &quot;Early task bma-0bfea6&quot;</li><li>fill Due date (optional) &quot;2025-03-01&quot;</li><li>click &quot;Create task&quot;</li><li>select Sort by &quot;Due date&quot;</li><li>select Sort by &quot;Priority&quot;</li><li>fill Search tasks &quot;early&quot;</li><li>select Filter by priority &quot;High&quot;</li><li>click &quot;Clear search and filters&quot;</li><li>click &quot;Alpha edited bma-0bfea6&quot;</li><li>fill Comment &quot;Second comment bma-0bfea6&quot;</li><li>click &quot;Add comment&quot;</li><li>click &quot;Delete comment&quot;</li><li>click &quot;Edit task&quot;</li><li>fill Priority &quot;High&quot;</li><li>fill Status &quot;Todo&quot;</li><li>click &quot;Save changes&quot;</li><li>/projects/3</li><li>/dashboard</li><li>click &quot;Account menu&quot;</li><li>/dashboard</li><li>/login</li><li>click &quot;Renamed project bma-0bfea6&quot;</li><li>select Sort by &quot;Due date&quot;</li><li>select Sort by &quot;Priority&quot;</li><li>select Filter by status &quot;Todo&quot;</li><li>/settings</li><li>upload a 12 MB PNG to &quot;Profile avatar&quot;</li><li>upload a PDF to &quot;Profile avatar&quot;</li><li>upload an empty file to &quot;Profile avatar&quot;</li><li>fill Display name &quot;O'Brien bma-0bfea6.4&quot; (apostrophe edge case)</li><li>fill Timezone &quot;Mars/Olympus&quot;</li><li>click &quot;Save changes&quot;</li><li>/settings</li><li>upload an empty file to &quot;Profile avatar&quot;</li><li>fill Display name &quot;&lt;b&gt;Bold bma-0bfea6.2&lt;/b&gt;&quot; (html edge case)</li><li>click &quot;Save changes&quot;</li><li>/dashboard</li><li>/signup</li><li>fill Full name &quot;Dup User bma-0bfea6&quot;</li><li>fill Email address &quot;o'brien+bma-0bfea6.2@example.com&quot; (duplicate edge case)</li><li>fill Password &quot;a&quot;</li><li>click &quot;Create account&quot;</li><li>fill Password &quot;Passw0rd-test-123&quot;</li><li>click &quot;Create account&quot;</li><li>click &quot;Show password&quot;</li><li>/pricing</li><li>click &quot;Annual −20%&quot;</li><li>click &quot;Monthly&quot;</li><li>/signup</li><li>fill Full name &quot;Second Person bma-0bfea6&quot;</li><li>fill Email address &quot;second-bma-0bfea6@example.com&quot;</li><li>fill Password &quot;a&quot;</li><li>click &quot;Create account&quot;</li><li>/projects/3</li><li>/projects/1</li><li>/projects/999999</li><li>/dashboard</li><li>click &quot;New project&quot;</li><li>fill Project name &quot;   &quot;</li><li>click &quot;Create project&quot;</li><li>fill Project name &quot;Twice project bma-0bfea6&quot;</li><li>fill Description (optional) &quot;Long value bma-0bfea6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (300 characters)&quot; (long edge case)</li><li>press Enter in &quot;Project name&quot;</li><li>click &quot;Twice project bma-0bfea6&quot;</li><li>press /</li><li>press z</li><li>click &quot;Board&quot;</li><li>click &quot;New task in Done&quot;</li><li>press Escape</li><li>click &quot;Project options for Twice project bma-0bfea6&quot;</li><li>click &quot;Delete project&quot;</li><li>click &quot;Delete project&quot;</li><li>/signup</li><li>fill Full name &quot;Test User bma-0bfea6&quot;</li><li>fill Email address &quot;qa.tester+bma-0bfea6.2@example.com&quot;</li><li>fill Password &quot;a&quot;</li><li>click &quot;Create account&quot;</li></ol></div>
+    
+    
+    
+    <div class="block"><h4>Reproduction result</h4><div class="note">Reproduced in a fresh browser context. The replay signed up with an email address of its own, because the application accepts each address once. A record the steps created has another number there, and the replay opened it where the link or the step that led to it did.</div></div>
+    <div class="block"><h4>Fix with a coding agent</h4><div class="actions"><a class="action" href="claude-cli://open?cwd=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;q=Fix%20BreakMyApp%20finding%20BMA-0001%3A%20Sign%20up%20accepts%20a%20one-character%20password%20and%20creates%20the%20account.%0ARead%20benchmark%2Fresults%2Fapps-rich%2F2026-12-29%2Fcodex%2F2026-12-29_07-28-07%2Ffixes%2FBMA-0001.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20BMA-0001%20--run%202026-12-29_07-28-07%20--out%20benchmark%2Fresults%2Fapps-rich%2F2026-12-29%2Fcodex%60%20until%20it%20exits%200.">Fix in Claude Code</a> <a class="action" href="codex://new?path=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;prompt=Fix%20BreakMyApp%20finding%20BMA-0001%3A%20Sign%20up%20accepts%20a%20one-character%20password%20and%20creates%20the%20account.%0ARead%20benchmark%2Fresults%2Fapps-rich%2F2026-12-29%2Fcodex%2F2026-12-29_07-28-07%2Ffixes%2FBMA-0001.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20BMA-0001%20--run%202026-12-29_07-28-07%20--out%20benchmark%2Fresults%2Fapps-rich%2F2026-12-29%2Fcodex%60%20until%20it%20exits%200.">Fix in Codex</a> <button type="button" data-copy="Fix BreakMyApp finding BMA-0001: Sign up accepts a one-character password and creates the account.
+Read benchmark/results/apps-rich/2026-12-29/codex/2026-12-29_07-28-07/fixes/BMA-0001.md, make the smallest fix, then run `npx breakmyapp verify BMA-0001 --run 2026-12-29_07-28-07 --out benchmark/results/apps-rich/2026-12-29/codex` until it exits 0.">Copy prompt</button></div></div>
+    <div class="block"><h4>Verify, replay, and share</h4><code>npx breakmyapp verify BMA-0001</code> · <code>npx breakmyapp replay BMA-0001</code> · <code>npx breakmyapp card BMA-0001</code> · <code>tests/BMA-0001.spec.ts</code></div>
+  </div>
+  <div><figure><img src="screenshots/BMA-0001-marked.png" alt="The element of BMA-0001, marked"><figcaption>The element the check is about, marked</figcaption></figure><figure><img src="screenshots/BMA-0001.png" alt="Screenshot for BMA-0001"><figcaption>The whole screen after the steps</figcaption></figure></div>
+</article>
+
+
+<h2>Accessibility</h2>
+<p class="note">Accessibility checks did not run on any tested page (pass <code>--a11y</code> to enable axe-core).</p>
+
+
+<h2 id="checks">Checks</h2>
+<p class="note">The crawler's checks that need something on a page to test, such as a form that adds a row or a date field. A route pattern under Ran is one where the check got to its comparison.</p>
+<table><thead><tr><th>Check</th><th>Ran on</th><th>Did not run</th></tr></thead><tbody><tr><td>Enter check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/dashboard</code> the form opens only behind &quot;New project&quot;<br><code>/projects/:id</code> the form opens only behind &quot;New task&quot;</td></tr>
+<tr><td>lost-save check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/dashboard</code> the form opens only behind &quot;New project&quot;<br><code>/projects/:id</code> the form opens only behind &quot;New task&quot;<br><code>/settings</code> the application did not accept the save</td></tr>
+<tr><td>delete check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/dashboard</code> the form opens only behind &quot;New project&quot;<br><code>/projects/:id</code> the form opens only behind &quot;New task&quot;</td></tr>
+<tr><td>delete pass</td><td><span class="sev-medium">nowhere</span></td><td class="note">no page the crawl reached showed a button it reads as delete, by its English name</td></tr>
+<tr><td>impossible-date check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/projects/:id</code> the form sent nothing to save</td></tr>
+<tr><td>apostrophe-email check</td><td><code>/signup</code></td><td class="note"><code>/</code> the plain address it compares with was not accepted here</td></tr>
+<tr><td>upload check</td><td><span class="sev-medium">nowhere</span></td><td class="note">tried no form with a file field</td></tr>
+<tr><td>shortcut-key check</td><td><code>/projects/:id</code></td><td class="note"></td></tr>
+<tr><td>drag check</td><td><span class="sev-medium">nowhere</span></td><td class="note">tried no draggable item with a place to drop it</td></tr>
+<tr><td>dismissed-confirm check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/dashboard</code> &quot;Active 0&quot; could not be clicked</td></tr>
+<tr><td>reload check</td><td><code>/projects/:id</code></td><td class="note"><code>/dashboard</code> &quot;Active 0&quot; could not be clicked</td></tr></tbody></table>
+
+<h2>Exploration map</h2>
+<table>
+<thead><tr><th>Route</th><th>Title</th><th>Status</th><th>Depth</th><th>Links</th><th>Interactions</th><th>Findings</th></tr></thead>
+<tbody><tr><td><code>/</code> </td><td>Log in · Waymark</td><td>200</td><td>0</td><td>3</td><td>10</td><td></td></tr>
+<tr><td><code>/signup</code> </td><td>Sign up · Waymark</td><td>200</td><td>1</td><td>3</td><td>31</td><td></td></tr>
+<tr><td><code>/login</code> </td><td>Dashboard · Waymark</td><td>→ http://127.0.0.1:4500/dashboard</td><td>2</td><td>2</td><td>14</td><td></td></tr>
+<tr><td><code>/pricing</code> </td><td>Pricing · Waymark</td><td>200</td><td>1</td><td>3</td><td>4</td><td></td></tr>
+<tr><td><code>/projects/2</code> </td><td>Project · Waymark</td><td>200</td><td>3</td><td>2</td><td>39</td><td></td></tr>
+<tr><td><code>/projects/1</code> </td><td>Project · Waymark</td><td>200</td><td>3</td><td>2</td><td>39</td><td></td></tr>
+<tr><td><code>/settings</code> </td><td>Settings · Waymark</td><td>200</td><td>3</td><td>2</td><td>24</td><td></td></tr>
+<tr><td><code>/</code> <span class="chip">mobile</span></td><td>Log in · Waymark</td><td>200</td><td>0</td><td>3</td><td>8</td><td></td></tr>
+<tr><td><code>/projects/2</code> <span class="chip">mobile</span></td><td>Project · Waymark</td><td>200</td><td>3</td><td>2</td><td>1</td><td></td></tr>
+<tr><td><code>/signup</code> <span class="chip">mobile</span></td><td>Sign up · Waymark</td><td>200</td><td>1</td><td>3</td><td>13</td><td></td></tr>
+<tr><td><code>/settings</code> <span class="chip">mobile</span></td><td>Settings · Waymark</td><td>200</td><td>3</td><td>2</td><td>7</td><td></td></tr>
+<tr><td><code>/pricing</code> <span class="chip">mobile</span></td><td>Pricing · Waymark</td><td>200</td><td>1</td><td>3</td><td>2</td><td></td></tr>
+<tr><td><code>/projects/1</code> <span class="chip">mobile</span></td><td>Project · Waymark</td><td>200</td><td>3</td><td>2</td><td>1</td><td></td></tr>
+<tr><td><code>/dashboard</code> </td><td>Dashboard · Waymark</td><td></td><td>1</td><td>2</td><td>27</td><td><a href="#BMA-0001">BMA-0001</a></td></tr>
+<tr><td><code>/projects/3</code> </td><td>Project · Waymark</td><td></td><td>1</td><td>2</td><td>77</td><td></td></tr>
+<tr><td><code>/projects/4</code> </td><td>Project · Waymark</td><td></td><td>1</td><td>2</td><td>7</td><td></td></tr>
+<tr><td><code>/projects/7</code> </td><td>Project · Waymark</td><td></td><td>1</td><td>2</td><td>37</td><td></td></tr></tbody>
+</table>
+<footer>Generated by <a href="https://breakmyapp.ai">BreakMyApp</a> 0.6.5 · <code>npx breakmyapp test</code> · Reports stay on your machine.</footer>
+</div>
+<script id="bma-data" type="application/json">{"summary":{"schemaVersion":1,"version":"0.6.5","runId":"2026-12-29_07-28-07","target":"http://127.0.0.1:4500/","startedAt":"2026-12-29T07:28:07.258Z","finishedAt":"2026-12-29T07:36:41.966Z","durationMs":514708,"pages":11,"interactions":352,"viewports":["desktop","mobile"],"limits":{"maxPages":9007199254740991,"maxActions":9007199254740991,"maxDepth":9007199254740991,"timeoutMs":600000},"unlimited":true,"accessibilityChecked":false,"counts":{"critical":0,"high":0,"medium":1,"low":0,"informational":0,"confirmed":1,"suspected":0,"accessibility":0},"score":{"value":95,"pages":11,"interactions":352},"timeToFirstFindingMs":435935,"checks":[{"id":"enter","name":"Enter check","ran":[],"skipped":[{"route":"/dashboard","reason":"the form opens only behind \"New project\""},{"route":"/projects/:id","reason":"the form opens only behind \"New task\""}]},{"id":"lost-save","name":"lost-save check","ran":[],"skipped":[{"route":"/dashboard","reason":"the form opens only behind \"New project\""},{"route":"/projects/:id","reason":"the form opens only behind \"New task\""},{"route":"/settings","reason":"the application did not accept the save"}]},{"id":"delete-row","name":"delete check","ran":[],"skipped":[{"route":"/dashboard","reason":"the form opens only behind \"New project\""},{"route":"/projects/:id","reason":"the form opens only behind \"New task\""}]},{"id":"delete-records","name":"delete pass","ran":[],"skipped":[{"reason":"no page the crawl reached showed a button it reads as delete, by its English name"}]},{"id":"impossible-date","name":"impossible-date check","ran":[],"skipped":[{"route":"/projects/:id","reason":"the form sent nothing to save"}]},{"id":"apostrophe-email","name":"apostrophe-email check","ran":["/signup"],"skipped":[{"route":"/","reason":"the plain address it compares with was not accepted here"}]},{"id":"upload-type","name":"upload check","ran":[],"skipped":[{"reason":"tried no form with a file field"}]},{"id":"shortcut-keys","name":"shortcut-key check","ran":["/projects/:id"],"skipped":[]},{"id":"drag","name":"drag check","ran":[],"skipped":[{"reason":"tried no draggable item with a place to drop it"}]},{"id":"dismissed-confirm","name":"dismissed-confirm check","ran":[],"skipped":[{"route":"/dashboard","reason":"\"Active 0\" could not be clicked"}]},{"id":"reload","name":"reload check","ran":["/projects/:id"],"skipped":[{"route":"/dashboard","reason":"\"Active 0\" could not be clicked"}]}],"agent":"anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 101 steps · 195 actions · 1 review (0 rejected) · 6 pages surveyed · 7173k tokens (7144k in, 6830k cached, 29k out) · est. $1.78 · $1.78 per confirmed finding (1) · stopped: the agent finished","agentTokens":{"input":4737,"cachedInput":6830449,"cacheWrite":308727,"output":29305,"total":7173218},"agentCostUsd":1.7836108000000002,"agentConfirmed":1},"findings":[{"id":"BMA-0001","severity":"medium"}]}</script>
+<script>
+const data = JSON.parse(document.getElementById('bma-data').textContent);
+const root = document.documentElement;
+document.getElementById('theme').addEventListener('click', () => {
+  const current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+});
+const filters = ['severity','category','status','change'].map(id => document.getElementById('f-' + id));
+function apply(){
+  const [sev, cat, status, change] = filters.map(f => f ? f.value : 'all');
+  for (const el of document.querySelectorAll('.finding')) {
+    const show = (sev === 'all' || el.dataset.severity === sev) && (cat === 'all' || el.dataset.category === cat) && (status === 'all' || el.dataset.status === status) && (change === 'all' || el.dataset.change === change);
+    el.classList.toggle('hidden', !show);
+  }
+}
+filters.forEach(f => f && f.addEventListener('change', apply));
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const area = document.createElement('textarea');
+  area.value = text; document.body.appendChild(area); area.select();
+  const ok = document.execCommand('copy'); area.remove(); return ok;
+}
+for (const button of document.querySelectorAll('button[data-copy]')) {
+  button.addEventListener('click', async () => {
+    const label = button.textContent;
+    button.textContent = (await copyText(button.dataset.copy)) ? 'Copied' : 'Copy failed';
+    setTimeout(() => { button.textContent = label; }, 1500);
+  });
+}
+</script>
+</body>
+</html>

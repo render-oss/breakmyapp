@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BreakMyApp report · https://team-task-hub-bma.replit.app/</title>
+<style>
+:root{--bg:#ffffff;--bg-secondary:#f5f5f5;--border:#e3e3e3;--text:#0d0d0d;--text-secondary:#4d4d4d;--text-faint:#6b6b6b;--link:#581ccb;--link-hover:#2e1964;--accent:#6c35f5;--focus:#6c35f5;--badge-bg:#eeeffd;--badge-text:#581ccb;--ok:#006d4c;--err:#e23642;--warn:#8f6d00;--code-bg:#141414;--code-text:#f0f0f0;--hover:rgba(0,0,0,.02);
+--font:"PP Neue Montreal",Manrope,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"PP Neue Montreal Mono","Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--radius-button:2px;--radius-control:4px;--radius-card:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0d0d;--bg-secondary:#141414;--border:#272727;--text:#ffffff;--text-secondary:#c7c7c7;--text-faint:#b3b3b3;--link:#b3b1fa;--link-hover:#e1e3fc;--accent:#968dfa;--focus:#b3b1fa;--badge-bg:#2a2560;--badge-text:#cdcefb;--ok:#5cffb8;--err:#f0989e;--warn:#ecd60e;--hover:rgba(255,255,255,.03)}}
+:root[data-theme=dark]{--bg:#0d0d0d;--bg-secondary:#141414;--border:#272727;--text:#ffffff;--text-secondary:#c7c7c7;--text-faint:#b3b3b3;--link:#b3b1fa;--link-hover:#e1e3fc;--accent:#968dfa;--focus:#b3b1fa;--badge-bg:#2a2560;--badge-text:#cdcefb;--ok:#5cffb8;--err:#f0989e;--warn:#ecd60e;--hover:rgba(255,255,255,.03)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/24px var(--font);letter-spacing:.01em}
+a{color:var(--link);text-decoration:none;background-image:linear-gradient(currentColor,currentColor);background-size:0 1px;background-repeat:no-repeat;background-position:0 100%;transition:background-size 200ms cubic-bezier(.9,.1,.1,.9)}a:hover{color:var(--link-hover);background-size:100% 1px}
+.wrap{max-width:1242px;margin:0 auto;padding:32px 32px 80px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between;padding-bottom:24px;border-bottom:1px solid var(--border)}
+.eyebrow{font-weight:500;font-size:12px;line-height:16px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-faint);margin:0 0 12px}
+h1{font-size:32px;line-height:36px;letter-spacing:-.02em;font-weight:500;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:28px;letter-spacing:-.02em;font-weight:500;margin:40px 0 16px;padding-top:40px;border-top:1px solid var(--border)}
+.target{color:var(--text-faint);font-family:var(--mono);font-size:14px;line-height:20px;word-break:break-all}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border:1px solid var(--border);border-radius:var(--radius-card);margin:24px 0 16px;overflow:hidden}
+.stat{padding:16px 20px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:-1px}.stat:nth-child(7n+1):not(.score),.stat:last-child{border-right:0}
+.stat b{display:block;font-size:32px;line-height:36px;letter-spacing:-.02em;font-weight:500}.stat span{display:block;margin-top:4px;color:var(--text-faint);font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;font-weight:500}
+.stat.score{grid-column:span 2}.score b{color:var(--accent)}.score.ok b{color:var(--ok)}
+.sev-critical,.sev-high{color:var(--err)}.sev-medium{color:var(--warn)}.sev-low,.sev-informational{color:var(--text-faint)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.filters select,button{font:inherit;font-weight:500;padding:6px 10px;border-radius:var(--radius-control);border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}
+button{border-radius:var(--radius-button);border-color:var(--text)}button:hover{background:var(--text);color:var(--bg)}
+.filters select:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.finding{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);padding:24px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px}
+.finding:hover{border-color:var(--text-faint)}.finding.hidden{display:none}
+.finding h3{margin:0 0 6px;font-size:20px;line-height:24px;letter-spacing:-.015em;font-weight:500;text-wrap:balance}
+.finding .meta{color:var(--text-faint);font-size:14px;line-height:20px;margin-bottom:12px;font-family:var(--mono)}
+.finding p{margin:0 0 12px;color:var(--text-secondary);text-wrap:pretty}
+.finding img{width:100%;border:1px solid var(--border);border-radius:var(--radius-control);background:#fff;display:block}
+.block{margin:12px 0 0}.block h4{margin:0 0 4px;font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--text-faint)}
+ol.steps{margin:0;padding-left:20px;color:var(--text-secondary)}
+pre{margin:0;padding:12px 14px;background:var(--code-bg);color:var(--code-text);border-radius:var(--radius-control);font:13px/20px var(--mono);white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+code{font-family:var(--mono);font-size:14px;background:var(--bg-secondary);padding:1px 5px;border-radius:var(--radius-button)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-faint);font-weight:500;font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase}tbody tr:hover{background:var(--hover)}
+td.num{font-variant-numeric:tabular-nums}
+.empty{border:1px solid var(--border);border-radius:var(--radius-card);padding:32px;text-align:center;color:var(--text-secondary)}
+footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);color:var(--text-faint);font-size:14px;line-height:20px}
+.note{color:var(--text-faint);font-size:14px;line-height:20px}
+.chip{display:inline-block;padding:1px 6px;border-radius:var(--radius-button);border:1px solid var(--border);font-family:var(--font);font-size:11px;line-height:16px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--text-faint);vertical-align:middle}
+.impact-critical,.impact-serious{color:var(--err);font-weight:500}.impact-moderate{color:var(--warn)}.impact-minor{color:var(--text-faint)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a.action{font-weight:500;padding:6px 10px;border-radius:var(--radius-button);border:1px solid var(--text);color:var(--text);text-decoration:none;font-size:14px;line-height:20px}
+a.action:hover{background:var(--text);color:var(--bg)}a.action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.chip.change-new{color:var(--err);border-color:currentColor}.chip.change-flaky{color:var(--warn);border-color:currentColor}.chip.change-fixed{color:var(--ok);border-color:currentColor}
+.summary.changes{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}details.ignored{margin:16px 0}details.ignored>summary{cursor:pointer;color:var(--text-secondary);font-weight:500;margin-bottom:12px}
+.proof{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px;color:var(--text)}.proof.suspected{border-left-color:var(--warn)}
+details.more{margin-top:6px}details.more>summary{cursor:pointer;color:var(--text-faint);font-size:13px;line-height:20px}details.more pre{margin-top:6px}
+figure{margin:0 0 12px}figcaption{color:var(--text-faint);font-size:12px;line-height:16px;margin-top:4px}
+.actions button{font-size:14px;line-height:20px}.fixall{border:1px solid var(--border);border-radius:var(--radius-card);padding:16px 20px;margin:0 0 16px}
+@media(max-width:1000px){.summary{grid-template-columns:repeat(4,1fr)}.stat.score{grid-column:span 2}}
+@media(max-width:560px){.summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.wrap{padding:16px 16px 48px}.finding{grid-template-columns:1fr;padding:16px}h2{margin-top:24px;padding-top:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <p class="eyebrow">BreakMyApp report</p>
+    <h1>2 confirmed bugs in 9 pages and 173 interactions</h1>
+    <div class="target">https://team-task-hub-bma.replit.app/ · 2026-12-29T03:53:35.925Z · 644s · desktop, mobile</div>
+  </div>
+  <button id="theme" type="button">Theme</button>
+</header>
+<div class="summary">
+  <div class="stat score"><b>90 / 100</b><span>score · 9 pages, 173 interactions · 1 suspected not counted</span></div>
+  <div class="stat"><b>9</b><span>pages explored</span></div>
+  <div class="stat"><b>173</b><span>interactions</span></div>
+  <div class="stat"><b class="sev-high">0</b><span>critical + high</span></div>
+  <div class="stat"><b class="sev-medium">2</b><span>medium</span></div>
+  <div class="stat"><b class="sev-low">0</b><span>low</span></div>
+  <div class="stat"><b>1</b><span>suspected</span></div>
+  
+  
+</div>
+<p class="note">The score starts at 100 and deducts 25 per critical, 12 per high, 5 per medium, and 1 per low confirmed finding. A suspected finding, one the replay did not confirm, is not deducted. It reflects the areas this run tested, not the whole application. No limits on pages, actions, or depth; 600s timeout.</p>
+<p class="note">3 of the crawler's 11 page checks ran. Not run: delete check (/dashboard: &quot;Rename Delete check first bma-ae5e74&quot; sent nothing to delete; and 1 more), delete pass (no page the crawl reached showed a button it reads as delete, by its English name), impossible-date check (/projects/:id: its date field is a date picker, which cannot hold a day that does not exist), apostrophe-email check (/login: the plain address it compares with was not accepted here; and 1 more), upload check (tried no form with a file field), drag check (tried no draggable item with a place to drop it), dismissed-confirm check (/signup: does not click &quot;Log out&quot;; and 7 more), reload check (/signup: does not click &quot;Log out&quot;; and 7 more). A check that did not run found nothing because it tested nothing. See <a href="#checks">Checks</a>.</p>
+
+
+
+
+<p class="note">AI exploration: anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 63 steps · 90 actions · 3 reviews (0 rejected) · 6 pages surveyed · 2747k tokens (2727k in, 2579k cached, 20k out) · est. $0.87 · $0.43 per confirmed finding (2) · stopped: the agent finished</p>
+
+
+<h2>Findings</h2>
+<div class="filters">
+  <select id="f-severity"><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+  <select id="f-category"><option value="all">All categories</option><option value="javascript-error">JavaScript error</option><option value="navigation">Navigation</option><option value="http-failure">HTTP failure</option><option value="resource-failure">Resource failure</option><option value="form">Form</option><option value="interaction">Interaction</option><option value="responsive">Responsive</option></select>
+  <select id="f-status"><option value="all">Confirmed and suspected</option><option value="confirmed">Confirmed</option><option value="suspected">Suspected</option></select>
+  
+</div>
+<div class="fixall"><div class="block" style="margin:0"><h4>Fix all 2 confirmed findings, highest severity first</h4><div class="actions"><a class="action" href="claude-cli://open?cwd=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;q=Fix%20these%202%20BreakMyApp%20findings%20one%20at%20a%20time%2C%20in%20this%20order%3A%0A-%20BMA-0001%20(medium)%3A%20Archived%20project%20still%20accepts%20new%20tasks%0A-%20BMA-0003%20(medium)%3A%20Creating%20a%20fourth%20or%20later%20active%20project%20succeeds%20on%20the%20free%20plan%20limited%20to%203%0AFor%20each%20one%2C%20read%20benchmark%2Fresults%2F2026-12-29%2Freplit%2F2026-12-29_03-53-35%2Ffixes%2F%3Cid%3E.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20%3Cid%3E%20--run%202026-12-29_03-53-35%20--out%20benchmark%2Fresults%2F2026-12-29%2Freplit%60%20until%20it%20exits%200.">Fix in Claude Code</a> <a class="action" href="codex://new?path=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;prompt=Fix%20these%202%20BreakMyApp%20findings%20one%20at%20a%20time%2C%20in%20this%20order%3A%0A-%20BMA-0001%20(medium)%3A%20Archived%20project%20still%20accepts%20new%20tasks%0A-%20BMA-0003%20(medium)%3A%20Creating%20a%20fourth%20or%20later%20active%20project%20succeeds%20on%20the%20free%20plan%20limited%20to%203%0AFor%20each%20one%2C%20read%20benchmark%2Fresults%2F2026-12-29%2Freplit%2F2026-12-29_03-53-35%2Ffixes%2F%3Cid%3E.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20%3Cid%3E%20--run%202026-12-29_03-53-35%20--out%20benchmark%2Fresults%2F2026-12-29%2Freplit%60%20until%20it%20exits%200.">Fix in Codex</a> <button type="button" data-copy="Fix these 2 BreakMyApp findings one at a time, in this order:
+- BMA-0001 (medium): Archived project still accepts new tasks
+- BMA-0003 (medium): Creating a fourth or later active project succeeds on the free plan limited to 3
+For each one, read benchmark/results/2026-12-29/replit/2026-12-29_03-53-35/fixes/&lt;id&gt;.md, make the smallest fix, then run `npx breakmyapp verify &lt;id&gt; --run 2026-12-29_03-53-35 --out benchmark/results/2026-12-29/replit` until it exits 0.">Copy prompt</button></div></div></div>
+<article class="finding" data-severity="medium" data-category="form" data-status="confirmed" data-change="" id="BMA-0001">
+  <div>
+    <h3><span class="sev-medium">MEDIUM</span> <span class="note">wrong information</span> · Archived project still accepts new tasks</h3>
+    <div class="meta">BMA-0001 · form · confidence high · confirmed · /projects/:id · <span class="chip">desktop 1440×900</span></div>
+    
+    <div class="block"><h4>Proof</h4><div class="proof">Expected: A project marked Archived is closed to new work: the New task form is absent or disabled, or the submission is refused. After the steps, the page showed &quot;Open 5&quot;; the last step added 1 visible element that match &quot;After archive bma-ae5e74&quot;, and right before the last step, the page did not show &quot;Open 5&quot;; 0 visible elements matched &quot;After archive bma-ae5e74&quot;.</div></div>
+    <div class="block"><h4>Why this is a bug</h4><div>The archive dialog says the project moves to the archived list and can never be made active again, and by convention an archived project is closed to new tasks. <span class="note">(a convention)</span></div></div>
+    <div class="block"><h4>What happened</h4><p>Archive a project, open it, type a task title and click Add task.</p></div>
+    <div class="block"><h4>Expected</h4><div>A project marked Archived is closed to new work: the New task form is absent or disabled, or the submission is refused.</div></div>
+    <div class="block"><h4>Actual</h4><div><code>The project page marked Archived still shows the New task form, and clicking Add task saves a new open task, raising the Open count from 4 to 5.</code></div></div>
+    <div class="block"><h4>Reproduction</h4><ol class="steps"><li>/signup</li><li>fill Name &quot;Sam Tester bma-ae5e74&quot;</li><li>fill Email &quot;sam.bma-ae5e74@example.com&quot;</li><li>fill Password &quot;Abc1234&quot;</li><li>click &quot;Create account&quot;</li><li>fill Password &quot;Abc12345&quot;</li><li>press Enter in &quot;Password&quot;</li><li>click &quot;Create&quot;</li><li>fill New project name &quot;Alpha bma-ae5e74&quot;</li><li>press Enter in &quot;New project name&quot;</li><li>fill New project name &quot;O'Brien bma-ae5e74.2&quot; (apostrophe edge case)</li><li>click &quot;Create&quot;</li><li>click &quot;Rename Alpha bma-ae5e74&quot;</li><li>fill New name for Alpha bma-ae5e74 &quot;Beta bma-ae5e74&quot;</li><li>click &quot;Save name&quot;</li><li>/dashboard</li><li>click &quot;Archive Beta bma-ae5e74&quot;</li><li>press Escape</li><li>click &quot;Beta bma-ae5e74&quot;</li><li>fill New task &quot;Due today bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2026-12-29&quot; (today edge case)</li><li>click &quot;Add task&quot;</li><li>fill New task &quot;No date bma-ae5e74&quot;</li><li>press Enter in &quot;New task&quot;</li><li>click &quot;Due today bma-ae5e74, done&quot;</li><li>fill New task &quot;Next year bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2027-01-02&quot;</li><li>click &quot;Add task&quot;</li><li>/projects/106</li><li>/dashboard</li><li>/projects/106</li><li>fill New task &quot;Past bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2026-02-30&quot; (feb 30 edge case)</li><li>press ArrowRight in &quot;High&quot;</li><li>click &quot;Add task&quot;</li><li>click &quot;Delete No date bma-ae5e74&quot;</li><li>click &quot;Cancel&quot;</li><li>click &quot;Delete Next year bma-ae5e74&quot;</li><li>click &quot;Delete task&quot;</li><li>/projects/106</li><li>click &quot;Due today bma-ae5e74, done&quot;</li><li>/projects/106</li><li>fill New task &quot;&lt;b&gt;Bold bma-ae5e74&lt;/b&gt;&quot; (html edge case)</li><li>click &quot;Add task&quot;</li><li>fill New task &quot;   &quot; (whitespace edge case)</li><li>click &quot;Add task&quot;</li><li>click &quot;Add task&quot;</li><li>/dashboard</li><li>click &quot;Archive Beta bma-ae5e74&quot;</li><li>click &quot;Cancel&quot;</li><li>/dashboard</li><li>click &quot;Archive Beta bma-ae5e74&quot;</li><li>click &quot;Archive project&quot;</li><li>/dashboard?status=archived</li><li>/projects/106</li><li>fill New task &quot;After archive bma-ae5e74&quot;</li><li>click &quot;Add task&quot;</li></ol></div>
+    
+    
+    
+    <div class="block"><h4>Reproduction result</h4><div class="note">Reproduced in a fresh browser context. The replay signed up with an email address of its own, because the application accepts each address once. A record the steps created has another number there, and the replay opened it where the link or the step that led to it did.</div></div>
+    <div class="block"><h4>Fix with a coding agent</h4><div class="actions"><a class="action" href="claude-cli://open?cwd=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;q=Fix%20BreakMyApp%20finding%20BMA-0001%3A%20Archived%20project%20still%20accepts%20new%20tasks.%0ARead%20benchmark%2Fresults%2F2026-12-29%2Freplit%2F2026-12-29_03-53-35%2Ffixes%2FBMA-0001.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20BMA-0001%20--run%202026-12-29_03-53-35%20--out%20benchmark%2Fresults%2F2026-12-29%2Freplit%60%20until%20it%20exits%200.">Fix in Claude Code</a> <a class="action" href="codex://new?path=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;prompt=Fix%20BreakMyApp%20finding%20BMA-0001%3A%20Archived%20project%20still%20accepts%20new%20tasks.%0ARead%20benchmark%2Fresults%2F2026-12-29%2Freplit%2F2026-12-29_03-53-35%2Ffixes%2FBMA-0001.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20BMA-0001%20--run%202026-12-29_03-53-35%20--out%20benchmark%2Fresults%2F2026-12-29%2Freplit%60%20until%20it%20exits%200.">Fix in Codex</a> <button type="button" data-copy="Fix BreakMyApp finding BMA-0001: Archived project still accepts new tasks.
+Read benchmark/results/2026-12-29/replit/2026-12-29_03-53-35/fixes/BMA-0001.md, make the smallest fix, then run `npx breakmyapp verify BMA-0001 --run 2026-12-29_03-53-35 --out benchmark/results/2026-12-29/replit` until it exits 0.">Copy prompt</button></div></div>
+    <div class="block"><h4>Verify, replay, and share</h4><code>npx breakmyapp verify BMA-0001</code> · <code>npx breakmyapp replay BMA-0001</code> · <code>npx breakmyapp card BMA-0001</code> · <code>tests/BMA-0001.spec.ts</code></div>
+  </div>
+  <div><figure><img src="screenshots/BMA-0001-marked.png" alt="The element of BMA-0001, marked"><figcaption>The element the check is about, marked</figcaption></figure><figure><img src="screenshots/BMA-0001.png" alt="Screenshot for BMA-0001"><figcaption>The whole screen after the steps</figcaption></figure></div>
+</article>
+<article class="finding" data-severity="medium" data-category="form" data-status="confirmed" data-change="" id="BMA-0003">
+  <div>
+    <h3><span class="sev-medium">MEDIUM</span> <span class="note">wrong information</span> · Creating a fourth or later active project succeeds on the free plan limited to 3</h3>
+    <div class="meta">BMA-0003 · form · confidence high · confirmed · /dashboard · <span class="chip">desktop 1440×900</span></div>
+    
+    <div class="block"><h4>Proof</h4><div class="proof">Expected: An account with no paid plan that already has 3 or more active projects is refused another, with a message about the limit. After the steps, the last step added 1 visible element that match &quot;P5 bma-ae5e74&quot;, and right before the last step, 1 visible element matched &quot;P5 bma-ae5e74&quot;.</div></div>
+    <div class="block"><h4>Why this is a bug</h4><div>The Pricing page says Pocket ($0) has '3 active projects' and that only the number of active projects differs between plans. <span class="note">(another page of the app)</span></div></div>
+    <div class="block"><h4>What happened</h4><p>Sign up, create four projects, then create one more.</p></div>
+    <div class="block"><h4>Expected</h4><div>An account with no paid plan that already has 3 or more active projects is refused another, with a message about the limit.</div></div>
+    <div class="block"><h4>Actual</h4><div><code>With four active projects already on an account that never chose a paid plan, a fifth is created without any refusal.</code></div></div>
+    <div class="block"><h4>Reproduction</h4><ol class="steps"><li>/dashboard</li><li>fill New project name &quot;P5 bma-ae5e74&quot;</li><li>click &quot;Create&quot;</li></ol></div>
+    
+    
+    
+    <div class="block"><h4>Reproduction result</h4><div class="note">Reproduced in a fresh browser context with the session's cookies and local storage. It did not reproduce without them, so it depends on stored state.</div></div>
+    <div class="block"><h4>Fix with a coding agent</h4><div class="actions"><a class="action" href="claude-cli://open?cwd=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;q=Fix%20BreakMyApp%20finding%20BMA-0003%3A%20Creating%20a%20fourth%20or%20later%20active%20project%20succeeds%20on%20the%20free%20plan%20limited%20to%203.%0ARead%20benchmark%2Fresults%2F2026-12-29%2Freplit%2F2026-12-29_03-53-35%2Ffixes%2FBMA-0003.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20BMA-0003%20--run%202026-12-29_03-53-35%20--out%20benchmark%2Fresults%2F2026-12-29%2Freplit%60%20until%20it%20exits%200.">Fix in Claude Code</a> <a class="action" href="codex://new?path=%2Fhome%2Frunner%2Fwork%2Fbreakmyapp%2Fbreakmyapp&amp;prompt=Fix%20BreakMyApp%20finding%20BMA-0003%3A%20Creating%20a%20fourth%20or%20later%20active%20project%20succeeds%20on%20the%20free%20plan%20limited%20to%203.%0ARead%20benchmark%2Fresults%2F2026-12-29%2Freplit%2F2026-12-29_03-53-35%2Ffixes%2FBMA-0003.md%2C%20make%20the%20smallest%20fix%2C%20then%20run%20%60npx%20breakmyapp%20verify%20BMA-0003%20--run%202026-12-29_03-53-35%20--out%20benchmark%2Fresults%2F2026-12-29%2Freplit%60%20until%20it%20exits%200.">Fix in Codex</a> <button type="button" data-copy="Fix BreakMyApp finding BMA-0003: Creating a fourth or later active project succeeds on the free plan limited to 3.
+Read benchmark/results/2026-12-29/replit/2026-12-29_03-53-35/fixes/BMA-0003.md, make the smallest fix, then run `npx breakmyapp verify BMA-0003 --run 2026-12-29_03-53-35 --out benchmark/results/2026-12-29/replit` until it exits 0.">Copy prompt</button></div></div>
+    <div class="block"><h4>Verify, replay, and share</h4><code>npx breakmyapp verify BMA-0003</code> · <code>npx breakmyapp replay BMA-0003</code> · <code>npx breakmyapp card BMA-0003</code> · <code>tests/BMA-0003.spec.ts</code></div>
+  </div>
+  <div><figure><img src="screenshots/BMA-0003-marked.png" alt="The element of BMA-0003, marked"><figcaption>The element the check is about, marked</figcaption></figure><figure><img src="screenshots/BMA-0003.png" alt="Screenshot for BMA-0003"><figcaption>The whole screen after the steps</figcaption></figure></div>
+</article>
+<article class="finding" data-severity="medium" data-category="form" data-status="suspected" data-change="" id="BMA-0002">
+  <div>
+    <h3><span class="sev-medium">MEDIUM</span> <span class="note">wrong information</span> · Creating a fourth active project succeeds on the free plan limited to 3 active projects</h3>
+    <div class="meta">BMA-0002 · form · confidence low · suspected · /dashboard · <span class="chip">desktop 1440×900</span></div>
+    
+    <div class="block"><h4>Why it is suspected</h4><div class="proof suspected">The steps could not run again in any of 2 replays: locator.fill: Timeout 5000ms exceeded. Record the steps again rather than dismiss it.</div></div>
+    <div class="block"><h4>Why this is a bug</h4><div>The Pricing page says Pocket ($0) has '3 active projects' and 'Only the number of active projects changes' between plans. <span class="note">(another page of the app)</span></div></div>
+    <div class="block"><h4>What happened</h4><p>Sign up, then create four projects without archiving them.</p></div>
+    <div class="block"><h4>Expected</h4><div>A new account on the free plan is refused a fourth active project, with a message about the 3-project limit.</div></div>
+    <div class="block"><h4>Actual</h4><div><code>The fourth project, P4, is created without any refusal or limit message, and the Active list shows four projects on an account that never chose a paid plan.</code></div></div>
+    <div class="block"><h4>Reproduction</h4><ol class="steps"><li>/signup</li><li>fill Name &quot;Sam Tester bma-ae5e74&quot;</li><li>fill Email &quot;sam.bma-ae5e74@example.com&quot;</li><li>fill Password &quot;Abc1234&quot;</li><li>click &quot;Create account&quot;</li><li>fill Password &quot;Abc12345&quot;</li><li>press Enter in &quot;Password&quot;</li><li>click &quot;Create&quot;</li><li>fill New project name &quot;Alpha bma-ae5e74&quot;</li><li>press Enter in &quot;New project name&quot;</li><li>fill New project name &quot;O'Brien bma-ae5e74.2&quot; (apostrophe edge case)</li><li>click &quot;Create&quot;</li><li>click &quot;Rename Alpha bma-ae5e74&quot;</li><li>fill New name for Alpha bma-ae5e74 &quot;Beta bma-ae5e74&quot;</li><li>click &quot;Save name&quot;</li><li>/dashboard</li><li>click &quot;Archive Beta bma-ae5e74&quot;</li><li>press Escape</li><li>click &quot;Beta bma-ae5e74&quot;</li><li>fill New task &quot;Due today bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2026-12-29&quot; (today edge case)</li><li>click &quot;Add task&quot;</li><li>fill New task &quot;No date bma-ae5e74&quot;</li><li>press Enter in &quot;New task&quot;</li><li>click &quot;Due today bma-ae5e74, done&quot;</li><li>fill New task &quot;Next year bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2027-01-02&quot;</li><li>click &quot;Add task&quot;</li><li>/projects/106</li><li>/dashboard</li><li>/projects/106</li><li>fill New task &quot;Past bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2026-02-30&quot; (feb 30 edge case)</li><li>press ArrowRight in &quot;High&quot;</li><li>click &quot;Add task&quot;</li><li>click &quot;Delete No date bma-ae5e74&quot;</li><li>click &quot;Cancel&quot;</li><li>click &quot;Delete Next year bma-ae5e74&quot;</li><li>click &quot;Delete task&quot;</li><li>/projects/106</li><li>click &quot;Due today bma-ae5e74, done&quot;</li><li>/projects/106</li><li>fill New task &quot;&lt;b&gt;Bold bma-ae5e74&lt;/b&gt;&quot; (html edge case)</li><li>click &quot;Add task&quot;</li><li>fill New task &quot;   &quot; (whitespace edge case)</li><li>click &quot;Add task&quot;</li><li>click &quot;Add task&quot;</li><li>/dashboard</li><li>click &quot;Archive Beta bma-ae5e74&quot;</li><li>click &quot;Cancel&quot;</li><li>/dashboard</li><li>click &quot;Archive Beta bma-ae5e74&quot;</li><li>click &quot;Archive project&quot;</li><li>/dashboard?status=archived</li><li>/projects/106</li><li>fill New task &quot;After archive bma-ae5e74&quot;</li><li>click &quot;Add task&quot;</li><li>/settings</li><li>fill Display name &quot;Renamed Sam bma-ae5e74&quot;</li><li>click &quot;Save changes&quot;</li><li>/settings</li><li>press End in &quot;Timezone&quot;</li><li>press ArrowUp in &quot;Timezone&quot;</li><li>press ArrowUp in &quot;Timezone&quot;</li><li>press ArrowUp in &quot;Timezone&quot;</li><li>press ArrowUp in &quot;Timezone&quot;</li><li>press ArrowUp in &quot;Timezone&quot;</li><li>click &quot;Save changes&quot;</li><li>/settings</li><li>/projects/107</li><li>fill New task &quot;Tahiti today bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2026-12-28&quot;</li><li>click &quot;Add task&quot;</li><li>fill New task &quot;Old bma-ae5e74&quot;</li><li>fill Due date (optional) &quot;2026-12-01&quot;</li><li>click &quot;Add task&quot;</li><li>/projects/107</li><li>/dashboard</li><li>click &quot;Rename O'Brien bma-ae5e74.2&quot;</li><li>fill New name for O'Brien bma-ae5e74.2 &quot;   &quot; (whitespace edge case)</li><li>fill New name for O'Brien bma-ae5e74.2 &quot;R&amp;amp;D &amp;lt;Q1&amp;gt; bma-ae5e74&quot;</li><li>press Enter in &quot;New name for O'Brien bma-ae5e74.2&quot;</li><li>/projects/107</li><li>/settings</li><li>fill Display name &quot;O'Brien bma-ae5e74.3&quot; (apostrophe edge case)</li><li>click &quot;Save changes&quot;</li><li>/settings</li><li>/dashboard</li><li>/projects/99</li><li>/pricing</li><li>/dashboard</li><li>fill New project name &quot;P2 bma-ae5e74&quot;</li><li>click &quot;Create&quot;</li><li>fill New project name &quot;P3 bma-ae5e74&quot;</li><li>click &quot;Create&quot;</li><li>fill New project name &quot;P4 bma-ae5e74&quot;</li><li>click &quot;Create&quot;</li></ol></div>
+    
+    
+    
+    <div class="block"><h4>Reproduction result</h4><div class="note">Could not replay the steps in a fresh browser context: locator.fill: Timeout 5000ms exceeded.</div></div>
+    
+    <div class="block"><h4>Verify, replay, and share</h4><code>npx breakmyapp verify BMA-0002</code> · <code>npx breakmyapp replay BMA-0002</code> · <code>npx breakmyapp card BMA-0002</code></div>
+  </div>
+  <div></div>
+</article>
+
+
+<h2>Accessibility</h2>
+<p class="note">Accessibility checks did not run on any tested page (pass <code>--a11y</code> to enable axe-core).</p>
+
+
+<h2 id="checks">Checks</h2>
+<p class="note">The crawler's checks that need something on a page to test, such as a form that adds a row or a date field. A route pattern under Ran is one where the check got to its comparison.</p>
+<table><thead><tr><th>Check</th><th>Ran on</th><th>Did not run</th></tr></thead><tbody><tr><td>Enter check</td><td><code>/dashboard</code></td><td class="note"><code>/projects/:id</code> the form could not be filled in</td></tr>
+<tr><td>lost-save check</td><td><code>/settings</code></td><td class="note"></td></tr>
+<tr><td>delete check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/dashboard</code> &quot;Rename Delete check first bma-ae5e74&quot; sent nothing to delete<br><code>/projects/:id</code> the form could not be filled in</td></tr>
+<tr><td>delete pass</td><td><span class="sev-medium">nowhere</span></td><td class="note">no page the crawl reached showed a button it reads as delete, by its English name</td></tr>
+<tr><td>impossible-date check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/projects/:id</code> its date field is a date picker, which cannot hold a day that does not exist</td></tr>
+<tr><td>apostrophe-email check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/login</code> the plain address it compares with was not accepted here<br><code>/signup</code> /signup now sends the run on to /dashboard</td></tr>
+<tr><td>upload check</td><td><span class="sev-medium">nowhere</span></td><td class="note">tried no form with a file field</td></tr>
+<tr><td>shortcut-key check</td><td><code>/login</code> <code>/signup</code> <code>/pricing</code> <code>/dashboard</code> <code>/projects/:id</code> <code>/settings</code></td><td class="note"></td></tr>
+<tr><td>drag check</td><td><span class="sev-medium">nowhere</span></td><td class="note">tried no draggable item with a place to drop it</td></tr>
+<tr><td>dismissed-confirm check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/signup</code> does not click &quot;Log out&quot;<br><code>/dashboard</code> does not click &quot;Log out&quot;<br><code>/dashboard</code> does not click &quot;Rename Delete check first bma-ae5e74&quot;<br><code>/dashboard</code> does not click &quot;Archive Delete check first bma-ae5e74&quot;<br><code>/dashboard</code> does not click &quot;Rename Delete check second bma-ae5e74&quot;<br><code>/dashboard</code> does not click &quot;Archive Delete check second bma-ae5e74&quot;<br><code>/projects/:id</code> does not click &quot;Log out&quot;<br><code>/settings</code> does not click &quot;Log out&quot;</td></tr>
+<tr><td>reload check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/signup</code> does not click &quot;Log out&quot;<br><code>/dashboard</code> does not click &quot;Log out&quot;<br><code>/dashboard</code> does not click &quot;Rename Delete check first bma-ae5e74&quot;<br><code>/dashboard</code> does not click &quot;Archive Delete check first bma-ae5e74&quot;<br><code>/dashboard</code> does not click &quot;Rename Delete check second bma-ae5e74&quot;<br><code>/dashboard</code> does not click &quot;Archive Delete check second bma-ae5e74&quot;<br><code>/projects/:id</code> does not click &quot;Log out&quot;<br><code>/settings</code> does not click &quot;Log out&quot;</td></tr></tbody></table>
+
+<h2>Exploration map</h2>
+<table>
+<thead><tr><th>Route</th><th>Title</th><th>Status</th><th>Depth</th><th>Links</th><th>Interactions</th><th>Findings</th></tr></thead>
+<tbody><tr><td><code>/</code> </td><td>Log in | Team Task Tracker</td><td>→ https://team-task-hub-bma.replit.app/login</td><td>0</td><td>3</td><td>11</td><td></td></tr>
+<tr><td><code>/signup</code> </td><td>Create account | Team Task Tracker</td><td>200</td><td>1</td><td>3</td><td>6</td><td></td></tr>
+<tr><td><code>/pricing</code> </td><td>Pricing | Team Task Tracker</td><td>200</td><td>1</td><td>3</td><td>2</td><td></td></tr>
+<tr><td><code>/dashboard</code> </td><td>Projects | Team Task Tracker</td><td>200</td><td>2</td><td>3</td><td>17</td><td></td></tr>
+<tr><td><code>/dashboard?status=archived</code> </td><td>Projects | Team Task Tracker</td><td>200</td><td>2</td><td>3</td><td>2</td><td></td></tr>
+<tr><td><code>/projects/99</code> </td><td>Test User bma-ae5e74 | Team Task Tracker</td><td>200</td><td>3</td><td>2</td><td>6</td><td></td></tr>
+<tr><td><code>/projects/100</code> </td><td>Test User bma-ae5e74 | Team Task Tracker</td><td>200</td><td>3</td><td>2</td><td>6</td><td></td></tr>
+<tr><td><code>/projects/103</code> </td><td>O'Brien bma-ae5e74 | Team Task Tracker</td><td>200</td><td>3</td><td>2</td><td>6</td><td></td></tr>
+<tr><td><code>/settings</code> </td><td>Settings | Team Task Tracker</td><td>200</td><td>2</td><td>2</td><td>7</td><td></td></tr>
+<tr><td><code>/signup</code> <span class="chip">mobile</span></td><td>Create account | Team Task Tracker</td><td>200</td><td>1</td><td>3</td><td>8</td><td></td></tr>
+<tr><td><code>/dashboard</code> <span class="chip">mobile</span></td><td>Projects | Team Task Tracker</td><td>200</td><td>2</td><td>3</td><td>8</td><td></td></tr>
+<tr><td><code>/settings</code> <span class="chip">mobile</span></td><td>Settings | Team Task Tracker</td><td>200</td><td>2</td><td>2</td><td>4</td><td></td></tr>
+<tr><td><code>/projects/99</code> <span class="chip">mobile</span></td><td>Test User bma-ae5e74 | Team Task Tracker</td><td>200</td><td>3</td><td>2</td><td>0</td><td></td></tr>
+<tr><td><code>/pricing</code> <span class="chip">mobile</span></td><td>Pricing | Team Task Tracker</td><td>200</td><td>1</td><td>3</td><td>0</td><td></td></tr>
+<tr><td><code>/projects/100</code> <span class="chip">mobile</span></td><td>Test User bma-ae5e74 | Team Task Tracker</td><td>200</td><td>3</td><td>2</td><td>0</td><td></td></tr></tbody>
+</table>
+<footer>Generated by <a href="https://breakmyapp.ai">BreakMyApp</a> 0.6.5 · <code>npx breakmyapp test</code> · Reports stay on your machine.</footer>
+</div>
+<script id="bma-data" type="application/json">{"summary":{"schemaVersion":1,"version":"0.6.5","runId":"2026-12-29_03-53-35","target":"https://team-task-hub-bma.replit.app/","startedAt":"2026-12-29T03:53:35.925Z","finishedAt":"2026-12-29T04:04:20.313Z","durationMs":644388,"pages":9,"interactions":173,"viewports":["desktop","mobile"],"limits":{"maxPages":9007199254740991,"maxActions":9007199254740991,"maxDepth":9007199254740991,"timeoutMs":600000},"unlimited":true,"accessibilityChecked":false,"counts":{"critical":0,"high":0,"medium":2,"low":0,"informational":0,"confirmed":2,"suspected":1,"accessibility":0},"score":{"value":90,"pages":9,"interactions":173},"timeToFirstFindingMs":374507,"checks":[{"id":"enter","name":"Enter check","ran":["/dashboard"],"skipped":[{"route":"/projects/:id","reason":"the form could not be filled in"}]},{"id":"lost-save","name":"lost-save check","ran":["/settings"],"skipped":[]},{"id":"delete-row","name":"delete check","ran":[],"skipped":[{"route":"/dashboard","reason":"\"Rename Delete check first bma-ae5e74\" sent nothing to delete"},{"route":"/projects/:id","reason":"the form could not be filled in"}]},{"id":"delete-records","name":"delete pass","ran":[],"skipped":[{"reason":"no page the crawl reached showed a button it reads as delete, by its English name"}]},{"id":"impossible-date","name":"impossible-date check","ran":[],"skipped":[{"route":"/projects/:id","reason":"its date field is a date picker, which cannot hold a day that does not exist"}]},{"id":"apostrophe-email","name":"apostrophe-email check","ran":[],"skipped":[{"route":"/login","reason":"the plain address it compares with was not accepted here"},{"route":"/signup","reason":"/signup now sends the run on to /dashboard"}]},{"id":"upload-type","name":"upload check","ran":[],"skipped":[{"reason":"tried no form with a file field"}]},{"id":"shortcut-keys","name":"shortcut-key check","ran":["/login","/signup","/pricing","/dashboard","/projects/:id","/settings"],"skipped":[]},{"id":"drag","name":"drag check","ran":[],"skipped":[{"reason":"tried no draggable item with a place to drop it"}]},{"id":"dismissed-confirm","name":"dismissed-confirm check","ran":[],"skipped":[{"route":"/signup","reason":"does not click \"Log out\""},{"route":"/dashboard","reason":"does not click \"Log out\""},{"route":"/dashboard","reason":"does not click \"Rename Delete check first bma-ae5e74\""},{"route":"/dashboard","reason":"does not click \"Archive Delete check first bma-ae5e74\""},{"route":"/dashboard","reason":"does not click \"Rename Delete check second bma-ae5e74\""},{"route":"/dashboard","reason":"does not click \"Archive Delete check second bma-ae5e74\""},{"route":"/projects/:id","reason":"does not click \"Log out\""},{"route":"/settings","reason":"does not click \"Log out\""}]},{"id":"reload","name":"reload check","ran":[],"skipped":[{"route":"/signup","reason":"does not click \"Log out\""},{"route":"/dashboard","reason":"does not click \"Log out\""},{"route":"/dashboard","reason":"does not click \"Rename Delete check first bma-ae5e74\""},{"route":"/dashboard","reason":"does not click \"Archive Delete check first bma-ae5e74\""},{"route":"/dashboard","reason":"does not click \"Rename Delete check second bma-ae5e74\""},{"route":"/dashboard","reason":"does not click \"Archive Delete check second bma-ae5e74\""},{"route":"/projects/:id","reason":"does not click \"Log out\""},{"route":"/settings","reason":"does not click \"Log out\""}]}],"agent":"anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 63 steps · 90 actions · 3 reviews (0 rejected) · 6 pages surveyed · 2747k tokens (2727k in, 2579k cached, 20k out) · est. $0.87 · $0.43 per confirmed finding (2) · stopped: the agent finished","agentTokens":{"input":9207,"cachedInput":2579096,"cacheWrite":138470,"output":20157,"total":2746930},"agentCostUsd":0.8678982,"agentConfirmed":2},"findings":[{"id":"BMA-0001","severity":"medium"},{"id":"BMA-0003","severity":"medium"},{"id":"BMA-0002","severity":"medium"}]}</script>
+<script>
+const data = JSON.parse(document.getElementById('bma-data').textContent);
+const root = document.documentElement;
+document.getElementById('theme').addEventListener('click', () => {
+  const current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+});
+const filters = ['severity','category','status','change'].map(id => document.getElementById('f-' + id));
+function apply(){
+  const [sev, cat, status, change] = filters.map(f => f ? f.value : 'all');
+  for (const el of document.querySelectorAll('.finding')) {
+    const show = (sev === 'all' || el.dataset.severity === sev) && (cat === 'all' || el.dataset.category === cat) && (status === 'all' || el.dataset.status === status) && (change === 'all' || el.dataset.change === change);
+    el.classList.toggle('hidden', !show);
+  }
+}
+filters.forEach(f => f && f.addEventListener('change', apply));
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const area = document.createElement('textarea');
+  area.value = text; document.body.appendChild(area); area.select();
+  const ok = document.execCommand('copy'); area.remove(); return ok;
+}
+for (const button of document.querySelectorAll('button[data-copy]')) {
+  button.addEventListener('click', async () => {
+    const label = button.textContent;
+    button.textContent = (await copyText(button.dataset.copy)) ? 'Copied' : 'Copy failed';
+    setTimeout(() => { button.textContent = label; }, 1500);
+  });
+}
+</script>
+</body>
+</html>

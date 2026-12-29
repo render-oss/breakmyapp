@@ -1,0 +1,626 @@
+{
+  "runId": "2026-12-29_03-53-35",
+  "tag": "bma-ae5e74",
+  "origin": "https://team-task-hub-bma.replit.app",
+  "writes": [
+    {
+      "at": "2026-12-29T03:53:43.560Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T03:53:45.974Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T03:53:48.536Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T03:53:56.484Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "52",
+      "record": "signup/52",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:54:43.431Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "99",
+      "record": "projects/99",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:54:46.315Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "100",
+      "record": "projects/100",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:54:49.287Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "101",
+      "record": "projects/101",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:54:50.600Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "102",
+      "record": "projects/102",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:54:56.032Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "103",
+      "record": "projects/103",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:56:10.260Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T03:56:12.272Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T03:56:18.501Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/signup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-29T03:56:20.715Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "54",
+      "record": "signup/54",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:56:44.840Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "104",
+      "record": "projects/104",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:56:47.342Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "105",
+      "record": "projects/105",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:56:59.491Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T03:57:01.907Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T03:57:29.888Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "55",
+      "record": "signup/55",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:57:36.041Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "106",
+      "record": "projects/106",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:57:36.978Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "107",
+      "record": "projects/107",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:57:41.689Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106",
+      "status": 200,
+      "id": "106",
+      "record": "projects/106"
+    },
+    {
+      "at": "2026-12-29T03:57:56.456Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106/tasks",
+      "status": 201,
+      "id": "78",
+      "record": "tasks/78",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:57:57.438Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106/tasks",
+      "status": 201,
+      "id": "79",
+      "record": "tasks/79",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:58:01.177Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/78",
+      "status": 200,
+      "id": "78",
+      "record": "tasks/78"
+    },
+    {
+      "at": "2026-12-29T03:58:02.441Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106/tasks",
+      "status": 201,
+      "id": "80",
+      "record": "tasks/80",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:58:14.285Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106/tasks",
+      "status": 201,
+      "id": "81",
+      "record": "tasks/81",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:58:21.972Z",
+      "method": "DELETE",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/80",
+      "status": 204,
+      "id": "80",
+      "record": "tasks/80"
+    },
+    {
+      "at": "2026-12-29T03:58:26.429Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/78",
+      "status": 200,
+      "id": "78",
+      "record": "tasks/78"
+    },
+    {
+      "at": "2026-12-29T03:58:32.178Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106/tasks",
+      "status": 201,
+      "id": "82",
+      "record": "tasks/82",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:58:43.762Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106/archive",
+      "status": 200,
+      "id": "106",
+      "record": "projects/106"
+    },
+    {
+      "at": "2026-12-29T03:58:51.451Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/106/tasks",
+      "status": 201,
+      "id": "83",
+      "record": "tasks/83",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:13.526Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "56",
+      "record": "signup/56",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:15.025Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "108",
+      "record": "projects/108",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:15.744Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "109",
+      "record": "projects/109",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:17.012Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108",
+      "status": 200,
+      "id": "108",
+      "record": "projects/108"
+    },
+    {
+      "at": "2026-12-29T03:59:21.020Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108/tasks",
+      "status": 201,
+      "id": "84",
+      "record": "tasks/84",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:21.912Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108/tasks",
+      "status": 201,
+      "id": "85",
+      "record": "tasks/85",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:22.558Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/84",
+      "status": 200,
+      "id": "84",
+      "record": "tasks/84"
+    },
+    {
+      "at": "2026-12-29T03:59:23.713Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108/tasks",
+      "status": 201,
+      "id": "86",
+      "record": "tasks/86",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:29.984Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108/tasks",
+      "status": 201,
+      "id": "87",
+      "record": "tasks/87",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:31.538Z",
+      "method": "DELETE",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/86",
+      "status": 204,
+      "id": "86",
+      "record": "tasks/86"
+    },
+    {
+      "at": "2026-12-29T03:59:33.774Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/84",
+      "status": 200,
+      "id": "84",
+      "record": "tasks/84"
+    },
+    {
+      "at": "2026-12-29T03:59:36.649Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108/tasks",
+      "status": 201,
+      "id": "88",
+      "record": "tasks/88",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:42.625Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108/archive",
+      "status": 200,
+      "id": "108",
+      "record": "projects/108"
+    },
+    {
+      "at": "2026-12-29T03:59:47.010Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/108/tasks",
+      "status": 201,
+      "id": "89",
+      "record": "tasks/89",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:59:58.934Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:00:12.356Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:00:22.183Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/107/tasks",
+      "status": 201,
+      "id": "90",
+      "record": "tasks/90",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:00:23.515Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/107/tasks",
+      "status": 201,
+      "id": "91",
+      "record": "tasks/91",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:00:39.217Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/107",
+      "status": 200,
+      "id": "107",
+      "record": "projects/107"
+    },
+    {
+      "at": "2026-12-29T04:00:47.970Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:01:16.105Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "110",
+      "record": "projects/110",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:17.111Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "111",
+      "record": "projects/111",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:18.296Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "112",
+      "record": "projects/112",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:34.244Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "57",
+      "record": "signup/57",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:35.817Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "113",
+      "record": "projects/113",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:36.606Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "114",
+      "record": "projects/114",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:37.661Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113",
+      "status": 200,
+      "id": "113",
+      "record": "projects/113"
+    },
+    {
+      "at": "2026-12-29T04:01:41.739Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113/tasks",
+      "status": 201,
+      "id": "92",
+      "record": "tasks/92",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:42.453Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113/tasks",
+      "status": 201,
+      "id": "93",
+      "record": "tasks/93",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:43.169Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/92",
+      "status": 200,
+      "id": "92",
+      "record": "tasks/92"
+    },
+    {
+      "at": "2026-12-29T04:01:44.046Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113/tasks",
+      "status": 201,
+      "id": "94",
+      "record": "tasks/94",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:50.191Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113/tasks",
+      "status": 201,
+      "id": "95",
+      "record": "tasks/95",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:51.739Z",
+      "method": "DELETE",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/94",
+      "status": 204,
+      "id": "94",
+      "record": "tasks/94"
+    },
+    {
+      "at": "2026-12-29T04:01:54.451Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/92",
+      "status": 200,
+      "id": "92",
+      "record": "tasks/92"
+    },
+    {
+      "at": "2026-12-29T04:01:56.896Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113/tasks",
+      "status": 201,
+      "id": "96",
+      "record": "tasks/96",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:02:02.688Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113/archive",
+      "status": 200,
+      "id": "113",
+      "record": "projects/113"
+    },
+    {
+      "at": "2026-12-29T04:02:07.045Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/113/tasks",
+      "status": 201,
+      "id": "97",
+      "record": "tasks/97",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:02:09.433Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:02:13.112Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/auth/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:02:56.969Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "115",
+      "record": "projects/115",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:03:20.135Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects",
+      "status": 201,
+      "id": "116",
+      "record": "projects/116",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:03:31.551Z",
+      "method": "PATCH",
+      "url": "https://team-task-hub-bma.replit.app/api/tasks/91",
+      "status": 200,
+      "id": "91",
+      "record": "tasks/91"
+    },
+    {
+      "at": "2026-12-29T04:04:12.067Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/110/tasks",
+      "status": 201,
+      "id": "98",
+      "record": "tasks/98",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:04:13.108Z",
+      "method": "POST",
+      "url": "https://team-task-hub-bma.replit.app/api/projects/110/tasks",
+      "status": 201,
+      "id": "99",
+      "record": "tasks/99",
+      "created": true
+    }
+  ]
+}

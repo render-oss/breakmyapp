@@ -1,0 +1,1830 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.5",
+    "runId": "2026-12-29_07-18-46",
+    "target": "http://127.0.0.1:4500/",
+    "startedAt": "2026-12-29T07:18:46.956Z",
+    "finishedAt": "2026-12-29T07:28:03.444Z",
+    "durationMs": 556488,
+    "pages": 11,
+    "interactions": 316,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 9007199254740991,
+      "maxActions": 9007199254740991,
+      "maxDepth": 9007199254740991,
+      "timeoutMs": 600000
+    },
+    "unlimited": true,
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 0,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 100,
+      "pages": 11,
+      "interactions": 316
+    },
+    "timeToFirstFindingMs": null,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Edit project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Edit project\""
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Edit project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "no delete button there belongs to a record the run created"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "no delete button there belongs to a record the run created"
+          },
+          {
+            "route": "/",
+            "reason": "no delete button there belongs to a record the run created"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/signup",
+            "reason": "/signup now sends the run on to /dashboard"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/login",
+          "/signup",
+          "/pricing",
+          "/dashboard",
+          "/projects/:id",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/pricing",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete project O'Brien bma-7e6252\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete project Test User bma-7e6252\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the one-click controls past the first 4 were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete project\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/pricing",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete project O'Brien bma-7e6252\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete project Test User bma-7e6252\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the one-click controls past the first 4 were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete project\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 85 steps · 167 actions · 0 reviews (0 rejected) · 6 pages surveyed · 5344k tokens (5318k in, 5028k cached, 26k out) · est. $1.50 · no confirmed findings · stopped: the agent finished",
+    "agentTokens": {
+      "input": 4131,
+      "cachedInput": 5027946,
+      "cacheWrite": 286231,
+      "output": 25644,
+      "total": 5343952
+    },
+    "agentCostUsd": 1.5028251,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [],
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Log in · Sprintwise",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 792,
+      "redirectedTo": "http://127.0.0.1:4500/login"
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Sign up · Sprintwise",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/login",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Full name",
+              "required": false,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Sign up"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 16,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Sprintwise",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/login",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual",
+          "locator": {
+            "role": "button",
+            "name": "Annual"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard",
+      "route": "/dashboard",
+      "title": "Dashboard · Sprintwise",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active (0)",
+          "locator": {
+            "role": "button",
+            "name": "Active (0)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived (0)",
+          "locator": {
+            "role": "button",
+            "name": "Archived (0)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 32,
+      "findingIds": [],
+      "loadMs": 777
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard?status=archived",
+      "route": "/dashboard",
+      "title": "Dashboard · Sprintwise",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/projects/2"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active (1)",
+          "locator": {
+            "role": "button",
+            "name": "Active (1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived (1)",
+          "locator": {
+            "role": "button",
+            "name": "Archived (1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Restore project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Restore project O'Brien bma-7e6252"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Delete project O'Brien bma-7e6252"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 24,
+      "findingIds": [],
+      "loadMs": 772
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/2",
+      "route": "/projects/:id",
+      "title": "O'Brien bma-7e6252 · Sprintwise",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project",
+          "locator": {
+            "role": "button",
+            "name": "Edit project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project",
+          "locator": {
+            "role": "button",
+            "name": "Archive project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project",
+          "locator": {
+            "role": "button",
+            "name": "Delete project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/2",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Title",
+              "required": false,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "description",
+              "type": "textarea",
+              "label": "Description (optional)",
+              "required": false,
+              "locator": {
+                "label": "Description (optional)"
+              }
+            },
+            {
+              "name": "status",
+              "type": "select",
+              "label": "Status",
+              "required": false,
+              "locator": {
+                "label": "Status"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "text",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "tags",
+              "type": "text",
+              "label": "Tags (optional)",
+              "required": false,
+              "locator": {
+                "label": "Tags (optional)"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > form > div:nth-of-type(4) > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 26,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Test User bma-7e6252 · Sprintwise",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project",
+          "locator": {
+            "role": "button",
+            "name": "Edit project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project",
+          "locator": {
+            "role": "button",
+            "name": "Archive project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project",
+          "locator": {
+            "role": "button",
+            "name": "Delete project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/1",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Title",
+              "required": false,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "description",
+              "type": "textarea",
+              "label": "Description (optional)",
+              "required": false,
+              "locator": {
+                "label": "Description (optional)"
+              }
+            },
+            {
+              "name": "status",
+              "type": "select",
+              "label": "Status",
+              "required": false,
+              "locator": {
+                "label": "Status"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "text",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "tags",
+              "type": "text",
+              "label": "Tags (optional)",
+              "required": false,
+              "locator": {
+                "label": "Tags (optional)"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > form > div:nth-of-type(4) > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 26,
+      "findingIds": [],
+      "loadMs": 778
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Sprintwise",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form:nth-of-type(1) > div:nth-of-type(3) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        },
+        {
+          "index": 1,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "avatar",
+              "type": "file",
+              "label": "Avatar image",
+              "required": false,
+              "locator": {
+                "label": "Avatar image"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form:nth-of-type(2) > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Upload avatar"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 23,
+      "findingIds": [],
+      "loadMs": 789
+    },
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Dashboard · Sprintwise",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/projects/4",
+        "http://127.0.0.1:4500/projects/3",
+        "http://127.0.0.1:4500/projects/2",
+        "http://127.0.0.1:4500/projects/1"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active (4)",
+          "locator": {
+            "role": "button",
+            "name": "Active (4)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived (0)",
+          "locator": {
+            "role": "button",
+            "name": "Archived (0)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Edit project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Archive project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Delete project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(3)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project Test User bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Edit project Test User bma-7e6252"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project Test User bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Archive project Test User bma-7e6252"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project Test User bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Delete project Test User bma-7e6252"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Edit project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(3) > div:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Archive project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(3) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Delete project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(3) > div:nth-of-type(2) > button:nth-of-type(3)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Edit project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Archive project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project O'Brien bma-7e6252",
+          "locator": {
+            "role": "button",
+            "name": "Delete project O'Brien bma-7e6252",
+            "css": "section > div:nth-of-type(2) > ul > li:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(3)"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 779,
+      "redirectedTo": "http://127.0.0.1:4500/dashboard"
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Sign up · Sprintwise",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/login",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Full name",
+              "required": false,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Sign up"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 779
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/2",
+      "route": "/projects/:id",
+      "title": "O'Brien bma-7e6252 · Sprintwise",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard?status=archived",
+      "route": "/dashboard",
+      "title": "Dashboard · Sprintwise",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active (0)",
+          "locator": {
+            "role": "button",
+            "name": "Active (0)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived (0)",
+          "locator": {
+            "role": "button",
+            "name": "Archived (0)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 12,
+      "findingIds": [],
+      "loadMs": 773
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Sprintwise",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form:nth-of-type(1) > div:nth-of-type(3) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        },
+        {
+          "index": 1,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "avatar",
+              "type": "file",
+              "label": "Avatar image",
+              "required": false,
+              "locator": {
+                "label": "Avatar image"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form:nth-of-type(2) > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Upload avatar"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 784
+    },
+    {
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Sprintwise",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/login",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual",
+          "locator": {
+            "role": "button",
+            "name": "Annual"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 770
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Test User bma-7e6252 · Sprintwise",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 775
+    },
+    {
+      "url": "http://127.0.0.1:4500/login",
+      "route": "/login",
+      "title": "Log in · Sprintwise",
+      "status": 200,
+      "depth": 1,
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 783
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/7",
+      "route": "/projects/:id",
+      "title": "Alpha's \"A\" & <b> bma-7e6252 · Sprintwise",
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project",
+          "locator": {
+            "role": "button",
+            "name": "Edit project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project",
+          "locator": {
+            "role": "button",
+            "name": "Archive project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project",
+          "locator": {
+            "role": "button",
+            "name": "Delete project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/7",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Title",
+              "required": false,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "description",
+              "type": "textarea",
+              "label": "Description (optional)",
+              "required": false,
+              "locator": {
+                "label": "Description (optional)"
+              }
+            },
+            {
+              "name": "status",
+              "type": "select",
+              "label": "Status",
+              "required": false,
+              "locator": {
+                "label": "Status"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "text",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "tags",
+              "type": "text",
+              "label": "Tags (optional)",
+              "required": false,
+              "locator": {
+                "label": "Tags (optional)"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > form > div:nth-of-type(4) > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 86,
+      "findingIds": [],
+      "loadMs": 282
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/8",
+      "route": "/projects/:id",
+      "title": "Second bma-7e6252 · Sprintwise",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/settings",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit project",
+          "locator": {
+            "role": "button",
+            "name": "Edit project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive project",
+          "locator": {
+            "role": "button",
+            "name": "Archive project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete project",
+          "locator": {
+            "role": "button",
+            "name": "Delete project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/8",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Title",
+              "required": false,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "description",
+              "type": "textarea",
+              "label": "Description (optional)",
+              "required": false,
+              "locator": {
+                "label": "Description (optional)"
+              }
+            },
+            {
+              "name": "status",
+              "type": "select",
+              "label": "Status",
+              "required": false,
+              "locator": {
+                "label": "Status"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "text",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "tags",
+              "type": "text",
+              "label": "Tags (optional)",
+              "required": false,
+              "locator": {
+                "label": "Tags (optional)"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > form > div:nth-of-type(4) > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 26,
+      "findingIds": [],
+      "loadMs": 772
+    }
+  ],
+  "accessibility": []
+}

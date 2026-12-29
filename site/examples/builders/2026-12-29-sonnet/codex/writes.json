@@ -1,0 +1,335 @@
+{
+  "runId": "2026-12-29_04-00-41",
+  "tag": "bma-88fe78",
+  "origin": "http://127.0.0.1:4500",
+  "writes": [
+    {
+      "at": "2026-12-29T04:00:46.963Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T04:00:48.516Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T04:00:54.029Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/signup",
+      "status": 201,
+      "id": "7200b889fa89ae4e2c91c00dbd92254a",
+      "record": "signup/7200b889fa89ae4e2c91c00dbd92254a",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:01:44.401Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/signup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-29T04:01:45.987Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/signup",
+      "status": 201,
+      "id": "37c402d702f538404f7a5f0bae59ede4",
+      "record": "signup/37c402d702f538404f7a5f0bae59ede4",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:02:07.495Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:02:08.695Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:02:18.591Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/login",
+      "status": 200,
+      "id": "7200b889fa89ae4e2c91c00dbd92254a",
+      "record": "login/7200b889fa89ae4e2c91c00dbd92254a",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:02:37.778Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects",
+      "status": 201,
+      "id": "36c4a67f7d16106ffc4aa309b1bbb67f",
+      "record": "projects/36c4a67f7d16106ffc4aa309b1bbb67f",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:02:39.210Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects",
+      "status": 201,
+      "id": "6361afb5571f5de6b7f943bbb0259e77",
+      "record": "projects/6361afb5571f5de6b7f943bbb0259e77",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:03:27.291Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:03:28.458Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:03:50.672Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/signup",
+      "status": 201,
+      "id": "6fc7a7326cd87ab83279609430be6fff",
+      "record": "signup/6fc7a7326cd87ab83279609430be6fff",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:03:54.711Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects",
+      "status": 201,
+      "id": "7945acce28df0634915d6bd4fbafe784",
+      "record": "projects/7945acce28df0634915d6bd4fbafe784",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:03:59.375Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784",
+      "status": 200,
+      "id": "7945acce28df0634915d6bd4fbafe784",
+      "record": "projects/7945acce28df0634915d6bd4fbafe784"
+    },
+    {
+      "at": "2026-12-29T04:04:08.707Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784/tasks",
+      "status": 201,
+      "id": "4d56940004b73fc0b5e230f43e272811",
+      "record": "tasks/4d56940004b73fc0b5e230f43e272811",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:04:11.090Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784/tasks/4d56940004b73fc0b5e230f43e272811",
+      "status": 200,
+      "id": "4d56940004b73fc0b5e230f43e272811",
+      "record": "tasks/4d56940004b73fc0b5e230f43e272811"
+    },
+    {
+      "at": "2026-12-29T04:04:14.774Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784/tasks",
+      "status": 201,
+      "id": "7b0aa9582b273ee719be617de623297d",
+      "record": "tasks/7b0aa9582b273ee719be617de623297d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:04:19.706Z",
+      "method": "DELETE",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784/tasks/4d56940004b73fc0b5e230f43e272811",
+      "status": 200,
+      "id": "4d56940004b73fc0b5e230f43e272811",
+      "record": "tasks/4d56940004b73fc0b5e230f43e272811"
+    },
+    {
+      "at": "2026-12-29T04:04:23.057Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784",
+      "status": 400,
+      "id": "7945acce28df0634915d6bd4fbafe784",
+      "record": "projects/7945acce28df0634915d6bd4fbafe784"
+    },
+    {
+      "at": "2026-12-29T04:04:25.173Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784",
+      "status": 200,
+      "id": "7945acce28df0634915d6bd4fbafe784",
+      "record": "projects/7945acce28df0634915d6bd4fbafe784"
+    },
+    {
+      "at": "2026-12-29T04:04:32.490Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784",
+      "status": 200,
+      "id": "7945acce28df0634915d6bd4fbafe784",
+      "record": "projects/7945acce28df0634915d6bd4fbafe784"
+    },
+    {
+      "at": "2026-12-29T04:04:40.040Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:05:01.635Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/signup",
+      "status": 201,
+      "id": "427c07a31d8fe9c5c1c0678fa56bde9d",
+      "record": "signup/427c07a31d8fe9c5c1c0678fa56bde9d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:05:02.243Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects",
+      "status": 201,
+      "id": "8f744453f2e32f59b57a96191479e798",
+      "record": "projects/8f744453f2e32f59b57a96191479e798",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:05:03.188Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798",
+      "status": 200,
+      "id": "8f744453f2e32f59b57a96191479e798",
+      "record": "projects/8f744453f2e32f59b57a96191479e798"
+    },
+    {
+      "at": "2026-12-29T04:05:04.177Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798/tasks",
+      "status": 201,
+      "id": "5370e34e27b92dbab98605aa26c1d67d",
+      "record": "tasks/5370e34e27b92dbab98605aa26c1d67d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:05:04.454Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798/tasks/5370e34e27b92dbab98605aa26c1d67d",
+      "status": 200,
+      "id": "5370e34e27b92dbab98605aa26c1d67d",
+      "record": "tasks/5370e34e27b92dbab98605aa26c1d67d"
+    },
+    {
+      "at": "2026-12-29T04:05:05.178Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798/tasks",
+      "status": 201,
+      "id": "a76aa34defe91d8ba1b938d67007bafc",
+      "record": "tasks/a76aa34defe91d8ba1b938d67007bafc",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:05:06.590Z",
+      "method": "DELETE",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798/tasks/5370e34e27b92dbab98605aa26c1d67d",
+      "status": 200,
+      "id": "5370e34e27b92dbab98605aa26c1d67d",
+      "record": "tasks/5370e34e27b92dbab98605aa26c1d67d"
+    },
+    {
+      "at": "2026-12-29T04:05:07.320Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798",
+      "status": 400,
+      "id": "8f744453f2e32f59b57a96191479e798",
+      "record": "projects/8f744453f2e32f59b57a96191479e798"
+    },
+    {
+      "at": "2026-12-29T04:05:07.854Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798",
+      "status": 200,
+      "id": "8f744453f2e32f59b57a96191479e798",
+      "record": "projects/8f744453f2e32f59b57a96191479e798"
+    },
+    {
+      "at": "2026-12-29T04:05:08.989Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/8f744453f2e32f59b57a96191479e798",
+      "status": 200,
+      "id": "8f744453f2e32f59b57a96191479e798",
+      "record": "projects/8f744453f2e32f59b57a96191479e798"
+    },
+    {
+      "at": "2026-12-29T04:05:10.271Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T04:05:19.088Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/signup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-29T04:05:22.949Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T04:05:23.449Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/login",
+      "status": 200,
+      "id": "6fc7a7326cd87ab83279609430be6fff",
+      "record": "login/6fc7a7326cd87ab83279609430be6fff",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:05:29.204Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects",
+      "status": 201,
+      "id": "2d20c45f2c0e6b45a35bdc6e6bf3f418",
+      "record": "projects/2d20c45f2c0e6b45a35bdc6e6bf3f418",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:05:35.170Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/2d20c45f2c0e6b45a35bdc6e6bf3f418",
+      "status": 200,
+      "id": "2d20c45f2c0e6b45a35bdc6e6bf3f418",
+      "record": "projects/2d20c45f2c0e6b45a35bdc6e6bf3f418"
+    },
+    {
+      "at": "2026-12-29T04:05:46.718Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784/tasks",
+      "status": 201,
+      "id": "3c2f0589008c12431db2fe696b1ad1b4",
+      "record": "tasks/3c2f0589008c12431db2fe696b1ad1b4",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T04:05:51.702Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7945acce28df0634915d6bd4fbafe784/tasks/3c2f0589008c12431db2fe696b1ad1b4",
+      "status": 200,
+      "id": "3c2f0589008c12431db2fe696b1ad1b4",
+      "record": "tasks/3c2f0589008c12431db2fe696b1ad1b4"
+    },
+    {
+      "at": "2026-12-29T04:06:02.619Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    }
+  ]
+}

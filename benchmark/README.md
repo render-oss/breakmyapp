@@ -421,6 +421,8 @@ the exact command; `base44/app.json`, `lovable/app.json`, and `replit/app.json` 
 
 - `site/examples/builders/2026-12-26/`: BreakMyApp `0.6.2` via `.github/workflows/bench-ai.yml` `passes=builders` (run `51929262209` at commit `4ada671` for `antigravity`, `claude-code`, and `codex`, and run `52024278636` at commit `69a66ad` for `lovable`).
 - `site/examples/builders/2026-12-29/`: BreakMyApp `0.6.4` plus `main` changes at `5d67b77` (shipped in `0.6.5`) via `.github/workflows/bench-ai.yml` `passes=builders` (run `52429361579` for `replit`, `base44`, and `grok-build`, with `--allow-deletes`, 100-step / 100-action AI limits, and a pre-verified `--auth` session for `base44`).
+- `site/examples/builders/2026-12-29-sonnet/`: BreakMyApp `0.6.5` (`779a941`) via `.github/workflows/bench-ai.yml` `passes=builders`, `suite=apps`, `ai_model=claude-sonnet-5-6`, `unlimited=true`, `budget=5` (run `52443584641` for `antigravity`, `claude-code`, `codex`, and `grok-build`; run `52443587495` for `base44`, `lovable`, and `replit`, with a pre-verified `--auth` session for `base44` and finding screenshots included under `screenshots/`).
+- `site/examples/builders/apps-rich/2026-12-29/`: BreakMyApp `0.6.5` plus `main` changes at `1ec81fd` via `.github/workflows/bench-ai.yml` `passes=builders`, `suite=apps-rich`, `ai_model=claude-sonnet-5-6`, `unlimited=true`, `budget=5` (run `52470422102` for `antigravity`, `claude-code`, `codex`, and `grok-build`, with finding screenshots included under `screenshots/`).
 
 Add an app by creating `apps/<builder>/app.json` (or `apps-rich/<builder>/app.json` for `prompt-rich.md`)
 with either a deployed `url` or a `start` command that serves it on `http://127.0.0.1:4500`.

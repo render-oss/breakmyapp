@@ -1,0 +1,343 @@
+{
+  "runId": "2026-12-29_03-47-25",
+  "tag": "bma-d6c96d",
+  "origin": "https://project-pebble-planner.lovable.app",
+  "writes": [
+    {
+      "at": "2026-12-29T03:47:33.829Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 400,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T03:47:35.164Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 400,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T03:47:41.772Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fproject-pebble-planner.lovable.app",
+      "status": 200,
+      "id": "5049a002-75cc-4a91-8eab-3923989e767d",
+      "record": "signup/5049a002-75cc-4a91-8eab-3923989e767d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:47:43.904Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fproject-pebble-planner.lovable.app",
+      "status": 200,
+      "id": "d751ba5f-8a65-404a-87c0-97f829c89f09",
+      "record": "signup/d751ba5f-8a65-404a-87c0-97f829c89f09",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:47:56.121Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "status": 200,
+      "id": "9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "record": "_serverfn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28"
+    },
+    {
+      "at": "2026-12-29T03:47:58.068Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "status": 200,
+      "id": "9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "record": "_serverfn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28"
+    },
+    {
+      "at": "2026-12-29T03:48:15.432Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "status": 200,
+      "id": "9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "record": "_serverfn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28"
+    },
+    {
+      "at": "2026-12-29T03:48:17.301Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "status": 200,
+      "id": "9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "record": "_serverfn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28"
+    },
+    {
+      "at": "2026-12-29T03:48:33.949Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:48:35.691Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "status": 200,
+      "id": "f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "record": "_serverfn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f"
+    },
+    {
+      "at": "2026-12-29T03:48:47.182Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:48:48.890Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "status": 200,
+      "id": "f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "record": "_serverfn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f"
+    },
+    {
+      "at": "2026-12-29T03:49:01.185Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "status": 200,
+      "id": "737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "record": "_serverfn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631"
+    },
+    {
+      "at": "2026-12-29T03:49:07.358Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 200,
+      "id": "5049a002-75cc-4a91-8eab-3923989e767d",
+      "record": "token/5049a002-75cc-4a91-8eab-3923989e767d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:49:58.254Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "status": 200,
+      "id": "737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "record": "_serverfn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631"
+    },
+    {
+      "at": "2026-12-29T03:50:01.933Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 200,
+      "id": "5049a002-75cc-4a91-8eab-3923989e767d",
+      "record": "token/5049a002-75cc-4a91-8eab-3923989e767d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:50:03.592Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 200,
+      "id": "d751ba5f-8a65-404a-87c0-97f829c89f09",
+      "record": "token/d751ba5f-8a65-404a-87c0-97f829c89f09",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:50:25.616Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fproject-pebble-planner.lovable.app",
+      "status": 200,
+      "id": "bc97d7bb-1fd2-455f-98a7-0f6eac4f4481",
+      "record": "signup/bc97d7bb-1fd2-455f-98a7-0f6eac4f4481",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:50:36.830Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "status": 200,
+      "id": "9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "record": "_serverfn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28"
+    },
+    {
+      "at": "2026-12-29T03:50:43.541Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/e1551c3058ded1f148db51f69d390de7287aa7d861a737a31cb942658604f1e3",
+      "status": 200,
+      "id": "e1551c3058ded1f148db51f69d390de7287aa7d861a737a31cb942658604f1e3",
+      "record": "_serverfn/e1551c3058ded1f148db51f69d390de7287aa7d861a737a31cb942658604f1e3"
+    },
+    {
+      "at": "2026-12-29T03:50:55.589Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:50:58.811Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:51:01.551Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "status": 200,
+      "id": "f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "record": "_serverfn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f"
+    },
+    {
+      "at": "2026-12-29T03:51:06.216Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/90fab6ca107b2e5ad43ae4b8216af74248ceda09590f5d3c412ee714366472ea",
+      "status": 200,
+      "id": "90fab6ca107b2e5ad43ae4b8216af74248ceda09590f5d3c412ee714366472ea",
+      "record": "_serverfn/90fab6ca107b2e5ad43ae4b8216af74248ceda09590f5d3c412ee714366472ea"
+    },
+    {
+      "at": "2026-12-29T03:51:10.849Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/90fab6ca107b2e5ad43ae4b8216af74248ceda09590f5d3c412ee714366472ea",
+      "status": 200,
+      "id": "90fab6ca107b2e5ad43ae4b8216af74248ceda09590f5d3c412ee714366472ea",
+      "record": "_serverfn/90fab6ca107b2e5ad43ae4b8216af74248ceda09590f5d3c412ee714366472ea"
+    },
+    {
+      "at": "2026-12-29T03:51:15.388Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "status": 200,
+      "id": "f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f",
+      "record": "_serverfn/f592ad920f7d319cc4cb3ac08be23bf7cf2ead91112903a6ba3c5223ea2c8c1f"
+    },
+    {
+      "at": "2026-12-29T03:51:16.354Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:51:30.627Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "status": 200,
+      "id": "737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "record": "_serverfn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631"
+    },
+    {
+      "at": "2026-12-29T03:51:46.530Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "status": 200,
+      "id": "9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "record": "_serverfn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28"
+    },
+    {
+      "at": "2026-12-29T03:51:51.829Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:51:52.706Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:52:04.652Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 400,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T03:52:08.517Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fproject-pebble-planner.lovable.app",
+      "status": 422,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T03:52:11.168Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fproject-pebble-planner.lovable.app",
+      "status": 200,
+      "id": "7effdef2-d2b3-455a-9ee4-e3996a91f493",
+      "record": "signup/7effdef2-d2b3-455a-9ee4-e3996a91f493",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:52:26.876Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "status": 200,
+      "id": "737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631",
+      "record": "_serverfn/737b99f7142ce549b3730f6089f591fbc3412c5fec85344e4e8d11eb2f6c4631"
+    },
+    {
+      "at": "2026-12-29T03:52:32.784Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "status": 200,
+      "id": "9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28",
+      "record": "_serverfn/9fd1bc31692955ba462f4cb65f2bbd12055632d772e95ac6890afc2b431a7f28"
+    },
+    {
+      "at": "2026-12-29T03:52:47.967Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:52:54.441Z",
+      "method": "POST",
+      "url": "https://c--6c47ab02-6fc6-4204-81f4-b2c38869d412-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 200,
+      "id": "bc97d7bb-1fd2-455f-98a7-0f6eac4f4481",
+      "record": "token/bc97d7bb-1fd2-455f-98a7-0f6eac4f4481",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T03:53:07.791Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:53:18.292Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "status": 200,
+      "id": "168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0",
+      "record": "_serverfn/168fc3a56d98a0e408f6604ceb6aa335c855e4ad5c02faeb94baad83adcd41f0"
+    },
+    {
+      "at": "2026-12-29T03:53:27.597Z",
+      "method": "POST",
+      "url": "https://project-pebble-planner.lovable.app/_serverFn/e1551c3058ded1f148db51f69d390de7287aa7d861a737a31cb942658604f1e3",
+      "status": 200,
+      "id": "e1551c3058ded1f148db51f69d390de7287aa7d861a737a31cb942658604f1e3",
+      "record": "_serverfn/e1551c3058ded1f148db51f69d390de7287aa7d861a737a31cb942658604f1e3"
+    }
+  ]
+}
