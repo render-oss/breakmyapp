@@ -1,0 +1,938 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.4",
+    "runId": "2026-12-29_01-59-13",
+    "target": "https://team-task-hub-bma.replit.app/",
+    "startedAt": "2026-12-29T01:59:13.202Z",
+    "finishedAt": "2026-12-29T02:06:12.065Z",
+    "durationMs": 418863,
+    "pages": 8,
+    "interactions": 164,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 40,
+      "maxActions": 150,
+      "maxDepth": 4,
+      "timeoutMs": 600000
+    },
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 0,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 100,
+      "pages": 8,
+      "interactions": 164
+    },
+    "timeToFirstFindingMs": null,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [
+          "/dashboard"
+        ],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "\"Rename Delete check first bma-7bb813\" sent nothing to delete"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "no page the crawl reached showed a button it reads as delete, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "its date field is a date picker, which cannot hold a day that does not exist"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/signup",
+            "reason": "/signup now sends the run on to /dashboard"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/login",
+          "/signup",
+          "/pricing",
+          "/dashboard",
+          "/projects/:id",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check first bma-7bb813\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check first bma-7bb813\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check second bma-7bb813\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check second bma-7bb813\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check first bma-7bb813\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check first bma-7bb813\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Rename Delete check second bma-7bb813\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Archive Delete check second bma-7bb813\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-6 · 100 steps · 87 actions · 0 reviews (0 rejected) · 6 pages surveyed · 3802k tokens (3779k in, 3661k cached, 22k out) · est. $0.10 · no confirmed findings · stopped: reached the limit of 100 model steps",
+    "agentTokens": {
+      "input": 4093,
+      "cachedInput": 3660563,
+      "cacheWrite": 114817,
+      "output": 22437,
+      "total": 3801910
+    },
+    "agentCostUsd": 0.10031333,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [],
+  "pages": [
+    {
+      "url": "https://team-task-hub-bma.replit.app/",
+      "route": "/",
+      "title": "Log in | Team Task Tracker",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/login",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div:nth-of-type(1) > div > main > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 1463,
+      "redirectedTo": "https://team-task-hub-bma.replit.app/login"
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/signup",
+      "route": "/signup",
+      "title": "Create account | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/login",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": false,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div:nth-of-type(1) > div > main > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1423
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1123
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/dashboard",
+      "route": "/dashboard",
+      "title": "Projects | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings",
+        "https://team-task-hub-bma.replit.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project name",
+              "required": false,
+              "locator": {
+                "label": "New project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Create"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 17,
+      "findingIds": [],
+      "loadMs": 1447
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/dashboard?status=archived",
+      "route": "/dashboard",
+      "title": "Projects | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings",
+        "https://team-task-hub-bma.replit.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1118
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/85",
+      "route": "/projects/:id",
+      "title": "Test User bma-7bb813 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/projects/85",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Low",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(1) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Medium",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(2) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "High",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(3) > input"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1943
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/86",
+      "route": "/projects/:id",
+      "title": "Test User bma-7bb813 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/projects/86",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Low",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(1) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "Medium",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(2) > input"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "radio",
+              "label": "High",
+              "required": false,
+              "locator": {
+                "css": "main > form > fieldset > div > label:nth-of-type(3) > input"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1738
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/settings",
+      "route": "/settings",
+      "title": "Settings | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > div > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 1187
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/signup",
+      "route": "/signup",
+      "title": "Create account | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/login",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": false,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div:nth-of-type(1) > div > main > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 1741
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/dashboard",
+      "route": "/dashboard",
+      "title": "Projects | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings",
+        "https://team-task-hub-bma.replit.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project name",
+              "required": false,
+              "locator": {
+                "label": "New project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > form > button",
+            "role": "button",
+            "name": "Create"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 1124
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/settings",
+      "route": "/settings",
+      "title": "Settings | Team Task Tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-hub-bma.replit.app/signup",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-hub-bma.replit.app/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(1) > main > div > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 1579
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/85",
+      "route": "/projects/:id",
+      "title": "Test User bma-7bb813 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1467
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing | Team Task Tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-hub-bma.replit.app/login",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/pricing",
+        "https://team-task-hub-bma.replit.app/signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1367
+    },
+    {
+      "url": "https://team-task-hub-bma.replit.app/projects/86",
+      "route": "/projects/:id",
+      "title": "Test User bma-7bb813 | Team Task Tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-hub-bma.replit.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-hub-bma.replit.app/dashboard",
+        "https://team-task-hub-bma.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1457
+    }
+  ],
+  "accessibility": []
+}

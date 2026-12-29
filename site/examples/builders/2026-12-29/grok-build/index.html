@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BreakMyApp report · http://127.0.0.1:4500/</title>
+<style>
+:root{--bg:#ffffff;--bg-secondary:#f5f5f5;--border:#e3e3e3;--text:#0d0d0d;--text-secondary:#4d4d4d;--text-faint:#6b6b6b;--link:#581ccb;--link-hover:#2e1964;--accent:#6c35f5;--focus:#6c35f5;--badge-bg:#eeeffd;--badge-text:#581ccb;--ok:#006d4c;--err:#e23642;--warn:#8f6d00;--code-bg:#141414;--code-text:#f0f0f0;--hover:rgba(0,0,0,.02);
+--font:"PP Neue Montreal",Manrope,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:"PP Neue Montreal Mono","Roboto Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--radius-button:2px;--radius-control:4px;--radius-card:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d0d0d;--bg-secondary:#141414;--border:#272727;--text:#ffffff;--text-secondary:#c7c7c7;--text-faint:#b3b3b3;--link:#b3b1fa;--link-hover:#e1e3fc;--accent:#968dfa;--focus:#b3b1fa;--badge-bg:#2a2560;--badge-text:#cdcefb;--ok:#5cffb8;--err:#f0989e;--warn:#ecd60e;--hover:rgba(255,255,255,.03)}}
+:root[data-theme=dark]{--bg:#0d0d0d;--bg-secondary:#141414;--border:#272727;--text:#ffffff;--text-secondary:#c7c7c7;--text-faint:#b3b3b3;--link:#b3b1fa;--link-hover:#e1e3fc;--accent:#968dfa;--focus:#b3b1fa;--badge-bg:#2a2560;--badge-text:#cdcefb;--ok:#5cffb8;--err:#f0989e;--warn:#ecd60e;--hover:rgba(255,255,255,.03)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/24px var(--font);letter-spacing:.01em}
+a{color:var(--link);text-decoration:none;background-image:linear-gradient(currentColor,currentColor);background-size:0 1px;background-repeat:no-repeat;background-position:0 100%;transition:background-size 200ms cubic-bezier(.9,.1,.1,.9)}a:hover{color:var(--link-hover);background-size:100% 1px}
+.wrap{max-width:1242px;margin:0 auto;padding:32px 32px 80px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:space-between;padding-bottom:24px;border-bottom:1px solid var(--border)}
+.eyebrow{font-weight:500;font-size:12px;line-height:16px;letter-spacing:.07em;text-transform:uppercase;color:var(--text-faint);margin:0 0 12px}
+h1{font-size:32px;line-height:36px;letter-spacing:-.02em;font-weight:500;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:28px;letter-spacing:-.02em;font-weight:500;margin:40px 0 16px;padding-top:40px;border-top:1px solid var(--border)}
+.target{color:var(--text-faint);font-family:var(--mono);font-size:14px;line-height:20px;word-break:break-all}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border:1px solid var(--border);border-radius:var(--radius-card);margin:24px 0 16px;overflow:hidden}
+.stat{padding:16px 20px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:-1px}.stat:nth-child(7n+1):not(.score),.stat:last-child{border-right:0}
+.stat b{display:block;font-size:32px;line-height:36px;letter-spacing:-.02em;font-weight:500}.stat span{display:block;margin-top:4px;color:var(--text-faint);font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;font-weight:500}
+.stat.score{grid-column:span 2}.score b{color:var(--accent)}.score.ok b{color:var(--ok)}
+.sev-critical,.sev-high{color:var(--err)}.sev-medium{color:var(--warn)}.sev-low,.sev-informational{color:var(--text-faint)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.filters select,button{font:inherit;font-weight:500;padding:6px 10px;border-radius:var(--radius-control);border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}
+button{border-radius:var(--radius-button);border-color:var(--text)}button:hover{background:var(--text);color:var(--bg)}
+.filters select:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.finding{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);padding:24px;margin-bottom:12px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px}
+.finding:hover{border-color:var(--text-faint)}.finding.hidden{display:none}
+.finding h3{margin:0 0 6px;font-size:20px;line-height:24px;letter-spacing:-.015em;font-weight:500;text-wrap:balance}
+.finding .meta{color:var(--text-faint);font-size:14px;line-height:20px;margin-bottom:12px;font-family:var(--mono)}
+.finding p{margin:0 0 12px;color:var(--text-secondary);text-wrap:pretty}
+.finding img{width:100%;border:1px solid var(--border);border-radius:var(--radius-control);background:#fff;display:block}
+.block{margin:12px 0 0}.block h4{margin:0 0 4px;font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--text-faint)}
+ol.steps{margin:0;padding-left:20px;color:var(--text-secondary)}
+pre{margin:0;padding:12px 14px;background:var(--code-bg);color:var(--code-text);border-radius:var(--radius-control);font:13px/20px var(--mono);white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto}
+code{font-family:var(--mono);font-size:14px;background:var(--bg-secondary);padding:1px 5px;border-radius:var(--radius-button)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:20px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-faint);font-weight:500;font-size:11px;line-height:14px;letter-spacing:.04em;text-transform:uppercase}tbody tr:hover{background:var(--hover)}
+td.num{font-variant-numeric:tabular-nums}
+.empty{border:1px solid var(--border);border-radius:var(--radius-card);padding:32px;text-align:center;color:var(--text-secondary)}
+footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);color:var(--text-faint);font-size:14px;line-height:20px}
+.note{color:var(--text-faint);font-size:14px;line-height:20px}
+.chip{display:inline-block;padding:1px 6px;border-radius:var(--radius-button);border:1px solid var(--border);font-family:var(--font);font-size:11px;line-height:16px;letter-spacing:.04em;text-transform:uppercase;font-weight:500;color:var(--text-faint);vertical-align:middle}
+.impact-critical,.impact-serious{color:var(--err);font-weight:500}.impact-moderate{color:var(--warn)}.impact-minor{color:var(--text-faint)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+a.action{font-weight:500;padding:6px 10px;border-radius:var(--radius-button);border:1px solid var(--text);color:var(--text);text-decoration:none;font-size:14px;line-height:20px}
+a.action:hover{background:var(--text);color:var(--bg)}a.action:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.chip.change-new{color:var(--err);border-color:currentColor}.chip.change-flaky{color:var(--warn);border-color:currentColor}.chip.change-fixed{color:var(--ok);border-color:currentColor}
+.summary.changes{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}details.ignored{margin:16px 0}details.ignored>summary{cursor:pointer;color:var(--text-secondary);font-weight:500;margin-bottom:12px}
+.proof{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px;color:var(--text)}.proof.suspected{border-left-color:var(--warn)}
+details.more{margin-top:6px}details.more>summary{cursor:pointer;color:var(--text-faint);font-size:13px;line-height:20px}details.more pre{margin-top:6px}
+figure{margin:0 0 12px}figcaption{color:var(--text-faint);font-size:12px;line-height:16px;margin-top:4px}
+.actions button{font-size:14px;line-height:20px}.fixall{border:1px solid var(--border);border-radius:var(--radius-card);padding:16px 20px;margin:0 0 16px}
+@media(max-width:1000px){.summary{grid-template-columns:repeat(4,1fr)}.stat.score{grid-column:span 2}}
+@media(max-width:560px){.summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){.wrap{padding:16px 16px 48px}.finding{grid-template-columns:1fr;padding:16px}h2{margin-top:24px;padding-top:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <p class="eyebrow">BreakMyApp report</p>
+    <h1>No confirmed bugs in 9 pages and 186 interactions</h1>
+    <div class="target">http://127.0.0.1:4500/ · 2026-12-29T02:14:05.025Z · 391s · desktop, mobile</div>
+  </div>
+  <button id="theme" type="button">Theme</button>
+</header>
+<div class="summary">
+  <div class="stat score ok"><b>100 / 100</b><span>score · 9 pages, 186 interactions</span></div>
+  <div class="stat"><b>9</b><span>pages explored</span></div>
+  <div class="stat"><b>186</b><span>interactions</span></div>
+  <div class="stat"><b class="sev-high">0</b><span>critical + high</span></div>
+  <div class="stat"><b class="sev-medium">0</b><span>medium</span></div>
+  <div class="stat"><b class="sev-low">0</b><span>low</span></div>
+  <div class="stat"><b>0</b><span>suspected</span></div>
+  
+  
+</div>
+<p class="note">The score starts at 100 and deducts 25 per critical, 12 per high, 5 per medium, and 1 per low confirmed finding. A suspected finding, one the replay did not confirm, is not deducted. It reflects the areas this run tested, not the whole application. Limits: 40 pages, 150 actions, depth 4, 600s.</p>
+<p class="note">3 of the crawler's 11 page checks ran. Not run: delete pass (no page the crawl reached showed a button it reads as delete, by its English name), impossible-date check (/projects/:id: its date field is a date picker, which cannot hold a day that does not exist), apostrophe-email check (/login: the plain address it compares with was not accepted here; and 1 more), upload check (tried no form with a file field), shortcut-key check (tried no page that listens for keys), drag check (tried no draggable item with a place to drop it), dismissed-confirm check (/signup: does not click &quot;Log out&quot;; and 6 more), reload check (/signup: does not click &quot;Log out&quot;; and 6 more). A check that did not run found nothing because it tested nothing. See <a href="#checks">Checks</a>.</p>
+
+
+
+
+<p class="note">AI exploration: anthropic claude-haiku-5-5 + review claude-opus-5-6 · 100 steps · 79 actions · 1 review (1 rejected) · 6 pages surveyed · 4039k tokens (4010k in, 3864k cached, 29k out) · est. $0.13 · no confirmed findings · stopped: reached the limit of 100 model steps</p>
+
+
+<h2>Findings</h2>
+<div class="filters">
+  <select id="f-severity"><option value="all">All severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select>
+  <select id="f-category"><option value="all">All categories</option><option value="javascript-error">JavaScript error</option><option value="navigation">Navigation</option><option value="http-failure">HTTP failure</option><option value="resource-failure">Resource failure</option><option value="form">Form</option><option value="interaction">Interaction</option><option value="responsive">Responsive</option></select>
+  <select id="f-status"><option value="all">Confirmed and suspected</option><option value="confirmed">Confirmed</option><option value="suspected">Suspected</option></select>
+  
+</div>
+
+<div class="empty">No findings. 9 pages and 186 interactions were tested. 8 of the crawler's page checks did not run; see <a href="#checks">Checks</a>.</div>
+
+
+<h2>Accessibility</h2>
+<p class="note">Accessibility checks did not run on any tested page (pass <code>--a11y</code> to enable axe-core).</p>
+
+
+<h2 id="checks">Checks</h2>
+<p class="note">The crawler's checks that need something on a page to test, such as a form that adds a row or a date field. A route pattern under Ran is one where the check got to its comparison.</p>
+<table><thead><tr><th>Check</th><th>Ran on</th><th>Did not run</th></tr></thead><tbody><tr><td>Enter check</td><td><code>/projects/:id</code></td><td class="note"><code>/dashboard</code> the form's submit leaves the page for /projects/:id</td></tr>
+<tr><td>lost-save check</td><td><code>/projects/:id</code> <code>/settings</code></td><td class="note"><code>/projects/:id</code> the values the run typed are the ones the form held</td></tr>
+<tr><td>delete check</td><td><code>/projects/:id</code></td><td class="note"><code>/dashboard</code> the form's submit leaves the page for /projects/:id</td></tr>
+<tr><td>delete pass</td><td><span class="sev-medium">nowhere</span></td><td class="note">no page the crawl reached showed a button it reads as delete, by its English name</td></tr>
+<tr><td>impossible-date check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/projects/:id</code> its date field is a date picker, which cannot hold a day that does not exist</td></tr>
+<tr><td>apostrophe-email check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/login</code> the plain address it compares with was not accepted here<br><code>/signup</code> /signup now sends the run on to /dashboard</td></tr>
+<tr><td>upload check</td><td><span class="sev-medium">nowhere</span></td><td class="note">tried no form with a file field</td></tr>
+<tr><td>shortcut-key check</td><td><span class="sev-medium">nowhere</span></td><td class="note">tried no page that listens for keys</td></tr>
+<tr><td>drag check</td><td><span class="sev-medium">nowhere</span></td><td class="note">tried no draggable item with a place to drop it</td></tr>
+<tr><td>dismissed-confirm check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/signup</code> does not click &quot;Log out&quot;<br><code>/pricing</code> does not click &quot;Log out&quot;<br><code>/dashboard</code> does not click &quot;Log out&quot;<br><code>/projects/:id</code> does not click &quot;Log out&quot;<br><code>/projects/:id</code> does not click &quot;Delete&quot;<br><code>/projects/:id</code> does not click &quot;Mark Delete check second bma-3c71b0 done&quot;<br><code>/settings</code> does not click &quot;Log out&quot;</td></tr>
+<tr><td>reload check</td><td><span class="sev-medium">nowhere</span></td><td class="note"><code>/signup</code> does not click &quot;Log out&quot;<br><code>/pricing</code> does not click &quot;Log out&quot;<br><code>/dashboard</code> does not click &quot;Log out&quot;<br><code>/projects/:id</code> does not click &quot;Log out&quot;<br><code>/projects/:id</code> does not click &quot;Delete&quot;<br><code>/projects/:id</code> does not click &quot;Mark Delete check second bma-3c71b0 done&quot;<br><code>/settings</code> does not click &quot;Log out&quot;</td></tr></tbody></table>
+
+<h2>Exploration map</h2>
+<table>
+<thead><tr><th>Route</th><th>Title</th><th>Status</th><th>Depth</th><th>Links</th><th>Interactions</th><th>Findings</th></tr></thead>
+<tbody><tr><td><code>/</code> </td><td>Keel — Team task tracker</td><td>200</td><td>0</td><td>4</td><td>0</td><td></td></tr>
+<tr><td><code>/login</code> </td><td>Keel — Team task tracker</td><td>200</td><td>1</td><td>4</td><td>9</td><td></td></tr>
+<tr><td><code>/signup</code> </td><td>Keel — Team task tracker</td><td>200</td><td>1</td><td>4</td><td>6</td><td></td></tr>
+<tr><td><code>/pricing</code> </td><td>Keel — Team task tracker</td><td>200</td><td>1</td><td>3</td><td>0</td><td></td></tr>
+<tr><td><code>/dashboard</code> </td><td>Keel — Team task tracker</td><td>200</td><td>2</td><td>2</td><td>6</td><td></td></tr>
+<tr><td><code>/dashboard?filter=archived</code> </td><td>Keel — Team task tracker</td><td>200</td><td>2</td><td>2</td><td>6</td><td></td></tr>
+<tr><td><code>/projects/1</code> </td><td>Keel — Team task tracker</td><td>200</td><td>3</td><td>2</td><td>24</td><td></td></tr>
+<tr><td><code>/projects/2</code> </td><td>Keel — Team task tracker</td><td>200</td><td>3</td><td>2</td><td>17</td><td></td></tr>
+<tr><td><code>/settings</code> </td><td>Keel — Team task tracker</td><td>200</td><td>2</td><td>2</td><td>5</td><td></td></tr>
+<tr><td><code>/</code> <span class="chip">mobile</span></td><td>Keel — Team task tracker</td><td>200</td><td>0</td><td>4</td><td>1</td><td></td></tr>
+<tr><td><code>/projects/1</code> <span class="chip">mobile</span></td><td>Keel — Team task tracker</td><td>200</td><td>3</td><td>4</td><td>7</td><td></td></tr>
+<tr><td><code>/dashboard</code> <span class="chip">mobile</span></td><td>Keel — Team task tracker</td><td>200</td><td>2</td><td>5</td><td>7</td><td></td></tr>
+<tr><td><code>/login</code> <span class="chip">mobile</span></td><td>Keel — Team task tracker</td><td>200</td><td>1</td><td>7</td><td>7</td><td></td></tr>
+<tr><td><code>/signup</code> <span class="chip">mobile</span></td><td>Keel — Team task tracker</td><td>200</td><td>1</td><td>9</td><td>7</td><td></td></tr>
+<tr><td><code>/settings</code> <span class="chip">mobile</span></td><td>Keel — Team task tracker</td><td>200</td><td>2</td><td>2</td><td>5</td><td></td></tr></tbody>
+</table>
+<footer>Generated by <a href="https://breakmyapp.ai">BreakMyApp</a> 0.6.4 · <code>npx breakmyapp test</code> · Reports stay on your machine.</footer>
+</div>
+<script id="bma-data" type="application/json">{"summary":{"schemaVersion":1,"version":"0.6.4","runId":"2026-12-29_02-14-04","target":"http://127.0.0.1:4500/","startedAt":"2026-12-29T02:14:05.025Z","finishedAt":"2026-12-29T02:20:36.334Z","durationMs":391309,"pages":9,"interactions":186,"viewports":["desktop","mobile"],"limits":{"maxPages":40,"maxActions":150,"maxDepth":4,"timeoutMs":600000},"accessibilityChecked":false,"counts":{"critical":0,"high":0,"medium":0,"low":0,"informational":0,"confirmed":0,"suspected":0,"accessibility":0},"score":{"value":100,"pages":9,"interactions":186},"timeToFirstFindingMs":null,"checks":[{"id":"enter","name":"Enter check","ran":["/projects/:id"],"skipped":[{"route":"/dashboard","reason":"the form's submit leaves the page for /projects/:id"}]},{"id":"lost-save","name":"lost-save check","ran":["/projects/:id","/settings"],"skipped":[{"route":"/projects/:id","reason":"the values the run typed are the ones the form held"}]},{"id":"delete-row","name":"delete check","ran":["/projects/:id"],"skipped":[{"route":"/dashboard","reason":"the form's submit leaves the page for /projects/:id"}]},{"id":"delete-records","name":"delete pass","ran":[],"skipped":[{"reason":"no page the crawl reached showed a button it reads as delete, by its English name"}]},{"id":"impossible-date","name":"impossible-date check","ran":[],"skipped":[{"route":"/projects/:id","reason":"its date field is a date picker, which cannot hold a day that does not exist"}]},{"id":"apostrophe-email","name":"apostrophe-email check","ran":[],"skipped":[{"route":"/login","reason":"the plain address it compares with was not accepted here"},{"route":"/signup","reason":"/signup now sends the run on to /dashboard"}]},{"id":"upload-type","name":"upload check","ran":[],"skipped":[{"reason":"tried no form with a file field"}]},{"id":"shortcut-keys","name":"shortcut-key check","ran":[],"skipped":[{"reason":"tried no page that listens for keys"}]},{"id":"drag","name":"drag check","ran":[],"skipped":[{"reason":"tried no draggable item with a place to drop it"}]},{"id":"dismissed-confirm","name":"dismissed-confirm check","ran":[],"skipped":[{"route":"/signup","reason":"does not click \"Log out\""},{"route":"/pricing","reason":"does not click \"Log out\""},{"route":"/dashboard","reason":"does not click \"Log out\""},{"route":"/projects/:id","reason":"does not click \"Log out\""},{"route":"/projects/:id","reason":"does not click \"Delete\""},{"route":"/projects/:id","reason":"does not click \"Mark Delete check second bma-3c71b0 done\""},{"route":"/settings","reason":"does not click \"Log out\""}]},{"id":"reload","name":"reload check","ran":[],"skipped":[{"route":"/signup","reason":"does not click \"Log out\""},{"route":"/pricing","reason":"does not click \"Log out\""},{"route":"/dashboard","reason":"does not click \"Log out\""},{"route":"/projects/:id","reason":"does not click \"Log out\""},{"route":"/projects/:id","reason":"does not click \"Delete\""},{"route":"/projects/:id","reason":"does not click \"Mark Delete check second bma-3c71b0 done\""},{"route":"/settings","reason":"does not click \"Log out\""}]}],"agent":"anthropic claude-haiku-5-5 + review claude-opus-5-6 · 100 steps · 79 actions · 1 review (1 rejected) · 6 pages surveyed · 4039k tokens (4010k in, 3864k cached, 29k out) · est. $0.13 · no confirmed findings · stopped: reached the limit of 100 model steps","agentTokens":{"input":6009,"cachedInput":3863577,"cacheWrite":140430,"output":28727,"total":4038743},"agentCostUsd":0.13165753,"agentConfirmed":0},"findings":[]}</script>
+<script>
+const data = JSON.parse(document.getElementById('bma-data').textContent);
+const root = document.documentElement;
+document.getElementById('theme').addEventListener('click', () => {
+  const current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+});
+const filters = ['severity','category','status','change'].map(id => document.getElementById('f-' + id));
+function apply(){
+  const [sev, cat, status, change] = filters.map(f => f ? f.value : 'all');
+  for (const el of document.querySelectorAll('.finding')) {
+    const show = (sev === 'all' || el.dataset.severity === sev) && (cat === 'all' || el.dataset.category === cat) && (status === 'all' || el.dataset.status === status) && (change === 'all' || el.dataset.change === change);
+    el.classList.toggle('hidden', !show);
+  }
+}
+filters.forEach(f => f && f.addEventListener('change', apply));
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const area = document.createElement('textarea');
+  area.value = text; document.body.appendChild(area); area.select();
+  const ok = document.execCommand('copy'); area.remove(); return ok;
+}
+for (const button of document.querySelectorAll('button[data-copy]')) {
+  button.addEventListener('click', async () => {
+    const label = button.textContent;
+    button.textContent = (await copyText(button.dataset.copy)) ? 'Copied' : 'Copy failed';
+    setTimeout(() => { button.textContent = label; }, 1500);
+  });
+}
+</script>
+</body>
+</html>
