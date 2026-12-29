@@ -3,13 +3,13 @@
   "summary": {
     "schemaVersion": 1,
     "version": "0.6.5",
-    "runId": "2026-12-29_19-35-04",
+    "runId": "2026-12-29_22-19-23",
     "target": "https://team-task-and-sprint-workspace.replit.app/",
-    "startedAt": "2026-12-29T19:35:04.373Z",
-    "finishedAt": "2026-12-29T19:46:43.533Z",
-    "durationMs": 699160,
+    "startedAt": "2026-12-29T22:19:23.918Z",
+    "finishedAt": "2026-12-29T22:31:57.613Z",
+    "durationMs": 753695,
     "pages": 11,
-    "interactions": 280,
+    "interactions": 287,
     "viewports": [
       "desktop",
       "mobile"
@@ -24,20 +24,20 @@
     "accessibilityChecked": false,
     "counts": {
       "critical": 0,
-      "high": 1,
+      "high": 0,
       "medium": 0,
       "low": 0,
       "informational": 0,
-      "confirmed": 1,
+      "confirmed": 0,
       "suspected": 0,
       "accessibility": 0
     },
     "score": {
-      "value": 88,
+      "value": 100,
       "pages": 11,
-      "interactions": 280
+      "interactions": 287
     },
-    "timeToFirstFindingMs": 604634,
+    "timeToFirstFindingMs": null,
     "checks": [
       {
         "id": "enter",
@@ -177,11 +177,11 @@
           },
           {
             "route": "/dashboard",
-            "reason": "does not click \"Delete O'Brien bma-c71c2a\""
+            "reason": "does not click \"Delete O'Brien bma-23d140\""
           },
           {
             "route": "/dashboard",
-            "reason": "does not click \"Delete Test User bma-c71c2a\""
+            "reason": "does not click \"Delete Test User bma-23d140\""
           },
           {
             "route": "/dashboard",
@@ -222,11 +222,11 @@
           },
           {
             "route": "/dashboard",
-            "reason": "does not click \"Delete O'Brien bma-c71c2a\""
+            "reason": "does not click \"Delete O'Brien bma-23d140\""
           },
           {
             "route": "/dashboard",
-            "reason": "does not click \"Delete Test User bma-c71c2a\""
+            "reason": "does not click \"Delete Test User bma-23d140\""
           },
           {
             "route": "/dashboard",
@@ -251,108 +251,19 @@
         ]
       }
     ],
-    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 90 steps · 150 actions · 1 review (0 rejected) · 6 pages surveyed · 6046k tokens (6018k in, 5680k cached, 28k out) · est. $1.73 · $1.73 per confirmed finding (1) · stopped: the agent finished",
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 132 steps · 157 actions · 2 reviews (2 rejected) · 6 pages surveyed · 8787k tokens (8754k in, 8424k cached, 33k out) · est. $2.02 · no confirmed findings · stopped: the agent finished",
     "agentTokens": {
-      "input": 5530,
-      "cachedInput": 5680218,
-      "cacheWrite": 332186,
-      "output": 28409,
-      "total": 6046343
+      "input": 6136,
+      "cachedInput": 8424121,
+      "cacheWrite": 323589,
+      "output": 32843,
+      "total": 8786689
     },
-    "agentCostUsd": 1.7254608,
-    "agentConfirmed": 1,
+    "agentCostUsd": 2.0232816000000002,
+    "agentConfirmed": 0,
     "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
   },
-  "findings": [
-    {
-      "id": "BMA-0001",
-      "title": "Dragging a board card onto a card in another column does not move it",
-      "category": "interaction",
-      "severity": "high",
-      "confidence": "high",
-      "status": "confirmed",
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/5",
-      "route": "/projects/:id",
-      "browser": "chromium",
-      "viewport": "desktop",
-      "description": "Project board: drag the handle of 'Double' (Todo) onto 'Task one' (In Progress), then switch to List: status is still Todo. The keyboard move on the same handle works.",
-      "expected": "Dropping a Todo card onto a card in In Progress moves it to In Progress.",
-      "actual": "After the drop, the card stays in Todo: the List view still shows its status as Todo, with no error message.",
-      "steps": [
-        {
-          "kind": "navigate",
-          "url": "https://team-task-and-sprint-workspace.replit.app/projects/5",
-          "description": "/projects/5"
-        },
-        {
-          "kind": "click",
-          "locator": {
-            "role": "button",
-            "name": "Board"
-          },
-          "description": "click \"Board\""
-        },
-        {
-          "kind": "drag",
-          "locator": {
-            "role": "button",
-            "name": "Move Double bma-c71c2a"
-          },
-          "target": {
-            "role": "button",
-            "name": "Task one bma-c71c2a"
-          },
-          "description": "drag \"Move Double bma-c71c2a\" onto \"Task one bma-c71c2a\""
-        },
-        {
-          "kind": "click",
-          "locator": {
-            "role": "button",
-            "name": "List"
-          },
-          "description": "click \"List\""
-        }
-      ],
-      "evidence": {
-        "screenshot": "screenshots/BMA-0001.png",
-        "marked": "screenshots/BMA-0001-marked.png",
-        "console": [],
-        "network": [],
-        "summary": "The field \"Status of Double bma-c71c2a\" holds \"todo\""
-      },
-      "timestamp": "2026-12-29T19:45:09.006Z",
-      "reproduction": {
-        "attempted": true,
-        "succeeded": true,
-        "note": "Reproduced in a fresh browser context with the session's cookies and local storage. It did not reproduce without them, so it depends on stored state.",
-        "signedOutUrl": "https://team-task-and-sprint-workspace.replit.app/login"
-      },
-      "assertion": {
-        "kind": "field_value",
-        "value": "todo",
-        "element": {
-          "label": "Status of Double bma-c71c2a"
-        }
-      },
-      "signature": "agent:/projects/:id:dragging a board card onto a card in another column does not move it",
-      "proof": {
-        "line": "Expected: Dropping a Todo card onto a card in In Progress moves it to In Progress. After the steps, the field \"Status of Double bma-c71c2a\" held \"todo\", and right before the last step, no visible element matched the field \"Status of Double bma-c71c2a\".",
-        "observed": [
-          "the field \"Status of Double bma-c71c2a\" held \"todo\""
-        ],
-        "before": [
-          "no visible element matched the field \"Status of Double bma-c71c2a\""
-        ],
-        "replays": 2,
-        "shown": 1
-      },
-      "rationale": {
-        "basis": "other_page",
-        "text": "The pricing page promises 'Board view with drag and drop', and dropping anywhere in a column, including on its cards, is the usual kanban convention."
-      },
-      "impact": "blocked_task"
-    }
-  ],
+  "findings": [],
   "pages": [
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/",
@@ -402,7 +313,7 @@
       "selects": [],
       "interactions": 9,
       "findingIds": [],
-      "loadMs": 1748,
+      "loadMs": 1805,
       "redirectedTo": "https://team-task-and-sprint-workspace.replit.app/login"
     },
     {
@@ -461,9 +372,9 @@
         }
       ],
       "selects": [],
-      "interactions": 10,
+      "interactions": 12,
       "findingIds": [],
-      "loadMs": 1617
+      "loadMs": 1770
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/pricing",
@@ -498,9 +409,9 @@
       ],
       "forms": [],
       "selects": [],
-      "interactions": 4,
+      "interactions": 3,
       "findingIds": [],
-      "loadMs": 1378
+      "loadMs": 1795
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -552,14 +463,14 @@
       ],
       "forms": [],
       "selects": [],
-      "interactions": 34,
+      "interactions": 35,
       "findingIds": [],
-      "loadMs": 1909
+      "loadMs": 1787
     },
     {
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/2",
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/9",
       "route": "/projects/:id",
-      "title": "O'Brien bma-c71c2a · Taskspace",
+      "title": "O'Brien bma-23d140 · Taskspace",
       "status": 200,
       "depth": 3,
       "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -630,7 +541,7 @@
         {
           "index": 0,
           "method": "get",
-          "action": "https://team-task-and-sprint-workspace.replit.app/projects/2",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/9",
           "fields": [
             {
               "name": "New task title",
@@ -689,12 +600,12 @@
       ],
       "interactions": 29,
       "findingIds": [],
-      "loadMs": 1890
+      "loadMs": 2448
     },
     {
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/1",
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/8",
       "route": "/projects/:id",
-      "title": "Test User bma-c71c2a · Taskspace",
+      "title": "Test User bma-23d140 · Taskspace",
       "status": 200,
       "depth": 3,
       "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -765,7 +676,7 @@
         {
           "index": 0,
           "method": "get",
-          "action": "https://team-task-and-sprint-workspace.replit.app/projects/1",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/8",
           "fields": [
             {
               "name": "New task title",
@@ -824,7 +735,7 @@
       ],
       "interactions": 29,
       "findingIds": [],
-      "loadMs": 1921
+      "loadMs": 1809
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/settings",
@@ -890,9 +801,9 @@
         }
       ],
       "selects": [],
-      "interactions": 17,
+      "interactions": 19,
       "findingIds": [],
-      "loadMs": 1662
+      "loadMs": 1489
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/",
@@ -904,8 +815,8 @@
       "links": [
         "https://team-task-and-sprint-workspace.replit.app/dashboard",
         "https://team-task-and-sprint-workspace.replit.app/settings",
-        "https://team-task-and-sprint-workspace.replit.app/projects/2",
-        "https://team-task-and-sprint-workspace.replit.app/projects/1"
+        "https://team-task-and-sprint-workspace.replit.app/projects/9",
+        "https://team-task-and-sprint-workspace.replit.app/projects/8"
       ],
       "buttons": [
         {
@@ -944,55 +855,55 @@
         },
         {
           "role": "button",
-          "name": "Edit O'Brien bma-c71c2a",
+          "name": "Edit O'Brien bma-23d140",
           "locator": {
             "role": "button",
-            "name": "Edit O'Brien bma-c71c2a",
+            "name": "Edit O'Brien bma-23d140",
             "css": "main > section > ul > li:nth-of-type(1) > div:nth-of-type(3) > button:nth-of-type(1)"
           }
         },
         {
           "role": "button",
-          "name": "Archive O'Brien bma-c71c2a",
+          "name": "Archive O'Brien bma-23d140",
           "locator": {
             "role": "button",
-            "name": "Archive O'Brien bma-c71c2a",
+            "name": "Archive O'Brien bma-23d140",
             "css": "main > section > ul > li:nth-of-type(1) > div:nth-of-type(3) > button:nth-of-type(2)"
           }
         },
         {
           "role": "button",
-          "name": "Delete O'Brien bma-c71c2a",
+          "name": "Delete O'Brien bma-23d140",
           "locator": {
             "role": "button",
-            "name": "Delete O'Brien bma-c71c2a",
+            "name": "Delete O'Brien bma-23d140",
             "css": "main > section > ul > li:nth-of-type(1) > div:nth-of-type(3) > button:nth-of-type(3)"
           }
         },
         {
           "role": "button",
-          "name": "Edit O'Brien bma-c71c2a",
+          "name": "Edit O'Brien bma-23d140",
           "locator": {
             "role": "button",
-            "name": "Edit O'Brien bma-c71c2a",
+            "name": "Edit O'Brien bma-23d140",
             "css": "main > section > ul > li:nth-of-type(2) > div:nth-of-type(3) > button:nth-of-type(1)"
           }
         },
         {
           "role": "button",
-          "name": "Archive O'Brien bma-c71c2a",
+          "name": "Archive O'Brien bma-23d140",
           "locator": {
             "role": "button",
-            "name": "Archive O'Brien bma-c71c2a",
+            "name": "Archive O'Brien bma-23d140",
             "css": "main > section > ul > li:nth-of-type(2) > div:nth-of-type(3) > button:nth-of-type(2)"
           }
         },
         {
           "role": "button",
-          "name": "Delete O'Brien bma-c71c2a",
+          "name": "Delete O'Brien bma-23d140",
           "locator": {
             "role": "button",
-            "name": "Delete O'Brien bma-c71c2a",
+            "name": "Delete O'Brien bma-23d140",
             "css": "main > section > ul > li:nth-of-type(2) > div:nth-of-type(3) > button:nth-of-type(3)"
           }
         }
@@ -1001,7 +912,7 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [],
-      "loadMs": 2461,
+      "loadMs": 1855,
       "redirectedTo": "https://team-task-and-sprint-workspace.replit.app/dashboard"
     },
     {
@@ -1062,12 +973,12 @@
       "selects": [],
       "interactions": 11,
       "findingIds": [],
-      "loadMs": 1714
+      "loadMs": 1655
     },
     {
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/2",
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/9",
       "route": "/projects/:id",
-      "title": "O'Brien bma-c71c2a · Taskspace",
+      "title": "O'Brien bma-23d140 · Taskspace",
       "status": 200,
       "depth": 3,
       "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -1090,7 +1001,7 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [],
-      "loadMs": 1493
+      "loadMs": 1864
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/settings",
@@ -1158,7 +1069,7 @@
       "selects": [],
       "interactions": 5,
       "findingIds": [],
-      "loadMs": 1498
+      "loadMs": 1695
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -1212,7 +1123,7 @@
       "selects": [],
       "interactions": 15,
       "findingIds": [],
-      "loadMs": 1984
+      "loadMs": 1867
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/pricing",
@@ -1249,12 +1160,12 @@
       "selects": [],
       "interactions": 2,
       "findingIds": [],
-      "loadMs": 1369
+      "loadMs": 1723
     },
     {
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/1",
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/8",
       "route": "/projects/:id",
-      "title": "Test User bma-c71c2a · Taskspace",
+      "title": "Test User bma-23d140 · Taskspace",
       "status": 200,
       "depth": 3,
       "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -1277,7 +1188,7 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [],
-      "loadMs": 1662
+      "loadMs": 1681
     },
     {
       "url": "https://team-task-and-sprint-workspace.replit.app/login",
@@ -1327,12 +1238,12 @@
       "selects": [],
       "interactions": 0,
       "findingIds": [],
-      "loadMs": 1900
+      "loadMs": 1705
     },
     {
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/5",
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/12",
       "route": "/projects/:id",
-      "title": "Alpha bma-c71c2a · Taskspace",
+      "title": "Alpha bma-23d140 · Taskspace",
       "depth": 1,
       "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
       "viewport": "desktop",
@@ -1402,7 +1313,7 @@
         {
           "index": 0,
           "method": "get",
-          "action": "https://team-task-and-sprint-workspace.replit.app/projects/5",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/12",
           "fields": [
             {
               "name": "New task title",
@@ -1459,16 +1370,14 @@
           ]
         }
       ],
-      "interactions": 109,
-      "findingIds": [
-        "BMA-0001"
-      ],
-      "loadMs": 972
+      "interactions": 106,
+      "findingIds": [],
+      "loadMs": 732
     },
     {
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/6",
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/13",
       "route": "/projects/:id",
-      "title": "Second bma-c71c2a · Taskspace",
+      "title": "<b>Bold bma-23d140.3</b> · Taskspace",
       "status": 200,
       "depth": 1,
       "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -1539,7 +1448,7 @@
         {
           "index": 0,
           "method": "get",
-          "action": "https://team-task-and-sprint-workspace.replit.app/projects/6",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/13",
           "fields": [
             {
               "name": "New task title",
@@ -1598,15 +1507,14 @@
       ],
       "interactions": 1,
       "findingIds": [],
-      "loadMs": 1972
+      "loadMs": 2147
     },
     {
-      "url": "https://team-task-and-sprint-workspace.replit.app/projects/7",
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/14",
       "route": "/projects/:id",
-      "title": "O'Brien bma-c71c2a.4 · Taskspace",
-      "status": 200,
+      "title": "Archive check bma-23d140 · Taskspace",
       "depth": 1,
-      "source": "https://team-task-and-sprint-workspace.replit.app/projects/5",
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
       "viewport": "desktop",
       "links": [
         "https://team-task-and-sprint-workspace.replit.app/dashboard",
@@ -1674,7 +1582,7 @@
         {
           "index": 0,
           "method": "get",
-          "action": "https://team-task-and-sprint-workspace.replit.app/projects/7",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/14",
           "fields": [
             {
               "name": "New task title",
@@ -1731,9 +1639,9 @@
           ]
         }
       ],
-      "interactions": 0,
+      "interactions": 3,
       "findingIds": [],
-      "loadMs": 2140
+      "loadMs": 855
     }
   ],
   "accessibility": []
