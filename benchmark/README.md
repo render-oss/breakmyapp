@@ -405,12 +405,14 @@ generated repositories, and the full reports.
 
 ```
 benchmark/
-  prompt.md            the brief given to every builder
-  apps/<builder>/      one directory per generated app
+  prompt.md            the baseline SaaS brief given to every builder
+  prompt-rich.md       the richer team task and sprint workspace brief
+  apps/<builder>/      one directory per baseline generated app
     app.json           {"builder": "...", "url": "...", "start": "optional command", "generated": "YYYY-MM-DD"}
     ...                the generated app as a snapshot, when its license allows
-  results/<date>/      findings.json and index.html per builder, plus summary.json
-  run.sh               runs every app and writes a dated results directory
+  apps-rich/<builder>/ one directory per richer-brief generated app
+  results/<date>/      findings.json and index.html per builder, plus summary.json (apps-rich writes under results/apps-rich/<date>/)
+  run.sh               runs every app in a suite and writes a dated results directory
 ```
 
 Four generated apps (`antigravity`, `claude-code`, `codex`, and `grok-build`) and three hosted builder configs (`base44` at `https://bright-flow-sync-pro.base44.app`, `lovable` at `https://project-pebble-planner.lovable.app`, and `replit` at `https://team-task-hub-bma.replit.app`) are committed. Each local app was built headless from the
@@ -418,17 +420,18 @@ brief with one prompt and no follow-up, and its `app.json` records the tool vers
 the exact command; `base44/app.json`, `lovable/app.json`, and `replit/app.json` record the hosted build details and auth setting. When a hosted platform enforces mandatory email OTP on signup (as Base44 does), `app.json` can declare an `auth` block (`loginUrl`, `emailEnv`, `passwordEnv`, and optional `localStorageTokenKey`) so `run.sh` mints a temporary `--auth` Playwright storage state in `os.tmpdir()` and scrubs `state/` and `traces/` directories from `benchmark/results/` before artifact upload. Published results are committed under `site/examples/builders/` (`summary.json`, plus `findings.json`, `index.html`, `writes.json`, and `agent-usage.json` per builder):
 
 - `site/examples/builders/2026-12-26/`: BreakMyApp `0.6.2` via `.github/workflows/bench-ai.yml` `passes=builders` (run `51929262209` at commit `4ada671` for `antigravity`, `claude-code`, and `codex`, and run `52024278636` at commit `69a66ad` for `lovable`).
-- `site/examples/builders/2026-12-29/`: BreakMyApp `0.6.4` plus unreleased `main` changes via `.github/workflows/bench-ai.yml` `passes=builders` (run `52429361579` at commit `5d67b77` for `replit`, `base44`, and `grok-build`, with `--allow-deletes`, 100-step / 100-action AI limits, and a pre-verified `--auth` session for `base44`).
+- `site/examples/builders/2026-12-29/`: BreakMyApp `0.6.4` plus `main` changes at `5d67b77` (shipped in `0.6.5`) via `.github/workflows/bench-ai.yml` `passes=builders` (run `52429361579` for `replit`, `base44`, and `grok-build`, with `--allow-deletes`, 100-step / 100-action AI limits, and a pre-verified `--auth` session for `base44`).
 
-Add an app by creating `apps/<builder>/app.json`
+Add an app by creating `apps/<builder>/app.json` (or `apps-rich/<builder>/app.json` for `prompt-rich.md`)
 with either a deployed `url` or a `start` command that serves it on `http://127.0.0.1:4500`.
 
 ```bash
 ./benchmark/run.sh                 # every app in apps/
 ./benchmark/run.sh lovable replit  # a subset
+BMA_SUITE=apps-rich BMA_AI_MODEL=claude-sonnet-5-6 BMA_UNLIMITED=true BMA_AI_MAX_COST=5 ./benchmark/run.sh
 ```
 
-`run.sh` passes `--allow-writes` and `--allow-deletes` because every benchmark app is disposable. By
+`run.sh` passes `--allow-writes` and `--allow-deletes` because every benchmark app is disposable. Optional environment variables select the suite (`BMA_SUITE=apps` or `apps-rich`), exploring model (`BMA_AI_MODEL`, which must have pricing in `src/agent/pricing.ts` when paired with `BMA_UNLIMITED=true` or `BMA_AI_MAX_COST`), unlimited exploration (`BMA_UNLIMITED=true`), per-app dollar cap (`BMA_AI_MAX_COST`), and required AI execution (`BMA_REQUIRE_AI=true`, set automatically by `bench-ai.yml` `passes=builders`); `.github/workflows/bench-ai.yml` exposes the suite, model, unlimited, and budget options as `workflow_dispatch` inputs (`suite`, `ai_model`, `unlimited`, and `budget`, where `budget` defaults to `15` USD unless overridden). By
 default (`--ai auto`), `breakmyapp test` runs with Anthropic when Anthropic
 credentials are configured, with OpenAI when only OpenAI credentials are
 configured, and otherwise runs the deterministic pass only. Both are reported in

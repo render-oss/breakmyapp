@@ -5,19 +5,65 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 npm run build
 
-date_dir="benchmark/results/$(date -u +%Y-%m-%d)"
-mkdir -p "$date_dir"
+suite="${BMA_SUITE:-apps}"
+case "$suite" in
+  apps|apps-rich) ;;
+  *) echo "BMA_SUITE must be apps or apps-rich, not '$suite'." >&2; exit 2 ;;
+esac
+
+case "${BMA_UNLIMITED:-}" in
+  ""|true|false) ;;
+  *) echo "BMA_UNLIMITED must be true or false, not '${BMA_UNLIMITED}'." >&2; exit 2 ;;
+esac
+
+case "${BMA_REQUIRE_AI:-}" in
+  ""|true|false) ;;
+  *) echo "BMA_REQUIRE_AI must be true or false, not '${BMA_REQUIRE_AI}'." >&2; exit 2 ;;
+esac
+
+available_apps=()
+for dir in "benchmark/$suite"/*/; do
+  [ -f "$dir/app.json" ] && available_apps+=("$(basename "$dir")")
+done
+if [ ${#available_apps[@]} -eq 0 ]; then
+  echo "No apps in benchmark/$suite. See benchmark/README.md." >&2
+  exit 1
+fi
 
 apps=("$@")
 if [ ${#apps[@]} -eq 0 ]; then
-  for dir in benchmark/apps/*/; do
-    [ -f "$dir/app.json" ] && apps+=("$(basename "$dir")")
+  apps=("${available_apps[@]}")
+else
+  for app in "${apps[@]}"; do
+    found=0
+    for known in "${available_apps[@]}"; do
+      if [ "$app" = "$known" ]; then found=1; break; fi
+    done
+    if [ "$found" -ne 1 ]; then
+      echo "Unknown app '$app' in benchmark/$suite (available: ${available_apps[*]})." >&2
+      exit 2
+    fi
   done
 fi
-if [ ${#apps[@]} -eq 0 ]; then
-  echo "No apps in benchmark/apps. See benchmark/README.md." >&2
-  exit 1
+
+if [ -n "${BMA_AI_MODEL:-}" ] && { [ "${BMA_UNLIMITED:-}" = "true" ] || [ -n "${BMA_AI_MAX_COST:-}" ]; }; then
+  node --input-type=module -e '
+    import { priceFor } from "./dist/agent/pricing.js";
+    const model = process.env.BMA_AI_MODEL.trim();
+    if (!priceFor(model)) {
+      console.error(`Model "${model}" has no entry in src/agent/pricing.ts, so --ai-max-cost cannot enforce a dollar cap.`);
+      process.exit(2);
+    }
+  '
 fi
+
+date_utc="$(date -u +%Y-%m-%d)"
+if [ "$suite" = "apps" ]; then
+  date_dir="benchmark/results/$date_utc"
+else
+  date_dir="benchmark/results/$suite/$date_utc"
+fi
+mkdir -p "$date_dir"
 
 # summary.json holds one entry per app. A run replaces the entries of the apps it ran and keeps the
 # rest, so running one app at a time, or one again, does not drop the others.
@@ -25,19 +71,23 @@ summary="$date_dir/summary.json"
 failed=0
 for app in "${apps[@]}"; do
   out="$date_dir/$app"
-  node - "$app" "$out" "$summary" <<'NODE' || failed=1
+  node - "$app" "$out" "$summary" "$suite" <<'NODE' || failed=1
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const [app, out, summaryFile] = process.argv.slice(2);
-const appDir = path.resolve("benchmark/apps", app);
+const [app, out, summaryFile, suite] = process.argv.slice(2);
+const appDir = path.resolve("benchmark", suite, app);
 const outDir = path.resolve(out);
 const cliBin = path.resolve("bin/breakmyapp.js");
 const meta = JSON.parse(fs.readFileSync(path.join(appDir, "app.json"), "utf8"));
 const url = meta.url || "http://127.0.0.1:4500";
 const latestDir = path.join(outDir, "latest");
+const aiModel = process.env.BMA_AI_MODEL?.trim() || "";
+const unlimited = process.env.BMA_UNLIMITED === "true";
+const aiMaxCost = process.env.BMA_AI_MAX_COST?.trim() || "";
+const requireAi = process.env.BMA_REQUIRE_AI === "true" || Boolean(aiModel);
 
 async function waitReady(target, child) {
   let exitCode = null;
@@ -62,13 +112,24 @@ function isLoopback(hostname) {
   return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]" || host.startsWith("127.");
 }
 
-function buildChildEnv() {
+function buildCliEnv() {
   const env = { ...process.env, BREAKMYAPP_TELEMETRY: "0" };
   for (const key of Object.keys(env)) {
     if (/_BENCH_(EMAIL|PASSWORD)$/.test(key)) delete env[key];
   }
+  for (const key of ["BMA_SUITE", "BMA_AI_MODEL", "BMA_UNLIMITED", "BMA_AI_MAX_COST", "BMA_REQUIRE_AI"]) {
+    delete env[key];
+  }
   if (meta.auth?.emailEnv) delete env[meta.auth.emailEnv];
   if (meta.auth?.passwordEnv) delete env[meta.auth.passwordEnv];
+  return env;
+}
+
+function buildAppServerEnv() {
+  const env = {};
+  for (const key of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "USER", "NODE_ENV"]) {
+    if (process.env[key] !== undefined) env[key] = process.env[key];
+  }
   return env;
 }
 
@@ -156,6 +217,9 @@ function runCli(authFile, childEnv) {
       "test",
       url,
       ...(authFile ? ["--auth", authFile] : []),
+      ...(aiModel ? ["--ai-model", aiModel] : []),
+      ...(unlimited ? ["--unlimited"] : []),
+      ...(aiMaxCost ? ["--ai-max-cost", aiMaxCost] : []),
       "--allow-writes",
       "--allow-deletes",
       "--yes",
@@ -178,14 +242,15 @@ function runCli(authFile, childEnv) {
   // Remove any earlier latest/ output so a failed run never reads stale findings.json.
   fs.rmSync(latestDir, { recursive: true, force: true });
 
-  const childEnv = buildChildEnv();
+  const cliEnv = buildCliEnv();
+  const appServerEnv = buildAppServerEnv();
   let server;
   let authDir;
   let cliCode = 1;
   let runError = null;
   try {
     if (!meta.url) {
-      server = spawn("bash", ["-c", meta.start], { cwd: appDir, stdio: "inherit", detached: true, env: childEnv });
+      server = spawn("bash", ["-c", meta.start], { cwd: appDir, stdio: "inherit", detached: true, env: appServerEnv });
       await waitReady(url, server);
     }
     let authFile;
@@ -195,7 +260,7 @@ function runCli(authFile, childEnv) {
       authFile = await mintAuthStorageState(authDir, meta.auth, url);
     }
     console.log(`== ${app} (${url})`);
-    cliCode = await runCli(authFile, childEnv);
+    cliCode = await runCli(authFile, cliEnv);
   } catch (err) {
     runError = err instanceof Error ? err.message : String(err);
     console.error(runError);
@@ -274,7 +339,13 @@ function runCli(authFile, childEnv) {
         : null,
       agent: summary.agent || null,
       agentError: summary.agentError || null,
-      ...(runError ? { error: runError } : cliCode !== 0 ? { error: `breakmyapp exited with status ${cliCode}` } : {}),
+      ...(runError
+        ? { error: runError }
+        : cliCode !== 0
+          ? { error: `breakmyapp exited with status ${cliCode}` }
+          : requireAi && !summary.agent
+            ? { error: "AI exploration was requested, but no AI provider ran" }
+            : {}),
     };
   } catch {
     row = {
@@ -285,7 +356,7 @@ function runCli(authFile, childEnv) {
   }
   rows = [...rows.filter((existing) => existing.app !== app), row].sort((a, b) => a.app.localeCompare(b.app));
   fs.writeFileSync(summaryFile, `[\n${rows.map((line) => JSON.stringify(line)).join(",\n")}\n]\n`);
-  if (runError || cliCode !== 0 || !wroteFindings || row.agentError) {
+  if (runError || cliCode !== 0 || !wroteFindings || row.agentError || (requireAi && !row.agent)) {
     process.exitCode = 1;
   }
 })().catch((err) => {
