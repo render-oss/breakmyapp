@@ -175,6 +175,10 @@ export interface Interactive {
   popup?: boolean;
   /** The control has its own hover handler. */
   hover?: boolean;
+  /** The control is explicitly marked draggable="true". */
+  draggable?: boolean;
+  /** The element's own label for drop-target policy, excluding nested controls and draggable items. */
+  dropLabel?: string;
 }
 
 /**
@@ -184,6 +188,8 @@ export interface Interactive {
 export interface InputTarget {
   /** Its text, or its tag when it has none. */
   name: string;
+  /** Its own label for drop-target policy, excluding nested controls and draggable items. */
+  dropLabel?: string;
   locator: Locator;
   /** It reacts to a hover: its own handler, or one on the list it sits in. */
   hover?: boolean;

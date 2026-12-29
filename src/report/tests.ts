@@ -5,6 +5,7 @@ import type { Assertion, BrowserAction, Finding, Locator } from "../core/types.j
 import { assertionBeforeLastCode, assertionCheckCode, assertionSetupCode, lastActionIndex } from "../findings/assertion.js";
 import { ownAddressCode } from "../findings/identity.js";
 import { recordAddressCode } from "../findings/records.js";
+import { DRAG_STEPS } from "../browser/actions.js";
 import { isUploadKind, syntheticFileCode } from "../browser/files.js";
 import { FIREFOX_PREFS } from "../browser/engines.js";
 import { APP_TRAFFIC_SOURCE } from "../detectors/thirdparty.js";
@@ -45,7 +46,7 @@ function stepCode(step: BrowserAction, go = "page.goto"): string {
     case "scroll":
       return scrollCode(step);
     case "drag":
-      return `  await ${locatorCode(step.locator)}.dragTo(${locatorCode(step.target)});`;
+      return `  await ${locatorCode(step.locator)}.dragTo(${locatorCode(step.target)}, { steps: ${DRAG_STEPS} });`;
     case "upload": {
       // A file input is often hidden behind a styled label, so it is found whether or not it is visible.
       const input = step.locator?.css ? `page.locator(${js(step.locator.css)}).first()` : locatorCode(step.locator);

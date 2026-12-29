@@ -231,6 +231,14 @@ function scrollElement(area: Element, direction: string): void {
   else area.scrollBy({ top: direction === "up" ? -step : step });
 }
 
+/**
+ * Interpolated pointer moves for a drag. Distance-threshold pointer sensors (such as @dnd-kit
+ * MouseSensor) spend the first move past the threshold activating the drag at the start position
+ * and update the drop target only on later mousemove events. Delay-gated press-and-hold sensors are
+ * not covered by step interpolation alone.
+ */
+export const DRAG_STEPS = 10;
+
 async function performInput(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {
   const page = ctx.page;
   const before = page.url();
@@ -250,7 +258,7 @@ async function performInput(ctx: SessionContext, action: BrowserAction): Promise
       else await page.evaluate(scrollPage, action.value ?? "down");
       break;
     case "drag":
-      await resolveLocator(page, action.locator ?? {}).dragTo(resolveLocator(page, action.target ?? {}), { timeout: 5_000 });
+      await resolveLocator(page, action.locator ?? {}).dragTo(resolveLocator(page, action.target ?? {}), { steps: DRAG_STEPS, timeout: 5_000 });
       break;
     case "upload": {
       if (!isUploadKind(action.value)) throw new Error(`"${action.value}" is not a kind of file BreakMyApp makes.`);

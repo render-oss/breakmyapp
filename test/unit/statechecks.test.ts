@@ -108,6 +108,17 @@ describe("drag step", () => {
     expect(dragStep([{ name: "Done", locator: { css: "#done" }, acceptsDrop: true }])).toBeUndefined();
     expect(dragStep([item("a")])).toBeUndefined();
   });
+
+  it("skips destructive drop targets and still uses safe drop prompts", () => {
+    const trash: InputTarget = { name: "Trash", locator: { css: "#trash" }, acceptsDrop: true };
+    const prompt: InputTarget = { name: "Drop here", locator: { css: "#drop" }, acceptsDrop: true };
+    expect(dragStep([item("a"), trash])).toBeUndefined();
+    expect(dragStep([item("a"), trash, prompt])).toMatchObject({ locator: { css: "#a" }, target: { css: "#drop" } });
+    // Draggable task rows whose joined text contains a nested Delete button still reorder.
+    const rowA: InputTarget = { name: "Draft copy Mark done Delete", dropLabel: "Draft copy", locator: { css: "#r1" }, draggable: true, acceptsDrop: true };
+    const rowB: InputTarget = { name: "Review analytics Mark done Delete", dropLabel: "Review analytics", locator: { css: "#r2" }, draggable: true, acceptsDrop: true };
+    expect(dragStep([rowA, rowB])).toMatchObject({ locator: { css: "#r1" }, target: { css: "#r2" } });
+  });
 });
 
 describe("synthetic value of a date typed as text", () => {

@@ -77,7 +77,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "drag_element",
     description:
-      "Drag an element by ref and drop it on another, for example a target marked draggable onto one marked accepts_drop, to reorder a list or move a card. A drop that saves needs --allow-writes; without it, the save request is blocked. Returns what changed, plus any failures detected.",
+      "Drag an element by ref and drop it on another, for example a target marked draggable onto one marked accepts_drop, to reorder a list or move a card. Destructive, financial, and session-ending drop zones are refused. A drop that saves needs --allow-writes; without it, the save request is blocked. Returns what changed, plus any failures detected.",
     schema: z.object({ ref, to: ref.describe("The element to drop it on") }),
   },
   {

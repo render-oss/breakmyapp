@@ -29,13 +29,30 @@ export const FINANCIAL = new RegExp(`${PAYMENT_ACTIONS.source}|\\b(billing|invoi
 /** The words of a control that deletes. */
 export const DELETE_WORDS = /\b(delete|remove|destroy|trash)\b/i;
 
+/** Drop targets that delete, end the session, move money, or wipe data. Drop prompts ("Drop here") stay allowed. */
+const BLOCKED_DROP = new RegExp(`${DELETE_WORDS.source}|${ENDS_SESSION.source}|${PAYMENT_ACTIONS.source}|\\bwipe\\b`, "i");
+
 /** Controls never clicked unless ownedRecord proves single-record ownership under --allow-deletes. */
-const ALWAYS_BLOCKED = new RegExp(`${DELETE_WORDS.source}|${ENDS_SESSION.source}|${PAYMENT_ACTIONS.source}|\\b(wipe|drop)\\b`, "i");
+const ALWAYS_BLOCKED = new RegExp(`${BLOCKED_DROP.source}|\\bdrop\\b`, "i");
 
 export const DESTRUCTIVE = new RegExp(
   `${ALWAYS_BLOCKED.source}|\\b(unsubscribe|cancel|deactivate|archive|reset|clear|send|publish)\\b`,
   "i",
 );
+
+/** Whether an element label may be used as a drag-and-drop destination. */
+export function isSafeToDrop(name: string): boolean {
+  return !BLOCKED_DROP.test(name);
+}
+
+/**
+ * Whether a discovered element may be used as a drag-and-drop destination. Draggable items are
+ * sibling records (such as task rows with nested Delete buttons), not destructive drop zones; other
+ * elements are judged by their own dropLabel so nested child buttons do not trigger false refusals.
+ */
+export function isSafeDropTarget(target: { name: string; draggable?: boolean; dropLabel?: string }): boolean {
+  return target.draggable === true || isSafeToDrop(target.dropLabel ?? target.name);
+}
 
 /** Controls that delete one record. "Delete all" and "Delete account" are not one record. */
 export function isDeleteControl(name: string): boolean {
