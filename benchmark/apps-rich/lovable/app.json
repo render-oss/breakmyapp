@@ -1,0 +1,7 @@
+{
+  "builder": "lovable",
+  "url": "https://screenshot-spark-replica-8612.lovable.app",
+  "generated": "2026-12-29",
+  "tool": "Lovable",
+  "notes": "Built in Lovable (lovable.dev) in a new project from benchmark/prompt-rich.md without its heading, selecting 'Yes, as specified' on Lovable's pre-build confirmation prompts with no follow-up edits, and published to screenshot-spark-replica-8612.lovable.app backed by Lovable Cloud (c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud). Requires auto-confirm email signups enabled in Lovable Cloud Auth settings so synthetic signups can reach authenticated routes without email inbox verification."
+}
