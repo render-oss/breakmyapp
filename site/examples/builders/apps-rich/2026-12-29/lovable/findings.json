@@ -1,0 +1,3351 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.5",
+    "runId": "2026-12-29_20-05-04",
+    "target": "https://screenshot-spark-replica-8612.lovable.app/",
+    "startedAt": "2026-12-29T20:05:04.662Z",
+    "finishedAt": "2026-12-29T20:12:39.862Z",
+    "durationMs": 455200,
+    "pages": 17,
+    "interactions": 187,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 9007199254740991,
+      "maxActions": 9007199254740991,
+      "maxDepth": 9007199254740991,
+      "timeoutMs": 600000
+    },
+    "unlimited": true,
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 1,
+      "suspected": 1,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 95,
+      "pages": 17,
+      "interactions": 187
+    },
+    "timeToFirstFindingMs": 319576,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form that adds a row, shown as the page loads"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form whose button it reads as a save, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form that adds a row the Enter check could use"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "no page the crawl reached showed a button it reads as delete, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no date field that takes typed text, by its type or its English name or label"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [
+          "/signup"
+        ],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/",
+          "/login",
+          "/signup",
+          "/pricing",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "unattributedWrites": [
+      "POST c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "POST c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "POST c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects",
+      "POST c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "POST c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/comments?select=*",
+      "POST c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "POST c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png"
+    ],
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 79 steps · 104 actions · 2 reviews (0 rejected) · 6 pages surveyed · 4467k tokens (4446k in, 4198k cached, 22k out) · est. $1.30 · $1.30 per confirmed finding (1) · stopped: the agent finished",
+    "agentTokens": {
+      "input": 7018,
+      "cachedInput": 4198063,
+      "cacheWrite": 240786,
+      "output": 21541,
+      "total": 4467408
+    },
+    "agentCostUsd": 1.2985023,
+    "agentConfirmed": 1,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [
+    {
+      "id": "BMA-0001",
+      "title": "Sidebar Projects badge still shows 1 after the only project is archived",
+      "category": "interaction",
+      "severity": "medium",
+      "confidence": "low",
+      "status": "suspected",
+      "url": "https://screenshot-spark-replica-8612.lovable.app/",
+      "route": "/",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Create a project, open its options menu, choose Archive.",
+      "expected": "After archiving the only project, the sidebar Projects badge shows 0, like the Active projects card, the 'Your projects' count and the empty sidebar project list.",
+      "actual": "After the only project is archived and the overview is reloaded, the sidebar shows 'Projects 1' while the page shows Active projects 00, Your projects 0 and the empty state.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Full name"
+          },
+          "value": "Tess Tester bma-56e7cc",
+          "description": "fill Full name \"Tess Tester bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email address"
+          },
+          "value": "tess.bma-56e7cc@example.com",
+          "description": "fill Email address \"tess.bma-56e7cc@example.com\"",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Test-pass-56e7cc!",
+          "description": "fill Password \"Test-pass-56e7cc!\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create your workspace",
+            "css": "div > div:nth-of-type(2) > div:nth-of-type(1) > form > button"
+          },
+          "description": "click \"Create your workspace\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "Alpha project bma-56e7cc",
+          "description": "fill Project name \"Alpha project bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div:nth-of-type(3) > form > label:nth-of-type(2) > textarea"
+          },
+          "value": "First description bma-56e7cc",
+          "description": "fill Description optional \"First description bma-56e7cc\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save project",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save project\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Open project"
+          },
+          "description": "click \"Open project\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a"
+        },
+        {
+          "kind": "press",
+          "value": "n",
+          "description": "press n"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Task title"
+          },
+          "value": "Task one O'Brien bma-56e7cc",
+          "description": "fill Task title \"Task one O'Brien bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div:nth-of-type(3) > form > fieldset > label:nth-of-type(2) > textarea"
+          },
+          "value": "Describe zebra bma-56e7cc",
+          "description": "fill Description \"Describe zebra bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Tags"
+          },
+          "value": "urgentbma, design",
+          "description": "fill Tags \"urgentbma, design\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2026-12-29",
+          "description": "fill Due date \"2026-12-29\" (today edge case)",
+          "today": true
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Task one O'Brien bma-56e7ccurgentbmadesign\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Add a comment"
+          },
+          "value": "It's a comment bma-56e7cc",
+          "description": "fill Add a comment \"It's a comment bma-56e7cc\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add comment",
+            "css": "div:nth-of-type(3) > section > form > button"
+          },
+          "description": "click \"Add comment\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Task one O'Brien bma-56e7ccurgentbmadesign\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2026-02-30",
+          "description": "fill Due date \"2026-02-30\" (feb 30 edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(3)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2026-12-28",
+          "description": "fill Due date \"2026-12-28\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "combobox",
+            "name": "Task priority"
+          },
+          "description": "click \"Task priority\""
+        },
+        {
+          "kind": "press",
+          "value": "ArrowDown",
+          "description": "press ArrowDown"
+        },
+        {
+          "kind": "press",
+          "value": "Enter",
+          "description": "press Enter"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(3)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "press",
+          "value": "n",
+          "description": "press n"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Task title"
+          },
+          "value": "<b>Bold bma-56e7cc</b>",
+          "description": "fill Task title \"<b>Bold bma-56e7cc</b>\" (html edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Tags"
+          },
+          "value": "Ελένη 测试 مريم bma-56e7cc",
+          "description": "fill Tags \"Ελένη 测试 مريم bma-56e7cc\" (non latin edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2027-01-15",
+          "description": "fill Due date \"2027-01-15\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "press",
+          "value": "/",
+          "description": "press /"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "input"
+          },
+          "value": "zebra",
+          "description": "fill Search tasks \"zebra\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=zebra&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "input"
+          },
+          "value": "DESIGN",
+          "description": "fill Search tasks \"DESIGN\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=high&q=&sort=newest&status=all&view=list",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=high&q=&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+          "via": {
+            "role": "link",
+            "name": "Alpha project bma-56e7cc"
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Done"
+          },
+          "description": "click \"Mark Task one O'Brien bma-56e7cc as Done\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          },
+          "description": "click \"Sort tasks\""
+        },
+        {
+          "kind": "press",
+          "value": "ArrowDown",
+          "description": "press ArrowDown"
+        },
+        {
+          "kind": "press",
+          "value": "Enter",
+          "description": "press Enter",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=due&status=all&view=list"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=list",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          },
+          "description": "click \"Export CSV\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          },
+          "description": "click \"Board\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=board"
+        },
+        {
+          "kind": "drag",
+          "locator": {
+            "css": "div.task-card"
+          },
+          "target": {
+            "css": "div > div > main > div:nth-of-type(4) > section:nth-of-type(3) > div:nth-of-type(2)"
+          },
+          "description": "drag \"<b>Bold bma-56e7cc</b> Ελένη 测试 مريم bma-56e7cc Medium Jan 1\" onto \"Task one O'Brien bma-56e7cc Describe zebra bma-56e7cc urgent\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Options for Alpha project bma-56e7cc"
+          },
+          "description": "click \"Options for Alpha project bma-56e7cc\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "menuitem",
+            "name": "Edit project"
+          },
+          "description": "click \"Edit project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "O'Brien bma-56e7cc.2",
+          "description": "fill Project name \"O'Brien bma-56e7cc.2\" (apostrophe edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div:nth-of-type(3) > form > label:nth-of-type(2) > textarea"
+          },
+          "value": "Long value bma-56e7cc xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "description": "fill Description optional \"Long value bma-56e7cc xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (300 characters)\" (long edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save project",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-56e7cc.2"
+          },
+          "description": "click \"Options for O'Brien bma-56e7cc.2\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "menuitem",
+            "name": "Archive"
+          },
+          "description": "click \"Archive\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archived",
+            "css": "div > main > section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Archived\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0001.png",
+        "console": [],
+        "network": [],
+        "summary": "After the only project is archived and the overview is reloaded, the sidebar shows 'Projects 1' while the page shows Active projects 00, Your projects 0 and the empty state."
+      },
+      "timestamp": "2026-12-29T20:09:25.507Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": false,
+        "note": "The steps ran in a fresh browser context, but the failure did not occur again. It may depend on state or timing."
+      },
+      "assertion": {
+        "kind": "all",
+        "value": "",
+        "all": [
+          {
+            "kind": "visible_text",
+            "value": "Create a new project and bring it to life."
+          },
+          {
+            "kind": "element_state",
+            "value": "visible",
+            "element": {
+              "text": "Projects1"
+            }
+          }
+        ]
+      },
+      "signature": "agent:/:sidebar projects badge still shows <n> after the only project is archived",
+      "proof": {
+        "line": "Expected: After archiving the only project, the sidebar Projects badge shows 0, like the Active projects card, the 'Your projects' count and the empty sidebar project list. The check already held right before the last step in 2 of 2 replays (the page showed \"Create a new project and bring it to life.\"; \"Projects1\" was visible), so the last step did not cause it. The page was like that before; dismiss it unless an earlier step is the bug.",
+        "observed": [
+          "the page showed \"Create a new project and bring it to life.\"",
+          "\"Projects1\" was visible"
+        ],
+        "before": [
+          "the page showed \"Create a new project and bring it to life.\"",
+          "\"Projects1\" was visible"
+        ],
+        "replays": 2,
+        "shown": 0,
+        "suspected": "The check already held right before the last step in 2 of 2 replays (the page showed \"Create a new project and bring it to life.\"; \"Projects1\" was visible), so the last step did not cause it. The page was like that before; dismiss it unless an earlier step is the bug."
+      },
+      "rationale": {
+        "basis": "other_page",
+        "text": "The same page shows 0 projects everywhere else (Active projects 00, Your projects 0, no sidebar entries), and the badge showed 0 before any project existed."
+      },
+      "impact": "wrong_information"
+    },
+    {
+      "id": "BMA-0002",
+      "title": "Sidebar Projects badge still counts a project after it is archived",
+      "category": "interaction",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "https://screenshot-spark-replica-8612.lovable.app/",
+      "route": "/",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Archive the only project from its options menu.",
+      "expected": "After the only project is archived, the sidebar Projects badge shows 0, matching 'Your projects 0', 'Active projects 00' and the empty sidebar project list.",
+      "actual": "The sidebar badge still shows 'Projects 1' above an empty project list, while the overview shows 'Active projects 00' and 'Your projects 0'; it stays after a reload.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Full name"
+          },
+          "value": "Tess Tester bma-56e7cc",
+          "description": "fill Full name \"Tess Tester bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email address"
+          },
+          "value": "tess.bma-56e7cc@example.com",
+          "description": "fill Email address \"tess.bma-56e7cc@example.com\"",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Test-pass-56e7cc!",
+          "description": "fill Password \"Test-pass-56e7cc!\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create your workspace",
+            "css": "div > div:nth-of-type(2) > div:nth-of-type(1) > form > button"
+          },
+          "description": "click \"Create your workspace\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "Alpha project bma-56e7cc",
+          "description": "fill Project name \"Alpha project bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div:nth-of-type(3) > form > label:nth-of-type(2) > textarea"
+          },
+          "value": "First description bma-56e7cc",
+          "description": "fill Description optional \"First description bma-56e7cc\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save project",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save project\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Open project"
+          },
+          "description": "click \"Open project\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a"
+        },
+        {
+          "kind": "press",
+          "value": "n",
+          "description": "press n"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Task title"
+          },
+          "value": "Task one O'Brien bma-56e7cc",
+          "description": "fill Task title \"Task one O'Brien bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div:nth-of-type(3) > form > fieldset > label:nth-of-type(2) > textarea"
+          },
+          "value": "Describe zebra bma-56e7cc",
+          "description": "fill Description \"Describe zebra bma-56e7cc\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Tags"
+          },
+          "value": "urgentbma, design",
+          "description": "fill Tags \"urgentbma, design\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2026-12-29",
+          "description": "fill Due date \"2026-12-29\" (today edge case)",
+          "today": true
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Task one O'Brien bma-56e7ccurgentbmadesign\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Add a comment"
+          },
+          "value": "It's a comment bma-56e7cc",
+          "description": "fill Add a comment \"It's a comment bma-56e7cc\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add comment",
+            "css": "div:nth-of-type(3) > section > form > button"
+          },
+          "description": "click \"Add comment\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Task one O'Brien bma-56e7ccurgentbmadesign\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2026-02-30",
+          "description": "fill Due date \"2026-02-30\" (feb 30 edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(3)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2026-12-28",
+          "description": "fill Due date \"2026-12-28\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "combobox",
+            "name": "Task priority"
+          },
+          "description": "click \"Task priority\""
+        },
+        {
+          "kind": "press",
+          "value": "ArrowDown",
+          "description": "press ArrowDown"
+        },
+        {
+          "kind": "press",
+          "value": "Enter",
+          "description": "press Enter"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(3)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "press",
+          "value": "n",
+          "description": "press n"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Task title"
+          },
+          "value": "<b>Bold bma-56e7cc</b>",
+          "description": "fill Task title \"<b>Bold bma-56e7cc</b>\" (html edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Tags"
+          },
+          "value": "Ελένη 测试 مريم bma-56e7cc",
+          "description": "fill Tags \"Ελένη 测试 مريم bma-56e7cc\" (non latin edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date"
+          },
+          "value": "2027-01-15",
+          "description": "fill Due date \"2027-01-15\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save task",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save task\""
+        },
+        {
+          "kind": "press",
+          "value": "/",
+          "description": "press /"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "input"
+          },
+          "value": "zebra",
+          "description": "fill Search tasks \"zebra\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=zebra&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "input"
+          },
+          "value": "DESIGN",
+          "description": "fill Search tasks \"DESIGN\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=high&q=&sort=newest&status=all&view=list",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=high&q=&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+          "via": {
+            "role": "link",
+            "name": "Alpha project bma-56e7cc"
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Done"
+          },
+          "description": "click \"Mark Task one O'Brien bma-56e7cc as Done\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          },
+          "description": "click \"Sort tasks\""
+        },
+        {
+          "kind": "press",
+          "value": "ArrowDown",
+          "description": "press ArrowDown"
+        },
+        {
+          "kind": "press",
+          "value": "Enter",
+          "description": "press Enter",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=due&status=all&view=list"
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=list",
+          "description": "/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=list"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          },
+          "description": "click \"Export CSV\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          },
+          "description": "click \"Board\"",
+          "lands": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=board"
+        },
+        {
+          "kind": "drag",
+          "locator": {
+            "css": "div.task-card"
+          },
+          "target": {
+            "css": "div > div > main > div:nth-of-type(4) > section:nth-of-type(3) > div:nth-of-type(2)"
+          },
+          "description": "drag \"<b>Bold bma-56e7cc</b> Ελένη 测试 مريم bma-56e7cc Medium Jan 1\" onto \"Task one O'Brien bma-56e7cc Describe zebra bma-56e7cc urgent\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Options for Alpha project bma-56e7cc"
+          },
+          "description": "click \"Options for Alpha project bma-56e7cc\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "menuitem",
+            "name": "Edit project"
+          },
+          "description": "click \"Edit project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "O'Brien bma-56e7cc.2",
+          "description": "fill Project name \"O'Brien bma-56e7cc.2\" (apostrophe edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "div:nth-of-type(3) > form > label:nth-of-type(2) > textarea"
+          },
+          "value": "Long value bma-56e7cc xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "description": "fill Description optional \"Long value bma-56e7cc xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (300 characters)\" (long edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save project",
+            "css": "div:nth-of-type(3) > form > div > button:nth-of-type(2)"
+          },
+          "description": "click \"Save project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-56e7cc.2"
+          },
+          "description": "click \"Options for O'Brien bma-56e7cc.2\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "menuitem",
+            "name": "Archive"
+          },
+          "description": "click \"Archive\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archived",
+            "css": "div > main > section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)"
+          },
+          "description": "click \"Archived\""
+        },
+        {
+          "kind": "navigate",
+          "url": "https://screenshot-spark-replica-8612.lovable.app/",
+          "description": "/"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          },
+          "description": "click \"Archived\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-56e7cc.2"
+          },
+          "description": "click \"Options for O'Brien bma-56e7cc.2\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "menuitem",
+            "name": "Restore"
+          },
+          "description": "click \"Restore\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Active",
+            "css": "div > main > section:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)"
+          },
+          "description": "click \"Active\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-56e7cc.2"
+          },
+          "description": "click \"Options for O'Brien bma-56e7cc.2\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "menuitem",
+            "name": "Archive"
+          },
+          "description": "click \"Archive\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0002.png",
+        "marked": "screenshots/BMA-0002-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The page shows \"Projects 1 Settings YOUR PROJECTS A little more possibility\"; \"Projects1\" is visible"
+      },
+      "timestamp": "2026-12-29T20:10:24.237Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context. The replay signed up with an email address of its own, because the application accepts each address once. A record the steps created has another number there, and the replay opened it where the link or the step that led to it did."
+      },
+      "assertion": {
+        "kind": "all",
+        "value": "",
+        "all": [
+          {
+            "kind": "visible_text",
+            "value": "Projects 1 Settings YOUR PROJECTS A little more possibility"
+          },
+          {
+            "kind": "element_state",
+            "value": "visible",
+            "element": {
+              "text": "Projects1"
+            }
+          }
+        ]
+      },
+      "signature": "agent:/:sidebar projects badge still counts a project after it is archived",
+      "proof": {
+        "line": "Expected: After the only project is archived, the sidebar Projects badge shows 0, matching 'Your projects 0', 'Active projects 00' and the empty sidebar project list. After the steps, the page showed \"Projects 1 Settings YOUR PROJECTS A little more possibility\"; \"Projects1\" was visible, and right before the last step, the page did not show \"Projects 1 Settings YOUR PROJECTS A little more possibility\".",
+        "observed": [
+          "the page showed \"Projects 1 Settings YOUR PROJECTS A little more possibility\"",
+          "\"Projects1\" was visible"
+        ],
+        "before": [
+          "the page did not show \"Projects 1 Settings YOUR PROJECTS A little more possibility\"",
+          "\"Projects1\" was visible"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "other_page",
+        "text": "The same page shows Active projects 00, 'Your projects 0' and an empty sidebar project list, and the badge showed 0 before any project existed."
+      },
+      "impact": "wrong_information"
+    }
+  ],
+  "pages": [
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/",
+      "route": "/",
+      "title": "Your workspace · Forma",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing",
+        "https://screenshot-spark-replica-8612.lovable.app/login",
+        "https://screenshot-spark-replica-8612.lovable.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Your next big thing starts smallCreate a new project and bring it to life.Create",
+          "locator": {
+            "role": "button",
+            "name": "Your next big thing starts smallCreate a new project and bring it to life.Create",
+            "css": "div > div > main > section:nth-of-type(2) > div:nth-of-type(2) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 33,
+      "findingIds": [
+        "BMA-0001",
+        "BMA-0002"
+      ],
+      "loadMs": 1504
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/login",
+      "route": "/login",
+      "title": "login · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Forgot password?",
+          "locator": {
+            "role": "button",
+            "name": "Forgot password?"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://screenshot-spark-replica-8612.lovable.app/login",
+          "fields": [
+            {
+              "name": "Email address",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "Password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(2) > div:nth-of-type(1) > form > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 17,
+      "findingIds": [],
+      "loadMs": 918
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/signup",
+      "route": "/signup",
+      "title": "signup · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/login"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://screenshot-spark-replica-8612.lovable.app/signup",
+          "fields": [
+            {
+              "name": "Full name",
+              "type": "text",
+              "label": "Full name",
+              "required": true,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "Email address",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "Password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(2) > div:nth-of-type(1) > form > button",
+            "role": "button",
+            "name": "Create your workspace"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 22,
+      "findingIds": [],
+      "loadMs": 1309
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/pricing",
+      "route": "/pricing",
+      "title": "A plan for your possibility · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/login",
+        "https://screenshot-spark-replica-8612.lovable.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "AnnualSave 20%",
+          "locator": {
+            "role": "button",
+            "name": "AnnualSave 20%",
+            "css": "div > main > div:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1068
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/settings",
+      "route": "/settings",
+      "title": "Your settings · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://screenshot-spark-replica-8612.lovable.app/settings",
+          "fields": [
+            {
+              "name": "Upload avatar",
+              "type": "file",
+              "label": "Upload avatar",
+              "required": false,
+              "locator": {
+                "label": "Upload avatar"
+              }
+            },
+            {
+              "name": "Display name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "IANA timezone",
+              "type": "text",
+              "label": "IANA timezone",
+              "required": true,
+              "locator": {
+                "label": "IANA timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div:nth-of-type(2) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 19,
+      "findingIds": [],
+      "loadMs": 1300
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/",
+      "route": "/",
+      "title": "Your workspace · Forma",
+      "status": 200,
+      "depth": 0,
+      "viewport": "mobile",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing",
+        "https://screenshot-spark-replica-8612.lovable.app/login",
+        "https://screenshot-spark-replica-8612.lovable.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Your next big thing starts smallCreate a new project and bring it to life.Create",
+          "locator": {
+            "role": "button",
+            "name": "Your next big thing starts smallCreate a new project and bring it to life.Create",
+            "css": "div > div > main > section:nth-of-type(2) > div:nth-of-type(2) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 1109
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/settings",
+      "route": "/settings",
+      "title": "Your settings · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing",
+        "https://screenshot-spark-replica-8612.lovable.app/login"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 1078
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/login",
+      "route": "/login",
+      "title": "login · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Forgot password?",
+          "locator": {
+            "role": "button",
+            "name": "Forgot password?"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://screenshot-spark-replica-8612.lovable.app/login",
+          "fields": [
+            {
+              "name": "Email address",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "Password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(2) > div:nth-of-type(1) > form > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 1149
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/signup",
+      "route": "/signup",
+      "title": "signup · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/login"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://screenshot-spark-replica-8612.lovable.app/signup",
+          "fields": [
+            {
+              "name": "Full name",
+              "type": "text",
+              "label": "Full name",
+              "required": true,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "Email address",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "Password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div:nth-of-type(2) > div:nth-of-type(1) > form > button",
+            "role": "button",
+            "name": "Create your workspace"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 13,
+      "findingIds": [],
+      "loadMs": 1375
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/pricing",
+      "route": "/pricing",
+      "title": "A plan for your possibility · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/login",
+        "https://screenshot-spark-replica-8612.lovable.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "AnnualSave 20%",
+          "locator": {
+            "role": "button",
+            "name": "AnnualSave 20%",
+            "css": "div > main > div:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 3,
+      "findingIds": [],
+      "loadMs": 1848
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Create a task",
+          "locator": {
+            "role": "button",
+            "name": "Create a task"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 39,
+      "findingIds": [],
+      "loadMs": 1043
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=zebra&sort=newest&status=all&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 0
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=newest&status=all&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=zebra&sort=newest&status=all&view=list",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 0
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=high&q=&sort=newest&status=all&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=newest&status=all&view=list",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1056
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=due&status=all&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 586
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=DESIGN&sort=due&status=all&view=list",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark <b>Bold bma-56e7cc</b> as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark <b>Bold bma-56e7cc</b> as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(3) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 1303
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=board",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=all&view=list",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark <b>Bold bma-56e7cc</b> as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark <b>Bold bma-56e7cc</b> as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+            "css": "div > main > div:nth-of-type(4) > section:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccDescribe zebra bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccDescribe zebra bma-56e7ccurgentbmadesign",
+            "css": "div > main > div:nth-of-type(4) > section:nth-of-type(3) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 618
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=todo&view=board",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Past task bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Past task bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Past task bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "Past task bma-56e7cc"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 592
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=priority&status=all&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Past task bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Past task bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Past task bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "Past task bma-56e7cc"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark <b>Bold bma-56e7cc</b> as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark <b>Bold bma-56e7cc</b> as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(4) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 1297
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=due&status=all&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=priority&status=all&view=list",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Past task bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Past task bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Past task bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "Past task bma-56e7cc"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccurgentbmadesign",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(3) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark <b>Bold bma-56e7cc</b> as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark <b>Bold bma-56e7cc</b> as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+            "css": "div > div > main > div:nth-of-type(4) > div:nth-of-type(4) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Double enter bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Double enter bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Double enter bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "Double enter bma-56e7cc"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1255
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=due&status=all&view=board",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=due&status=all&view=list",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Past task bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Past task bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Past task bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "Past task bma-56e7cc"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Double enter bma-56e7cc as Done",
+          "locator": {
+            "role": "button",
+            "name": "Mark Double enter bma-56e7cc as Done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Double enter bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "Double enter bma-56e7cc"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark Task one O'Brien bma-56e7cc as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark Task one O'Brien bma-56e7cc as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Task one O'Brien bma-56e7ccDescribe zebra bma-56e7ccurgentbmadesign",
+          "locator": {
+            "role": "button",
+            "name": "Task one O'Brien bma-56e7ccDescribe zebra bma-56e7ccurgentbmadesign",
+            "css": "div > main > div:nth-of-type(4) > section:nth-of-type(3) > div:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Mark <b>Bold bma-56e7cc</b> as Todo",
+          "locator": {
+            "role": "button",
+            "name": "Mark <b>Bold bma-56e7cc</b> as Todo"
+          }
+        },
+        {
+          "role": "button",
+          "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+          "locator": {
+            "role": "button",
+            "name": "<b>Bold bma-56e7cc</b>Ελένη 测试 مريم bma-56e7cc",
+            "css": "div > main > div:nth-of-type(4) > section:nth-of-type(3) > div:nth-of-type(3) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1281
+    },
+    {
+      "url": "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a?priority=all&q=&sort=newest&status=in_progress&view=list",
+      "route": "/projects/:id",
+      "title": "Your project · Forma",
+      "status": 200,
+      "depth": 1,
+      "source": "https://screenshot-spark-replica-8612.lovable.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://screenshot-spark-replica-8612.lovable.app/",
+        "https://screenshot-spark-replica-8612.lovable.app/settings",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/46765895-b304-46a6-ba45-d4b739f4e801",
+        "https://screenshot-spark-replica-8612.lovable.app/projects/7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+        "https://screenshot-spark-replica-8612.lovable.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskN",
+          "locator": {
+            "role": "button",
+            "name": "New taskN",
+            "css": "div > div > main > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter status",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter status"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Filter priority",
+          "locator": {
+            "role": "combobox",
+            "name": "Filter priority"
+          }
+        },
+        {
+          "role": "combobox",
+          "name": "Sort tasks",
+          "locator": {
+            "role": "combobox",
+            "name": "Sort tasks"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Dismiss",
+          "locator": {
+            "role": "button",
+            "name": "Dismiss"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1378
+    }
+  ],
+  "accessibility": []
+}

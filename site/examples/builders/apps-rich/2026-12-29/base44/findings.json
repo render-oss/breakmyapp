@@ -1,0 +1,1769 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.5",
+    "runId": "2026-12-29_20-04-45",
+    "target": "https://fantastic-sprint-flow-hq.base44.app/",
+    "startedAt": "2026-12-29T20:04:45.604Z",
+    "finishedAt": "2026-12-29T20:19:27.208Z",
+    "durationMs": 881604,
+    "pages": 9,
+    "interactions": 424,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 9007199254740991,
+      "maxActions": 9007199254740991,
+      "maxDepth": 9007199254740991,
+      "timeoutMs": 600000
+    },
+    "unlimited": true,
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 3,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 3,
+      "suspected": 1,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 85,
+      "pages": 9,
+      "interactions": 424
+    },
+    "timeToFirstFindingMs": 540151,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"New taskNew\""
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"New taskNew\""
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"New taskNew\""
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "no page the crawl reached showed a button it reads as delete, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "the form sent nothing to save"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [
+          "/forgot-password"
+        ],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/register",
+            "reason": "the plain address it compares with was not accepted here"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/",
+          "/pricing",
+          "/login",
+          "/register",
+          "/forgot-password",
+          "/projects/:id",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/",
+            "reason": "\"Active0\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the items past the first 4 in \"Project actions\" were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Project actions\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"List view\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Board view\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Export tasks as CSV\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"New taskNew\" could not be clicked"
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Sign out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/",
+            "reason": "\"Active0\" could not be clicked"
+          },
+          {
+            "route": "/",
+            "reason": "\"New project\" opened a dialog, so the reload check did not compare what the browser stores"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Sign out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the items past the first 4 in \"Project actions\" were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Project actions\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"List view\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Board view\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Export tasks as CSV\" could not be clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"New taskNew\" could not be clicked"
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Sign out\""
+          }
+        ]
+      }
+    ],
+    "rateLimitedRequests": [
+      "GET /api/apps/:id/entities/Comment/v2/list",
+      "GET /api/apps/:id/entities/Project/count",
+      "GET /api/apps/:id/entities/Project/v2/list",
+      "GET /api/apps/:id/entities/Task/count",
+      "GET /api/apps/:id/entities/Task/v2/list",
+      "GET /api/apps/:id/entities/UserSettings/v2/list",
+      "POST /api/apps/:id/entities/Task/aggregate"
+    ],
+    "unattributedWrites": [
+      "POST /api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "POST /api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/reset-password-request",
+      "POST /api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/UploadPrivateFile",
+      "POST /api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl"
+    ],
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 143 steps · 218 actions · 5 reviews (0 rejected) · 7 pages surveyed · 11991k tokens (11946k in, 11497k cached, 46k out) · est. $2.78 · $0.93 per confirmed finding (3) · stopped: the agent finished",
+    "agentTokens": {
+      "input": 14259,
+      "cachedInput": 11497047,
+      "cacheWrite": 434348,
+      "output": 45692,
+      "total": 11991346
+    },
+    "agentCostUsd": 2.777521,
+    "agentConfirmed": 3,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [
+    {
+      "id": "BMA-0001",
+      "title": "Unsent comment draft from one task is prefilled in another task's comment box",
+      "category": "interaction",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b3412676d28b6fe86f38892",
+      "route": "/projects/:id",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Open task A, type a comment without sending, press Escape, open task B: A's draft is in B's comment box.",
+      "expected": "Opening another task shows an empty comment box with Comment disabled.",
+      "actual": "After typing a draft on 'Zed high', pressing Escape, and opening 'Test title', the draft is in that task's comment box and Comment is enabled.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b3412676d28b6fe86f38892",
+          "description": "/projects/6b3412676d28b6fe86f38892"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Zed high bma-6b51d8high0",
+            "css": "main > div > div:nth-of-type(2) > ul > li:nth-of-type(4) > button"
+          },
+          "description": "click \"Zed high bma-6b51d8high0\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "New comment"
+          },
+          "value": "Draft comment zed bma-6b51d8",
+          "description": "fill New comment \"Draft comment zed bma-6b51d8\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Test title bma-6b51d8Test message written by BreakMyApp (bma-6b51d8).Test value ",
+            "css": "main > div > div:nth-of-type(2) > ul > li:nth-of-type(1) > button"
+          },
+          "description": "click \"Test title bma-6b51d8Test message written by BreakMyApp (bma-6b51d8).Test value \""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0001-retry1.png",
+        "marked": "screenshots/BMA-0001-retry1-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The button \"Comment\" is enabled"
+      },
+      "timestamp": "2026-12-29T20:13:45.755Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context with the session's cookies and local storage. It did not reproduce without them, so it depends on stored state. The first context it was seen in did not reproduce; this one did."
+      },
+      "assertion": {
+        "kind": "element_state",
+        "value": "enabled",
+        "element": {
+          "role": "button",
+          "name": "Comment",
+          "css": "div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(3) > form > button"
+        }
+      },
+      "signature": "agent:/projects/:id:unsent comment draft from one task is prefilled in another task's comment box",
+      "proof": {
+        "line": "Expected: Opening another task shows an empty comment box with Comment disabled. After the steps, the button \"Comment\" was enabled, and right before the last step, no visible element matched the button \"Comment\".",
+        "observed": [
+          "the button \"Comment\" was enabled"
+        ],
+        "before": [
+          "no visible element matched the button \"Comment\""
+        ],
+        "replays": 2,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "A comment box belongs to the task it is shown on, so text typed for one task should not be prefilled on another, where Comment would post it to the wrong task."
+      },
+      "impact": "wrong_information"
+    },
+    {
+      "id": "BMA-0002",
+      "title": "Archiving a project leaves its tasks in the dashboard's Open tasks, Completed and Overdue totals",
+      "category": "interaction",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/",
+      "route": "/",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Restore the project, go to the dashboard, archive it via its card menu.",
+      "expected": "After archiving the only project with tasks, Open tasks, Completed and Overdue show 0, matching the active project cards (all 0 open · 0 done).",
+      "actual": "After archiving, Active projects drops to 3 and every active card shows 0 open · 0 done, but the tiles still show Open tasks 3, Completed 1, Overdue 1.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b3412676d28b6fe86f38892",
+          "description": "/projects/6b3412676d28b6fe86f38892"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Restore project"
+          },
+          "description": "click \"Restore project\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "All projects"
+          },
+          "description": "click \"All projects\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Project actions for Renamed bma-6b51d8"
+          },
+          "description": "click \"Project actions for Renamed bma-6b51d8\""
+        },
+        {
+          "kind": "press",
+          "value": "ArrowDown",
+          "description": "press ArrowDown"
+        },
+        {
+          "kind": "press",
+          "value": "ArrowDown",
+          "description": "press ArrowDown"
+        },
+        {
+          "kind": "press",
+          "value": "Enter",
+          "description": "press Enter"
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0002.png",
+        "marked": "screenshots/BMA-0002-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The page shows \"ACTIVE PROJECTS 3 OPEN TASKS 3 COMPLETED 1 OVERDUE 1\"; \"1\" is visible"
+      },
+      "timestamp": "2026-12-29T20:14:40.601Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "assertion": {
+        "kind": "all",
+        "value": "",
+        "all": [
+          {
+            "kind": "visible_text",
+            "value": "ACTIVE PROJECTS 3 OPEN TASKS 3 COMPLETED 1 OVERDUE 1"
+          },
+          {
+            "kind": "element_state",
+            "value": "visible",
+            "element": {
+              "text": "1"
+            }
+          }
+        ]
+      },
+      "signature": "agent:/:archiving a project leaves its tasks in the dashboard's open tasks, completed and overdue totals",
+      "proof": {
+        "line": "Expected: After archiving the only project with tasks, Open tasks, Completed and Overdue show 0, matching the active project cards (all 0 open · 0 done). After the steps, the page showed \"ACTIVE PROJECTS 3 OPEN TASKS 3 COMPLETED 1 OVERDUE 1\"; \"1\" was visible, and right before the last step, the page did not show \"ACTIVE PROJECTS 3 OPEN TASKS 3 COMPLETED 1 OVERDUE 1\".",
+        "observed": [
+          "the page showed \"ACTIVE PROJECTS 3 OPEN TASKS 3 COMPLETED 1 OVERDUE 1\"",
+          "\"1\" was visible"
+        ],
+        "before": [
+          "the page did not show \"ACTIVE PROJECTS 3 OPEN TASKS 3 COMPLETED 1 OVERDUE 1\"",
+          "\"1\" was visible"
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The tiles sit beside 'Active projects', which drops on archive, and every remaining active project card shows 0 open and 0 done, so the totals should equal their sum."
+      },
+      "impact": "wrong_information"
+    },
+    {
+      "id": "BMA-0003",
+      "title": "Creating a task due in a future year shows its date without the year",
+      "category": "interaction",
+      "severity": "medium",
+      "confidence": "low",
+      "status": "suspected",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b341265cdb194dac25ba54a",
+      "route": "/projects/:id",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Press n, enter a title and due date 2031-03-09, create.",
+      "expected": "A task due 2031-03-09 shows the year, for example 'Mar 9, 2031'.",
+      "actual": "The task list shows only 'Mar 9' for a task due 2031-03-09, so it reads as a date in the current year.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b341265cdb194dac25ba54a",
+          "description": "/projects/6b341265cdb194dac25ba54a"
+        },
+        {
+          "kind": "press",
+          "value": "n",
+          "description": "press n"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "Far future bma-6b51d8",
+          "description": "fill Title \"Far future bma-6b51d8\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2031-03-09",
+          "description": "fill Due date (optional) \"2031-03-09\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "div:nth-of-type(3) > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0003.png",
+        "console": [],
+        "network": [],
+        "summary": "The task list shows only 'Mar 9' for a task due 2031-03-09, so it reads as a date in the current year."
+      },
+      "timestamp": "2026-12-29T20:18:50.067Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": false,
+        "note": "The steps ran in a fresh browser context, but the failure did not occur again. It may depend on state or timing."
+      },
+      "assertion": {
+        "kind": "all",
+        "value": "",
+        "all": [
+          {
+            "kind": "visible_text",
+            "value": "Mar 9 Medium"
+          },
+          {
+            "kind": "element_state",
+            "value": "visible",
+            "element": {
+              "text": "Mar 9"
+            }
+          }
+        ]
+      },
+      "signature": "agent:/projects/:id:creating a task due in a future year shows its date without the year",
+      "proof": {
+        "line": "Expected: A task due 2031-03-09 shows the year, for example 'Mar 9, 2031'. The check already held right before the last step in 2 of 2 replays (the page showed \"Mar 9 Medium\"; \"Mar 9\" was visible), so the last step did not cause it. The page was like that before; dismiss it unless an earlier step is the bug.",
+        "observed": [
+          "the page showed \"Mar 9 Medium\"",
+          "\"Mar 9\" was visible"
+        ],
+        "before": [
+          "the page showed \"Mar 9 Medium\"",
+          "\"Mar 9\" was visible"
+        ],
+        "replays": 2,
+        "shown": 0,
+        "suspected": "The check already held right before the last step in 2 of 2 replays (the page showed \"Mar 9 Medium\"; \"Mar 9\" was visible), so the last step did not cause it. The page was like that before; dismiss it unless an earlier step is the bug."
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The form takes full YYYY-MM-DD dates, and by convention a date outside the current year shows its year so it isn't mistaken for this or next March."
+      },
+      "impact": "wrong_information"
+    },
+    {
+      "id": "BMA-0004",
+      "title": "Task list omits the year for due dates in a future year",
+      "category": "interaction",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b341265cdb194dac25ba54a",
+      "route": "/projects/:id",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Press n, enter a title and due date 2033-04-11, create.",
+      "expected": "A task due 2033-04-11 shows the year, for example 'Apr 11, 2033'.",
+      "actual": "The task due 2033-04-11 is listed as 'Apr 11' with no year, so it looks the same as a task due on April 11 of any other year.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b341265cdb194dac25ba54a",
+          "description": "/projects/6b341265cdb194dac25ba54a"
+        },
+        {
+          "kind": "press",
+          "value": "n",
+          "description": "press n"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "Year check bma-6b51d8",
+          "description": "fill Title \"Year check bma-6b51d8\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2033-04-11",
+          "description": "fill Due date (optional) \"2033-04-11\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "div:nth-of-type(3) > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0004.png",
+        "marked": "screenshots/BMA-0004-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The page shows \"Apr 11 Medium\"; The last step adds 1 visible element that match \"Apr 11\""
+      },
+      "timestamp": "2026-12-29T20:19:06.059Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context."
+      },
+      "assertion": {
+        "kind": "all",
+        "value": "",
+        "all": [
+          {
+            "kind": "visible_text",
+            "value": "Apr 11 Medium"
+          },
+          {
+            "kind": "element_count",
+            "value": "1",
+            "element": {
+              "text": "Apr 11"
+            }
+          }
+        ]
+      },
+      "signature": "agent:/projects/:id:task list omits the year for due dates in a future year",
+      "proof": {
+        "line": "Expected: A task due 2033-04-11 shows the year, for example 'Apr 11, 2033'. After the steps, the page showed \"Apr 11 Medium\"; the last step added 1 visible element that match \"Apr 11\", and right before the last step, 1 visible element matched \"Apr 11\".",
+        "observed": [
+          "the page showed \"Apr 11 Medium\"",
+          "the last step added 1 visible element that match \"Apr 11\""
+        ],
+        "before": [
+          "the page showed \"Apr 11 Medium\"",
+          "1 visible element matched \"Apr 11\""
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "The form takes full YYYY-MM-DD dates, and by convention a date outside the current year shows its year so it isn't mistaken for this or next April."
+      },
+      "impact": "wrong_information"
+    }
+  ],
+  "pages": [
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/",
+      "route": "/",
+      "title": "Dashboard — Cadence",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project",
+            "css": "div > div > main > div > header > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active0",
+          "locator": {
+            "role": "button",
+            "name": "Active0"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived0",
+          "locator": {
+            "role": "button",
+            "name": "Archived0"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project",
+            "css": "div > main > div > section > div:nth-of-type(2) > button"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 42,
+      "findingIds": [
+        "BMA-0002"
+      ],
+      "loadMs": 2038
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/pricing",
+      "route": "/pricing",
+      "title": "Plans & pricing — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/login",
+        "https://fantastic-sprint-flow-hq.base44.app/register"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual−17%",
+          "locator": {
+            "role": "button",
+            "name": "Annual−17%"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 1159
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/login",
+      "route": "/login",
+      "title": "Sign in — Cadence",
+      "status": 200,
+      "depth": 2,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/pricing",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/forgot-password",
+        "https://fantastic-sprint-flow-hq.base44.app/register"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Continue with Google",
+          "locator": {
+            "role": "button",
+            "name": "Continue with Google"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://fantastic-sprint-flow-hq.base44.app/login",
+          "fields": [
+            {
+              "name": "login-email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "login-password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > div:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 15,
+      "findingIds": [],
+      "loadMs": 1076
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/register",
+      "route": "/register",
+      "title": "Create your account — Cadence",
+      "status": 200,
+      "depth": 2,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/pricing",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/login"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Continue with Google",
+          "locator": {
+            "role": "button",
+            "name": "Continue with Google"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://fantastic-sprint-flow-hq.base44.app/register",
+          "fields": [
+            {
+              "name": "register-name",
+              "type": "text",
+              "label": "Full name",
+              "required": true,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "register-email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "register-password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            },
+            {
+              "name": "register-confirm",
+              "type": "password",
+              "label": "Confirm password",
+              "required": true,
+              "locator": {
+                "label": "Confirm password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > div:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 23,
+      "findingIds": [],
+      "loadMs": 1100
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/forgot-password",
+      "route": "/forgot-password",
+      "title": "Reset your password — Cadence",
+      "status": 200,
+      "depth": 3,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/login",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/login"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://fantastic-sprint-flow-hq.base44.app/forgot-password",
+          "fields": [
+            {
+              "name": "forgot-email",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > div:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Send reset link"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [],
+      "loadMs": 967
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b3412676d28b6fe86f38892",
+      "route": "/projects/:id",
+      "title": "Project — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project actions",
+          "locator": {
+            "role": "button",
+            "name": "Project actions"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskNew",
+          "locator": {
+            "role": "button",
+            "name": "New taskNew",
+            "css": "div > main > div > div:nth-of-type(1) > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List view",
+          "locator": {
+            "role": "button",
+            "name": "List view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board view",
+          "locator": {
+            "role": "button",
+            "name": "Board view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export tasks as CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export tasks as CSV"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Sort: Newest",
+            "Sort: Due date",
+            "Sort: Priority"
+          ]
+        }
+      ],
+      "interactions": 161,
+      "findingIds": [
+        "BMA-0001"
+      ],
+      "loadMs": 1402
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b341265cdb194dac25ba54a",
+      "route": "/projects/:id",
+      "title": "Project — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project actions",
+          "locator": {
+            "role": "button",
+            "name": "Project actions"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskNew",
+          "locator": {
+            "role": "button",
+            "name": "New taskNew",
+            "css": "div > main > div > div:nth-of-type(1) > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List view",
+          "locator": {
+            "role": "button",
+            "name": "List view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board view",
+          "locator": {
+            "role": "button",
+            "name": "Board view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export tasks as CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export tasks as CSV"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Sort: Newest",
+            "Sort: Due date",
+            "Sort: Priority"
+          ]
+        }
+      ],
+      "interactions": 33,
+      "findingIds": [
+        "BMA-0003",
+        "BMA-0004"
+      ],
+      "loadMs": 1212
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/settings",
+      "route": "/settings",
+      "title": "Settings — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Upload avatar",
+          "locator": {
+            "role": "button",
+            "name": "Upload avatar"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://fantastic-sprint-flow-hq.base44.app/settings",
+          "fields": [
+            {
+              "name": "Upload avatar",
+              "type": "file",
+              "label": "Upload avatar",
+              "required": false,
+              "locator": {
+                "label": "Upload avatar"
+              }
+            },
+            {
+              "name": "display-name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > div:nth-of-type(5) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 19,
+      "findingIds": [],
+      "loadMs": 1265
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/",
+      "route": "/",
+      "title": "Dashboard — Cadence",
+      "status": 200,
+      "depth": 0,
+      "viewport": "mobile",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing",
+        "https://fantastic-sprint-flow-hq.base44.app/projects/6b3412676d28b6fe86f38892",
+        "https://fantastic-sprint-flow-hq.base44.app/projects/6b341265cdb194dac25ba54a"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Open menu",
+          "locator": {
+            "role": "button",
+            "name": "Open menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active2",
+          "locator": {
+            "role": "button",
+            "name": "Active2"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived0",
+          "locator": {
+            "role": "button",
+            "name": "Archived0"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project actions for O'Brien bma-6b51d8",
+          "locator": {
+            "role": "button",
+            "name": "Project actions for O'Brien bma-6b51d8"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project actions for Test User bma-6b51d8",
+          "locator": {
+            "role": "button",
+            "name": "Project actions for Test User bma-6b51d8"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 16,
+      "findingIds": [],
+      "loadMs": 1374
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b3412676d28b6fe86f38892",
+      "route": "/projects/:id",
+      "title": "Project — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Open menu",
+          "locator": {
+            "role": "button",
+            "name": "Open menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project actions",
+          "locator": {
+            "role": "button",
+            "name": "Project actions"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New taskNew",
+          "locator": {
+            "role": "button",
+            "name": "New taskNew",
+            "css": "div > main > div > div:nth-of-type(1) > div:nth-of-type(1) > button"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List view",
+          "locator": {
+            "role": "button",
+            "name": "List view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board view",
+          "locator": {
+            "role": "button",
+            "name": "Board view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export tasks as CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export tasks as CSV"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Test title bma-6b51d8Test message written by BreakMyApp (bma-6b51d8).Test value ",
+          "locator": {
+            "role": "button",
+            "name": "Test title bma-6b51d8Test message written by BreakMyApp (bma-6b51d8).Test value ",
+            "css": "main > div > div:nth-of-type(2) > ul > li > button"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Sort: Newest",
+            "Sort: Due date",
+            "Sort: Priority"
+          ]
+        }
+      ],
+      "interactions": 37,
+      "findingIds": [],
+      "loadMs": 1212
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/settings",
+      "route": "/settings",
+      "title": "Settings — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Open menu",
+          "locator": {
+            "role": "button",
+            "name": "Open menu"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1151
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/login",
+      "route": "/login",
+      "title": "Sign in — Cadence",
+      "status": 200,
+      "depth": 2,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/pricing",
+      "viewport": "mobile",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/forgot-password",
+        "https://fantastic-sprint-flow-hq.base44.app/register"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Continue with Google",
+          "locator": {
+            "role": "button",
+            "name": "Continue with Google"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://fantastic-sprint-flow-hq.base44.app/login",
+          "fields": [
+            {
+              "name": "login-email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "login-password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > div:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [],
+      "loadMs": 1098
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/pricing",
+      "route": "/pricing",
+      "title": "Plans & pricing — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "mobile",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/login",
+        "https://fantastic-sprint-flow-hq.base44.app/register"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual−17%",
+          "locator": {
+            "role": "button",
+            "name": "Annual−17%"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1072
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/register",
+      "route": "/register",
+      "title": "Create your account — Cadence",
+      "status": 200,
+      "depth": 2,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/pricing",
+      "viewport": "mobile",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/login"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Continue with Google",
+          "locator": {
+            "role": "button",
+            "name": "Continue with Google"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://fantastic-sprint-flow-hq.base44.app/register",
+          "fields": [
+            {
+              "name": "register-name",
+              "type": "text",
+              "label": "Full name",
+              "required": true,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "register-email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "register-password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            },
+            {
+              "name": "register-confirm",
+              "type": "password",
+              "label": "Confirm password",
+              "required": true,
+              "locator": {
+                "label": "Confirm password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > div:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 16,
+      "findingIds": [],
+      "loadMs": 1076
+    },
+    {
+      "url": "https://fantastic-sprint-flow-hq.base44.app/projects/6b3413e48468bf287dc56b24",
+      "route": "/projects/:id",
+      "title": "Project — Cadence",
+      "status": 200,
+      "depth": 1,
+      "source": "https://fantastic-sprint-flow-hq.base44.app/",
+      "viewport": "desktop",
+      "links": [
+        "https://fantastic-sprint-flow-hq.base44.app/",
+        "https://fantastic-sprint-flow-hq.base44.app/settings",
+        "https://fantastic-sprint-flow-hq.base44.app/pricing"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Sign out",
+          "locator": {
+            "role": "button",
+            "name": "Sign out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project actions",
+          "locator": {
+            "role": "button",
+            "name": "Project actions"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Restore project",
+          "locator": {
+            "role": "button",
+            "name": "Restore project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List view",
+          "locator": {
+            "role": "button",
+            "name": "List view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board view",
+          "locator": {
+            "role": "button",
+            "name": "Board view"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export tasks as CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export tasks as CSV"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Sort: Newest",
+            "Sort: Due date",
+            "Sort: Priority"
+          ]
+        }
+      ],
+      "interactions": 25,
+      "findingIds": [],
+      "loadMs": 1234
+    }
+  ],
+  "accessibility": []
+}

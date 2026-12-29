@@ -1,0 +1,1648 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.5",
+    "runId": "2026-12-29_22-19-23",
+    "target": "https://team-task-and-sprint-workspace.replit.app/",
+    "startedAt": "2026-12-29T22:19:23.918Z",
+    "finishedAt": "2026-12-29T22:31:57.613Z",
+    "durationMs": 753695,
+    "pages": 11,
+    "interactions": 287,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 9007199254740991,
+      "maxActions": 9007199254740991,
+      "maxDepth": 9007199254740991,
+      "timeoutMs": 600000
+    },
+    "unlimited": true,
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 0,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 100,
+      "pages": 11,
+      "interactions": 287
+    },
+    "timeToFirstFindingMs": null,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Edit\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Edit\""
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"Edit\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form could not be filled in"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "no delete button there belongs to a record the run created"
+          },
+          {
+            "route": "/",
+            "reason": "no delete button there belongs to a record the run created"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no date field that takes typed text, by its type or its English name or label"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/signup",
+            "reason": "/signup now sends the run on to /dashboard"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete O'Brien bma-23d140\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete Test User bma-23d140\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the one-click controls past the first 4 were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Add with details\" could not be clicked"
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete O'Brien bma-23d140\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Delete Test User bma-23d140\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the one-click controls past the first 4 were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Add with details\" could not be clicked"
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 132 steps · 157 actions · 2 reviews (2 rejected) · 6 pages surveyed · 8787k tokens (8754k in, 8424k cached, 33k out) · est. $2.02 · no confirmed findings · stopped: the agent finished",
+    "agentTokens": {
+      "input": 6136,
+      "cachedInput": 8424121,
+      "cacheWrite": 323589,
+      "output": 32843,
+      "total": 8786689
+    },
+    "agentCostUsd": 2.0232816000000002,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [],
+  "pages": [
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/",
+      "route": "/",
+      "title": "Log in · Taskspace",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/signup",
+        "https://team-task-and-sprint-workspace.replit.app/pricing"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 9,
+      "findingIds": [],
+      "loadMs": 1805,
+      "redirectedTo": "https://team-task-and-sprint-workspace.replit.app/login"
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/signup",
+      "route": "/signup",
+      "title": "Sign up · Taskspace",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-and-sprint-workspace.replit.app/login",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/login",
+        "https://team-task-and-sprint-workspace.replit.app/pricing"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Full name",
+              "required": false,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 12,
+      "findingIds": [],
+      "loadMs": 1770
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Taskspace",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-and-sprint-workspace.replit.app/login",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/",
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual",
+          "locator": {
+            "role": "button",
+            "name": "Annual"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 3,
+      "findingIds": [],
+      "loadMs": 1795
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "route": "/dashboard",
+      "title": "Dashboard · Taskspace",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-and-sprint-workspace.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active0",
+          "locator": {
+            "role": "button",
+            "name": "Active0",
+            "css": "div > main > section > div:nth-of-type(1) > div > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived0",
+          "locator": {
+            "role": "button",
+            "name": "Archived0",
+            "css": "div > main > section > div:nth-of-type(1) > div > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 35,
+      "findingIds": [],
+      "loadMs": 1787
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/9",
+      "route": "/projects/:id",
+      "title": "O'Brien bma-23d140 · Taskspace",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit",
+          "locator": {
+            "role": "button",
+            "name": "Edit"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete",
+          "locator": {
+            "role": "button",
+            "name": "Delete"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Add with details",
+          "locator": {
+            "role": "button",
+            "name": "Add with details"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/9",
+          "fields": [
+            {
+              "name": "New task title",
+              "type": "text",
+              "label": "New task title",
+              "required": false,
+              "locator": {
+                "label": "New task title"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Newest first",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 29,
+      "findingIds": [],
+      "loadMs": 2448
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/8",
+      "route": "/projects/:id",
+      "title": "Test User bma-23d140 · Taskspace",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit",
+          "locator": {
+            "role": "button",
+            "name": "Edit"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete",
+          "locator": {
+            "role": "button",
+            "name": "Delete"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Add with details",
+          "locator": {
+            "role": "button",
+            "name": "Add with details"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/8",
+          "fields": [
+            {
+              "name": "New task title",
+              "type": "text",
+              "label": "New task title",
+              "required": false,
+              "locator": {
+                "label": "New task title"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Newest first",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 29,
+      "findingIds": [],
+      "loadMs": 1809
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/settings",
+      "route": "/settings",
+      "title": "Settings · Taskspace",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-and-sprint-workspace.replit.app/signup",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Upload image",
+          "locator": {
+            "role": "button",
+            "name": "Upload image"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > section:nth-of-type(2) > form > div:nth-of-type(3) > button",
+            "role": "button",
+            "name": "Save settings"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 19,
+      "findingIds": [],
+      "loadMs": 1489
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/",
+      "route": "/",
+      "title": "Dashboard · Taskspace",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings",
+        "https://team-task-and-sprint-workspace.replit.app/projects/9",
+        "https://team-task-and-sprint-workspace.replit.app/projects/8"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active2",
+          "locator": {
+            "role": "button",
+            "name": "Active2",
+            "css": "div > main > section > div > div > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived0",
+          "locator": {
+            "role": "button",
+            "name": "Archived0",
+            "css": "div > main > section > div > div > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit O'Brien bma-23d140",
+          "locator": {
+            "role": "button",
+            "name": "Edit O'Brien bma-23d140",
+            "css": "main > section > ul > li:nth-of-type(1) > div:nth-of-type(3) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive O'Brien bma-23d140",
+          "locator": {
+            "role": "button",
+            "name": "Archive O'Brien bma-23d140",
+            "css": "main > section > ul > li:nth-of-type(1) > div:nth-of-type(3) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete O'Brien bma-23d140",
+          "locator": {
+            "role": "button",
+            "name": "Delete O'Brien bma-23d140",
+            "css": "main > section > ul > li:nth-of-type(1) > div:nth-of-type(3) > button:nth-of-type(3)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit O'Brien bma-23d140",
+          "locator": {
+            "role": "button",
+            "name": "Edit O'Brien bma-23d140",
+            "css": "main > section > ul > li:nth-of-type(2) > div:nth-of-type(3) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive O'Brien bma-23d140",
+          "locator": {
+            "role": "button",
+            "name": "Archive O'Brien bma-23d140",
+            "css": "main > section > ul > li:nth-of-type(2) > div:nth-of-type(3) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete O'Brien bma-23d140",
+          "locator": {
+            "role": "button",
+            "name": "Delete O'Brien bma-23d140",
+            "css": "main > section > ul > li:nth-of-type(2) > div:nth-of-type(3) > button:nth-of-type(3)"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1855,
+      "redirectedTo": "https://team-task-and-sprint-workspace.replit.app/dashboard"
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/signup",
+      "route": "/signup",
+      "title": "Sign up · Taskspace",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-and-sprint-workspace.replit.app/login",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/login",
+        "https://team-task-and-sprint-workspace.replit.app/pricing"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Full name",
+              "required": false,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 11,
+      "findingIds": [],
+      "loadMs": 1655
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/9",
+      "route": "/projects/:id",
+      "title": "O'Brien bma-23d140 · Taskspace",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1864
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/settings",
+      "route": "/settings",
+      "title": "Settings · Taskspace",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-and-sprint-workspace.replit.app/signup",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Upload image",
+          "locator": {
+            "role": "button",
+            "name": "Upload image"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": false,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > section:nth-of-type(2) > form > div:nth-of-type(3) > button",
+            "role": "button",
+            "name": "Save settings"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 1695
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "route": "/dashboard",
+      "title": "Dashboard · Taskspace",
+      "status": 200,
+      "depth": 2,
+      "source": "https://team-task-and-sprint-workspace.replit.app/signup",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active0",
+          "locator": {
+            "role": "button",
+            "name": "Active0",
+            "css": "div > main > section > div:nth-of-type(1) > div > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived0",
+          "locator": {
+            "role": "button",
+            "name": "Archived0",
+            "css": "div > main > section > div:nth-of-type(1) > div > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 15,
+      "findingIds": [],
+      "loadMs": 1867
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Taskspace",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-and-sprint-workspace.replit.app/login",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/",
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual",
+          "locator": {
+            "role": "button",
+            "name": "Annual"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 1723
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/8",
+      "route": "/projects/:id",
+      "title": "Test User bma-23d140 · Taskspace",
+      "status": 200,
+      "depth": 3,
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1681
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/login",
+      "route": "/login",
+      "title": "Log in · Taskspace",
+      "status": 200,
+      "depth": 1,
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/signup",
+        "https://team-task-and-sprint-workspace.replit.app/pricing"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": false,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": false,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 1705
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/12",
+      "route": "/projects/:id",
+      "title": "Alpha bma-23d140 · Taskspace",
+      "depth": 1,
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit",
+          "locator": {
+            "role": "button",
+            "name": "Edit"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete",
+          "locator": {
+            "role": "button",
+            "name": "Delete"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Add with details",
+          "locator": {
+            "role": "button",
+            "name": "Add with details"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/12",
+          "fields": [
+            {
+              "name": "New task title",
+              "type": "text",
+              "label": "New task title",
+              "required": false,
+              "locator": {
+                "label": "New task title"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Newest first",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 106,
+      "findingIds": [],
+      "loadMs": 732
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/13",
+      "route": "/projects/:id",
+      "title": "<b>Bold bma-23d140.3</b> · Taskspace",
+      "status": 200,
+      "depth": 1,
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit",
+          "locator": {
+            "role": "button",
+            "name": "Edit"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete",
+          "locator": {
+            "role": "button",
+            "name": "Delete"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Add with details",
+          "locator": {
+            "role": "button",
+            "name": "Add with details"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/13",
+          "fields": [
+            {
+              "name": "New task title",
+              "type": "text",
+              "label": "New task title",
+              "required": false,
+              "locator": {
+                "label": "New task title"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Newest first",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 2147
+    },
+    {
+      "url": "https://team-task-and-sprint-workspace.replit.app/projects/14",
+      "route": "/projects/:id",
+      "title": "Archive check bma-23d140 · Taskspace",
+      "depth": 1,
+      "source": "https://team-task-and-sprint-workspace.replit.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://team-task-and-sprint-workspace.replit.app/dashboard",
+        "https://team-task-and-sprint-workspace.replit.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Edit",
+          "locator": {
+            "role": "button",
+            "name": "Edit"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete",
+          "locator": {
+            "role": "button",
+            "name": "Delete"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Add with details",
+          "locator": {
+            "role": "button",
+            "name": "Add with details"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://team-task-and-sprint-workspace.replit.app/projects/14",
+          "fields": [
+            {
+              "name": "New task title",
+              "type": "text",
+              "label": "New task title",
+              "required": false,
+              "locator": {
+                "label": "New task title"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "All statuses",
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "All priorities",
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        {
+          "label": "Sort tasks",
+          "locator": {
+            "label": "Sort tasks"
+          },
+          "options": [
+            "Newest first",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 3,
+      "findingIds": [],
+      "loadMs": 855
+    }
+  ],
+  "accessibility": []
+}

@@ -1,0 +1,459 @@
+{
+  "runId": "2026-12-29_22-19-23",
+  "tag": "bma-23d140",
+  "origin": "https://team-task-and-sprint-workspace.replit.app",
+  "writes": [
+    {
+      "at": "2026-12-29T22:19:27.555Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/auth/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T22:19:30.055Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/auth/login",
+      "status": 401
+    },
+    {
+      "at": "2026-12-29T22:19:36.042Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "6",
+      "record": "signup/6",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:20:25.978Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects",
+      "status": 201,
+      "id": "8",
+      "record": "projects/8",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:20:29.233Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects",
+      "status": 201,
+      "id": "9",
+      "record": "projects/9",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:20:49.676Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/9",
+      "status": 200,
+      "id": "9",
+      "record": "projects/9"
+    },
+    {
+      "at": "2026-12-29T22:20:53.666Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/9",
+      "status": 200,
+      "id": "9",
+      "record": "projects/9"
+    },
+    {
+      "at": "2026-12-29T22:20:56.831Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/9",
+      "status": 200,
+      "id": "9",
+      "record": "projects/9"
+    },
+    {
+      "at": "2026-12-29T22:21:51.479Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/9",
+      "status": 200,
+      "id": "9",
+      "record": "projects/9"
+    },
+    {
+      "at": "2026-12-29T22:22:04.622Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/8",
+      "status": 200,
+      "id": "8",
+      "record": "projects/8"
+    },
+    {
+      "at": "2026-12-29T22:22:07.811Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/8",
+      "status": 200,
+      "id": "8",
+      "record": "projects/8"
+    },
+    {
+      "at": "2026-12-29T22:22:11.294Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/8",
+      "status": 200,
+      "id": "8",
+      "record": "projects/8"
+    },
+    {
+      "at": "2026-12-29T22:23:06.219Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/8",
+      "status": 200,
+      "id": "8",
+      "record": "projects/8"
+    },
+    {
+      "at": "2026-12-29T22:23:11.808Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:23:13.922Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:23:21.590Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/auth/signup",
+      "status": 409
+    },
+    {
+      "at": "2026-12-29T22:23:23.425Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "8",
+      "record": "signup/8",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:23:56.076Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:23:58.540Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:24:07.464Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects",
+      "status": 201,
+      "id": "10",
+      "record": "projects/10",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:24:10.193Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects",
+      "status": 201,
+      "id": "11",
+      "record": "projects/11",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:24:47.101Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/auth/signup",
+      "status": 201,
+      "id": "9",
+      "record": "signup/9",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:24:54.789Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects",
+      "status": 201,
+      "id": "12",
+      "record": "projects/12",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:25:03.594Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12/tasks",
+      "status": 201,
+      "id": "8",
+      "record": "tasks/8",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:25:09.520Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12/tasks",
+      "status": 201,
+      "id": "9",
+      "record": "tasks/9",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:25:18.347Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/8",
+      "status": 200,
+      "id": "8",
+      "record": "tasks/8"
+    },
+    {
+      "at": "2026-12-29T22:25:24.262Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/8",
+      "status": 200,
+      "id": "8",
+      "record": "tasks/8"
+    },
+    {
+      "at": "2026-12-29T22:25:30.621Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/9",
+      "status": 200,
+      "id": "9",
+      "record": "tasks/9"
+    },
+    {
+      "at": "2026-12-29T22:25:38.962Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/9",
+      "status": 200,
+      "id": "9",
+      "record": "tasks/9"
+    },
+    {
+      "at": "2026-12-29T22:25:43.453Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12/tasks",
+      "status": 201,
+      "id": "10",
+      "record": "tasks/10",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:25:55.630Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/9",
+      "status": 200,
+      "id": "9",
+      "record": "tasks/9"
+    },
+    {
+      "at": "2026-12-29T22:26:05.795Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/10/comments",
+      "status": 201,
+      "id": "3",
+      "record": "comments/3",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:26:10.224Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/10",
+      "status": 200,
+      "id": "10",
+      "record": "tasks/10"
+    },
+    {
+      "at": "2026-12-29T22:26:23.673Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12",
+      "status": 200,
+      "id": "12",
+      "record": "projects/12"
+    },
+    {
+      "at": "2026-12-29T22:26:32.674Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12/tasks",
+      "status": 201,
+      "id": "11",
+      "record": "tasks/11",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:26:47.200Z",
+      "method": "DELETE",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/11",
+      "status": 204,
+      "id": "11",
+      "record": "tasks/11"
+    },
+    {
+      "at": "2026-12-29T22:26:53.369Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12",
+      "status": 200,
+      "id": "12",
+      "record": "projects/12"
+    },
+    {
+      "at": "2026-12-29T22:27:16.168Z",
+      "method": "PUT",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings/avatar",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:27:21.709Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:27:30.480Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12",
+      "status": 200,
+      "id": "12",
+      "record": "projects/12"
+    },
+    {
+      "at": "2026-12-29T22:27:33.610Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/9",
+      "status": 200,
+      "id": "9",
+      "record": "tasks/9"
+    },
+    {
+      "at": "2026-12-29T22:27:50.691Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12/tasks",
+      "status": 201,
+      "id": "12",
+      "record": "projects/12"
+    },
+    {
+      "at": "2026-12-29T22:28:03.047Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/9/comments",
+      "status": 201,
+      "id": "4",
+      "record": "comments/4",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:28:28.232Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects",
+      "status": 201,
+      "id": "13",
+      "record": "projects/13",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:28:39.694Z",
+      "method": "DELETE",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/13",
+      "status": 204,
+      "id": "13",
+      "record": "projects/13"
+    },
+    {
+      "at": "2026-12-29T22:29:20.405Z",
+      "method": "DELETE",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/comments/4",
+      "status": 204,
+      "id": "4",
+      "record": "comments/4"
+    },
+    {
+      "at": "2026-12-29T22:29:31.793Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:29:43.657Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12",
+      "status": 200,
+      "id": "12",
+      "record": "projects/12"
+    },
+    {
+      "at": "2026-12-29T22:29:49.535Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12",
+      "status": 200,
+      "id": "12",
+      "record": "projects/12"
+    },
+    {
+      "at": "2026-12-29T22:30:01.247Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects",
+      "status": 201,
+      "id": "14",
+      "record": "projects/14",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:30:06.838Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/14/tasks",
+      "status": 201,
+      "id": "13",
+      "record": "tasks/13",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:30:08.761Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/14",
+      "status": 200,
+      "id": "14",
+      "record": "projects/14"
+    },
+    {
+      "at": "2026-12-29T22:30:50.436Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/9",
+      "status": 200,
+      "id": "9",
+      "record": "tasks/9"
+    },
+    {
+      "at": "2026-12-29T22:30:59.588Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/9",
+      "status": 200,
+      "id": "9",
+      "record": "tasks/9"
+    },
+    {
+      "at": "2026-12-29T22:31:14.987Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/settings",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T22:31:22.174Z",
+      "method": "POST",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/projects/12/tasks",
+      "status": 201,
+      "id": "14",
+      "record": "tasks/14",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T22:31:54.253Z",
+      "method": "PATCH",
+      "url": "https://team-task-and-sprint-workspace.replit.app/api/tasks/14",
+      "status": 200,
+      "id": "14",
+      "record": "tasks/14"
+    }
+  ]
+}
