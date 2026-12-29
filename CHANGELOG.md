@@ -2,6 +2,47 @@
 
 ## [Unreleased]
 
+## 0.6.6
+
+- Interpolated pointer movement across `DRAG_STEPS = 10` steps in `dragTo()`
+  (`src/browser/actions.ts`), exported Playwright tests (`src/report/tests.ts`),
+  and `benchmark/bugbench/probe.mjs` so distance-threshold pointer sensors such
+  as `@dnd-kit`'s `MouseSensor` (`distance: 6`) activate and update drop
+  targets across Chromium, Firefox, and WebKit (delay-gated press-and-hold
+  sensors remain uncovered), and added destructive drop-target protection
+  (`BLOCKED_DROP`, `isSafeToDrop`, `isSafeDropTarget`, `checkDrop`,
+  `ownDropLabel`, and explicit `draggable="true"` detection with live metadata
+  refresh in `currentRef`) across the crawler and AI agent
+  (`src/explorer/priority.ts`, `src/explorer/statechecks.ts`,
+  `src/explorer/discover.ts`, `src/agent/policy.ts`, `src/agent/elements.ts`,
+  `src/agent/session.ts`, `src/agent/tools.ts`, `src/core/types.ts`,
+  `docs/EMPIRICAL_HYGIENE.md`).
+- Clarified in `RUBRIC.data_loss` (`src/findings/proof.ts`), `README.md`,
+  `SYSTEM_PROMPT` (`src/agent/loop.ts`), and `REVIEW_SYSTEM`
+  (`src/agent/review.ts`) that immediate deletion when the user clicks a delete
+  or remove control without confirmation or undo is a UX choice rather than
+  `data_loss` unless the page promises confirmation or undo; re-queued earlier
+  in-scope redirected pages once when `recordSignup` first signs in
+  (`src/explorer/explore.ts`); and recorded distinct loadable, tested, in-scope
+  pages visited by `AgentSession` via
+  `Recorder.addPage(..., { crawled: false })` while keeping crawler link
+  evidence separate (`Recorder.hasCrawledPage`) and redacting secret query
+  parameters via `redactPage` (`src/core/recorder.ts`, `src/agent/session.ts`,
+  `src/core/output.ts`, `src/findings/redact.ts`, `src/mcp/server.ts`).
+- Added `benchmark/prompt-rich.md` and `BMA_SUITE` (`apps` or `apps-rich`),
+  `BMA_AI_MODEL`, `BMA_UNLIMITED`, and `BMA_AI_MAX_COST` support in
+  `benchmark/run.sh` and `.github/workflows/bench-ai.yml`, committed the four
+  local `apps-rich` apps (`antigravity`, `claude-code`, `codex`, `grok-build`)
+  and three hosted `apps-rich` configs (`base44`, `lovable`, `replit`), and
+  published the `2026-12-29` `claude-sonnet-5-6` + `claude-opus-5-6`
+  `--unlimited` (`$5` per-app cap) reports across all seven builders on both
+  `prompt.md` (`site/examples/builders/2026-12-29-sonnet/`) and
+  `prompt-rich.md` (`site/examples/builders/apps-rich/2026-12-29/`,
+  `site/index.html`, `benchmark/README.md`), including Base44's `--auth` and
+  HTTP 429 coverage caveats.
+- Pinned GitHub Action workflow examples in `README.md`, `action/README.md`,
+  and `site/index.html` to `render-oss/breakmyapp/action@v0.6.6`.
+
 ## 0.6.5
 
 - Exempted HTTP `429` (`Too Many Requests`) uniformly across detectors
