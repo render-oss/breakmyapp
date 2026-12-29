@@ -1,0 +1,836 @@
+{
+  "runId": "2026-12-29_20-05-04",
+  "tag": "bma-56e7cc",
+  "origin": "https://screenshot-spark-replica-8612.lovable.app",
+  "writes": [
+    {
+      "at": "2026-12-29T20:05:16.479Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 400,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T20:05:18.146Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 400,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T20:05:25.629Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 200,
+      "id": "24f773f6-7636-418f-942e-f796e43eda5f",
+      "record": "signup/24f773f6-7636-418f-942e-f796e43eda5f",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:05:28.044Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "signup/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:05:41.479Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:41.655Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/profiles?id=eq.4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:05:42.252Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:42.262Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:42.264Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:43.404Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:43.537Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:43.567Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:45.109Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:45.238Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:45.299Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:59.417Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 200,
+      "id": "24f773f6-7636-418f-942e-f796e43eda5f",
+      "record": "token/24f773f6-7636-418f-942e-f796e43eda5f",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:06:02.084Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "token/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:06:02.437Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:06:04.018Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857/d80e32d6-c0a3-437b-8e89-8cd32c7999ae.png",
+      "status": 200,
+      "id": "4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "record": "avatars/4f557f98-606e-47d4-98a0-cf00ffdc5857",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:06:10.862Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 422,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T20:06:12.542Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 422,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T20:06:35.477Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "signup/5726adad-d830-4862-96c3-0f448946181b",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:06:41.900Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:06:53.845Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:06:59.389Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/comments?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:14.218Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.baad923e-5186-4e34-965d-134bad9f87ea&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:07:21.357Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:25.333Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:07:29.952Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:07:39.204Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.baad923e-5186-4e34-965d-134bad9f87ea&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:07:40.343Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:07:52.273Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:07:55.383Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.d2bc7c67-4b95-4d0c-92db-4859705d6b00&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:08:04.684Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:08:11.938Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:08:33.593Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 200,
+      "id": "83990c97-c343-4bdd-854c-abdf9eb8bc0b",
+      "record": "signup/83990c97-c343-4bdd-854c-abdf9eb8bc0b",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:08:34.575Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:35.918Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:36.865Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/comments?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:40.335Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.8e193856-802c-4640-9a0b-796cb4a628c0&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:08:41.332Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:44.934Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.8e193856-802c-4640-9a0b-796cb4a628c0&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:08:46.054Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.f73685db-78cb-4794-a182-6d491ff90d5b",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:08:47.998Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.f73685db-78cb-4794-a182-6d491ff90d5b",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:08:48.620Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.f73c0510-8f96-4713-9bf5-77024f2275f1&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:08:50.996Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.f73685db-78cb-4794-a182-6d491ff90d5b&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:08:52.977Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.f73685db-78cb-4794-a182-6d491ff90d5b",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:09:00.983Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 200,
+      "id": "c828b428-8bb2-425c-bbbd-ddae075bf7b7",
+      "record": "signup/c828b428-8bb2-425c-bbbd-ddae075bf7b7",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:09:02.171Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:03.579Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:04.500Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/comments?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:07.988Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.61a8dad6-de31-417a-a191-e903bf82e21d&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:09:08.979Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:12.540Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.61a8dad6-de31-417a-a191-e903bf82e21d&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:09:13.669Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.319cbdf6-c3ca-4815-a252-05970d066c2c",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:09:15.950Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.319cbdf6-c3ca-4815-a252-05970d066c2c",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:09:16.559Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.73de198e-b11a-4049-b88c-c3025c7c68d4&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:09:19.012Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.319cbdf6-c3ca-4815-a252-05970d066c2c&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:09:21.346Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.319cbdf6-c3ca-4815-a252-05970d066c2c",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:09:38.566Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:09:44.670Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:09:56.853Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 200,
+      "id": "b3d5caf7-fa46-4d20-9b38-61a4028895a3",
+      "record": "signup/b3d5caf7-fa46-4d20-9b38-61a4028895a3",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:09:57.851Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:59.427Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:00.369Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/comments?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:04.062Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.6f59df89-6183-4a85-87b2-05760e70deed&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:10:05.058Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:08.507Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.6f59df89-6183-4a85-87b2-05760e70deed&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:10:09.687Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.6c377a59-96ce-47f0-b6b8-59944ad3d732",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:10:11.644Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.6c377a59-96ce-47f0-b6b8-59944ad3d732",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:10:12.525Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?id=eq.b2a2315d-6490-4b0d-92f0-9c1bd2b9027e&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:10:15.157Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.6c377a59-96ce-47f0-b6b8-59944ad3d732&select=*",
+      "status": 200
+    },
+    {
+      "at": "2026-12-29T20:10:17.377Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.6c377a59-96ce-47f0-b6b8-59944ad3d732",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:10:20.135Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.6c377a59-96ce-47f0-b6b8-59944ad3d732",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:10:21.341Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.6c377a59-96ce-47f0-b6b8-59944ad3d732",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:10:39.247Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:10:44.120Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:51.386Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects?id=eq.7cb76477-8a30-4a08-9ffe-baf98ee6f64a",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:11:09.752Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:09.946Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/profiles?id=eq.5726adad-d830-4862-96c3-0f448946181b",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:11:10.321Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:10.324Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:10.341Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:11.163Z",
+      "method": "PATCH",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/profiles?id=eq.5726adad-d830-4862-96c3-0f448946181b",
+      "status": 204
+    },
+    {
+      "at": "2026-12-29T20:11:12.293Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:12.304Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:12.311Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:21.434Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:22.052Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:34.099Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:34.302Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:37.790Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:38.512Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:47.461Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/token?grant_type=password",
+      "status": 400,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T20:11:52.316Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/auth/v1/signup?redirect_to=https%3A%2F%2Fscreenshot-spark-replica-8612.lovable.app",
+      "status": 422,
+      "id": "v1",
+      "record": "auth/v1"
+    },
+    {
+      "at": "2026-12-29T20:12:00.958Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:00.977Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:04.547Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/tasks?select=*",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:09.224Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:09.242Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:10.601Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:10.624Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:16.470Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:16.475Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:22.269Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/rest/v1/projects",
+      "status": 201,
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:30.965Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:31.094Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:35.188Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:35.194Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:35.197Z",
+      "method": "POST",
+      "url": "https://c--eb114237-2db7-4aa9-8849-6f67a3292fc8-prod.lovable.cloud/storage/v1/object/sign/avatars/5726adad-d830-4862-96c3-0f448946181b/7f5ad1ca-1ebf-45a2-ac00-625131da6b5c.png",
+      "status": 200,
+      "id": "5726adad-d830-4862-96c3-0f448946181b",
+      "record": "avatars/5726adad-d830-4862-96c3-0f448946181b",
+      "unattributed": true
+    }
+  ]
+}

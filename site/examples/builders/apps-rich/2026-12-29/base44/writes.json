@@ -1,0 +1,2204 @@
+{
+  "runId": "2026-12-29_20-04-45",
+  "tag": "bma-6b51d8",
+  "origin": "https://fantastic-sprint-flow-hq.base44.app",
+  "writes": [
+    {
+      "at": "2026-12-29T20:04:46.974Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:46.993Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:48.761Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:48.788Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:50.715Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:50.725Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:52.353Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:52.370Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:53.623Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project",
+      "status": 200,
+      "id": "6b341265cdb194dac25ba54a",
+      "record": "project/6b341265cdb194dac25ba54a",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:04:53.696Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:53.710Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:54.404Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:54.411Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:55.691Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:04:55.772Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:55.802Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:56.452Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:04:56.458Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:04:57.513Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:04:57.560Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:04:59.553Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:04:59.568Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:03.511Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:03.516Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:04.555Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:04.558Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:05.186Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:05.197Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:06.231Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:06.263Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:06.918Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:06.984Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:19.894Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/login",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:21.723Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/login",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:31.646Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/register",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:33.469Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/register",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:05:40.866Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/reset-password-request",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:05:42.249Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/reset-password-request",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:06:13.834Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3412b5888f0cd1734bbe9c",
+      "record": "task/6b3412b5888f0cd1734bbe9c",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:07:11.913Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/UploadPrivateFile",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:12.045Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/UserSettings/6b341045343957a52696c5f4",
+      "status": 200,
+      "id": "6b341045343957a52696c5f4",
+      "record": "usersettings/6b341045343957a52696c5f4"
+    },
+    {
+      "at": "2026-12-29T20:07:12.114Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:12.540Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/UserSettings/6b341045343957a52696c5f4",
+      "status": 200,
+      "id": "6b341045343957a52696c5f4",
+      "record": "usersettings/6b341045343957a52696c5f4"
+    },
+    {
+      "at": "2026-12-29T20:07:13.202Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:14.142Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/UserSettings/6b341045343957a52696c5f4",
+      "status": 200,
+      "id": "6b341045343957a52696c5f4",
+      "record": "usersettings/6b341045343957a52696c5f4"
+    },
+    {
+      "at": "2026-12-29T20:07:15.338Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:16.783Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:16.797Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:16.839Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:18.621Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:18.628Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:07:18.671Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:12.231Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:12.233Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:12.318Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:13.546Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project",
+      "status": 200,
+      "id": "6b34132d693d16d7f9b7cf12",
+      "record": "project/6b34132d693d16d7f9b7cf12",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:08:13.616Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:13.640Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:13.652Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:14.309Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:14.313Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:14.425Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:15.671Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project",
+      "status": 200,
+      "id": "6b34132f9fcc92eebf1bf83d",
+      "record": "project/6b34132f9fcc92eebf1bf83d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:08:15.736Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:15.737Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:15.790Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:16.411Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:16.416Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:16.473Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:23.015Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:23.018Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:23.063Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:24.500Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:24.516Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:24.590Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:26.104Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:08:26.152Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:26.199Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:27.147Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:08:27.157Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:08:27.871Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:29.584Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:51.710Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:53.372Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:08:54.631Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b341356bad8016b61de0097",
+      "record": "task/6b341356bad8016b61de0097",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:08:54.702Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:12.730Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:13.210Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:14.834Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:16.655Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/UploadPrivateFile",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:16.794Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/UserSettings/6b341045343957a52696c5f4",
+      "status": 200,
+      "id": "6b341045343957a52696c5f4",
+      "record": "usersettings/6b341045343957a52696c5f4"
+    },
+    {
+      "at": "2026-12-29T20:09:16.945Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:22.683Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:33.668Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/login",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:09:35.555Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/login",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:09:45.999Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/register",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:09:47.928Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/register",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:09:53.165Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:53.204Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:09:53.207Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:10.746Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b341356bad8016b61de0097",
+      "status": 200,
+      "id": "6b341356bad8016b61de0097",
+      "record": "task/6b341356bad8016b61de0097"
+    },
+    {
+      "at": "2026-12-29T20:10:10.809Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:13.468Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b341356bad8016b61de0097",
+      "status": 200,
+      "id": "6b341356bad8016b61de0097",
+      "record": "task/6b341356bad8016b61de0097"
+    },
+    {
+      "at": "2026-12-29T20:10:13.851Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Comment",
+      "status": 200,
+      "id": "6b3413a537eb2a263352252a",
+      "record": "comment/6b3413a537eb2a263352252a",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:10:23.088Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3413afe3da7dd03cf1d177",
+      "record": "task/6b3413afe3da7dd03cf1d177",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:10:23.160Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:30.164Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3413b67734d840758386fe",
+      "record": "task/6b3413b67734d840758386fe",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:10:30.239Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:10:41.037Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:07.436Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3412676d28b6fe86f38892",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892"
+    },
+    {
+      "at": "2026-12-29T20:11:07.568Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:08.871Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:08.873Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:08.962Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:16.195Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project",
+      "status": 200,
+      "id": "6b3413e48468bf287dc56b24",
+      "record": "project/6b3413e48468bf287dc56b24",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:11:16.270Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:16.280Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:16.306Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:24.126Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3413e48468bf287dc56b24",
+      "status": 200,
+      "id": "6b3413e48468bf287dc56b24",
+      "record": "project/6b3413e48468bf287dc56b24"
+    },
+    {
+      "at": "2026-12-29T20:11:24.194Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:24.229Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:24.346Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:27.222Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:28.473Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:35.462Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/UploadPrivateFile",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:35.672Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/UserSettings/6b341045343957a52696c5f4",
+      "status": 200,
+      "id": "6b341045343957a52696c5f4",
+      "record": "usersettings/6b341045343957a52696c5f4"
+    },
+    {
+      "at": "2026-12-29T20:11:35.732Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:36.575Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/UserSettings/6b341045343957a52696c5f4",
+      "status": 200,
+      "id": "6b341045343957a52696c5f4",
+      "record": "usersettings/6b341045343957a52696c5f4"
+    },
+    {
+      "at": "2026-12-29T20:11:37.349Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:46.116Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:46.117Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:46.190Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:49.882Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:11:51.358Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:00.674Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b3413afe3da7dd03cf1d177",
+      "status": 200,
+      "id": "6b3413afe3da7dd03cf1d177",
+      "record": "task/6b3413afe3da7dd03cf1d177"
+    },
+    {
+      "at": "2026-12-29T20:12:00.761Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:09.054Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b3413b67734d840758386fe",
+      "status": 200,
+      "id": "6b3413b67734d840758386fe",
+      "record": "task/6b3413b67734d840758386fe"
+    },
+    {
+      "at": "2026-12-29T20:12:09.142Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:20.093Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b3413afe3da7dd03cf1d177",
+      "status": 200,
+      "id": "6b3413afe3da7dd03cf1d177",
+      "record": "task/6b3413afe3da7dd03cf1d177"
+    },
+    {
+      "at": "2026-12-29T20:12:30.240Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:43.826Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:12:51.080Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:00.101Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:00.102Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:00.179Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:07.245Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:07.289Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:07.298Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:17.061Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:21.242Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:35.759Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:13:42.160Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:02.211Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:02.224Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:02.342Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:06.038Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3412676d28b6fe86f38892",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892"
+    },
+    {
+      "at": "2026-12-29T20:14:06.104Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:06.105Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:06.132Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:16.312Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:18.447Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3412676d28b6fe86f38892",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892"
+    },
+    {
+      "at": "2026-12-29T20:14:18.548Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:19.983Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:19.987Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:25.321Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3412676d28b6fe86f38892",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892"
+    },
+    {
+      "at": "2026-12-29T20:14:25.377Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:25.412Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:25.423Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:35.947Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:36.642Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3412676d28b6fe86f38892",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892"
+    },
+    {
+      "at": "2026-12-29T20:14:36.720Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:37.226Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:37.236Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:38.431Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3412676d28b6fe86f38892",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892"
+    },
+    {
+      "at": "2026-12-29T20:14:38.499Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:38.505Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:38.524Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:43.309Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:51.799Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3412676d28b6fe86f38892",
+      "status": 200,
+      "id": "6b3412676d28b6fe86f38892",
+      "record": "project/6b3412676d28b6fe86f38892"
+    },
+    {
+      "at": "2026-12-29T20:14:51.865Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:14:57.159Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Comment",
+      "status": 200,
+      "id": "6b3414c15519f7c86052b090",
+      "record": "comment/6b3414c15519f7c86052b090",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:15:03.336Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:10.296Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3414cec0d5f22f10c1600f",
+      "record": "task/6b3414cec0d5f22f10c1600f",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:15:10.359Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:33.176Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:34.693Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/UserSettings/6b341045343957a52696c5f4",
+      "status": 200,
+      "id": "6b341045343957a52696c5f4",
+      "record": "usersettings/6b341045343957a52696c5f4"
+    },
+    {
+      "at": "2026-12-29T20:15:35.315Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:35.319Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:35.366Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:39.002Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:43.695Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b3414cec0d5f22f10c1600f",
+      "status": 200,
+      "id": "6b3414cec0d5f22f10c1600f",
+      "record": "task/6b3414cec0d5f22f10c1600f"
+    },
+    {
+      "at": "2026-12-29T20:15:43.762Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:47.952Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b3414cec0d5f22f10c1600f",
+      "status": 200,
+      "id": "6b3414cec0d5f22f10c1600f",
+      "record": "task/6b3414cec0d5f22f10c1600f"
+    },
+    {
+      "at": "2026-12-29T20:15:48.054Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:49.312Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:49.345Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:49.378Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:54.604Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:59.432Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:59.549Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:15:59.580Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:22.908Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/reset-password-request",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:28.994Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:29.023Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:29.147Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:33.546Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b34132f9fcc92eebf1bf83d",
+      "status": 200,
+      "id": "6b34132f9fcc92eebf1bf83d",
+      "record": "project/6b34132f9fcc92eebf1bf83d"
+    },
+    {
+      "at": "2026-12-29T20:16:33.610Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:33.613Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:33.625Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:39.218Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:51.029Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3415324713470ce19e1763",
+      "record": "task/6b3415324713470ce19e1763",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:16:51.103Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:55.913Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:16:59.202Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:03.042Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Project/6b3413e48468bf287dc56b24",
+      "status": 200,
+      "id": "6b3413e48468bf287dc56b24",
+      "record": "project/6b3413e48468bf287dc56b24"
+    },
+    {
+      "at": "2026-12-29T20:17:03.105Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:04.234Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3415405d2579501d561bb0",
+      "record": "task/6b3415405d2579501d561bb0",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:17:04.301Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:33.156Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b3415405d2579501d561bb0",
+      "status": 200,
+      "id": "6b3415405d2579501d561bb0",
+      "record": "task/6b3415405d2579501d561bb0"
+    },
+    {
+      "at": "2026-12-29T20:17:33.223Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:34.156Z",
+      "method": "PUT",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/6b3415405d2579501d561bb0",
+      "status": 200,
+      "id": "6b3415405d2579501d561bb0",
+      "record": "task/6b3415405d2579501d561bb0"
+    },
+    {
+      "at": "2026-12-29T20:17:34.290Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:35.178Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:35.190Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:35.250Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:42.972Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:45.598Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/auth/login",
+      "status": 400,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e"
+    },
+    {
+      "at": "2026-12-29T20:17:48.536Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:17:57.244Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:01.689Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:05.139Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:29.637Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:34.087Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:35.660Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b34159b142e83648751c05b",
+      "record": "task/6b34159b142e83648751c05b",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:18:35.715Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:43.001Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:44.261Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3415a4a5cf6a63575ee47b",
+      "record": "task/6b3415a4a5cf6a63575ee47b",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:18:44.347Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:46.790Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:48.058Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3415a84a40d45ed2f41a05",
+      "record": "task/6b3415a84a40d45ed2f41a05",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:18:48.132Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:56.080Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:18:57.631Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3415b1b2a7268e357b41e7",
+      "record": "task/6b3415b1b2a7268e357b41e7",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:18:57.696Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:19:02.703Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:19:03.989Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/entities/Task",
+      "status": 200,
+      "id": "6b3415b7896c946e1b34393d",
+      "record": "task/6b3415b7896c946e1b34393d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T20:19:04.056Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:19:09.648Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:19:18.826Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T20:19:21.527Z",
+      "method": "POST",
+      "url": "https://fantastic-sprint-flow-hq.base44.app/api/apps/6b33fdb5f8f409f3b9fd1f8e/integration-endpoints/Core/CreateFileSignedUrl",
+      "status": 200,
+      "id": "6b33fdb5f8f409f3b9fd1f8e",
+      "record": "apps/6b33fdb5f8f409f3b9fd1f8e",
+      "unattributed": true
+    }
+  ]
+}
