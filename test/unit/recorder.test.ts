@@ -673,6 +673,27 @@ describe("Recorder sharedSignature folding", () => {
     expect(run.hasCrawledPage("http://app.test/dashboard")).toBe(true);
     // Mutations on the returned canonical record (as explore.ts performs after onPage) persist in recorder.pages.
     merged.interactions += 4;
+    // A subsequent loadable visit with empty links/controls replaces stale arrays rather than retaining old links.
+    const cleared = run.addPage({
+      ...loadedPage("/dashboard"),
+      title: "Dashboard",
+      status: 200,
+      links: [],
+      buttons: [],
+      forms: [],
+      selects: [],
+      interactions: 0,
+    });
+    expect(cleared).toBe(first);
+    expect(cleared.links).toEqual([]);
+    // Restore expected link assertion via a fresh visit with /settings.
+    run.addPage({
+      ...loadedPage("/dashboard"),
+      title: "Dashboard",
+      status: 200,
+      links: ["http://app.test/settings"],
+      interactions: 0,
+    });
 
     // Redirected records and other viewports are excluded from pageFor(url, "desktop").
     run.addPage({ ...loadedPage("/"), redirectedTo: "http://app.test/login" });

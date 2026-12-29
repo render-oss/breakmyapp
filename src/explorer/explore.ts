@@ -292,8 +292,8 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       if (!loadable || exploredBefore) continue;
 
       const pageUrl = finalUrl && inScope(finalUrl, config.origin) ? canonicalUrl(finalUrl) : item.url;
-      const isNavLink = (href: string) => stored.links.indexOf(href) < 8;
-      for (const link of stored.links) {
+      const isNavLink = (href: string) => record.links.indexOf(href) < 8;
+      for (const link of record.links) {
         if (!isSafeToFollow(link, discoveryLinkText.get(link) ?? "", config.allowWrites)) {
           hooks.log(`skipped the link "${discoveryLinkText.get(link) ?? ""}" to ${routePath(link)}: it looks destructive`);
           continue;

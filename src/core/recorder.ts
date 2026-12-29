@@ -262,10 +262,12 @@ export class Recorder {
         } else if (existing.status !== undefined && existing.status >= 400 && page.status === undefined) {
           existing.status = undefined;
         }
-        existing.links = page.links.length ? page.links : existing.links;
-        existing.buttons = page.buttons.length ? page.buttons : existing.buttons;
-        existing.forms = page.forms.length ? page.forms : existing.forms;
-        existing.selects = page.selects.length ? page.selects : existing.selects;
+        if (page.status === undefined || page.status < 400) {
+          existing.links = page.links;
+          existing.buttons = page.buttons;
+          existing.forms = page.forms;
+          existing.selects = page.selects;
+        }
         existing.interactions += page.interactions;
         existing.findingIds = [...new Set([...existing.findingIds, ...page.findingIds])];
         existing.loadMs = page.loadMs || existing.loadMs;
