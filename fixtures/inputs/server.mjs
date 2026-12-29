@@ -5,7 +5,8 @@
 //   /tasks     priority badges with a tooltip, a list to reorder by drag, an Archive button with a confirm
 //   /upload    an avatar form with a file input
 //   /feed      a long page that loads more at the bottom
-//   POST /api/reorder, GET /api/more, POST /api/avatar
+//   /board     a pointer-sensor board with a distance threshold, a "Drop here" column, and a "Trash" drop zone
+//   POST /api/reorder, POST /api/board-move, DELETE /api/board-trash, GET /api/more, POST /api/avatar
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 4330);
@@ -126,6 +127,51 @@ window.addEventListener("scroll", async () => {
 });
 </script>`,
     ),
+  "/board": () =>
+    layout(
+      "Board",
+      `<h1>Board</h1><div style="display:flex;gap:40px">
+<section id="col-todo" style="width:200px;min-height:160px;padding:12px;border:1px solid #ddd"><h2>Todo</h2><div id="draft-card"><button type="button" id="move-draft">Move Draft</button></div></section>
+<section id="col-done" style="width:200px;min-height:160px;padding:12px;border:1px solid #ddd"><h2>Done</h2><div><button type="button" id="drop-here">Drop here</button></div><div role="button" tabindex="0" id="done-card" aria-roledescription="draggable">Review analytics <button type="button" id="delete-done-card">Delete</button></div></section>
+<section id="col-trash" style="width:160px;min-height:160px;padding:12px;border:1px solid #ddd"><h2>Trash</h2><div><button type="button" id="trash-zone">Trash</button></div></section>
+</div><p id="board-result"></p>`,
+      `<script>
+document.getElementById("move-draft").addEventListener("mousedown", (event) => {
+  const start = { x: event.clientX, y: event.clientY };
+  let activated = false;
+  let over = "todo";
+  const onMove = (moveEvent) => {
+    const dx = moveEvent.clientX - start.x;
+    const dy = moveEvent.clientY - start.y;
+    if (!activated) {
+      if (Math.hypot(dx, dy) >= 6) activated = true;
+      return;
+    }
+    for (const [id, status] of [["col-todo", "todo"], ["col-done", "done"], ["col-trash", "trash"]]) {
+      const rect = document.getElementById(id).getBoundingClientRect();
+      if (moveEvent.clientX >= rect.left && moveEvent.clientX <= rect.right && moveEvent.clientY >= rect.top && moveEvent.clientY <= rect.bottom) {
+        over = status;
+      }
+    }
+  };
+  const onUp = async () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (!activated) return;
+    if (over === "trash") {
+      await fetch("/api/board-trash", { method: "DELETE" });
+      document.getElementById("board-result").textContent = "Deleted";
+      return;
+    }
+    if (over !== "done") return;
+    const response = await fetch("/api/board-move", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ status: over }) });
+    document.getElementById("board-result").textContent = response.ok ? "Moved to Done" : "Move failed";
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+});
+</script>`,
+    ),
 };
 
 const server = createServer((request, response) => {
@@ -137,6 +183,14 @@ const server = createServer((request, response) => {
   if (request.method === "POST" && url.pathname === "/api/reorder") {
     request.resume();
     return bugs ? json(500, { error: "position column is null" }) : json(200, { ok: true });
+  }
+  if (request.method === "POST" && url.pathname === "/api/board-move") {
+    request.resume();
+    return bugs ? json(500, { error: "board column missing" }) : json(200, { ok: true });
+  }
+  if (request.method === "DELETE" && url.pathname === "/api/board-trash") {
+    request.resume();
+    return json(200, { deleted: true });
   }
   if (request.method === "GET" && url.pathname === "/api/more") return bugs ? json(500, { error: "cursor expired" }) : json(200, { posts: [] });
   if (request.method === "POST" && url.pathname === "/api/avatar") {

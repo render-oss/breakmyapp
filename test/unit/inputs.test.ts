@@ -1,6 +1,6 @@
 import { stripTypeScriptTypes } from "node:module";
 import { describe, expect, it } from "vitest";
-import { checkDialog, checkKey } from "../../src/agent/policy.js";
+import { checkDialog, checkDrop, checkKey } from "../../src/agent/policy.js";
 import { ElementLists } from "../../src/agent/elements.js";
 import { TOOLS, toolByName } from "../../src/agent/tools.js";
 import { assertionError, describeInputs } from "../../src/agent/session.js";
@@ -62,6 +62,23 @@ describe("the policy gate for the new inputs", () => {
     expect(checkDialog(true, { type: "confirm", message: "Pay $20 now?" }, true).allowed).toBe(false);
     expect(checkDialog(true, { type: "alert", message: "Saved." }, false).allowed).toBe(true);
   });
+
+  it("refuses destructive, financial, and session-ending drop targets while allowing drop prompts and columns", () => {
+    for (const ok of ["Drop here", "Drop tasks here", "In Progress", "Archive", "Published"]) {
+      expect(checkDrop(ok).allowed, ok).toBe(true);
+    }
+    for (const bad of ["Trash", "Delete task", "Remove item", "Wipe board", "Checkout", "Log out"]) {
+      expect(checkDrop(bad).allowed, bad).toBe(false);
+    }
+    expect(checkDrop("Trash").reason).toMatch(/looks destructive/);
+    expect(checkDrop("Log out").reason).toMatch(/ends the session/);
+    // Draggable task rows with nested Delete buttons or titles like "Pay rent" are sibling records, not delete zones.
+    expect(checkDrop({ name: "Review analytics setup Due 2026-12-01 Low Mark done Delete", draggable: true }).allowed).toBe(true);
+    expect(checkDrop({ name: "Pay rent", draggable: true }).allowed).toBe(true);
+    // Drop containers whose own label is safe (or empty because all text sits inside draggable children) stay allowed.
+    expect(checkDrop({ name: "In Progress Review analytics Delete", dropLabel: "In Progress" }).allowed).toBe(true);
+    expect(checkDrop({ name: "Draft homepage copy Mark done Delete", dropLabel: "" }).allowed).toBe(true);
+  });
 });
 
 describe("synthetic upload files", () => {
@@ -87,7 +104,7 @@ describe("the exported Playwright steps", () => {
     expect(code).toContain('await page.getByLabel("Title", { exact: true }).first().press("Enter");');
     expect(code).toContain("area.scrollTo({ top: area.scrollHeight })");
     expect(code).toContain('await page.locator("#feed").filter({ visible: true }).first().evaluate((area) => {');
-    expect(code).toContain(`.dragTo(page.locator(${JSON.stringify(item(3).css)}).filter({ visible: true }).first());`);
+    expect(code).toContain(`.dragTo(page.locator(${JSON.stringify(item(3).css)}).filter({ visible: true }).first(), { steps: 10 });`);
     // A file input may be hidden behind a styled label, so the upload does not filter for visible ones.
     expect(code).toContain('await page.locator("#avatar-file").first().setInputFiles({ name: "breakmyapp-test.png", mimeType: "image/png", buffer: Buffer.from(');
     expect(code).toMatch(/page\.once\("dialog", \(dialog\) => dialog\.dismiss\(\)\);\n {2}await page\.getByRole\("button", \{ name: "Archive", exact: true \}\)\.first\(\)\.click\(\);/);

@@ -16,7 +16,7 @@ import { replayOptions, type Account } from "../explorer/explore.js";
 import { discover, listedAs, type Discovery } from "../explorer/discover.js";
 import { redactString } from "../findings/redact.js";
 import { inScope } from "../core/scope.js";
-import { checkBudget, checkClick, checkDialog, checkFill, checkKey, checkNavigation } from "./policy.js";
+import { checkBudget, checkClick, checkDialog, checkDrop, checkFill, checkKey, checkNavigation } from "./policy.js";
 import { toolByName } from "./tools.js";
 import { failedVendor, isAppTraffic, isIgnored, thirdPartyVendor } from "../detectors/thirdparty.js";
 import { evidenceContainsText, type ReviewRequest, type ReviewVerdict, type SurveyRequest } from "./review.js";
@@ -760,9 +760,16 @@ export class AgentSession {
         return hrefOk && nameOk;
       });
       if (matchesLink) return element;
-    } else if (same.some((item) => item.name === element.name || (item.typed && element.editable))) {
+    } else {
+      const live = same.find((item) => item.name === element.name || (item.typed && element.editable));
       // The name of a rich text editor is the text in it, which the run itself changes.
-      return element;
+      if (live) {
+        return {
+          ...element,
+          ...(live.draggable !== undefined ? { draggable: live.draggable } : {}),
+          ...(live.dropLabel !== undefined ? { dropLabel: live.dropLabel } : {}),
+        };
+      }
     }
     const word = (kind: ElementRef["kind"]) => (kind === "submit" ? "submit button" : kind);
     const other = same[0] ?? listed[0];
@@ -1104,6 +1111,8 @@ export class AgentSession {
     const source = await this.currentRef(ref, ["button", "link", "field", "select", "target"]);
     const target = await this.currentRef(to, ["button", "link", "field", "submit", "select", "target"]);
     if (ref === to) return { ok: false, data: { error: "Drop it on a different element." } };
+    const decision = checkDrop(target);
+    if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
     return this.input(
       { kind: "drag", locator: source.locator, target: target.locator, description: `drag "${source.name}" onto "${target.name}"` },
       `Dragging "${source.name}" onto "${target.name}"`,

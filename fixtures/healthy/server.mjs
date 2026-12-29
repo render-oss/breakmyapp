@@ -279,6 +279,56 @@ document.getElementById('join').addEventListener('submit', async (event) => {
 <label for="members-password">Password</label><input id="members-password" name="password" type="password" required minlength="8">
 <button type="submit">Become a member</button></form><p id="members-error" role="alert"></p><p id="members-done"></p>${localScript("members", "/api/members", "", "Something went wrong.", "Welcome!")}`,
     ),
+  // A pointer-sensor board (like @dnd-kit MouseSensor with a 6 px activation distance) whose columns
+  // are pointerWithin droppables. Unlinked from the header so the default crawl stays unchanged.
+  "/board": () =>
+    bare(
+      "en",
+      "Board",
+      `<h1>Board</h1><p><button type="button" id="list-btn">List view</button></p>
+<div id="board" style="display:flex;gap:40px">
+<section id="col-todo" style="width:220px;min-height:160px;padding:12px;border:1px solid #ccc"><h2>Todo</h2><div id="draft-card"><button type="button" id="move-draft">Move Draft</button></div></section>
+<section id="col-done" style="width:220px;min-height:160px;padding:12px;border:1px solid #ccc"><h2>Done</h2><div><button type="button" id="published-card">Published</button></div></section>
+</div>
+<p id="list-status" style="display:none"></p>
+<script>
+let cardStatus = "Todo";
+document.getElementById("move-draft").addEventListener("mousedown", (event) => {
+  const start = { x: event.clientX, y: event.clientY };
+  let activated = false;
+  let over = cardStatus;
+  const onMove = (moveEvent) => {
+    const dx = moveEvent.clientX - start.x;
+    const dy = moveEvent.clientY - start.y;
+    if (!activated) {
+      if (Math.hypot(dx, dy) >= 6) activated = true;
+      return;
+    }
+    for (const [id, status] of [["col-todo", "Todo"], ["col-done", "Done"]]) {
+      const rect = document.getElementById(id).getBoundingClientRect();
+      if (moveEvent.clientX >= rect.left && moveEvent.clientX <= rect.right && moveEvent.clientY >= rect.top && moveEvent.clientY <= rect.bottom) {
+        over = status;
+      }
+    }
+  };
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (!activated) return;
+    cardStatus = over;
+    const targetCol = document.getElementById(over === "Done" ? "col-done" : "col-todo");
+    targetCol.appendChild(document.getElementById("draft-card"));
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+});
+document.getElementById("list-btn").addEventListener("click", () => {
+  const el = document.getElementById("list-status");
+  el.textContent = "Draft: " + cardStatus;
+  el.style.display = "block";
+});
+</script>`,
+    ),
   // A form with no script: the browser posts it, and the answer to that POST is the page it shows.
   // /subscribe answers only POST, as such a form's address often does.
   "/about": () =>

@@ -23,6 +23,10 @@ export interface ElementRef {
   editable?: boolean;
   /** A file input. */
   file?: boolean;
+  /** A draggable item (HTML5 draggable or ARIA aria-roledescription="draggable"). */
+  draggable?: boolean;
+  /** The element's own label for drop-target policy, excluding nested controls and draggable items. */
+  dropLabel?: string;
 }
 
 /** Field types that take typed text. */
@@ -82,7 +86,13 @@ export class ElementLists {
     discovery.buttons.forEach((button, order) => {
       const key = `button:${button.name}:${button.locator.css ?? ""}:${button.locator.role ?? ""}`;
       const ref = this.refFor(memory, key, "b");
-      const element: ElementRef = { kind: "button", name: button.name, locator: button.locator };
+      const element: ElementRef = {
+        kind: "button",
+        name: button.name,
+        locator: button.locator,
+        ...(button.draggable ? { draggable: true } : {}),
+        ...(button.dropLabel !== undefined ? { dropLabel: button.dropLabel } : {}),
+      };
       refs.set(ref, element);
       const marks = { ...(button.popup ? { opens_popup: true } : {}), ...(button.hover ? { hover: true } : {}) };
       // Destructive and financial controls go last: the policy refuses them anyway.
@@ -120,6 +130,8 @@ export class ElementLists {
         ...(target.inputType ? { type: target.inputType } : {}),
         editable: target.editable,
         file: target.file,
+        ...(target.draggable ? { draggable: true } : {}),
+        ...(target.dropLabel !== undefined ? { dropLabel: target.dropLabel } : {}),
       };
       refs.set(ref, element);
       const entry = {

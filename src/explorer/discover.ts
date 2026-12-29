@@ -9,12 +9,15 @@ interface RawElement {
   href?: string;
   popup?: boolean;
   hover?: boolean;
+  draggable?: boolean;
+  dropLabel?: string;
   /** No ARIA role finds the element, as for a <summary>: its selector does. */
   byCss?: boolean;
 }
 
 interface RawTarget {
   name: string;
+  dropLabel?: string;
   css: string;
   hover?: boolean;
   ownHover?: boolean;
@@ -85,6 +88,8 @@ export interface Listed {
   href?: string;
   /** The name is the text typed into the element, as for a rich text editor, so it changes as the run types. */
   typed?: boolean;
+  draggable?: boolean;
+  dropLabel?: string;
 }
 
 /** One distinct (href, name) link on a page, keeping separate links that share an address under different labels. */
@@ -212,12 +217,37 @@ function scrapePage(probe?: Element | null): RawPage {
     }
     return parts.join(" ").slice(0, 60);
   };
+  const NESTED_DROP_CHILD =
+    "button, a, input, select, textarea, summary, [role=button], [role=link], [role=menuitem], [role=tab], [draggable=true], [aria-roledescription=draggable]";
+  const isDraggableEl = (el: Element): boolean =>
+    (el as HTMLElement).draggable === true || (el.getAttribute("aria-roledescription") ?? "").toLowerCase() === "draggable";
+  /** The element's own label for drop-target policy, leaving out nested controls and draggable items. */
+  const ownDropLabel = (el: Element): string => {
+    const aria = (el.getAttribute("aria-label") || el.getAttribute("title") || "").replace(/\s+/g, " ").trim();
+    if (aria) return aria.slice(0, 80);
+    const parts: string[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => {
+        let cur: Element | null = node.parentElement;
+        while (cur && cur !== el) {
+          if (cur.matches(NESTED_DROP_CHILD)) return NodeFilter.FILTER_REJECT;
+          cur = cur.parentElement;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    for (let node = walker.nextNode(); node && parts.join(" ").length < 80; node = walker.nextNode()) {
+      const part = (node.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (part) parts.push(part);
+    }
+    return parts.join(" ").slice(0, 80);
+  };
   const targets = new Map<Element, RawTarget>();
   const addTarget = (el: Element, mark: Partial<RawTarget>) => {
     const existing = targets.get(el);
     if (existing) return Object.assign(existing, mark);
     if (targets.size >= 30) return;
-    targets.set(el, { name: words(el) || el.tagName.toLowerCase(), css: targetSelector(el), ...mark });
+    targets.set(el, { name: words(el) || el.tagName.toLowerCase(), dropLabel: ownDropLabel(el), css: targetSelector(el), ...mark });
   };
   const all = Array.from(document.querySelectorAll("body *"));
   // Hover: an element with its own handler, or the items of a list whose handler serves them all, one of each kind.
@@ -411,13 +441,17 @@ function scrapePage(probe?: Element | null): RawPage {
       (haspopup !== "false" && haspopup !== "") ||
       (el.hasAttribute("aria-expanded") && el.hasAttribute("aria-controls")) ||
       (controlsHidden !== null && !visible(controlsHidden));
-    if (el === probe) listed.push({ kind: "button", name });
+    const dropLabel = ownDropLabel(el);
+    const draggable = isDraggableEl(el);
+    if (el === probe) listed.push({ kind: "button", name, dropLabel, ...(draggable ? { draggable: true } : {}) });
     buttons.push({
       role,
       name,
+      dropLabel,
       css: cssPath(el),
       ...(popup ? { popup } : {}),
       ...(listens(el, HOVER) ? { hover: true } : {}),
+      ...(draggable ? { draggable: true } : {}),
       ...(el.tagName === "SUMMARY" ? { byCss: true } : {}),
     });
   }
@@ -501,7 +535,15 @@ function scrapePage(probe?: Element | null): RawPage {
   }
 
   const target = probe ? targets.get(probe) : undefined;
-  if (target) listed.push({ kind: "target", name: target.name, ...(probe?.hasAttribute("contenteditable") ? { typed: true } : {}) });
+  if (target) {
+    listed.push({
+      kind: "target",
+      name: target.name,
+      ...(target.dropLabel !== undefined ? { dropLabel: target.dropLabel } : {}),
+      ...(target.draggable ? { draggable: true } : {}),
+      ...(probe?.hasAttribute("contenteditable") ? { typed: true } : {}),
+    });
+  }
 
   return { title: document.title, links: Array.from(links), anchors: Array.from(anchors.values()), buttons, forms, selects, linkText, linkVisible, targets: Array.from(targets.values()), keys, listed };
 }
@@ -569,6 +611,8 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
       locator: await resolveRoleLocator(button),
       ...(button.popup ? { popup: true } : {}),
       ...(button.hover ? { hover: true } : {}),
+      ...(button.draggable ? { draggable: true } : {}),
+      ...(button.dropLabel !== undefined ? { dropLabel: button.dropLabel } : {}),
     })),
   );
   const targets: InputTarget[] = raw.targets.slice(0, MAX_TARGETS).map(({ css, ...marks }) => ({ ...marks, locator: { css } }));

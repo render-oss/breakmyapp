@@ -6,6 +6,7 @@ import { thirdPartyVendor } from "../detectors/thirdparty.js";
 import { allOf, baselineOf, bugShows, collapseSpace, elementLocator, pageText, type Baseline } from "../findings/assertion.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import type { Verifier } from "../findings/reproduce.js";
+import { isSafeDropTarget } from "./priority.js";
 
 /**
  * Checks on what the application keeps, which no exception or failed request shows: a saved value
@@ -321,7 +322,9 @@ export function dragStep(targets: InputTarget[]): BrowserAction | undefined {
   const items = targets.filter((target) => target.draggable);
   const source = items[0];
   if (!source) return undefined;
-  const onto = items[Math.min(2, items.length - 1)] !== source ? items[Math.min(2, items.length - 1)] : targets.find((target) => target.acceptsDrop && target !== source);
+  const sibling = items.slice(1).find((item) => isSafeDropTarget(item));
+  const preferred = items[2] && isSafeDropTarget(items[2]) ? items[2] : sibling;
+  const onto = preferred ?? targets.find((target) => target.acceptsDrop && target !== source && isSafeDropTarget(target));
   if (!onto) return undefined;
   return { kind: "drag", locator: source.locator, target: onto.locator, description: `drag "${source.name}" onto "${onto.name}"` };
 }

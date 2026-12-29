@@ -117,6 +117,14 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
       // 19-20: scrolling to the end of a page that loads more.
       { calls: [{ name: "navigate_internal", input: { path: "/feed" } }] },
       { calls: [{ name: "scroll", input: { direction: "bottom" } }] },
+      // 21-22: a pointer-sensor drag with a movement activation threshold onto a "Drop here" target.
+      { calls: [{ name: "navigate_internal", input: { path: "/board" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => {
+          const board = listed(previous, 1);
+          return [{ name: "drag_element", input: { ref: buttonRef(board, "Move Draft"), to: buttonRef(board, "Drop here") } }];
+        },
+      },
     ]);
 
     const result = await runAgainst(fixture.url, { maxPages: 1, agent: { provider, maxSteps: 40, maxTokens: 10_000_000, maxActions: 60 } });
@@ -144,6 +152,7 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
     expect(provider.resultData(14, 0).status).toBe("confirmed");
     expect(provider.resultData(18, 0).status).toBe("confirmed");
     expect(JSON.stringify(provider.resultData(20, 0).network_failures)).toMatch(/GET \/api\/more → 500/);
+    expect(JSON.stringify(provider.resultData(22, 0).network_failures)).toMatch(/POST \/api\/board-move → 500/);
 
     // Every input confirmed a finding, with its step in the reproduction.
     const confirmed = result.findings.filter((finding) => finding.status === "confirmed");
@@ -152,6 +161,7 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
     expect(withStep("press", "/")?.title).toMatch(/Pressing \/ on \/ throws/);
     expect(withStep("press", "Enter")?.title).toMatch(/Pressing Enter in "Search"/);
     expect(withStep("hover")).toBeDefined();
+    expect(confirmed.filter((finding) => finding.steps.some((step) => step.kind === "drag"))).toHaveLength(2);
     expect(withStep("drag")?.steps.at(-1)?.target).toBeDefined();
     expect(withStep("dialog", "dismiss")?.steps.map((step) => step.kind)).toEqual(["navigate", "click", "dialog"]);
     expect(withStep("upload", "image")).toBeDefined();
@@ -220,5 +230,24 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
     expect(provider.resultData(1, 3).error).toMatch(/No dialog is open/);
     expect(provider.resultData(1, 4).error).toMatch(/not a file input/);
     expect(provider.resultData(1, 5).error).toMatch(/looks destructive/);
+  });
+
+  it("refuses destructive drop targets under --allow-writes without sending a mutation", async () => {
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/board" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => {
+          const board = listed(previous, 1);
+          return [
+            { name: "drag_element", input: { ref: buttonRef(board, "Move Draft"), to: buttonRef(board, "Trash") } },
+            { name: "drag_element", input: { ref: buttonRef(board, "Move Draft"), to: buttonRef(board, "Review analytics Delete") } },
+          ];
+        },
+      },
+    ]);
+    const result = await runAgainst(fixture.url, { maxPages: 1, allowWrites: true, allowDeletes: false, agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 10 } });
+    expect(provider.resultData(1, 0).error).toMatch(/looks destructive/);
+    expect(result.ledger.writes.filter((entry) => entry.method === "DELETE")).toEqual([]);
+    expect(JSON.stringify(provider.resultData(1, 1).network_failures)).toMatch(/POST \/api\/board-move → 500/);
   });
 });
