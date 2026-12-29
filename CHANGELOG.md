@@ -2,6 +2,52 @@
 
 ## [Unreleased]
 
+## 0.6.5
+
+- Exempted HTTP `429` (`Too Many Requests`) uniformly across detectors
+  (`src/detectors/index.ts`), browser capture (`src/browser/session.ts`),
+  AI exploration (`src/agent/session.ts`), replay and verification
+  (`src/findings/assertion.ts`, `src/findings/reproduce.ts`,
+  `src/findings/verify.ts`), and exported Playwright tests
+  (`src/report/tests.ts`), and added `summary.rateLimitedRequests?: string[]`
+  coverage reporting (`src/core/coverage.ts`, `src/core/recorder.ts`;
+  redacted via `redactString`, counted in `untestedCount`, surfaced in
+  terminal output, HTML reports, badges, Action comments, and
+  `benchmark/run.sh`, with 429-only document loads excluded from
+  `Recorder.summary()` page coverage).
+- Raised default AI exploration limits from 60 to 100 steps and 100 actions
+  (`src/agent/registry.ts`), lifted AI step, action, and priced-model token
+  caps under `--unlimited` while keeping `--ai-max-cost` and the 400,000
+  uncached-token safety cap for unpriced models, stripped signed Anthropic
+  `thinking`, `redacted_thinking`, and `connector_text` blocks from assistant
+  turns after the first elided tool result in `compactTranscript()` (keeping
+  those in the unchanged prefix so compaction does not trigger HTTP 400
+  signature errors; `src/agent/anthropic.ts`), and enabled `--allow-deletes`
+  in `benchmark/run.sh`.
+- Suppressed SPA typed-probe HTTP `404` and `410` false positives through
+  resource-attributed `isTypedProbeMissing()` with primary-resource 2xx
+  control, single-snapshot `inspectLink()` navigation exclusions, and
+  same-account `knownLinks` retention that clears on account change and
+  prunes links to accepted DELETEs (`src/browser/actions.ts`,
+  `src/core/scope.ts`, `src/detectors/index.ts`, `src/agent/session.ts`).
+- Recognized Replit Analytics and Base44 Analytics in
+  `src/detectors/thirdparty.ts`, excluded same-origin vendor endpoints from
+  `WriteLedger` (`src/core/ledger.ts`), pinned multi-endpoint vendor replay
+  confirmation (`src/findings/reproduce.ts`), and narrowed `--ignore` hints.
+- Added declarative Playwright `--auth` storage-state minting and `state/`
+  and `traces/` scrubbing in `benchmark/run.sh` and
+  `.github/workflows/bench-ai.yml`, published the `2026-12-29` AI builder
+  benchmark reports for `Base44`, `Grok Build`, and `Replit Agent`
+  (completing all seven rows on `site/index.html` alongside the four
+  `2026-12-26` reports, with Base44's `--auth` and HTTP 429 coverage caveats
+  disclosed; `site/examples/builders/2026-12-29/`, `benchmark/README.md`,
+  `SPEC.md`), updated dependencies to resolve five Dependabot alerts and recorded `0.6.4` nightly `bugbench` run `52238633521`
+  (`benchmark/bugbench/history.jsonl:284-286`), and trimmed Empirical
+  Hygiene from 15 to 9 lenses (`docs/EMPIRICAL_HYGIENE.md`, `AGENTS.md`).
+- Removed the obsolete benchmark limitation note from `README.md` and pinned
+  GitHub Action examples in `README.md`, `action/README.md`, and
+  `site/index.html` to `render-oss/breakmyapp/action@v0.6.5`.
+
 ## 0.6.4
 
 - Matched folded shared-handler findings across routes in baselines and ignore
