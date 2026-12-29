@@ -1,0 +1,10 @@
+{
+  "builder": "antigravity",
+  "start": "DIR=\"$(mktemp -d)\" && trap 'rm -rf \"$DIR\"' EXIT INT TERM && PORT=4500 DB_PATH=\"$DIR/workspace.db\" npm start",
+  "generated": "2026-12-28",
+  "tool": "Antigravity CLI 1.6.4",
+  "model": "gemini-4-neon-high",
+  "command": "HOME=\"$CLEAN_HOME\" agy -p \"$(sed '1,2d' benchmark/prompt-rich.md)\" --model gemini-4-neon-high --dangerously-skip-permissions --disable-slash-commands --no-server",
+  "buildMinutes": 11,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt-rich.md without its heading. Ran with a clean temporary HOME containing only the CLI OAuth token, plus --disable-slash-commands and --no-server, so no user settings, rules, plugins, MCP servers, or user skills were in the session. Zero runtime dependencies; uses built-in node:sqlite and stores runtime SQLite data in a temporary directory via DB_PATH."
+}
