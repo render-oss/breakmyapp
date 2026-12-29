@@ -91,11 +91,11 @@ interface Hypothesis {
   seen: Candidate[];
 }
 
-function summarizeCapture(capture: Capture, origin: string, ignore: readonly string[] = []) {
+export function summarizeCapture(capture: Capture, origin: string, ignore: readonly string[] = []) {
   return {
     console_errors: [...capture.pageErrors, ...capture.consoleErrors].map((event) => redactString(event.text.split("\n")[0] ?? "")).slice(0, 10),
     network_failures: capture.network
-      .filter((event) => !isIgnored(event.url, ignore) && (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || event.failure : failedApiCall(event, origin)))
+      .filter((event) => !isIgnored(event.url, ignore) && !rateLimited(event) && (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || event.failure : failedApiCall(event, origin)))
       .map((event) => redactString(`${event.method} ${requestName(event.url, origin)} → ${event.status ?? event.failure}`))
       .slice(0, 10),
   };
@@ -103,7 +103,7 @@ function summarizeCapture(capture: Capture, origin: string, ignore: readonly str
 
 /**
  * Console errors and server failures that `requestReproduction` can confirm with `proof: "error"`
- * (excluding ignored URLs, known third-party vendors, and 4xx/429 write refusals).
+ * (excluding ignored URLs, known third-party vendors, 4xx write refusals, and 429 rate limits).
  */
 export function reviewFailures(capture: Capture, origin: string, ignore: readonly string[] = []) {
   return {
@@ -136,7 +136,7 @@ const emptyCapture = (): Capture => ({ pageErrors: [], consoleErrors: [], networ
 
 /**
  * True when a detector failure is the application refusing a write's input, such as a form that
- * rejects a blank name, or turning a write away for coming too fast (429). Neither is a failure of
+ * rejects a blank name, or turning a request away for coming too fast (429). Neither is a failure of
  * the application. The crawler ignores these after an input for the same reason.
  */
 function rejectsInput(candidate: Candidate): boolean {
@@ -1374,6 +1374,9 @@ export class AgentSession {
     if (input.field_value !== undefined) checks.push({ kind: "field_value", value: input.field_value, element });
     if (input.console_error) checks.push({ kind: "console_error", value: input.console_error });
     if (input.request) {
+      if (input.request.status === 429) {
+        throw new Error("HTTP 429 is a rate limit, not an application bug. Do not propose rate-limited responses as findings.");
+      }
       const url = new URL(input.request.path, this.origin);
       if (!isAppTraffic(url.toString(), "fetch", this.origin) || thirdPartyVendor(url.toString())) {
         throw new Error(`request.path ${input.request.path} is not on the target origin or its API.`);

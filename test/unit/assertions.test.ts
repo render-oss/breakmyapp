@@ -9,8 +9,10 @@ import {
   lastActionIndex,
   movedRequest,
   namesRequest,
+  rateLimitedRequest,
   requestShows,
   retargetAssertion,
+  throttledDocument,
 } from "../../src/findings/assertion.js";
 import { assertionSchema } from "../../src/findings/schema.js";
 import { elementCheckError, needsEarlierSteps } from "../../src/agent/session.js";
@@ -130,8 +132,65 @@ describe("assertion test code", () => {
     // An answer CORS kept from the page, or that service's own 4xx, does not show the bug.
     expect(requestShows(check, call({ failure: "net::ERR_FAILED" }), at)).toBe(false);
     expect(requestShows(check, call({ status: 429 }), at)).toBe(false);
-    // On the page's own origin, any failure still shows a failing check.
-    expect(requestShows({ ...check, url: "http://app.test/prices" }, { ...call({ status: 429 }), url: "http://app.test/prices" }, at)).toBe(true);
+    // On the page's own origin, a 429 rate limit never confirms a bug (even if check.value is "429"), while other 4xx/5xx failures still do.
+    expect(requestShows({ ...check, url: "http://app.test/prices" }, { ...call({ status: 429 }), url: "http://app.test/prices" }, at)).toBe(false);
+    expect(requestShows({ ...check, url: "http://app.test/prices" }, { ...call({ status: 400 }), url: "http://app.test/prices" }, at)).toBe(true);
+    expect(requestShows({ ...check, url: "http://app.test/prices", value: "429" }, { ...call({ status: 429 }), url: "http://app.test/prices" }, at)).toBe(false);
+    // rateLimitedRequest flags when every call for the action under test is 429 or unreadable (both failure and 2xx checks).
+    expect(rateLimitedRequest({ ...check, url: "http://app.test/prices" }, [{ ...call({ status: 429 }), url: "http://app.test/prices" }], at)).toBe("GET /prices");
+    expect(
+      rateLimitedRequest(
+        { ...check, url: "http://app.test/prices" },
+        [
+          { ...call({ status: 200 }), url: "http://app.test/prices" },
+          { ...call({ status: 429 }), url: "http://app.test/prices" },
+        ],
+        at,
+        { counts: [], networkCount: 1 },
+      ),
+    ).toBe("GET /prices");
+    expect(
+      rateLimitedRequest(
+        { kind: "http_status", method: "POST", url: "http://app.test/signup", value: "201" },
+        [{ method: "POST", url: "http://app.test/signup", status: 429, resourceType: "fetch" }],
+        at,
+      ),
+    ).toBe("POST /signup");
+    expect(
+      rateLimitedRequest(
+        check,
+        [call({ status: 429 }), call({ failure: "net::ERR_FAILED" })],
+        at,
+      ),
+    ).toBe("GET api.test/prices");
+    expect(
+      rateLimitedRequest(
+        { ...check, url: "http://app.test/prices" },
+        [
+          { ...call({ status: 429 }), url: "http://app.test/prices" },
+          { ...call({ status: 200 }), url: "http://app.test/prices" },
+        ],
+        at,
+      ),
+    ).toBeUndefined();
+    // throttledDocument detects main-frame document 429s and ignores subframe 429s.
+    expect(
+      throttledDocument(
+        { pageErrors: [], consoleErrors: [], network: [{ method: "GET", url: "http://app.test/embed", status: 429, resourceType: "document", mainFrame: false }], navigations: [] },
+        undefined,
+        at,
+      ),
+    ).toBeUndefined();
+    expect(
+      throttledDocument(
+        { pageErrors: [], consoleErrors: [], network: [{ method: "GET", url: "http://app.test/dashboard", status: 429, resourceType: "document", mainFrame: true }], navigations: [] },
+        undefined,
+        at,
+      ),
+    ).toBe("http://app.test/dashboard");
+    expect(
+      throttledDocument({ pageErrors: [], consoleErrors: [], network: [], navigations: [] }, { status: 429, finalUrl: "http://app.test/dashboard", loadMs: 5 }, at),
+    ).toBe("http://app.test/dashboard");
     // A write held back after a dismissed confirm on another origin shows its own HELD_AFTER_DISMISS check, and not a CORS block.
     const dismissed: Assertion = { kind: "http_status", method: "POST", url: "http://api.test/archive", value: HELD_AFTER_DISMISS };
     expect(requestShows(dismissed, { method: "POST", url: "http://api.test/archive", resourceType: "fetch", failure: HELD_AFTER_DISMISS }, at)).toBe(true);
@@ -144,6 +203,140 @@ describe("assertion test code", () => {
     expect(describeAssertion(check, "http://app.test")).toBe("GET api.test:8080/items fails with 500.");
     expect(describeAssertion({ ...check, url: "http://app.test/items" }, "http://app.test")).toBe("GET /items fails with 500.");
     expect(assertionCheckCode(check, "http://app.test").join("\n")).toContain("// Bug: GET api.test:8080/items fails with 500.");
+  });
+
+  it("executes generated http_status test code so 429 and unreadable responses fail as inconclusive across both directions and steps", async () => {
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (...args: string[]) => (...args: unknown[]) => Promise<void>;
+    const stripTypes = (src: string) =>
+      src
+        .replace(/\(request: \{ method\(\): string; url\(\): string \}\)/g, "(request)")
+        .replace(/\(outcome: string\)/g, "(outcome)")
+        .replace(/\(text: string\)/g, "(text)")
+        .replace(/: Record<string, string>/g, "")
+        .replace(/: Array<\[RegExp, string\]>/g, "")
+        .replace(/: string\[\]/g, "");
+    const runGenerated = async (
+      assertion: Assertion,
+      origin: string,
+      beforeEvents: Array<{ method?: string; url?: string; status?: number; failure?: string; consoleError?: string }>,
+      afterEvents: Array<{ method?: string; url?: string; status?: number; failure?: string; consoleError?: string }>,
+    ) => {
+      const listeners = new Map<string, Array<(arg: unknown) => void>>();
+      const emit = (ev: { method?: string; url?: string; status?: number; failure?: string; consoleError?: string }) => {
+        if (ev.consoleError !== undefined) {
+          for (const fn of listeners.get("console") ?? []) fn({ type: () => "error", text: () => ev.consoleError });
+          return;
+        }
+        const req = { method: () => ev.method!, url: () => ev.url!, failure: () => (ev.failure ? { errorText: ev.failure } : null) };
+        if (ev.status !== undefined) {
+          for (const fn of listeners.get("response") ?? []) fn({ request: () => req, status: () => ev.status, url: () => ev.url! });
+        } else {
+          for (const fn of listeners.get("requestfailed") ?? []) fn(req);
+        }
+      };
+      const page = {
+        on: (event: string, fn: (arg: unknown) => void) => {
+          listeners.set(event, [...(listeners.get(event) ?? []), fn]);
+        },
+        waitForTimeout: async () => undefined,
+        frames: () => [{ evaluate: async () => "Error" }],
+      };
+      const script = [
+        ...assertionSetupCode(assertion),
+        "for (const ev of beforeEvents) emit(ev);",
+        ...assertionBeforeLastCode(assertion),
+        "for (const ev of afterEvents) emit(ev);",
+        ...assertionCheckCode(assertion, origin),
+      ].join("\n");
+      const fn = new AsyncFunction("page", "expect", "beforeEvents", "afterEvents", "emit", stripTypes(script));
+      await fn(page, expect, beforeEvents, afterEvents, emit);
+    };
+
+    const sameOriginFail: Assertion = { kind: "http_status", method: "GET", url: "http://app.test/api/items", value: "500" };
+    // Earlier load 200 followed by Refresh 429 must fail as inconclusive, not pass as fixed.
+    await expect(
+      runGenerated(
+        sameOriginFail,
+        "http://app.test",
+        [{ method: "GET", url: "http://app.test/api/items", status: 200 }],
+        [{ method: "GET", url: "http://app.test/api/items", status: 429 }],
+      ),
+    ).rejects.toThrow(/rate limited or unreadable response/);
+    // Earlier load 200 followed by Refresh 200 passes.
+    await expect(
+      runGenerated(
+        sameOriginFail,
+        "http://app.test",
+        [{ method: "GET", url: "http://app.test/api/items", status: 200 }],
+        [{ method: "GET", url: "http://app.test/api/items", status: 200 }],
+      ),
+    ).resolves.toBeUndefined();
+    // Earlier load 200 followed by Refresh 500 fails as broken.
+    await expect(
+      runGenerated(
+        sameOriginFail,
+        "http://app.test",
+        [{ method: "GET", url: "http://app.test/api/items", status: 200 }],
+        [{ method: "GET", url: "http://app.test/api/items", status: 500 }],
+      ),
+    ).rejects.toThrow(/the request should not fail/);
+
+    // Acceptance-oriented check (201 invalid-email) receiving only 429 must fail as inconclusive.
+    const acceptCheck: Assertion = { kind: "http_status", method: "POST", url: "http://app.test/api/signup", value: "201" };
+    await expect(
+      runGenerated(acceptCheck, "http://app.test", [], [{ method: "POST", url: "http://app.test/api/signup", status: 429 }]),
+    ).rejects.toThrow(/rate limited or unreadable response/);
+
+    // Cross-origin 429 + unreadable CORS failure must fail as inconclusive.
+    const crossOriginFail: Assertion = { kind: "http_status", method: "GET", url: "http://api.test/prices", value: "500" };
+    await expect(
+      runGenerated(
+        crossOriginFail,
+        "http://app.test",
+        [],
+        [
+          { method: "GET", url: "http://api.test/prices", status: 429 },
+          { method: "GET", url: "http://api.test/prices", failure: "net::ERR_FAILED" },
+        ],
+      ),
+    ).rejects.toThrow(/rate limited or unreadable response/);
+
+    // Combined all assertion with http_status receiving only 429 must fail as inconclusive.
+    const combined: Assertion = { kind: "all", value: "", all: [sameOriginFail, { kind: "visible_text", value: "Error" }] };
+    await expect(
+      runGenerated(combined, "http://app.test", [], [{ method: "GET", url: "http://app.test/api/items", status: 429 }]),
+    ).rejects.toThrow(/rate limited or unreadable response/);
+
+    // Dismissed-confirm HELD_AFTER_DISMISS exported test fails when route.abort("blockedbyclient") triggers requestfailed.
+    const heldCheck: Assertion = { kind: "http_status", method: "POST", url: "http://app.test/api/archive", value: HELD_AFTER_DISMISS };
+    await expect(
+      runGenerated(heldCheck, "http://app.test", [], [{ method: "POST", url: "http://app.test/api/archive", failure: "net::ERR_BLOCKED_BY_CLIENT" }]),
+    ).rejects.toThrow(/the request should not be sent/);
+    const combinedHeld: Assertion = { kind: "all", value: "", all: [heldCheck, { kind: "visible_text", value: "Error" }] };
+    await expect(
+      runGenerated(combinedHeld, "http://app.test", [], [{ method: "POST", url: "http://app.test/api/archive", failure: "NS_ERROR_CONTENT_BLOCKED" }]),
+    ).rejects.toThrow(/this should no longer happen/);
+
+    // Cross-origin connection failures on Firefox (NS_*) and WebKit (sentences) normalize to net::ERR_* and fail as broken.
+    await expect(
+      runGenerated(crossOriginFail, "http://app.test", [], [{ method: "GET", url: "http://api.test/prices", failure: "NS_ERROR_CONNECTION_REFUSED" }]),
+    ).rejects.toThrow(/the request should not fail/);
+    await expect(
+      runGenerated(crossOriginFail, "http://app.test", [], [{ method: "GET", url: "http://api.test/prices", failure: "Could not connect to the server." }]),
+    ).rejects.toThrow(/the request should not fail/);
+
+    // Firefox CORS-blocked cross-origin 200 demotes via console error to unreadable (inconclusive), matching Chromium and WebKit.
+    await expect(
+      runGenerated(
+        crossOriginFail,
+        "http://app.test",
+        [],
+        [
+          { method: "GET", url: "http://api.test/prices", status: 200 },
+          { consoleError: "Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at ‘http://api.test/prices’. (Reason: CORS header missing)." },
+        ],
+      ),
+    ).rejects.toThrow(/rate limited or unreadable response/);
   });
 
   it("counts right before the last step and fails only while every check holds", () => {

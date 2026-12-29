@@ -264,6 +264,7 @@ function runCli(authFile, childEnv) {
       stoppedEarly: summary.stoppedEarly ?? null,
       notTested: summary.notTested ?? null,
       unreadRequests: summary.unreadRequests ?? null,
+      rateLimitedRequests: summary.rateLimitedRequests ?? null,
       unattributedWrites: summary.unattributedWrites ?? null,
       checks: summary.checks
         ? {

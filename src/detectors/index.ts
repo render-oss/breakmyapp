@@ -341,9 +341,9 @@ export function refusesInput(event: NetworkEvent): boolean {
   return isWriteMethod(event.method, { withDelete: true }) && status >= 400 && status < 500 && status !== 429;
 }
 
-/** A state-changing request the application turned away for coming too fast (429). Neither a refusal of its input nor a failure. */
-export function rateLimited(event: NetworkEvent): boolean {
-  return isWriteMethod(event.method, { withDelete: true }) && event.status === 429;
+/** A request the server turned away for coming too fast (429). Neither a refusal of its input nor an application failure. */
+export function rateLimited(event: { status?: number }): boolean {
+  return event.status === 429;
 }
 
 /** A request of the page's own that the server failed on: answered with a 5xx, or not answered at all. */
@@ -383,7 +383,7 @@ function navigationCandidates(input: DetectInput): Candidate[] {
       },
     ];
   }
-  if (!navigation?.status || navigation.status < 400 || context.kind !== "load") return [];
+  if (!navigation?.status || navigation.status < 400 || rateLimited(navigation) || context.kind !== "load") return [];
   const status = navigation.status;
   const broken = status === 404 || status === 410;
   if (broken && context.typedProbe) return [];
@@ -434,8 +434,8 @@ function failedRequests(capture: Capture, origin: string, pageUrl: string, conte
         // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
         // drop), is the application rejecting the input, not a failure.
         if (context.kind === "submit" || (context.kind === "input" && context.submitted)) continue;
-        if (context.kind === "input" && (refusesInput(event) || rateLimited(event))) continue;
-        if (status === 401 || status === 403) continue;
+        if (context.kind === "input" && refusesInput(event)) continue;
+        if (status === 401 || status === 403 || rateLimited(event)) continue;
         if (!isAppRequest(event)) continue;
         if (probeUrls.some((probeUrl) => isTypedProbeMissing(event, probeUrl, capture, origin, ignore))) continue;
       }

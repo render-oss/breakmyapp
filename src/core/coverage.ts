@@ -71,9 +71,9 @@ export interface NotTested {
   origins?: string[];
 }
 
-/** Actions/page loads whose write was blocked plus cross-origin calls whose answer could not be read. */
-export function untestedCount(summary: Pick<RunSummary, "notTested" | "unreadRequests">): number {
-  return (summary.notTested?.count ?? 0) + (summary.unreadRequests?.length ?? 0);
+/** Actions/page loads whose write was blocked, cross-origin calls whose answer could not be read, plus endpoints rate-limited with 429. */
+export function untestedCount(summary: Pick<RunSummary, "notTested" | "unreadRequests" | "rateLimitedRequests">): number {
+  return (summary.notTested?.count ?? 0) + (summary.unreadRequests?.length ?? 0) + (summary.rateLimitedRequests?.length ?? 0);
 }
 
 /**
@@ -110,6 +110,16 @@ export function describeUnread(requests: string[]): string {
   const [first, more] = [requests.slice(0, 5), requests.length - 5];
   const many = requests.length === 1 ? "1 call to another origin" : `${requests.length} calls to another origin`;
   return `Not checked: ${many} got no answer the page could read, as when CORS blocks ${requests.length === 1 ? "it" : "them"}, so ${requests.length === 1 ? "its" : "their"} status is unknown (${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}).`;
+}
+
+/**
+ * "Rate limited: 2 endpoints answered HTTP 429 during the run, so responses there were not checked (GET /api/tasks, ...)."
+ * The terminal, the HTML report, and the Action comment say it this way.
+ */
+export function describeRateLimited(requests: string[]): string {
+  const [first, more] = [requests.slice(0, 5), requests.length - 5];
+  const many = requests.length === 1 ? "1 endpoint" : `${requests.length} endpoints`;
+  return `Rate limited: ${many} answered HTTP 429 during the run, so responses there were not checked (${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}).`;
 }
 
 /** What the crawler's checks covered in one run. The recorder owns one; the crawl and the agent report to it. */

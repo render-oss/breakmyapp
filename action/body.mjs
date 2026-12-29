@@ -86,7 +86,12 @@ function checksLine(summary) {
   const unread = requests.length
     ? `Not checked: ${requests.length === 1 ? "1 call to another origin" : `${requests.length} calls to another origin`} got no answer the page could read, as when CORS blocks ${requests.length === 1 ? "it" : "them"}, so ${requests.length === 1 ? "its" : "their"} status is unknown (${requests.slice(0, 5).join(", ")}${requests.length > 5 ? `, and ${requests.length - 5} more` : ""}).`
     : "";
-  return [ran, blocked, unread].filter(Boolean).join(" ");
+  // As describeRateLimited in src/core/coverage.ts says it.
+  const throttled = summary.rateLimitedRequests ?? [];
+  const rateLimited = throttled.length
+    ? `Rate limited: ${throttled.length === 1 ? "1 endpoint" : `${throttled.length} endpoints`} answered HTTP 429 during the run, so responses there were not checked (${throttled.slice(0, 5).join(", ")}${throttled.length > 5 ? `, and ${throttled.length - 5} more` : ""}).`
+    : "";
+  return [ran, blocked, unread, rateLimited].filter(Boolean).join(" ");
 }
 
 export function commentBody(file, env = {}) {

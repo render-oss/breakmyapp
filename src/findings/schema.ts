@@ -37,6 +37,7 @@ const networkEventSchema = z.object({
   status: z.number().optional(),
   failure: z.string().optional(),
   resourceType: z.string(),
+  mainFrame: z.boolean().optional(),
 });
 
 const assertionKinds = ["visible_text", "url_contains", "no_page_error", "http_status", "layout", "element_state", "element_count", "field_value", "console_error"] as const;
@@ -166,6 +167,7 @@ export const summarySchema = z.object({
     )
     .optional(),
   unreadRequests: z.array(z.string()).optional(),
+  rateLimitedRequests: z.array(z.string()).optional(),
   notTested: z.object({ count: z.number(), routes: z.array(z.string()), origins: z.array(z.string()).optional() }).optional(),
   unattributedWrites: z.array(z.string()).optional(),
   agent: z.string().optional(),

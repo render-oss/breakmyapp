@@ -45,6 +45,8 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
     storageStatePath: config.storageStatePath,
     viewport: config.viewport === "mobile" ? "mobile" : "desktop",
     browser: config.browser,
+    origin: config.origin,
+    ignore: config.ignore,
     ledger,
     // Without --allow-writes, the browser may send no write at all; with it, none to an API origin missing from writeOrigins.
     writes: { origin: config.origin, allowWrites: config.allowWrites, writeOrigins: config.writeOrigins ?? [] },

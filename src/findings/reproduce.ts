@@ -4,11 +4,11 @@ import type { Page } from "playwright";
 import type { BrowserSession, StorageState } from "../browser/session.js";
 import { performSteps, type NavigationResult } from "../browser/actions.js";
 import { markElement } from "../browser/mark.js";
-import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, requestShows, type Baseline, type Inspection } from "./assertion.js";
+import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, requestShows, throttledDocument, type Baseline, type Inspection } from "./assertion.js";
 import { replayValues, uniqueValues, type ReplayValues } from "./identity.js";
 import { detect, normalizeMessage, type DetectContext } from "../detectors/index.js";
 import { failedVendor } from "../detectors/thirdparty.js";
-import { canonicalUrl } from "../core/scope.js";
+import { canonicalUrl, originOf, routePath } from "../core/scope.js";
 import { BLOCKED_WRITE } from "../core/coverage.js";
 import type { Assertion, BrowserAction, Candidate, Capture } from "../core/types.js";
 
@@ -241,7 +241,7 @@ async function attempt(
           if (index !== split) return;
           if (watched) {
             const check = values.fresh(watched);
-            baseline = await baselineOf(check, ctx.page);
+            baseline = await baselineOf(check, ctx.page, ctx.peekCapture());
             // Without the counts: before the last step a count reads as how many elements match, not how many the step added.
             before = await inspect(check, { capture: ctx.peekCapture(), page: ctx.page, steps: values.steps(candidate.steps.slice(0, last)), once: true }).catch(() => undefined);
           }
@@ -265,6 +265,16 @@ async function attempt(
     }
     const capture = ctx.flushCapture();
     if (capture.blockedWrites?.length) return blockedReplay(how, capture.blockedWrites, ctx.page.url());
+    const throttledDoc = throttledDocument(capture, navigation, originOf(candidate.url));
+    if (throttledDoc) {
+      const error = `loading ${routePath(throttledDoc)} answered 429 (rate limited)`;
+      return {
+        succeeded: false,
+        note: `The replay ran the steps in a fresh browser context, but ${error}, so it confirms nothing.`,
+        endedOn: ctx.page.url(),
+        attempts: [{ how, shown: false, error }],
+      };
+    }
     const verdict = await verify(capture, navigation, ctx.page, values);
     // A write blocked while the check was read: the page it read may be the block's doing.
     const late = ctx.peekCapture().blockedWrites;

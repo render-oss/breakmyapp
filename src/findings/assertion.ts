@@ -1,9 +1,10 @@
 import type { Locator as PwLocator, Page } from "playwright";
 import type { NavigationResult } from "../browser/actions.js";
 import { HELD_AFTER_DISMISS, type Assertion, type BrowserAction, type Capture, type ElementTarget, type NetworkEvent } from "../core/types.js";
-import { failedApiCall, normalizeMessage, QUOTED_STRING_PATTERN } from "../detectors/index.js";
-import { originOf, requestName } from "../core/scope.js";
-import { isConnectionError } from "../core/outage.js";
+import { failedApiCall, normalizeMessage, QUOTED_STRING_PATTERN, rateLimited } from "../detectors/index.js";
+import { inScope, originOf, requestName } from "../core/scope.js";
+import { CONNECTION_ERROR, isConnectionError } from "../core/outage.js";
+import { CORS_BLOCKED_PATTERN, FIREFOX_CODES, WEBKIT_PATTERNS } from "../browser/engines.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
 import { COVERED_CONTROLS_SOURCE, detectResponsive } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
@@ -27,9 +28,11 @@ export interface Observation {
   once?: boolean;
 }
 
-/** Counts taken right before the last step, one per check in `checksOf` order. */
+/** Counts and network offset taken right before the last step, to isolate what the last step did. */
 export interface Baseline {
   counts: number[];
+  /** Number of network events already captured before the last step ran. */
+  networkCount?: number;
 }
 
 /** The single checks of an assertion: the assertion itself, or every check of an `all`. */
@@ -63,12 +66,12 @@ export function elementLocator(page: Page, target: ElementTarget = {}): PwLocato
   return locator.filter({ visible: true });
 }
 
-/** The counts the element checks compare with, taken right before the last step. */
-export async function baselineOf(assertion: Assertion, page: Page): Promise<Baseline> {
+/** The counts and network offset the checks compare with, taken right before the last step. */
+export async function baselineOf(assertion: Assertion, page: Page, capture?: Capture): Promise<Baseline> {
   const counts = await Promise.all(
     checksOf(assertion).map((check) => (check.kind === "element_count" ? elementLocator(page, check.element).count().catch(() => 0) : Promise.resolve(0))),
   );
-  return { counts };
+  return { counts, ...(capture ? { networkCount: capture.network.length } : {}) };
 }
 
 /** Checks that read the page, which can change for a moment after the steps, so they are read several times. */
@@ -152,15 +155,59 @@ export function isUnreadApiCall(event: NetworkEvent, origin: string): boolean {
 }
 
 /**
+ * URL of a main-frame document load that answered HTTP 429 during the replay, or undefined.
+ * When a main document is throttled, dependent API calls and page elements cannot be trusted.
+ */
+export function throttledDocument(capture: Capture, navigation?: NavigationResult, origin?: string): string | undefined {
+  if (navigation?.status === 429) return navigation.finalUrl || "the page";
+  const hit = capture.network.find(
+    (event) =>
+      event.resourceType === "document" &&
+      event.mainFrame !== false &&
+      rateLimited(event) &&
+      (origin === undefined || inScope(event.url, origin)),
+  );
+  return hit?.url;
+}
+
+/**
+ * The captured requests matching `check` that belong to the action under test: requests sent after
+ * `baseline.networkCount` when the last step sent any matching request, otherwise all matching
+ * requests across the capture.
+ */
+function relevantRequests(check: Assertion, network: NetworkEvent[], baseline?: Baseline): NetworkEvent[] {
+  const all = network.filter((event) => namesRequest(check, event));
+  if (baseline?.networkCount === undefined) return all;
+  const after = network.slice(baseline.networkCount).filter((event) => namesRequest(check, event));
+  return after.length > 0 ? after : all;
+}
+
+/**
  * The request an http_status check on another origin than `origin` names, when the page sent it and
  * every time got no answer it could read and no connection error: a CORS block. Its status is
  * unknown, so the check can say neither that the bug still shows nor that it is gone.
  */
-export function unreadRequest(assertion: Assertion, network: NetworkEvent[], origin: string): string | undefined {
+export function unreadRequest(assertion: Assertion, network: NetworkEvent[], origin: string, baseline?: Baseline): string | undefined {
   for (const check of checksOf(assertion)) {
     if (check.kind !== "http_status") continue;
-    const sent = network.filter((event) => namesRequest(check, event));
+    const sent = relevantRequests(check, network, baseline);
     if (sent.length > 0 && originOf(sent[0]!.url) !== origin && sent.every((event) => isUnreadApiCall(event, origin))) {
+      return `${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)}`;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The request an http_status check names, when the page sent it and every response for the action
+ * under test was HTTP 429 or an unreadable cross-origin error (with at least one 429): the check
+ * can say neither that the bug still shows nor that it is gone.
+ */
+export function rateLimitedRequest(assertion: Assertion, network: NetworkEvent[], origin: string, baseline?: Baseline): string | undefined {
+  for (const check of checksOf(assertion)) {
+    if (check.kind !== "http_status" || check.value === HELD_AFTER_DISMISS) continue;
+    const sent = relevantRequests(check, network, baseline);
+    if (sent.length > 0 && sent.some((event) => rateLimited(event)) && sent.every((event) => rateLimited(event) || isUnreadApiCall(event, origin))) {
       return `${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)}`;
     }
   }
@@ -180,12 +227,13 @@ function outcomeOf(event: { status?: number; failure?: string }): string {
 
 /**
  * Whether this request shows the bug an http_status check describes: the check names it, and the
- * request failed (4xx, 5xx, no response) or succeeded as the check says. A check that expects a 2xx,
- * for a request that should have been rejected, is not shown by that request failing.
+ * request failed (4xx, 5xx, no response) or succeeded as the check says. A 429 rate limit never
+ * confirms a bug, and a check that expects a 2xx is not shown by that request failing.
  */
 export function requestShows(check: Assertion, event: NetworkEvent, origin?: string): boolean {
   if (!namesRequest(check, event)) return false;
   if (check.value === HELD_AFTER_DISMISS) return event.failure === HELD_AFTER_DISMISS;
+  if (rateLimited(event)) return false;
   // On another origin than the page's, a failure is what the run counts there (failedApiCall): a 5xx or no
   // connection. That service's 4xx, or an answer CORS kept from the page, does not show the bug.
   if (origin !== undefined && originOf(event.url) !== origin && isFailure(check.value)) return failedApiCall(event, origin);
@@ -279,8 +327,9 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       // With its host when it went to another origin than the page's, as the finding's title names it.
       const target = requestName(assertion.url ?? "", originOf(page.url()), pathOf);
       if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
-      const outcomes = capture.network.filter((event) => namesRequest(assertion, event)).map(outcomeOf);
-      const shows = capture.network.some((event) => requestShows(assertion, event, originOf(page.url())));
+      const relevant = relevantRequests(assertion, capture.network, observation.baseline);
+      const outcomes = relevant.map(outcomeOf);
+      const shows = relevant.some((event) => requestShows(assertion, event, originOf(page.url())));
       if (outcomes.length === 0) return { shows, observed: `the page sent no ${method} ${target}` };
       if (outcomes.includes(HELD_AFTER_DISMISS)) return { shows, observed: `the page sent ${method} ${target} after the dialog was dismissed` };
       return { shows, observed: `${method} ${target} got ${[...new Set(outcomes)].map(clip).join(", then ")}` };
@@ -472,14 +521,33 @@ function setupBlock(assertion: Assertion, index: number): { key: string; lines: 
         key: `http_status${index}`,
         lines: [
           `  const outcomes${n}: string[] = [];`,
+          `  const outcomeUrls${n}: string[] = [];`,
+          `  let earlierOutcomes${n}: string[] = [];`,
           `  const matches${n} = (request: { method(): string; url(): string }) =>`,
           `    request.method() === ${js((assertion.method ?? "GET").toUpperCase())} && ${where};`,
           `  page.on("response", (response) => {`,
-          `    if (matches${n}(response.request())) outcomes${n}.push(String(response.status()));`,
+          `    if (matches${n}(response.request())) {`,
+          `      outcomes${n}.push(String(response.status()));`,
+          `      outcomeUrls${n}.push(response.url());`,
+          `    }`,
+          `  });`,
+          `  page.on("console", (message) => {`,
+          `    if (message.type() !== "error") return;`,
+          `    const blocked = /${CORS_BLOCKED_PATTERN.source}/.exec(message.text())?.[1];`,
+          `    if (!blocked) return;`,
+          `    for (let idx = outcomeUrls${n}.length - 1; idx >= 0; idx -= 1) {`,
+          `      if (outcomeUrls${n}[idx] === blocked && /^\\d{3}$/.test(outcomes${n}[idx] ?? "")) {`,
+          `        outcomes${n}[idx] = "net::ERR_FAILED";`,
+          `        break;`,
+          `      }`,
+          `    }`,
           `  });`,
           `  page.on("requestfailed", (request) => {`,
-          `    const failure = request.failure()?.errorText ?? "failed";`,
-          `    if (matches${n}(request) && !failure.includes("ERR_ABORTED")) outcomes${n}.push(failure);`,
+          `    const failure = normalizeNetError(request.failure()?.errorText ?? "failed");`,
+          `    if (matches${n}(request) && !failure.includes("ERR_ABORTED")) {`,
+          `      outcomes${n}.push(failure);`,
+          `      outcomeUrls${n}.push(request.url());`,
+          `    }`,
           `  });`,
         ],
       };
@@ -489,11 +557,27 @@ function setupBlock(assertion: Assertion, index: number): { key: string; lines: 
   }
 }
 
+const NET_ERROR_HELPER_CODE = [
+  `  const normalizeNetError = (text: string) => {`,
+  `    const line = (text.split("\\n")[0] ?? "").replace(/^\\w+\\.\\w+: /, "").trim();`,
+  `    const chromium = line.match(/net::[A-Z_]+/);`,
+  `    if (chromium) return chromium[0];`,
+  `    const firefoxCodes: Record<string, string> = ${JSON.stringify(FIREFOX_CODES)};`,
+  `    const firefox = line.match(/\\bNS_[A-Z_]+\\b/);`,
+  `    if (firefox && firefoxCodes[firefox[0]]) return \`net::\${firefoxCodes[firefox[0]]}\`;`,
+  `    const webkitPatterns: Array<[RegExp, string]> = [${WEBKIT_PATTERNS.map(([pattern, code]) => `[${pattern.toString()}, ${js(code)}]`).join(", ")}];`,
+  `    for (const [pattern, code] of webkitPatterns) if (pattern.test(line)) return \`net::\${code}\`;`,
+  `    return text;`,
+  `  };`,
+];
+
 /** Playwright test code that registers the listeners the check needs. Runs before the steps. */
 export function assertionSetupCode(assertion: Assertion): string[] {
   const lines: string[] = [];
+  const checks = checksOf(assertion);
+  if (checks.some((check) => check.kind === "http_status")) lines.push(...NET_ERROR_HELPER_CODE);
   const done = new Set<string>();
-  checksOf(assertion).forEach((check, index) => {
+  checks.forEach((check, index) => {
     const block = setupBlock(check, index);
     if (!block || done.has(block.key)) return;
     done.add(block.key);
@@ -502,11 +586,32 @@ export function assertionSetupCode(assertion: Assertion): string[] {
   return lines;
 }
 
-/** Playwright test code that runs right before the last step: the counts that the last step changes. */
+/** Playwright test code that runs right before the last step: counts and earlier request outcomes. */
 export function assertionBeforeLastCode(assertion: Assertion): string[] {
-  return checksOf(assertion).flatMap((check, index) =>
-    check.kind === "element_count" ? [`  const before${suffix(index)} = await ${elementLocatorCode(check.element)}.count();`] : [],
-  );
+  return checksOf(assertion).flatMap((check, index) => {
+    const n = suffix(index);
+    if (check.kind === "element_count") return [`  const before${n} = await ${elementLocatorCode(check.element)}.count();`];
+    if (check.kind === "http_status") return [`  earlierOutcomes${n} = [...outcomes${n}];`, `  outcomes${n}.length = 0;`, `  outcomeUrls${n}.length = 0;`];
+    return [];
+  });
+}
+
+function isCrossOriginCheck(check: Assertion, origin?: string): boolean {
+  if (!origin) return false;
+  const host = requestTarget(check.url ?? "").host;
+  if (!host) return false;
+  try {
+    return host !== new URL(origin).host;
+  } catch {
+    return false;
+  }
+}
+
+function inconclusiveExpr(check: Assertion, origin?: string): string {
+  if (isCrossOriginCheck(check, origin)) {
+    return `(outcome: string) => outcome === "429" || (!/^\\d{3}$/.test(outcome) && outcome !== ${js(HELD_AFTER_DISMISS)} && !/${CONNECTION_ERROR.source}/.test(outcome))`;
+  }
+  return `(outcome: string) => outcome === "429"`;
 }
 
 /** The kinds that kept their own test code from before checks could be combined. */
@@ -516,7 +621,7 @@ const OWN_CODE = new Set<Assertion["kind"]>(["visible_text", "url_contains", "no
 export function assertionCheckCode(assertion: Assertion, origin?: string): string[] {
   const why = describeAssertion(assertion, origin);
   const checks = checksOf(assertion);
-  if (checks.length === 1 && OWN_CODE.has(checks[0]!.kind)) return ownCheckCode(checks[0]!, why);
+  if (checks.length === 1 && OWN_CODE.has(checks[0]!.kind)) return ownCheckCode(checks[0]!, why, origin);
   // Combined checks, and the newer kinds: the bug shows only while every check holds, as in the live verifier.
   const lines = [`  // Bug: ${why}`];
   if (checks.some((check) => check.kind === "no_page_error" || check.kind === "console_error")) {
@@ -526,9 +631,13 @@ export function assertionCheckCode(assertion: Assertion, origin?: string): strin
   checks.forEach((check, index) => {
     if (check.kind !== "http_status") return;
     const n = suffix(index);
-    lines.push(`  for (let poll = 0; poll < ${TEXT_POLLS} && outcomes${n}.length === 0; poll += 1) await page.waitForTimeout(500);`);
+    lines.push(
+      `  for (let poll = 0; poll < ${TEXT_POLLS} && outcomes${n}.length === 0; poll += 1) await page.waitForTimeout(500);`,
+      `  const checkedOutcomes${n} = outcomes${n}.length > 0 ? outcomes${n} : earlierOutcomes${n};`,
+      `  const inconclusive${n} = ${inconclusiveExpr(check, origin)};`,
+    );
   });
-  const expression = checks.map((check, index) => `(${checkExpression(check, index)})`).join(" &&\n      ");
+  const expression = checks.map((check, index) => `(${checkExpression(check, index, origin)})`).join(" &&\n      ");
   lines.push(
     `  let shows = false;`,
     `  for (let poll = 0; poll < ${TEXT_POLLS} && !shows; poll += 1) {`,
@@ -536,8 +645,15 @@ export function assertionCheckCode(assertion: Assertion, origin?: string): strin
     `    shows =`,
     `      ${expression};`,
     `  }`,
-    `  expect(shows, ${js("this should no longer happen")}).toBe(false);`,
   );
+  checks.forEach((check, index) => {
+    if (check.kind !== "http_status" || check.value === HELD_AFTER_DISMISS) return;
+    const n = suffix(index);
+    lines.push(
+      `  if (!shows) expect(checkedOutcomes${n}.length > 0 && checkedOutcomes${n}.every(inconclusive${n}), "rate limited or unreadable response; could not check").toBe(false);`,
+    );
+  });
+  lines.push(`  expect(shows, ${js("this should no longer happen")}).toBe(false);`);
   return lines;
 }
 
@@ -555,7 +671,7 @@ const NORMALIZE_CODE = [
 ];
 
 /** A test-code expression that is true while one check holds, as `checkShows` decides it. */
-function checkExpression(assertion: Assertion, index: number): string {
+function checkExpression(assertion: Assertion, index: number, origin?: string): string {
   const n = suffix(index);
   switch (assertion.kind) {
     case "visible_text":
@@ -567,9 +683,13 @@ function checkExpression(assertion: Assertion, index: number): string {
     case "console_error":
       return `errors.some((error) => error.replace(/\\s+/g, " ").includes(${js(collapseSpace(assertion.value))}))`;
     case "http_status":
+      if (assertion.value === HELD_AFTER_DISMISS) return `checkedOutcomes${n}.some((outcome) => !/^\\d{3}$/.test(outcome))`;
+      if (isFailure(assertion.value) && isCrossOriginCheck(assertion, origin)) {
+        return `checkedOutcomes${n}.some((outcome) => /^5\\d\\d$/.test(outcome) || /${CONNECTION_ERROR.source}/.test(outcome))`;
+      }
       return isFailure(assertion.value)
-        ? `outcomes${n}.some((outcome) => !/^[123]\\d\\d$/.test(outcome))`
-        : `outcomes${n}.some((outcome) => /^[123]\\d\\d$/.test(outcome))`;
+        ? `checkedOutcomes${n}.some((outcome) => !inconclusive${n}(outcome) && !/^[123]\\d\\d$/.test(outcome))`
+        : `checkedOutcomes${n}.some((outcome) => /^[123]\\d\\d$/.test(outcome))`;
     case "layout":
       // The crawler's layout checks stand alone; only the overflow check has an expression.
       return assertion.value === "overflow" ? `(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) >= 24` : "false";
@@ -605,7 +725,7 @@ function checkExpression(assertion: Assertion, index: number): string {
 }
 
 /** The test code of the kinds that check one thing with their own expectation. */
-function ownCheckCode(assertion: Assertion, why: string): string[] {
+function ownCheckCode(assertion: Assertion, why: string, origin?: string): string[] {
   switch (assertion.kind) {
     case "visible_text":
       return [
@@ -628,13 +748,29 @@ function ownCheckCode(assertion: Assertion, why: string): string[] {
       ];
     case "http_status": {
       const failed = isFailure(assertion.value);
+      const crossOrigin = isCrossOriginCheck(assertion, origin);
+      const failingFilter = crossOrigin
+        ? `(outcome) => /^5\\d\\d$/.test(outcome) || /${CONNECTION_ERROR.source}/.test(outcome)`
+        : `(outcome) => !inconclusive(outcome) && !/^[123]\\d\\d$/.test(outcome)`;
       return [
         `  // Bug: ${why}`,
         `  // The network-idle wait ends at once when the page was idle before the steps, so wait for the request itself.`,
         `  for (let poll = 0; poll < ${TEXT_POLLS} && outcomes.length === 0; poll += 1) await page.waitForTimeout(500);`,
-        failed
-          ? `  expect(outcomes.filter((outcome) => !/^[123]\\d\\d$/.test(outcome)), ${js(assertion.value === HELD_AFTER_DISMISS ? "the request should not be sent" : "the request should not fail")}).toEqual([]);`
-          : `  expect(outcomes.filter((outcome) => /^[123]\\d\\d$/.test(outcome)), "the request should be rejected").toEqual([]);`,
+        `  const checkedOutcomes = outcomes.length > 0 ? outcomes : earlierOutcomes;`,
+        `  const inconclusive = ${inconclusiveExpr(assertion, origin)};`,
+        ...(assertion.value === HELD_AFTER_DISMISS
+          ? [`  expect(checkedOutcomes.filter((outcome) => !/^\\d{3}$/.test(outcome)), "the request should not be sent").toEqual([]);`]
+          : failed
+            ? [
+                `  const failingOutcomes = checkedOutcomes.filter(${failingFilter});`,
+                `  if (failingOutcomes.length === 0) expect(checkedOutcomes.length > 0 && checkedOutcomes.every(inconclusive), "rate limited or unreadable response; could not check").toBe(false);`,
+                `  expect(failingOutcomes, "the request should not fail").toEqual([]);`,
+              ]
+            : [
+                `  const acceptedOutcomes = checkedOutcomes.filter((outcome) => /^[123]\\d\\d$/.test(outcome));`,
+                `  if (acceptedOutcomes.length === 0) expect(checkedOutcomes.length > 0 && checkedOutcomes.every(inconclusive), "rate limited or unreadable response; could not check").toBe(false);`,
+                `  expect(acceptedOutcomes, "the request should be rejected").toEqual([]);`,
+              ]),
       ];
     }
     case "layout":

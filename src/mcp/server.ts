@@ -120,6 +120,8 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       headed: options.headed,
       viewport: "desktop",
       browser: options.browser,
+      origin: config.origin,
+      ignore: config.ignore,
       ledger,
       writes: { origin: config.origin, allowWrites: config.allowWrites, writeOrigins: config.writeOrigins ?? [] },
     });

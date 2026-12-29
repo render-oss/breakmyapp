@@ -3,7 +3,7 @@ import path from "node:path";
 import { BrowserSession } from "../browser/session.js";
 import { performStepAt, type NavigationResult } from "../browser/actions.js";
 import type { BrowserAction, Finding } from "../core/types.js";
-import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, movedRequest, retarget, retargetAssertion, unreadRequest, type Baseline } from "./assertion.js";
+import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, movedRequest, rateLimitedRequest, retarget, retargetAssertion, throttledDocument, unreadRequest, type Baseline } from "./assertion.js";
 import { replayValues } from "./identity.js";
 import { LATE_ERROR_GRACE_MS } from "./reproduce.js";
 import { canonicalUrl, routePath } from "../core/scope.js";
@@ -106,8 +106,8 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     let navigation: NavigationResult | undefined;
     let baseline: Baseline | undefined;
     for (const [index, step] of steps.entries()) {
-      // Counts compare with the page right before the last step, as when the bug was confirmed.
-      if (index === split) baseline = await baselineOf(check(), ctx.page);
+      // Counts and network offset compare with the page right before the last step, as when the bug was confirmed.
+      if (index === split) baseline = await baselineOf(check(), ctx.page, ctx.peekCapture());
       let result: NavigationResult | void;
       try {
         result = await performStepAt(ctx, steps, index, values.records);
@@ -132,6 +132,14 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     const late = blocked();
     if (late) return late;
     const capture = ctx.flushCapture();
+    const throttledDoc = throttledDocument(capture, navigation, to);
+    if (throttledDoc) {
+      return {
+        status: "steps_failed",
+        exitCode: 2,
+        message: `${finding.id} cannot be checked: loading ${routePath(throttledDoc)} answered 429 (rate limited), so whether the bug is fixed is unknown.`,
+      };
+    }
     // A build that sends the request to another origin, such as a preview or dev build that calls its
     // own API, sends nothing to the one the check names. The check runs on the request it did send:
     // nothing sent there would otherwise read as fixed.
@@ -146,9 +154,13 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     const seen = `${observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : ""}${where}`;
     // A request to another origin whose answer the browser kept from the page, as CORS does: its status is
     // unknown, so neither "fixed" nor "still shows" would be true.
-    const unread = shows ? undefined : unreadRequest(checked, capture.network, to);
+    const unread = shows ? undefined : unreadRequest(checked, capture.network, to, baseline);
     if (unread) {
       return { status: "steps_failed", exitCode: 2, message: `${finding.id} cannot be checked: the page got no answer to ${unread} that it could read, as when CORS blocks it, so its status is unknown.${seen}` };
+    }
+    const throttled = shows ? undefined : rateLimitedRequest(checked, capture.network, to, baseline);
+    if (throttled) {
+      return { status: "steps_failed", exitCode: 2, message: `${finding.id} cannot be checked: ${throttled} answered 429 (rate limited), so whether the bug is fixed is unknown.${seen}` };
     }
     const dir = path.join(runDir, "verify");
     mkdirSync(dir, { recursive: true });
