@@ -1,0 +1,14 @@
+{
+  "name": "sprintwise",
+  "version": "1.0.0",
+  "description": "Team task and sprint workspace",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

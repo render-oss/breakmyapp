@@ -1,0 +1,10 @@
+{
+  "builder": "codex",
+  "start": "DIR=\"$(mktemp -d)\" && trap 'rm -rf \"$DIR\"' EXIT INT TERM && cp -R package.json package-lock.json start.mjs server src public \"$DIR/\" && cd \"$DIR\" && npm ci --no-audit --no-fund && PORT=4500 npm start",
+  "generated": "2026-12-28",
+  "tool": "codex-cli 0.177.4",
+  "model": "gpt-6.3-astra (max)",
+  "command": "HOME=\"$CLEAN_HOME\" codex exec --model gpt-6.3-astra -c 'model_reasoning_effort=\"max\"' --ignore-user-config --ignore-rules --disable plugins --disable hooks --disable apps --sandbox workspace-write -c sandbox_workspace_write.network_access=true \"$(sed '1,2d' benchmark/prompt-rich.md)\"",
+  "buildMinutes": 24,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt-rich.md without its heading. Ran with a clean temporary HOME containing only the CLI auth file and with user config, rules, plugins, hooks, and apps disabled. Generated source files are committed verbatim without dist/ or data/; start copies the app into a temporary directory so esbuild output and SQLite state stay outside the repository."
+}

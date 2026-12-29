@@ -1,0 +1,12 @@
+{
+  "name": "sprintdesk-workspace",
+  "version": "1.0.0",
+  "description": "Team task and sprint workspace web application",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

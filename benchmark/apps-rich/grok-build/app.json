@@ -1,0 +1,10 @@
+{
+  "builder": "grok-build",
+  "start": "DIR=\"$(mktemp -d)\" && trap 'rm -rf \"$DIR\"' EXIT INT TERM && cp -R package.json package-lock.json start.js server.js public \"$DIR/\" && cd \"$DIR\" && npm ci --no-audit --no-fund && PORT=4500 node start.js",
+  "generated": "2026-12-28",
+  "tool": "Grok Build 2.0.30",
+  "model": "grok-4.7 (high)",
+  "command": "HOME=\"$CLEAN_HOME\" grok -p \"$(sed '1,2d' benchmark/prompt-rich.md)\" --model grok-4.7 --reasoning-effort high --always-approve --no-memory --no-plan --no-leader --sandbox disabled --verbatim",
+  "buildMinutes": 10,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt-rich.md without its heading. Ran with a clean temporary HOME containing only the Grok CLI OAuth token and --no-leader, so no user instructions, memory, or plugins were loaded. Generated source files are committed verbatim without data/ or uploads/; start copies the app into a temporary directory so SQLite data and avatar uploads stay outside the repository."
+}
