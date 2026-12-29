@@ -1,0 +1,1157 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.4",
+    "runId": "2026-12-29_02-14-04",
+    "target": "http://127.0.0.1:4500/",
+    "startedAt": "2026-12-29T02:14:05.025Z",
+    "finishedAt": "2026-12-29T02:20:36.334Z",
+    "durationMs": 391309,
+    "pages": 9,
+    "interactions": 186,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 40,
+      "maxActions": 150,
+      "maxDepth": 4,
+      "timeoutMs": 600000
+    },
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 0,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 100,
+      "pages": 9,
+      "interactions": 186
+    },
+    "timeToFirstFindingMs": null,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form's submit leaves the page for /projects/:id"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/projects/:id",
+          "/settings"
+        ],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "the values the run typed are the ones the form held"
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form's submit leaves the page for /projects/:id"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "no page the crawl reached showed a button it reads as delete, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "its date field is a date picker, which cannot hold a day that does not exist"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/login",
+            "reason": "the plain address it compares with was not accepted here"
+          },
+          {
+            "route": "/signup",
+            "reason": "/signup now sends the run on to /dashboard"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no page that listens for keys"
+          }
+        ]
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/pricing",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Mark Delete check second bma-3c71b0 done\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/signup",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/pricing",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Delete\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Mark Delete check second bma-3c71b0 done\""
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-6 · 100 steps · 79 actions · 1 review (1 rejected) · 6 pages surveyed · 4039k tokens (4010k in, 3864k cached, 29k out) · est. $0.13 · no confirmed findings · stopped: reached the limit of 100 model steps",
+    "agentTokens": {
+      "input": 6009,
+      "cachedInput": 3863577,
+      "cacheWrite": 140430,
+      "output": 28727,
+      "total": 4038743
+    },
+    "agentCostUsd": 0.13165753,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [],
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 829
+    },
+    {
+      "url": "http://127.0.0.1:4500/login",
+      "route": "/login",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > section > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 9,
+      "findingIds": [],
+      "loadMs": 788
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Name",
+              "required": true,
+              "locator": {
+                "label": "Name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > section > form > button",
+            "role": "button",
+            "name": "Sign up"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 792
+    },
+    {
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 0,
+      "findingIds": [],
+      "loadMs": 786
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard",
+      "route": "/dashboard",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project",
+              "required": true,
+              "locator": {
+                "label": "New project"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 790
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard?filter=archived",
+      "route": "/dashboard",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/dashboard?filter=archived",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project",
+              "required": true,
+              "locator": {
+                "label": "New project"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 787
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/1",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > section:nth-of-type(1) > form > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Rename"
+          },
+          "stateChanging": false
+        },
+        {
+          "index": 1,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/1",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Title",
+              "required": true,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "label": "Due date",
+              "required": false,
+              "locator": {
+                "label": "Due date"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "css": "div > main > section:nth-of-type(2) > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > section:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 24,
+      "findingIds": [],
+      "loadMs": 793
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/2",
+      "route": "/projects/:id",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archive",
+          "locator": {
+            "role": "button",
+            "name": "Archive"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/2",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Project name",
+              "required": true,
+              "locator": {
+                "label": "Project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > section:nth-of-type(1) > form > button:nth-of-type(1)",
+            "role": "button",
+            "name": "Rename"
+          },
+          "stateChanging": false
+        },
+        {
+          "index": 1,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/projects/2",
+          "fields": [
+            {
+              "name": "title",
+              "type": "text",
+              "label": "Title",
+              "required": true,
+              "locator": {
+                "label": "Title"
+              }
+            },
+            {
+              "name": "dueDate",
+              "type": "date",
+              "label": "Due date",
+              "required": false,
+              "locator": {
+                "label": "Due date"
+              }
+            },
+            {
+              "name": "priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "css": "div > main > section:nth-of-type(2) > form > label:nth-of-type(3) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > section:nth-of-type(2) > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 17,
+      "findingIds": [],
+      "loadMs": 788
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "css": "div > main > section > form > label:nth-of-type(2) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > form > div > button",
+            "role": "button",
+            "name": "Save settings"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 785
+    },
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 0,
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 809
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/login",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email",
+              "required": true,
+              "locator": {
+                "label": "Email"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > section > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 783
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard",
+      "route": "/dashboard",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/projects/4",
+        "http://127.0.0.1:4500/projects/3",
+        "http://127.0.0.1:4500/projects/2"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project",
+              "required": true,
+              "locator": {
+                "label": "New project"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 786
+    },
+    {
+      "url": "http://127.0.0.1:4500/login",
+      "route": "/login",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/projects/6",
+        "http://127.0.0.1:4500/projects/5",
+        "http://127.0.0.1:4500/projects/4",
+        "http://127.0.0.1:4500/projects/3",
+        "http://127.0.0.1:4500/projects/2"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project",
+              "required": true,
+              "locator": {
+                "label": "New project"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 787
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings",
+        "http://127.0.0.1:4500/projects/8",
+        "http://127.0.0.1:4500/projects/7",
+        "http://127.0.0.1:4500/projects/6",
+        "http://127.0.0.1:4500/projects/5",
+        "http://127.0.0.1:4500/projects/4",
+        "http://127.0.0.1:4500/projects/3",
+        "http://127.0.0.1:4500/projects/2"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active",
+          "locator": {
+            "role": "button",
+            "name": "Active"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived",
+          "locator": {
+            "role": "button",
+            "name": "Archived"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/dashboard",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "New project",
+              "required": true,
+              "locator": {
+                "label": "New project"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > div > main > form > div > button",
+            "role": "button",
+            "name": "Create project"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 787
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Keel — Team task tracker",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Menu",
+          "locator": {
+            "role": "button",
+            "name": "Menu"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "css": "div > main > section > form > label:nth-of-type(2) > select"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > form > div > button",
+            "role": "button",
+            "name": "Save settings"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 5,
+      "findingIds": [],
+      "loadMs": 783
+    }
+  ],
+  "accessibility": []
+}

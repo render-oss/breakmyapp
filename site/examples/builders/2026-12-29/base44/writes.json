@@ -1,0 +1,1175 @@
+{
+  "runId": "2026-12-29_02-06-13",
+  "tag": "bma-4b9a5a",
+  "origin": "https://bright-flow-sync-pro.base44.app",
+  "writes": [
+    {
+      "at": "2026-12-29T02:06:14.823Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:16.552Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:18.133Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:44.392Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3315b47c10ac11754fa0b9",
+      "record": "project/6b3315b47c10ac11754fa0b9",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:06:44.558Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:45.522Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:46.429Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3315b666166cc7a360405d",
+      "record": "project/6b3315b666166cc7a360405d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:06:46.569Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:47.499Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:48.417Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3315b888c19cb968f73e4d",
+      "record": "project/6b3315b888c19cb968f73e4d",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:06:48.560Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:49.391Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3315b99b3aedc4c635a1a2",
+      "record": "project/6b3315b99b3aedc4c635a1a2",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:06:49.522Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:51.042Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:52.330Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:53.321Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3315bdf841aae651d212ab",
+      "record": "project/6b3315bdf841aae651d212ab",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:06:53.545Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:54.305Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:55.863Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:57.380Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:06:58.818Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:06:59.925Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:01.104Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:01.914Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:03.026Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:03.978Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:04.897Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3315c87cd8ea2079497a73",
+      "record": "project/6b3315c87cd8ea2079497a73",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:05.005Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:05.599Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:06.523Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3315caede6edfd726fb17f",
+      "record": "project/6b3315caede6edfd726fb17f",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:06.652Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:07.260Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 429,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:07:13.139Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315d18a5dc3a60530a932",
+      "record": "task/6b3315d18a5dc3a60530a932",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:14.824Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315d2d3f1111c46c2fac7",
+      "record": "task/6b3315d2d3f1111c46c2fac7",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:16.883Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315d4e967d3698acb0c82",
+      "record": "task/6b3315d4e967d3698acb0c82",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:17.719Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315d5837cebced0d33fcf",
+      "record": "task/6b3315d5837cebced0d33fcf",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:18.495Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315d4e967d3698acb0c82",
+      "status": 200,
+      "id": "6b3315d4e967d3698acb0c82",
+      "record": "task/6b3315d4e967d3698acb0c82"
+    },
+    {
+      "at": "2026-12-29T02:07:21.835Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315d938bcee151ad4667c",
+      "record": "task/6b3315d938bcee151ad4667c",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:35.797Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315e7fee474d4481c962e",
+      "record": "task/6b3315e7fee474d4481c962e",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:37.458Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315e927d9317cd0c2e477",
+      "record": "task/6b3315e927d9317cd0c2e477",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:49.967Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315f571a79aedcd5c34af",
+      "record": "task/6b3315f571a79aedcd5c34af",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:51.625Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315f7c2f3f5fec5387c63",
+      "record": "task/6b3315f7c2f3f5fec5387c63",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:53.554Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3315f95d68d20682a4a1fe",
+      "record": "task/6b3315f95d68d20682a4a1fe",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:07:59.228Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:08:00.715Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:08:02.902Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:04.140Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:06.758Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b331606d5e1ad74d8360e60",
+      "record": "project/6b331606d5e1ad74d8360e60",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:08:06.881Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:06.947Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:07.568Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:08.480Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b331608a356289517ddf836",
+      "record": "project/6b331608a356289517ddf836",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:08:08.616Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:08.629Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:09.263Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:08:18.419Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315d938bcee151ad4667c",
+      "status": 200,
+      "id": "6b3315d938bcee151ad4667c",
+      "record": "task/6b3315d938bcee151ad4667c"
+    },
+    {
+      "at": "2026-12-29T02:08:18.908Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315d18a5dc3a60530a932",
+      "status": 200,
+      "id": "6b3315d18a5dc3a60530a932",
+      "record": "task/6b3315d18a5dc3a60530a932"
+    },
+    {
+      "at": "2026-12-29T02:08:19.383Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315d2d3f1111c46c2fac7",
+      "status": 200,
+      "id": "6b3315d2d3f1111c46c2fac7",
+      "record": "task/6b3315d2d3f1111c46c2fac7"
+    },
+    {
+      "at": "2026-12-29T02:08:19.893Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331613a73e5410a0c6eb66",
+      "record": "task/6b331613a73e5410a0c6eb66",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:08:21.577Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331615103faaa2415523fa",
+      "record": "task/6b331615103faaa2415523fa",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:08:23.250Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b331613a73e5410a0c6eb66",
+      "status": 200,
+      "id": "6b331613a73e5410a0c6eb66",
+      "record": "task/6b331613a73e5410a0c6eb66"
+    },
+    {
+      "at": "2026-12-29T02:08:25.053Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b331615103faaa2415523fa",
+      "status": 200,
+      "id": "6b331615103faaa2415523fa",
+      "record": "task/6b331615103faaa2415523fa"
+    },
+    {
+      "at": "2026-12-29T02:08:27.697Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:08:29.166Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:08:39.144Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315e927d9317cd0c2e477",
+      "status": 200,
+      "id": "6b3315e927d9317cd0c2e477",
+      "record": "task/6b3315e927d9317cd0c2e477"
+    },
+    {
+      "at": "2026-12-29T02:08:39.767Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315e7fee474d4481c962e",
+      "status": 200,
+      "id": "6b3315e7fee474d4481c962e",
+      "record": "task/6b3315e7fee474d4481c962e"
+    },
+    {
+      "at": "2026-12-29T02:08:50.262Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331632c49f2484298f97b7",
+      "record": "task/6b331632c49f2484298f97b7",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:08:51.894Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3316336dd0785505fc1024",
+      "record": "task/6b3316336dd0785505fc1024",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:09:32.094Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b33165c8ef791847bba3642",
+      "record": "task/6b33165c8ef791847bba3642",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:09:33.806Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b33165d6a19239412b299f2",
+      "record": "task/6b33165d6a19239412b299f2",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:09:35.488Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315f95d68d20682a4a1fe",
+      "status": 200,
+      "id": "6b3315f95d68d20682a4a1fe",
+      "record": "task/6b3315f95d68d20682a4a1fe"
+    },
+    {
+      "at": "2026-12-29T02:09:37.187Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3315f571a79aedcd5c34af",
+      "status": 200,
+      "id": "6b3315f571a79aedcd5c34af",
+      "record": "task/6b3315f571a79aedcd5c34af"
+    },
+    {
+      "at": "2026-12-29T02:09:38.109Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:09:44.730Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:09:51.395Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:09:54.005Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:09:55.945Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b33167388b8d684bf4e1484",
+      "record": "project/6b33167388b8d684bf4e1484",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:09:56.106Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:09:57.724Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3316753790794299c3c5c3",
+      "record": "project/6b3316753790794299c3c5c3",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:09:57.860Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:10:02.372Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project/6b33167388b8d684bf4e1484",
+      "status": 200,
+      "id": "6b33167388b8d684bf4e1484",
+      "record": "project/6b33167388b8d684bf4e1484"
+    },
+    {
+      "at": "2026-12-29T02:10:02.524Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:10:03.398Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:10:11.458Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331683dd463b9464ed46e1",
+      "record": "task/6b331683dd463b9464ed46e1",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:10:14.312Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3316868bae0c317d7e0479",
+      "record": "task/6b3316868bae0c317d7e0479",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:10:17.268Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331689c32c9c0404011ba1",
+      "record": "task/6b331689c32c9c0404011ba1",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:10:19.342Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b33168bf88328d0b84a5947",
+      "record": "task/6b33168bf88328d0b84a5947",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:10:24.974Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331690ac07af96cc3cab33",
+      "record": "task/6b331690ac07af96cc3cab33",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:10:27.303Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b331683dd463b9464ed46e1",
+      "status": 200,
+      "id": "6b331683dd463b9464ed46e1",
+      "record": "task/6b331683dd463b9464ed46e1"
+    },
+    {
+      "at": "2026-12-29T02:10:34.308Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:10:37.959Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:10:42.221Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3316a2a33b0f0a1718f377",
+      "record": "task/6b3316a2a33b0f0a1718f377",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:10:58.631Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:11:01.597Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b3316b5f01397293020315e",
+      "record": "project/6b3316b5f01397293020315e",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:11:01.748Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:11:04.327Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project/6b3316b5f01397293020315e",
+      "status": 200,
+      "id": "6b3316b5f01397293020315e",
+      "record": "project/6b3316b5f01397293020315e"
+    },
+    {
+      "at": "2026-12-29T02:11:04.516Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:11:07.250Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3316bbfa7c36376ce81838",
+      "record": "task/6b3316bbfa7c36376ce81838",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:11:11.600Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3316bbfa7c36376ce81838",
+      "status": 200,
+      "id": "6b3316bbfa7c36376ce81838",
+      "record": "task/6b3316bbfa7c36376ce81838"
+    },
+    {
+      "at": "2026-12-29T02:11:18.020Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3316c5713d9e02a02087d8",
+      "record": "task/6b3316c5713d9e02a02087d8",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:11:30.641Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:11:32.773Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:11:34.688Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:11:40.299Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:11:41.033Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:11:45.783Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:11:47.570Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:11:54.794Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:11:59.955Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project/6b3316753790794299c3c5c3",
+      "status": 200,
+      "id": "6b3316753790794299c3c5c3",
+      "record": "project/6b3316753790794299c3c5c3"
+    },
+    {
+      "at": "2026-12-29T02:12:00.117Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:12:06.230Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project/6b3316753790794299c3c5c3",
+      "status": 200,
+      "id": "6b3316753790794299c3c5c3",
+      "record": "project/6b3316753790794299c3c5c3"
+    },
+    {
+      "at": "2026-12-29T02:12:06.379Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:12:11.638Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3316fbed1c2eca56f38901",
+      "record": "task/6b3316fbed1c2eca56f38901",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:12:15.356Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b3316ffb0dacbf49b63e382",
+      "record": "task/6b3316ffb0dacbf49b63e382",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:12:18.652Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:12:21.820Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:12:27.958Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:12:35.198Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:12:47.363Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b33171f50b41cd2de10580f",
+      "record": "task/6b33171f50b41cd2de10580f",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:12:53.429Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/6b3316a2a33b0f0a1718f377",
+      "status": 200,
+      "id": "6b3316a2a33b0f0a1718f377",
+      "record": "task/6b3316a2a33b0f0a1718f377"
+    },
+    {
+      "at": "2026-12-29T02:12:54.156Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:12:58.054Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project",
+      "status": 200,
+      "id": "6b33172ac0cc373078c57b27",
+      "record": "project/6b33172ac0cc373078c57b27",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:12:58.193Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:13:13.994Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:13:22.007Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Project/6b3316b5f01397293020315e",
+      "status": 200,
+      "id": "6b3316b5f01397293020315e",
+      "record": "project/6b3316b5f01397293020315e"
+    },
+    {
+      "at": "2026-12-29T02:13:22.149Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:13:24.277Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:13:25.479Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:13:34.074Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b33174e9c638cec2ce042a9",
+      "record": "task/6b33174e9c638cec2ce042a9",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:13:37.295Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331751c9cfb6accef8d958",
+      "record": "task/6b331751c9cfb6accef8d958",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:13:53.402Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task",
+      "status": 200,
+      "id": "6b331761f2c9510efe06cbe5",
+      "record": "task/6b331761f2c9510efe06cbe5",
+      "created": true
+    },
+    {
+      "at": "2026-12-29T02:13:55.791Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    },
+    {
+      "at": "2026-12-29T02:14:01.661Z",
+      "method": "PUT",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/User/me",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53"
+    },
+    {
+      "at": "2026-12-29T02:14:02.429Z",
+      "method": "POST",
+      "url": "https://bright-flow-sync-pro.base44.app/api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate",
+      "status": 200,
+      "id": "6b32d49a771a6d2a60e85c53",
+      "record": "apps/6b32d49a771a6d2a60e85c53",
+      "unattributed": true
+    }
+  ]
+}

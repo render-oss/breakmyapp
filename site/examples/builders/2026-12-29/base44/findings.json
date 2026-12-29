@@ -1,0 +1,1421 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.4",
+    "runId": "2026-12-29_02-06-13",
+    "target": "https://bright-flow-sync-pro.base44.app/",
+    "startedAt": "2026-12-29T02:06:13.991Z",
+    "finishedAt": "2026-12-29T02:14:03.243Z",
+    "durationMs": 469252,
+    "pages": 6,
+    "interactions": 211,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 40,
+      "maxActions": 150,
+      "maxDepth": 4,
+      "timeoutMs": 600000
+    },
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 0,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 100,
+      "pages": 6,
+      "interactions": 211
+    },
+    "timeToFirstFindingMs": null,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [
+          "/dashboard",
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the application did not accept the form's values"
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "\"Options for Delete check first bma-4b9a5a\" sent nothing to delete"
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the application did not accept the form's values"
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "no delete button there belongs to a record the run created"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "no delete button there belongs to a record the run created"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "its date field is a date picker, which cannot hold a day that does not exist"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with an email field, by its type or a name or label with \"mail\""
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/dashboard",
+          "/projects/:id",
+          "/settings"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "\"Archive\" could not be clicked"
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the page's menus past the first 4 were not opened"
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the page's buttons past the first 12 were not clicked"
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check second bma-334622\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check first bma-334622\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check second bma-4b9a5a\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check first bma-4b9a5a\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the one-click controls past the first 4 were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Archive\" could not be clicked"
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "\"Archive\" could not be clicked"
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the page's menus past the first 4 were not opened"
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the page's buttons past the first 12 were not clicked"
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check second bma-334622\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check first bma-334622\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check second bma-4b9a5a\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "does not click \"Options for Delete check first bma-4b9a5a\""
+          },
+          {
+            "route": "/dashboard",
+            "reason": "the one-click controls past the first 4 were not clicked"
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "does not click \"Log out\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "\"Archive\" could not be clicked"
+          },
+          {
+            "route": "/settings",
+            "reason": "does not click \"Log out\""
+          }
+        ]
+      }
+    ],
+    "rateLimitedRequests": [
+      "GET /api/apps/:id/entities/Task/count",
+      "GET /api/apps/:id/entities/Task/v2/list",
+      "POST /api/apps/:id/entities/Task/aggregate"
+    ],
+    "unattributedWrites": [
+      "POST /api/apps/6b32d49a771a6d2a60e85c53/entities/Task/aggregate"
+    ],
+    "agent": "anthropic claude-haiku-5-5 + review claude-opus-5-6 · 100 steps · 82 actions · 1 review (1 rejected) · 3 pages surveyed · 4622k tokens (4595k in, 4421k cached, 26k out) · est. $0.13 · no confirmed findings · stopped: reached the limit of 100 model steps",
+    "agentTokens": {
+      "input": 5759,
+      "cachedInput": 4420703,
+      "cacheWrite": 168590,
+      "output": 26466,
+      "total": 4621518
+    },
+    "agentCostUsd": 0.12906476,
+    "agentConfirmed": 0,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [],
+  "pages": [
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/",
+      "route": "/",
+      "title": "Projects | Folio",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings",
+        "https://bright-flow-sync-pro.base44.app/dashboard?status=archived",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32f09940146c63c390edc9",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32f0943f3e985361160e96",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32efc1b65d798656fc9a77",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32efbe828da658165a4372",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef6cff6d910ccab4ba28",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef6af2960e6edcca360c",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef285777145ba9162a27",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef26562c2fda92a21e2e",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef1c50942ac9302d1052",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef18eedd84c6ec012ccf",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef1786ff4014e9b69b67",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef147261097509fc7b34",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32ef12f3333a0e202542ce"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Ελένη 测试 مريم bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Ελένη 测试 مريم bma-334622"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Long value bma-334622 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "locator": {
+            "role": "button",
+            "name": "Options for Long value bma-334622 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "css": "#radix-_r_5_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for <b>Bold bma-334622.5</b>",
+          "locator": {
+            "role": "button",
+            "name": "Options for <b>Bold bma-334622.5</b>"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Test User bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Test User bma-334622",
+            "css": "#radix-_r_f_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for O'Brien bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-334622",
+            "css": "#radix-_r_k_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Test User bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Test User bma-334622",
+            "css": "#radix-_r_p_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for O'Brien bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-334622",
+            "css": "#radix-_r_u_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Test User bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Test User bma-334622",
+            "css": "#radix-_r_13_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for O'Brien bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-334622",
+            "css": "#radix-_r_18_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Delete check second bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Delete check second bma-334622"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Delete check first bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Delete check first bma-334622"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Test User bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Test User bma-334622",
+            "css": "#radix-_r_1n_"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Test User bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Test User bma-334622",
+            "css": "#radix-_r_1s_"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/dashboard",
+          "fields": [
+            {
+              "name": "New project name",
+              "type": "text",
+              "label": "New project name",
+              "required": false,
+              "locator": {
+                "label": "New project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Create"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 29,
+      "findingIds": [],
+      "loadMs": 1485,
+      "redirectedTo": "https://bright-flow-sync-pro.base44.app/dashboard"
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/dashboard?status=archived",
+      "route": "/dashboard",
+      "title": "Projects | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings",
+        "https://bright-flow-sync-pro.base44.app/dashboard?status=archived"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/dashboard?status=archived",
+          "fields": [
+            {
+              "name": "New project name",
+              "type": "text",
+              "label": "New project name",
+              "required": false,
+              "locator": {
+                "label": "New project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div:nth-of-type(1) > form > button",
+            "role": "button",
+            "name": "Create"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 6,
+      "findingIds": [],
+      "loadMs": 1089
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/projects/6b32f09940146c63c390edc9",
+      "route": "/projects/:id",
+      "title": "Project | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Ελένη 测试 مريم bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Ελένη 测试 مريم bma-334622"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/projects/6b32f09940146c63c390edc9",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "task-due",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "task-priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 19,
+      "findingIds": [],
+      "loadMs": 1241
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/projects/6b32f0943f3e985361160e96",
+      "route": "/projects/:id",
+      "title": "Project | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Long value bma-334622 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "locator": {
+            "role": "button",
+            "name": "Options for Long value bma-334622 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "css": "#radix-_r_0_"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/projects/6b32f0943f3e985361160e96",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "task-due",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "task-priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [],
+      "loadMs": 1087
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/projects/6b3315bdf841aae651d212ab",
+      "route": "/projects/:id",
+      "title": "Project | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for O'Brien bma-4b9a5a",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-4b9a5a"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/projects/6b3315bdf841aae651d212ab",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "task-due",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "task-priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 13,
+      "findingIds": [],
+      "loadMs": 1129
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/settings",
+      "route": "/settings",
+      "title": "Settings | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/settings",
+          "fields": [
+            {
+              "name": "settings-name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "settings-timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 1001
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/dashboard?status=archived",
+      "route": "/dashboard",
+      "title": "Projects | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings",
+        "https://bright-flow-sync-pro.base44.app/dashboard?status=archived",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32f04c9ae5f69f5f08955f",
+        "https://bright-flow-sync-pro.base44.app/projects/6b32efc34e18bbe4e06aac5d"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Archived page create bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Archived page create bma-334622"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for <b>Bold bma-334622.3</b>",
+          "locator": {
+            "role": "button",
+            "name": "Options for <b>Bold bma-334622.3</b>"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/dashboard?status=archived",
+          "fields": [
+            {
+              "name": "New project name",
+              "type": "text",
+              "label": "New project name",
+              "required": false,
+              "locator": {
+                "label": "New project name"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Create"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 1339
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/projects/6b32f09940146c63c390edc9",
+      "route": "/projects/:id",
+      "title": "Project | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Ελένη 测试 مريم bma-334622",
+          "locator": {
+            "role": "button",
+            "name": "Options for Ελένη 测试 مريم bma-334622"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(1) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"O'Brien bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"O'Brien bma-4b9a5a\""
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Delete check second bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Delete check second bma-4b9a5a\" as done",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"Delete check second bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"Delete check second bma-4b9a5a\""
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(3) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"Test title bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"Test title bma-4b9a5a\"",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(3) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(4) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"Test title bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"Test title bma-4b9a5a\"",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(4) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Delete check first bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Delete check first bma-4b9a5a\" as done"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"Delete check first bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"Delete check first bma-4b9a5a\""
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(1) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Delete check second bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Delete check second bma-4b9a5a\" as done",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section:nth-of-type(1) > ul > li:nth-of-type(3) > button:nth-of-type(1)"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/projects/6b32f09940146c63c390edc9",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "task-due",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "task-priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 13,
+      "findingIds": [],
+      "loadMs": 1163
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/settings",
+      "route": "/settings",
+      "title": "Settings | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/settings",
+          "fields": [
+            {
+              "name": "settings-name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "settings-timezone",
+              "type": "select",
+              "label": "Timezone",
+              "required": false,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 1047
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/projects/6b32f0943f3e985361160e96",
+      "route": "/projects/:id",
+      "title": "Project | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for Long value bma-334622 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "locator": {
+            "role": "button",
+            "name": "Options for Long value bma-334622 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "css": "#radix-_r_0_"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(1) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"O'Brien bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"O'Brien bma-4b9a5a\""
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"Test title bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"Test title bma-4b9a5a\""
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(1) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/projects/6b32f0943f3e985361160e96",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "task-due",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "task-priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [],
+      "loadMs": 1141
+    },
+    {
+      "url": "https://bright-flow-sync-pro.base44.app/projects/6b3315bdf841aae651d212ab",
+      "route": "/projects/:id",
+      "title": "Project | Folio",
+      "status": 200,
+      "depth": 1,
+      "source": "https://bright-flow-sync-pro.base44.app/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "https://bright-flow-sync-pro.base44.app/",
+        "https://bright-flow-sync-pro.base44.app/dashboard",
+        "https://bright-flow-sync-pro.base44.app/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Log out",
+          "locator": {
+            "role": "button",
+            "name": "Log out"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Options for O'Brien bma-4b9a5a",
+          "locator": {
+            "role": "button",
+            "name": "Options for O'Brien bma-4b9a5a"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(1) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"O'Brien bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"O'Brien bma-4b9a5a\""
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"Test title bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"Test title bma-4b9a5a\"",
+            "css": "main > div > section > ul > li:nth-of-type(2) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(3) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Delete \"Test title bma-4b9a5a\"",
+          "locator": {
+            "role": "button",
+            "name": "Delete \"Test title bma-4b9a5a\"",
+            "css": "main > div > section > ul > li:nth-of-type(3) > button:nth-of-type(2)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"O'Brien bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(1) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(2) > button:nth-of-type(1)"
+          }
+        },
+        {
+          "role": "checkbox",
+          "name": "Mark \"Test title bma-4b9a5a\" as done",
+          "locator": {
+            "role": "checkbox",
+            "name": "Mark \"Test title bma-4b9a5a\" as done",
+            "css": "main > div > section > ul > li:nth-of-type(3) > button:nth-of-type(1)"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "https://bright-flow-sync-pro.base44.app/projects/6b3315bdf841aae651d212ab",
+          "fields": [
+            {
+              "name": "task-title",
+              "type": "text",
+              "label": "New task",
+              "required": false,
+              "locator": {
+                "label": "New task"
+              }
+            },
+            {
+              "name": "task-due",
+              "type": "date",
+              "label": "Due date (optional)",
+              "required": false,
+              "locator": {
+                "label": "Due date (optional)"
+              }
+            },
+            {
+              "name": "task-priority",
+              "type": "select",
+              "label": "Priority",
+              "required": false,
+              "locator": {
+                "label": "Priority"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > div > form > button",
+            "role": "button",
+            "name": "Add task"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [],
+      "loadMs": 1088
+    }
+  ],
+  "accessibility": []
+}

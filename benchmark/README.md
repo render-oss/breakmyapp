@@ -415,9 +415,11 @@ benchmark/
 
 Four generated apps (`antigravity`, `claude-code`, `codex`, and `grok-build`) and three hosted builder configs (`base44` at `https://bright-flow-sync-pro.base44.app`, `lovable` at `https://project-pebble-planner.lovable.app`, and `replit` at `https://team-task-hub-bma.replit.app`) are committed. Each local app was built headless from the
 brief with one prompt and no follow-up, and its `app.json` records the tool version, the model, and
-the exact command; `base44/app.json`, `lovable/app.json`, and `replit/app.json` record the hosted build details and auth setting. When a hosted platform enforces mandatory email OTP on signup (as Base44 does), `app.json` can declare an `auth` block (`loginUrl`, `emailEnv`, `passwordEnv`, and optional `localStorageTokenKey`) so `run.sh` mints a temporary `--auth` Playwright storage state in `os.tmpdir()` and scrubs `state/` and `traces/` directories from `benchmark/results/` before artifact upload. Published `2026-12-26` results (BreakMyApp `0.6.2` via `.github/workflows/bench-ai.yml`
-`passes=builders`: run `51929262209` at commit `4ada671` for `antigravity`, `claude-code`, and `codex`, and run `52024278636` at commit `69a66ad` for `lovable`) are committed under `site/examples/builders/2026-12-26/`
-(`summary.json`, plus `findings.json`, `index.html`, `writes.json`, and `agent-usage.json` per builder).
+the exact command; `base44/app.json`, `lovable/app.json`, and `replit/app.json` record the hosted build details and auth setting. When a hosted platform enforces mandatory email OTP on signup (as Base44 does), `app.json` can declare an `auth` block (`loginUrl`, `emailEnv`, `passwordEnv`, and optional `localStorageTokenKey`) so `run.sh` mints a temporary `--auth` Playwright storage state in `os.tmpdir()` and scrubs `state/` and `traces/` directories from `benchmark/results/` before artifact upload. Published results are committed under `site/examples/builders/` (`summary.json`, plus `findings.json`, `index.html`, `writes.json`, and `agent-usage.json` per builder):
+
+- `site/examples/builders/2026-12-26/`: BreakMyApp `0.6.2` via `.github/workflows/bench-ai.yml` `passes=builders` (run `51929262209` at commit `4ada671` for `antigravity`, `claude-code`, and `codex`, and run `52024278636` at commit `69a66ad` for `lovable`).
+- `site/examples/builders/2026-12-29/`: BreakMyApp `0.6.4` plus unreleased `main` changes via `.github/workflows/bench-ai.yml` `passes=builders` (run `52429361579` at commit `5d67b77` for `replit`, `base44`, and `grok-build`, with `--allow-deletes`, 100-step / 100-action AI limits, and a pre-verified `--auth` session for `base44`).
+
 Add an app by creating `apps/<builder>/app.json`
 with either a deployed `url` or a `start` command that serves it on `http://127.0.0.1:4500`.
 

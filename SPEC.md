@@ -40,7 +40,7 @@ The central experience is hiring an exceptionally diligent QA engineer who start
 
 ### 2.1 The benchmark
 
-Give the same product brief to each major AI app builder: Antigravity, Base44, Claude Code, Codex, Grok Build, Lovable, and Replit Agent. The brief describes a small SaaS application with signup, login, a dashboard, projects, search and filters, settings, and a responsive layout. Deploy each generated application. Run BreakMyApp on each with identical settings.
+Give the same product brief to each major AI app builder: Antigravity, Base44, Claude Code, Codex, Grok Build, Lovable, and Replit Agent. The brief describes a small SaaS application with signup, login, a dashboard, projects, search and filters, settings, and a responsive layout. Deploy each generated application. Run BreakMyApp on each and publish each dated cohort with its exact BreakMyApp version, commit SHA, crawl/AI limits, and any pre-verified `--auth` session needed when a hosted platform enforces mandatory email OTP on signup.
 
 Publish:
 
@@ -460,7 +460,7 @@ The deterministic pipeline runs with no model key. The reporting layer consumes 
 
 `benchmark/bugbench`: a task tracker with about 30 planted bugs, each on or off by name, and a clean build with none. It measures recall, precision, cost per confirmed finding, and time to first finding, and every change to the crawler, the agent, or the verifiers is judged on it. CI runs the crawler pass; the AI passes run daily in `bench-ai.yml` and by hand.
 
-`benchmark/apps`: applications from section 2.1 built by Claude Code and Codex, the real-world test. `benchmark/run.sh` runs BreakMyApp on them.
+`benchmark/apps`: applications and hosted configurations from section 2.1 across the seven builders, the real-world test. `benchmark/run.sh` runs BreakMyApp on them.
 
 ### 14.2 Automated tests
 
@@ -474,7 +474,7 @@ Sequence, over roughly two weeks:
 
 1. Soft launch. Publish to npm. Ask twenty developers in the target audience to run it on their own apps and send a card. Fix what they hit.
 2. Benchmark post. Publish on the project site. Post the thread with one card per builder. The thread ends with the install command.
-3. Same day: Show HN with the benchmark as the hook, and posts in the Antigravity, Claude Code, Codex, Grok Build, Lovable, Replit, and r/webdev communities, each leading with that community's own result.
+3. Same day: Show HN with the benchmark as the hook, and posts in the Antigravity, Base44, Claude Code, Codex, Grok Build, Lovable, Replit, and r/webdev communities, each leading with that community's own result.
 4. Same week: submit the Claude Code plugin, the MCP server to registries, and the Action to the GitHub Marketplace.
 5. Second week: a recording of the fix loop, where an agent builds an app, BreakMyApp breaks it, and the agent fixes every finding. Post the before and after scores.
 6. Ongoing: rerun the benchmark monthly as builders improve and publish the trend. This gives the project a recurring reason to be shared.
