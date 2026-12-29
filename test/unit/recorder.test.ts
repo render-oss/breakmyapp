@@ -646,4 +646,81 @@ describe("Recorder sharedSignature folding", () => {
     expect(summary.pages).toBe(4);
     expect(summary.score.value).toBeNull();
   });
+
+  it("returns the canonical merged page record, separates crawled link evidence from agent pages, clears stale 429s, and redacts persisted page URLs", () => {
+    const run = recorder(undefined, { runId: "run-merge-page" });
+    const first = run.addPage(
+      {
+        ...loadedPage("/dashboard"),
+        title: "",
+        status: 429,
+        interactions: 2,
+        findingIds: ["BMA-0001"],
+      },
+      { crawled: false },
+    );
+    expect(run.hasCrawledPage("http://app.test/dashboard")).toBe(false);
+
+    const merged = run.addPage({
+      ...loadedPage("/dashboard/"),
+      title: "Dashboard",
+      status: 200,
+      links: ["http://app.test/settings"],
+      interactions: 3,
+      findingIds: ["BMA-0001", "BMA-0002"],
+    });
+    expect(merged).toBe(first);
+    expect(run.hasCrawledPage("http://app.test/dashboard")).toBe(true);
+    // Mutations on the returned canonical record (as explore.ts performs after onPage) persist in recorder.pages.
+    merged.interactions += 4;
+    // A subsequent loadable visit with empty links/controls replaces stale arrays rather than retaining old links.
+    const cleared = run.addPage({
+      ...loadedPage("/dashboard"),
+      title: "Dashboard",
+      status: 200,
+      links: [],
+      buttons: [],
+      forms: [],
+      selects: [],
+      interactions: 0,
+    });
+    expect(cleared).toBe(first);
+    expect(cleared.links).toEqual([]);
+    // Restore expected link assertion via a fresh visit with /settings.
+    run.addPage({
+      ...loadedPage("/dashboard"),
+      title: "Dashboard",
+      status: 200,
+      links: ["http://app.test/settings"],
+      interactions: 0,
+    });
+
+    // Redirected records and other viewports are excluded from pageFor(url, "desktop").
+    run.addPage({ ...loadedPage("/"), redirectedTo: "http://app.test/login" });
+    expect(run.pageFor("http://app.test/")).toBeUndefined();
+    run.addPage({ ...loadedPage("/"), viewport: "mobile" });
+    expect(run.pageFor("http://app.test/", "desktop")).toBeUndefined();
+    const rootDesktop = run.addPage(loadedPage("/"));
+    expect(run.pageFor("http://app.test/", "desktop")).toBe(rootDesktop);
+
+    // Secret query parameters on page records are redacted at persistence boundaries while canonical URLs stay intact internally.
+    run.addPage({ ...loadedPage("/callback?code=topsecret123&token=tok999"), source: "http://app.test/login?secret=s1" }, { crawled: false });
+    const file = run.persist();
+    const persistedCallback = file.pages.find((page) => page.url.includes("/callback"));
+    expect(persistedCallback?.url).toBe("http://app.test/callback?code=[redacted]&token=[redacted]");
+    expect(persistedCallback?.source).toBe("http://app.test/login?secret=[redacted]");
+    expect(readFileSync(path.join(run.dir, "findings.json"), "utf8")).not.toContain("topsecret123");
+    expect(readFileSync(path.join(run.dir, "index.html"), "utf8")).not.toContain("topsecret123");
+
+    expect(run.pages.filter((page) => page.route === "/dashboard")).toHaveLength(1);
+    expect(run.pages[0]).toMatchObject({
+      title: "Dashboard",
+      status: 200,
+      links: ["http://app.test/settings"],
+      interactions: 9,
+      findingIds: ["BMA-0001", "BMA-0002"],
+    });
+    expect(run.pages.filter((page) => page.route === "/")).toHaveLength(3);
+    expect(run.summary().pages).toBe(3);
+  });
 });

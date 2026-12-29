@@ -69,6 +69,21 @@ describe("healthy fixture", () => {
     expect(html).toContain(`${ran} of the crawler's ${checks.size} page checks ran.`);
     expect(html).toContain('<h2 id="checks">Checks</h2>');
   });
+
+  it("treats immediate single-click deletion of a created note without a confirm prompt as healthy", async () => {
+    // Also verify a note title with </script> and HTML syntax escapes cleanly on /notes and /notes/:id.
+    const special = await fetch(new URL("/api/notes", fixture.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ title: 'Safe </script><script>throw new Error("xss")</script>' }),
+    });
+    expect(special.status).toBe(201);
+    const withDeletes = await runAgainst(fixture.url, { allowWrites: true, allowDeletes: true });
+    expect(withDeletes.findings.map((finding) => finding.title)).toEqual([]);
+    const checks = new Map((withDeletes.summary.checks ?? []).map((check) => [check.id, check]));
+    expect(checks.get("delete-row")?.ran).toContain("/notes");
+    expect(checks.get("delete-records")?.ran).toContain("/notes");
+  });
 });
 
 // Without --allow-writes, /team's GraphQL query goes through, so the page is tested. /roster's persisted

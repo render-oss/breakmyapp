@@ -79,7 +79,7 @@ export function creatorOf(submits: Submit[], linkText: string): BrowserAction[] 
 }
 
 export interface ExploreHooks {
-  onPage(page: PageRecord): void;
+  onPage(page: PageRecord): PageRecord | void;
   /** `replay` is what a replay of the candidate may need from the context that saw it. */
   onCandidate(candidate: Candidate, context: DetectContext, replay?: ReproduceOptions): Promise<string[]>;
   /** The addresses the run has registered. The crawl adds the ones its own forms register. */
@@ -261,13 +261,14 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         targets = discovery.targets;
       }
       record.screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `page-${pages.length}.png`));
-      hooks.onPage(record);
+      const stored = hooks.onPage(record) ?? record;
+      pages[pages.length - 1] = stored;
       if (loadable && !loadBlocked && config.a11y && hooks.onAccessibility && pages.length <= MAX_A11Y_PAGES) {
         hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport, hooks.onAccessibilityError));
       }
       if (loadable && !loadBlocked && viewport === "mobile" && hooks.onVerifiedCandidate) {
         for (const candidate of await detectResponsive(ctx.page, item.url)) {
-          record.findingIds.push(...(await hooks.onVerifiedCandidate(candidate, responsiveVerifier(candidate))));
+          stored.findingIds.push(...(await hooks.onVerifiedCandidate(candidate, responsiveVerifier(candidate))));
         }
         ctx.resetCapture();
         await navigate(ctx, item.url);
@@ -286,7 +287,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         ignore: config.ignore,
       });
       for (const candidate of loadCandidates) {
-        record.findingIds.push(...(await hooks.onCandidate(candidate, loadContext, await replayOptions(ctx, account))));
+        stored.findingIds.push(...(await hooks.onCandidate(candidate, loadContext, await replayOptions(ctx, account))));
       }
       if (!loadable || exploredBefore) continue;
 
@@ -306,7 +307,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
 
       stopped = await interactWithPage({
         ctx,
-        record,
+        record: stored,
         pageUrl,
         config,
         viewport,
@@ -325,6 +326,18 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         signups,
         checkedOnce,
         account,
+        onSignedIn: () => {
+          for (const earlier of pages) {
+            if (earlier.redirectedTo && inScope(earlier.redirectedTo, config.origin)) {
+              visited.delete(earlier.url);
+              if (!queued.has(earlier.url)) {
+                queued.add(earlier.url);
+                // Revisit after post-signup destinations (such as /dashboard) run under their own URL.
+                queue.push({ url: earlier.url, depth: earlier.depth, priority: 99, order: order++, source: earlier.source });
+              }
+            }
+          }
+        },
         coverage: hooks.coverage,
         cover: (check, url, skipped) => hooks.coverage.record(check, url, skipped),
       });
@@ -374,6 +387,8 @@ export interface PageInteraction {
   checkedOnce?: Set<string>;
   /** The account the context is signed in to. A signup form that the page submits sets it. */
   account?: Account;
+  /** Called once when the crawl first signs in to an account of its own. */
+  onSignedIn?(): void;
   /** Where a check of the page ran (no `skipped`), or why it did not. The desktop crawl passes it, with `onVerifiedCandidate`. */
   cover?(check: CheckId, url: string | undefined, skipped?: string): void;
   /** The run's coverage, told of each action that tested nothing because a write was blocked, in both passes. */
@@ -639,8 +654,12 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
      * found signed in to that account.
      */
     const recordSignup = async (steps: BrowserAction[], accepted: boolean, before: string | undefined) => {
+      const hadAccount = Boolean(input.account?.setup);
       const signedUp = input.signups?.submitted(steps, { accepted, signedIn: before !== undefined && (await ctx.storedState()) !== before });
-      if (signedUp && input.account) input.account.setup = signedUp;
+      if (signedUp && input.account) {
+        input.account.setup = signedUp;
+        if (!hadAccount) input.onSignedIn?.();
+      }
     };
     /**
      * Load the page again, fill the form with `fills`, submit it, and wait for the application's

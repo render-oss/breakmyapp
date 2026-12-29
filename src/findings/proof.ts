@@ -30,7 +30,7 @@ export const IMPACT_LABEL: Record<Impact, string> = {
 
 /** The rules, one line each, for the agent's tool, the reviewer, and the README. */
 export const RUBRIC: Record<Impact, string> = {
-  data_loss: "saved data is lost, changed, or shown to someone who should not see it",
+  data_loss: "saved data the user did not ask to remove is lost, changed, or shown to someone who should not see it (intentional deletion without confirmation or undo is not data loss unless the page promises it)",
   blocked_task: "a main task cannot be finished, or the app does something the user did not ask for: a page or request fails, a save is refused, a declined action goes ahead",
   wrong_information: "the page shows a wrong value, total, date, or message, or a secondary feature misbehaves, such as a form that accepts invalid input",
   cosmetic: "a minor problem that changes nothing the user learns or can do, such as a console error with no visible effect",

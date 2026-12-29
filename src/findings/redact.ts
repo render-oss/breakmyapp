@@ -1,4 +1,4 @@
-import type { Finding } from "../core/types.js";
+import type { Finding, PageRecord } from "../core/types.js";
 
 const SECRET_PARAMS = /([?&](?:token|access_token|refresh_token|id_token|api_key|apikey|key|secret|password|passwd|pwd|auth|session|sessionid|sig|signature|code|client_secret)=)[^&#\s]*/gi;
 const HEADER_LIKE = /\b(authorization|cookie|set-cookie|x-api-key|x-auth-token)\s*[:=]\s*[^;,\n]+/gi;
@@ -28,4 +28,8 @@ function redactUnknown<T>(value: T): T {
 
 export function redactFinding(finding: Finding): Finding {
   return redactUnknown(finding);
+}
+
+export function redactPage(page: PageRecord): PageRecord {
+  return redactUnknown(page);
 }

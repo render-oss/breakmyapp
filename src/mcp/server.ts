@@ -191,7 +191,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           current.recorder.shouldStop() ?? (extra?.signal?.aborted ? "cancelled by the MCP client" : undefined);
         const result = await explore(current.recorder.session, config, current.recorder.dir, {
           onPage: (page) => {
-            current.recorder.addPage(page);
+            const saved = current.recorder.addPage(page);
             if (progressToken !== undefined) {
               void extra
                 .sendNotification({
@@ -200,11 +200,12 @@ export async function serveMcp(options: McpOptions): Promise<void> {
                     progressToken,
                     progress: current.recorder.pages.length,
                     ...(config.unlimited ? {} : { total: config.maxPages }),
-                    message: page.url,
+                    message: saved.url,
                   },
                 })
                 .catch(() => undefined);
             }
+            return saved;
           },
           onCandidate: (candidate, context, replay) => current.recorder.record(candidate, context, replay),
           onVerifiedCandidate: (candidate, verify, replay) => current.recorder.recordWith(candidate, verify, replay),

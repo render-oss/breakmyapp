@@ -1,6 +1,7 @@
 import pc from "picocolors";
 import type { BaselineComparison, BrowserName, Finding, PageRecord, RunSummary, Severity } from "./types.js";
 import { routePath } from "./scope.js";
+import { redactString } from "../findings/redact.js";
 import { describeNotRun, describeNotTested, describeRateLimited, describeUnattributed, describeUnread, untestedCount } from "./coverage.js";
 
 export interface Output {
@@ -74,8 +75,8 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
       write();
     },
     page(page) {
-      const route = routePath(page.url).padEnd(22);
-      write(`${stamp()}  ${route} ${paint.dim(describePage(page))}`);
+      const route = redactString(routePath(page.url)).padEnd(22);
+      write(`${stamp()}  ${route} ${paint.dim(redactString(describePage(page)))}`);
     },
     finding(finding) {
       const label = SEVERITY_LABEL[finding.severity];

@@ -7,8 +7,12 @@ const port = Number(process.env.PORT ?? 4311);
 const apiPort = port + 1000;
 const api = `http://127.0.0.1:${apiPort}`;
 const attr = (value) => String(value).replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
+const jsonForScript = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 // The settings the application keeps, so a saved value is there on the next visit.
 const settings = { display: "Ada", tz: "UTC" };
+// Notes created during the run, removed immediately on "Delete note" without a confirm dialog.
+const createdNotes = [];
+let nextNoteId = 1;
 const zones = () => ["UTC", "Europe/Berlin"].map((zone) => `<option value="${zone}"${zone === settings.tz ? " selected" : ""}>${zone}</option>`).join("");
 
 /** A page that reads the team with one GraphQL POST, sent with this body, as it loads. */
@@ -30,10 +34,11 @@ document.getElementById('show-lead').addEventListener('click', () => {
 }
 
 const layout = (title, body) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Lumen Notes</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${attr(title)} · Lumen Notes</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;color:#222}header{display:flex;gap:16px;padding:12px 20px;border-bottom:1px solid #ddd}header a{color:#2563eb;text-decoration:none}main{padding:20px;max-width:900px}label{display:block;margin:10px 0 4px}input,select,textarea{padding:6px 8px;font:inherit}button{padding:8px 14px;font:inherit;cursor:pointer}
 #menu-btn{display:none}aside#drawer{display:none;padding:12px 20px;border-bottom:1px solid #ddd}aside#drawer.open{display:block}aside#drawer a{display:block;padding:6px 0}
 .more{max-height:0;overflow:hidden;transition:max-height .2s}.more.open{max-height:200px}
+li[data-note-id]{display:flex;align-items:center;gap:12px;margin:8px 0}li[data-note-id] a{display:inline-block;padding:6px 4px;color:#2563eb}
 .mobile-bar{display:none}
 @media (max-width:600px){#menu-btn{display:inline-block}header nav{display:none}main{padding-bottom:96px}.mobile-bar{display:block;position:fixed;bottom:0;left:0;right:0;height:56px;padding:14px 20px;background:#fff;color:#222;border-top:1px solid #ddd;box-sizing:border-box}}</style></head><body>
 <header><strong>Lumen Notes</strong><button id="menu-btn" type="button" aria-expanded="false" aria-controls="drawer">Open menu</button><nav><a href="/">Home</a> <a href="/signup">Sign up</a> <a href="/login">Log in</a> <a href="/notes">Notes</a> <a href="/contact">Contact</a> <a href="/settings">Settings</a> <a href="/about">About</a></nav></header>
@@ -115,12 +120,49 @@ if ('serviceWorker' in navigator) {
     layout(
       "Notes",
       `<h1>Notes</h1><p><label for="filter">Show</label><select id="filter"><option value="all">All</option><option value="pinned">Pinned</option><option value="archived">Archived</option></select></p>
+<form id="add-note" method="post" action="/api/notes"><label for="note-title">Note title</label><input id="note-title" name="title" type="text" required> <button type="submit">Add note</button></form>
 <button type="button" id="refresh">Refresh</button><ul id="list"></ul>
 <script>
-const notes = { all: ['Roadmap', 'Groceries'], pinned: ['Roadmap'], archived: [] };
-function render(kind) { const items = notes[kind] || []; document.getElementById('list').innerHTML = items.length ? items.map((n) => '<li>' + n + '</li>').join('') : '<li>No notes</li>'; }
+const staticNotes = { all: ['Roadmap', 'Groceries'], pinned: ['Roadmap'], archived: [] };
+let savedNotes = ${jsonForScript(createdNotes)};
+function esc(text) { return String(text).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]); }
+function render(kind) {
+  const list = document.getElementById('list');
+  const items = staticNotes[kind] || [];
+  const rows = items.map((n) => '<li>' + esc(n) + '</li>');
+  if (kind === 'all') {
+    for (const note of savedNotes) {
+      rows.push('<li data-note-id="' + note.id + '"><a href="/notes/' + note.id + '">' + esc(note.title) + '</a> <button type="button" data-delete-note="' + note.id + '">Delete note</button></li>');
+    }
+  }
+  list.innerHTML = rows.length ? rows.join('') : '<li>No notes</li>';
+}
 document.getElementById('filter').addEventListener('change', (e) => render(e.target.value));
 document.getElementById('refresh').addEventListener('click', () => render(document.getElementById('filter').value));
+document.getElementById('add-note').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const input = document.getElementById('note-title');
+  const title = input.value.trim();
+  if (!title) return;
+  const response = await fetch('/api/notes', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }) });
+  if (response.ok) {
+    const created = await response.json();
+    savedNotes.push(created);
+    input.value = '';
+    document.getElementById('filter').value = 'all';
+    render('all');
+  }
+});
+document.getElementById('list').addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-delete-note]');
+  if (!button) return;
+  const id = Number(button.getAttribute('data-delete-note'));
+  const response = await fetch('/api/notes/' + id, { method: 'DELETE' });
+  if (response.ok) {
+    savedNotes = savedNotes.filter((note) => note.id !== id);
+    render(document.getElementById('filter').value);
+  }
+});
 render('all');
 </script>
 <p id="team"></p><p id="shared"></p><p id="tip"></p>
@@ -281,6 +323,20 @@ const server = createServer(async (request, response) => {
     }
     const page = pages[url.pathname];
     if (page) return send(200, page());
+    const noteMatch = url.pathname.match(/^\/notes\/(\d+)$/);
+    if (noteMatch) {
+      const note = createdNotes.find((entry) => entry.id === Number(noteMatch[1]));
+      if (note) {
+        return send(
+          200,
+          layout(
+            note.title,
+            `<h1>${attr(note.title)}</h1><p><a href="/notes">Back to notes</a></p><button type="button" id="delete-this-note">Delete note</button>
+<script>document.getElementById('delete-this-note').addEventListener('click', async () => { const res = await fetch('/api/notes/${note.id}', { method: 'DELETE' }); if (res.ok) location.href = '/notes'; });</script>`,
+          ),
+        );
+      }
+    }
     return send(404, layout("Not found", "<h1>Page not found</h1><p><a href='/'>Home</a></p>"));
   }
   if (request.method === "POST") {
@@ -336,9 +392,27 @@ const server = createServer(async (request, response) => {
         settings.display = String(body.display);
         if (["UTC", "Europe/Berlin"].includes(body.tz)) settings.tz = body.tz;
         return json(200, { ok: true });
+      case "/api/notes": {
+        const title = String(body.title ?? "").trim();
+        if (!title) return json(400, { error: "Note title is required." });
+        const note = { id: nextNoteId++, title };
+        createdNotes.push(note);
+        return json(201, note);
+      }
       default:
         return json(404, { error: "not found" });
     }
+  }
+  if (request.method === "DELETE") {
+    const match = url.pathname.match(/^\/api\/notes\/(\d+)$/);
+    if (match) {
+      const id = Number(match[1]);
+      const index = createdNotes.findIndex((entry) => entry.id === id);
+      if (index === -1) return send(404, JSON.stringify({ error: "not found" }), "application/json");
+      createdNotes.splice(index, 1);
+      return send(200, JSON.stringify({ ok: true }), "application/json");
+    }
+    return send(404, JSON.stringify({ error: "not found" }), "application/json");
   }
   send(405, "Method not allowed");
 });

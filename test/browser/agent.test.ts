@@ -846,4 +846,177 @@ describe("AI exploration with a scripted provider", () => {
     });
     expect(allVisited.prompts).toEqual([]);
   });
+
+  it("revisits pre-signup redirected root pages after signup and counts only loadable tested agent pages toward coverage", async () => {
+    let signedIn = false;
+    let nextProject = 1;
+    const projects: Array<{ id: number; name: string }> = [];
+    const server: Server = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      const hasSession = (req.headers.cookie ?? "").includes("sid=ok");
+      if (req.method === "POST" && url.pathname === "/api/signup") {
+        signedIn = true;
+        res.writeHead(201, { "content-type": "application/json", "set-cookie": "sid=ok; Path=/" });
+        return void res.end('{"ok":true}');
+      }
+      if (req.method === "POST" && url.pathname === "/api/projects") {
+        const project = { id: nextProject++, name: `Project ${nextProject - 1}` };
+        projects.push(project);
+        res.writeHead(201, { "content-type": "application/json" });
+        return void res.end(JSON.stringify(project));
+      }
+      if (req.method === "POST" && url.pathname === "/api/track") {
+        res.writeHead(200, { "content-type": "application/json" });
+        return void res.end('{"ok":true}');
+      }
+      if (url.pathname === "/") {
+        if (!hasSession) {
+          res.writeHead(302, { location: "/login" });
+          return void res.end();
+        }
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        const links = projects.map((project) => `<a href="/projects/${project.id}">${project.name}</a>`).join(" ");
+        return void res.end(
+          `<!doctype html><title>Dashboard</title><h1>Signed-in Dashboard</h1><nav><a href="/settings">Settings</a></nav><div id="projects">${links}</div>` +
+            `<button type="button" id="open-new">New project</button><div id="modal"></div><script>` +
+            `document.getElementById('open-new').addEventListener('click', () => { document.getElementById('modal').innerHTML = '<form id="np"><label for="pn">Project name</label><input id="pn" name="name" required><button type="submit">Create</button></form>'; document.getElementById('np').addEventListener('submit', async (e) => { e.preventDefault(); const r = await fetch('/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); const p = await r.json(); location.href = '/projects/' + p.id; }); });` +
+            `</script>`,
+        );
+      }
+      if (url.pathname === "/login") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>Log in</title><h1>Log in</h1><nav><a href="/signup">Sign up</a></nav>`);
+      }
+      if (url.pathname === "/signup") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        // Redirect to /welcome (which has NO link back to /) so explore must re-queue the pre-signup redirected / itself.
+        return void res.end(
+          `<!doctype html><title>Sign up</title><h1>Sign up</h1><form id="su"><label for="e">Email</label><input id="e" name="email" type="email" required><label for="p">Password</label><input id="p" name="password" type="password" required><button type="submit">Sign up</button></form>` +
+            `<script>document.getElementById('su').addEventListener('submit', async (e) => { e.preventDefault(); const r = await fetch('/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) }); if (r.ok) location.href = '/welcome'; });</script>`,
+        );
+      }
+      if (url.pathname === "/welcome") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>Welcome</title><h1>Welcome</h1><p>Account ready.</p>`);
+      }
+      if (url.pathname === "/settings") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>Settings</title><h1>Settings</h1><nav><a href="/">Dashboard</a></nav>`);
+      }
+      if (url.pathname === "/subscribe-form") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(
+          `<!doctype html><title>Subscribe</title><form method="post" action="/subscribe"><label for="em">Email</label><input id="em" name="email" required><button type="submit">Subscribe</button></form>` +
+            `<form method="post" action="/submit-500"><label for="nm">Note</label><input id="nm" name="note" required><button type="submit">Trigger error</button></form>`,
+        );
+      }
+      if (req.method === "POST" && url.pathname === "/subscribe") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>Subscribed</title><h1>Subscribed</h1>`);
+      }
+      if (req.method === "POST" && url.pathname === "/submit-500") {
+        res.writeHead(500, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>Error</title><h1>Submit failed</h1>`);
+      }
+      if (url.pathname === "/callback") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>Callback</title><h1>Signed in</h1>`);
+      }
+      if (url.pathname === "/extra-1" || url.pathname === "/extra-2" || /^\/projects\/\d+$/.test(url.pathname)) {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>${url.pathname}</title><h1>${url.pathname}</h1><nav><a href="/">Dashboard</a></nav>`);
+      }
+      if (url.pathname === "/boom") {
+        res.writeHead(500, { "content-type": "text/html; charset=utf-8" });
+        return void res.end("<!doctype html><title>Error</title><h1>Server error</h1>");
+      }
+      if (url.pathname === "/throttled") {
+        res.writeHead(429, { "content-type": "text/html; charset=utf-8" });
+        return void res.end("<!doctype html><title>Rate limited</title><h1>Slow down</h1>");
+      }
+      if (url.pathname === "/tracked") {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        return void res.end(`<!doctype html><title>Tracked</title><h1>Tracked</h1><script>fetch('/api/track', { method: 'POST', body: '{}' });</script>`);
+      }
+      res.writeHead(404, { "content-type": "text/html; charset=utf-8" });
+      res.end("<!doctype html><title>Missing</title><h1>Not found</h1>");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+    try {
+      const provider = new ScriptedProvider([
+        {
+          calls: [
+            { name: "navigate_internal", input: { path: "/login" } },
+            { name: "navigate_internal", input: { path: "/extra-1" } },
+            { name: "navigate_internal", input: { path: "/extra-2" } },
+            { name: "navigate_internal", input: { path: "/callback?code=topsecretcode" } },
+            { name: "navigate_internal", input: { path: "/missing-typed-probe" } },
+            { name: "navigate_internal", input: { path: "/boom" } },
+            { name: "navigate_internal", input: { path: "/throttled" } },
+            { name: "navigate_internal", input: { path: "/subscribe-form" } },
+            { name: "list_interactive_elements", input: {} },
+          ],
+        },
+        {
+          calls: [
+            // Submit POST-only /subscribe -> 200, then typed-navigate GET /subscribe -> 404: must NOT create a broken-link finding.
+            { name: "fill_input", input: { ref: "f1.em", value: "a@example.com" } },
+            { name: "click_element", input: { ref: "f1.submit" } },
+            { name: "navigate_internal", input: { path: "/subscribe" } },
+            // Submit form landing on HTTP 500 (/submit-500): must NOT count /submit-500 as a loadable tested page.
+            { name: "navigate_internal", input: { path: "/subscribe-form" } },
+            { name: "list_interactive_elements", input: {} },
+          ],
+        },
+        {
+          calls: [
+            { name: "fill_input", input: { ref: "f2.nm", value: "hello" } },
+            { name: "click_element", input: { ref: "f2.submit" } },
+            { name: "get_findings", input: {} },
+          ],
+        },
+      ]);
+      const result = await runAgainst(base, {
+        allowWrites: true,
+        agent: { provider, maxSteps: 8, maxTokens: 1_000_000, maxActions: 20 },
+      });
+      expect(signedIn).toBe(true);
+      // Pre-signup / redirected to /login; even though /signup landed on /welcome with no link to /, explore still revisited / signed-in.
+      const rootRecords = result.pages.filter((page) => new URL(page.url).pathname === "/");
+      expect(rootRecords.some((page) => page.redirectedTo?.endsWith("/login"))).toBe(true);
+      expect(rootRecords.some((page) => !page.redirectedTo && page.title === "Dashboard")).toBe(true);
+      // Agent-visited loadable pages count toward coverage, while 404/500/429 and POST-submit 500 (/submit-500) do not.
+      const recordedPaths = new Set(result.pages.map((page) => new URL(page.url).pathname));
+      expect(recordedPaths.has("/login")).toBe(true);
+      expect(recordedPaths.has("/extra-1")).toBe(true);
+      expect(recordedPaths.has("/extra-2")).toBe(true);
+      expect(recordedPaths.has("/missing-typed-probe")).toBe(false);
+      expect(recordedPaths.has("/boom")).toBe(false);
+      expect(recordedPaths.has("/throttled")).toBe(false);
+      expect(recordedPaths.has("/submit-500")).toBe(false);
+      // Typing GET /subscribe after POST /subscribe must not produce a broken-link finding.
+      expect(result.findings.filter((finding) => finding.url.includes("/subscribe"))).toEqual([]);
+      // Secret query params in agent-recorded pages are redacted in terminal output, get_findings, findings.json, and index.html.
+      expect(result.log).not.toContain("topsecretcode");
+      expect(JSON.stringify(provider.resultData(2, 2))).not.toContain("topsecretcode");
+      expect(readFileSync(result.paths.findings, "utf8")).not.toContain("topsecretcode");
+      expect(readFileSync(result.paths.report, "utf8")).not.toContain("topsecretcode");
+      expect(result.summary.pages).toBeGreaterThanOrEqual(5);
+
+      // Without --allow-writes, an agent visit to a page whose load sends a blocked write must not count as a tested page.
+      const noWriteProvider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/tracked" } }] },
+      ]);
+      const noWrite = await runAgainst(base, {
+        allowWrites: false,
+        maxPages: 1,
+        agent: { provider: noWriteProvider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 5 },
+      });
+      expect(noWrite.pages.some((page) => new URL(page.url).pathname === "/tracked")).toBe(false);
+      expect(noWrite.summary.notTested?.routes).toContain("/tracked");
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });
