@@ -534,7 +534,7 @@ critical findings that the pull request brought, so a bug already on the base
 branch does not block an unrelated change. See `action/README.md`.
 
 ```yaml
-- uses: render-oss/breakmyapp/action@v0.6.4
+- uses: render-oss/breakmyapp/action@v0.6.5
   with:
     url: https://pr-${{ github.event.pull_request.number }}.example.com
     fail-on: new-high
@@ -899,9 +899,6 @@ application under test. Treat the results directory as private.
 - `--browser webkit` runs Playwright's WebKit build. It comes from the same
   source as Safari but is not Safari, so a bug that shows only in Safari can
   still pass.
-- The benchmark harness is in `benchmark/`, but only two generated apps are
-  committed and no results are reviewed yet, so the benchmark table on the
-  site is empty.
 
 ## Development
 
