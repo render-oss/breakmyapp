@@ -5,7 +5,7 @@ import type { DialogInfo, SessionContext } from "../browser/session.js";
 import { browserToday, inspectLink, navigate, performAction, resolveLocator, settlesItself, uploadTarget, visibleNavigationLinks, type NavigationResult } from "../browser/actions.js";
 import type { Recorder } from "../core/recorder.js";
 import { canonicalUrl, isRecordId, namesRecord, NO_LIMIT, originOf, requestName, routeParts, routePath, routePattern } from "../core/scope.js";
-import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
+import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, PageRecord, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
 import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesError, namesFailure, namesRequest, requestShows, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
@@ -380,6 +380,27 @@ const APPEARED_CHARS = 400;
 /** The most pages the reviewing model surveys in one session. */
 export const MAX_SURVEYS = 20;
 
+/** Main-frame document status and failure outcome for a navigation to `landedUrl`. */
+function documentOutcome(capture: Capture, landedUrl: string, navigation?: NavigationResult | void): { status?: number; failed: boolean } {
+  const nav = navigation || undefined;
+  let doc: NetworkEvent | undefined;
+  for (let index = capture.network.length - 1; index >= 0; index -= 1) {
+    const event = capture.network[index]!;
+    if (event.resourceType !== "document" || event.mainFrame === false) continue;
+    try {
+      if (canonicalUrl(event.url) === landedUrl) {
+        doc = event;
+        break;
+      }
+    } catch {
+      // Ignore malformed URLs.
+    }
+  }
+  const status = nav?.status ?? doc?.status;
+  const failed = Boolean(nav?.error || doc?.failure || (status !== undefined && status >= 400));
+  return { status, failed };
+}
+
 /** One agent-driven browser session. Every tool call passes through the policy gate and the recorder. */
 export class AgentSession {
   private ctx!: SessionContext;
@@ -424,6 +445,8 @@ export class AgentSession {
   private readonly typedProbeSteps = new Set<BrowserAction>();
   /** Canonical URL of the current page when opened via an unlinked typed probe. */
   private currentTypedProbe?: string;
+  /** The recorder PageRecord for the page the agent is currently on, when it is a loadable tested page. */
+  private currentPage?: PageRecord;
   private hadCookies = false;
   private hadLocalStorage = false;
 
@@ -809,6 +832,25 @@ export class AgentSession {
     });
     const recorded: string[] = [];
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, effectiveContext, await replayOptions(this.ctx, this.account))));
+    if (landed) {
+      const landedUrl = canonicalUrl(now);
+      const outcome = documentOutcome(capture, landedUrl, extra.navigation);
+      if (
+        !outcome.failed &&
+        !this.loadWrites?.length &&
+        !blocked.blocked_writes &&
+        !this.recorder.coverage.untestedPage(landedUrl)
+      ) {
+        await this.recordVisitedPage(landedUrl, { status: outcome.status, loadMs: extra.navigation?.loadMs, source: pageUrl, findingIds: recorded });
+      } else {
+        this.currentPage = undefined;
+      }
+    } else if (navigated) {
+      this.currentPage = undefined;
+    } else if (!blocked.blocked_writes) {
+      if (this.currentPage) this.currentPage.interactions += 1;
+      for (const id of recorded) this.attachFindingToPage(pageUrl, id);
+    }
     if (navigated) {
       this.refs.clear();
       this.loadText = landed ? await this.readableText(REVIEW_TEXT_CHARS) : "";
@@ -1124,7 +1166,7 @@ export class AgentSession {
       viaLink ||
       (inspection.linked === true && fromUrl !== url) ||
       this.knownLinks.has(url) ||
-      (!namesRecord(url) && this.recorder.pages.some((page) => (page.status === undefined || page.status < 400) && canonicalUrl(page.url) === url));
+      (!namesRecord(url) && this.recorder.hasCrawledPage(url));
     this.ctx.resetCapture();
     // A dialog that opens while a page loads would stop the load, so it is dismissed as it opens.
     this.ctx.holdDialogs = false;
@@ -1139,8 +1181,12 @@ export class AgentSession {
     const capture = await this.settleAndCapture();
     const blocked = this.blockedWrites(url, "loading the page", capture, { page: true });
     this.loadWrites = capture.blockedWrites;
+    const landedNow = this.ctx.page.url();
+    const landedInScope = inScope(landedNow, this.origin);
+    const landedUrl = landedInScope ? canonicalUrl(landedNow) : url;
     this.visited.add(url);
-    if (!nav.error && inScope(this.ctx.page.url(), this.origin) && (nav.status === undefined || nav.status < 400)) {
+    if (landedInScope) this.visited.add(landedUrl);
+    if (!nav.error && landedInScope && (nav.status === undefined || nav.status < 400)) {
       await this.rememberVisiblePageLinks();
     }
     // A navigation after interactions extends the sequence so a reload can show state that did not persist.
@@ -1174,6 +1220,20 @@ export class AgentSession {
     });
     const recorded: string[] = [];
     for (const candidate of candidates) recorded.push(...(await this.recorder.record(candidate, context, await replayOptions(this.ctx, this.account))));
+    const outcome = landedInScope ? documentOutcome(capture, landedUrl, nav) : { status: nav.status, failed: true };
+    if (
+      !outcome.failed &&
+      landedInScope &&
+      probeStatus === undefined &&
+      !this.loadWrites?.length &&
+      !blocked.blocked_writes &&
+      !this.recorder.coverage.untestedPage(url) &&
+      !this.recorder.coverage.untestedPage(landedUrl)
+    ) {
+      await this.recordVisitedPage(landedUrl, { status: outcome.status, loadMs: nav.loadMs, source: fromUrl, findingIds: recorded });
+    } else {
+      this.currentPage = undefined;
+    }
     const title = await this.ctx.page.title().catch(() => "");
     this.loadText = nav.error ? "" : await this.readableText(REVIEW_TEXT_CHARS);
     const leads = !nav.error && !probeStatus ? await this.surveyOnce() : undefined;
@@ -1686,11 +1746,14 @@ export class AgentSession {
         },
       };
     }
-    if (finding && observed) {
-      finding.evidence.console = observed.console;
-      finding.evidence.network = observed.network;
-      finding.evidence.summary = observed.summary;
-      this.recorder.persist();
+    if (finding) {
+      const attachedPage = this.attachFindingToPage(hypothesis.url, finding.id);
+      if (observed) {
+        finding.evidence.console = observed.console;
+        finding.evidence.network = observed.network;
+        finding.evidence.summary = observed.summary;
+      }
+      if (observed || attachedPage) this.recorder.persist();
     }
     if (!finding && this.recorder.droppedForBlockedWrite(candidate.signature)) {
       return {
@@ -1722,10 +1785,55 @@ export class AgentSession {
     };
   }
 
+  /** Record a loadable in-scope page visited during AI exploration if the recorder does not hold it yet. */
+  private async recordVisitedPage(pageUrl: string, info: { status?: number; loadMs?: number; source?: string; findingIds?: string[] } = {}): Promise<void> {
+    if (!inScope(pageUrl, this.origin) || this.recorder.coverage.untestedPage(pageUrl)) {
+      this.currentPage = undefined;
+      return;
+    }
+    let record = this.recorder.pageFor(pageUrl);
+    if (!record) {
+      const discovery = await discover(this.ctx.page, this.origin);
+      record = this.recorder.addPage(
+        {
+          url: pageUrl,
+          route: routePattern(pageUrl),
+          title: discovery.title,
+          ...(info.status !== undefined ? { status: info.status } : {}),
+          depth: 1,
+          ...(info.source && info.source !== pageUrl && inScope(info.source, this.origin) ? { source: info.source } : {}),
+          viewport: this.recorder.defaultViewport,
+          links: discovery.links,
+          buttons: discovery.buttons,
+          forms: discovery.forms,
+          selects: discovery.selects,
+          interactions: 0,
+          findingIds: [...new Set(info.findingIds ?? [])],
+          loadMs: info.loadMs ?? 0,
+        },
+        { crawled: false },
+      );
+    } else {
+      if (record.status !== undefined && record.status >= 400) record.status = info.status;
+      for (const id of info.findingIds ?? []) {
+        if (!record.findingIds.includes(id)) record.findingIds.push(id);
+      }
+    }
+    this.currentPage = record;
+  }
+
+  /** Attach a finding ID to the canonical PageRecord matching `pageUrl`, returning true when added. */
+  private attachFindingToPage(pageUrl: string, findingId: string): boolean {
+    const page = this.recorder.pageFor(pageUrl);
+    if (!page || page.findingIds.includes(findingId)) return false;
+    page.findingIds.push(findingId);
+    return true;
+  }
+
   private findings() {
     return {
       findings: this.recorder.findings.map((finding) => ({ id: finding.id, status: finding.status, severity: finding.severity, title: finding.title, route: finding.route })),
-      pages_explored: this.recorder.pages.map((page) => ({ path: routePath(page.url), title: page.title, status: page.status, findings: page.findingIds })),
+      pages_explored: this.recorder.pages.map((page) => ({ path: redactString(routePath(page.url)), title: redactString(page.title), status: page.status, findings: page.findingIds })),
       ...this.remainingActions(),
     };
   }

@@ -151,7 +151,7 @@ severity follows from it; the crawler's checks use the same rules.
 
 | Impact | Severity | When |
 | --- | --- | --- |
-| Data loss | critical | Saved data is lost, changed, or shown to someone who should not see it, such as a form that says it saved and shows the old value after a reload. |
+| Data loss | critical | Saved data the user did not ask to remove is lost, changed, or shown to someone who should not see it, such as a form that says it saved and shows the old value after a reload (intentional deletion without confirmation or undo is not data loss unless the page promises it). |
 | Blocked task | high | A main task cannot be finished, or the app does something the user did not ask for: a page or request fails, a save is refused, a dismissed confirm dialog goes ahead. |
 | Wrong information | medium | The page shows a wrong value, total, date, or message, or a secondary feature misbehaves, such as a form that accepts an invalid email address or a control a phone cannot reach. |
 | Cosmetic | low | A minor problem that changes nothing the user learns or can do, such as a console error with no visible effect or a third-party script that fails. |

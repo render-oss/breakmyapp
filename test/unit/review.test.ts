@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { SYSTEM_PROMPT } from "../../src/agent/loop.js";
 import { evidenceContainsText, parseLeads, parseVerdict, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM, surveyMessage } from "../../src/agent/review.js";
 import { assertionError, reviewFailures, sharpen, summarizeCapture } from "../../src/agent/session.js";
+import { RUBRIC } from "../../src/findings/proof.js";
 import type { BrowserAction } from "../../src/core/types.js";
 
 const steps: BrowserAction[] = [
@@ -160,5 +162,11 @@ describe("review", () => {
     expect(surveyMessage({ url: "http://app.test/pricing", title: "Pricing", text: "Plans", selects: [], links: ['"Start Team trial" -> /login'] })).toContain(
       'Links on this page:\n- "Start Team trial" -> /login',
     );
+  });
+
+  it("distinguishes intentional unconfirmed deletion from data loss in the rubric, explorer prompt, and reviewer prompt", () => {
+    expect(RUBRIC.data_loss).toContain("did not ask to remove");
+    expect(SYSTEM_PROMPT).toContain("delete or remove control acting without a confirmation prompt or undo when the page does not promise one");
+    expect(REVIEW_SYSTEM).toContain("wanting confirmation or undo on a delete or remove control when the page does not promise one, even if another control asks to confirm");
   });
 });

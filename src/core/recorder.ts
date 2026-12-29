@@ -6,7 +6,7 @@ import type { BrowserSession } from "../browser/session.js";
 import type { DetectContext } from "../detectors/index.js";
 import { Deduper, nextId } from "../findings/dedup.js";
 import { buildProof, defaultRationale, IMPACT_OF } from "../findings/proof.js";
-import { redactFinding, redactString } from "../findings/redact.js";
+import { redactFinding, redactPage, redactString } from "../findings/redact.js";
 import { Signups } from "../findings/identity.js";
 import { deterministicVerifier, reproduce, reproductionSequences, type ReproduceOptions, type ReproductionResult, type Verifier } from "../findings/reproduce.js";
 import { computeScore, countFindings } from "../findings/score.js";
@@ -19,7 +19,7 @@ import { findProjectDir, fixContext } from "../fix/prompt.js";
 import { Coverage, type NotTested } from "./coverage.js";
 import { connectionError, isConnectionError, originAnswers } from "./outage.js";
 import type { Output } from "./output.js";
-import { routePath, routePattern } from "./scope.js";
+import { canonicalUrl, routePath, routePattern } from "./scope.js";
 import { countChanges } from "../findings/baseline.js";
 import type { A11yViolation, BaselineComparison, Candidate, Finding, PageRecord, RunSummary, TestConfig, Viewport } from "./types.js";
 import { MAX_A11Y_NODES } from "../detectors/a11y.js";
@@ -154,6 +154,10 @@ export class Recorder {
   private readonly droppedSignatures = new Set<string>();
   /** True once axe-core completed on at least one page of this run. */
   private a11yRan = false;
+  /** Non-redirected PageRecords indexed by `${viewport}:${canonicalUrl}` for O(1) lookup and merge. */
+  private readonly canonicalPages = new Map<string, PageRecord>();
+  /** Canonical URLs visited by the deterministic crawler with a non-error response (link evidence). */
+  private readonly crawledUrls = new Set<string>();
 
   /** Whether a candidate with this signature was dropped because its replay sent a blocked write. */
   droppedForBlockedWrite(signature: string): boolean {
@@ -228,9 +232,52 @@ export class Recorder {
     return undefined;
   }
 
-  addPage(page: PageRecord): void {
+  /** The canonical non-redirected PageRecord for `url` and `viewport`, if recorded. */
+  pageFor(url: string, viewport: Viewport = this.defaultViewport): PageRecord | undefined {
+    return this.canonicalPages.get(`${viewport}:${canonicalUrl(url)}`);
+  }
+
+  /** True when the deterministic crawler loaded `url` without an HTTP error status. */
+  hasCrawledPage(url: string): boolean {
+    return this.crawledUrls.has(canonicalUrl(url));
+  }
+
+  /**
+   * Record a visited page and return the canonical PageRecord owned by the recorder. Non-redirected
+   * records for the same canonical URL and viewport merge in place so callers that mutate the
+   * returned record (such as explore.ts after an MCP agent visit) keep every update on one entry.
+   */
+  addPage(page: PageRecord, options: { crawled?: boolean } = {}): PageRecord {
+    const target = canonicalUrl(page.url);
+    if (options.crawled !== false && (page.status === undefined || page.status < 400)) {
+      this.crawledUrls.add(target);
+    }
+    if (!page.redirectedTo) {
+      const key = `${page.viewport}:${target}`;
+      const existing = this.canonicalPages.get(key);
+      if (existing) {
+        existing.title = page.title || existing.title;
+        if (page.status !== undefined && (existing.status === undefined || existing.status >= 400 || page.status < 400)) {
+          existing.status = page.status;
+        } else if (existing.status !== undefined && existing.status >= 400 && page.status === undefined) {
+          existing.status = undefined;
+        }
+        existing.links = page.links.length ? page.links : existing.links;
+        existing.buttons = page.buttons.length ? page.buttons : existing.buttons;
+        existing.forms = page.forms.length ? page.forms : existing.forms;
+        existing.selects = page.selects.length ? page.selects : existing.selects;
+        existing.interactions += page.interactions;
+        existing.findingIds = [...new Set([...existing.findingIds, ...page.findingIds])];
+        existing.loadMs = page.loadMs || existing.loadMs;
+        if (page.screenshot) existing.screenshot = page.screenshot;
+        if (page.adder) existing.adder = page.adder;
+        return existing;
+      }
+      this.canonicalPages.set(key, page);
+    }
     this.pages.push(page);
     this.options.output.page(page);
+    return page;
   }
 
   /**
@@ -593,7 +640,9 @@ export class Recorder {
       const file = testFiles.get(finding.id);
       if (file) finding.testFile = file;
     }
-    const pages = this.pages.map((page) => ({ ...page, screenshot: page.screenshot ? path.relative(this.dir, page.screenshot) : undefined }));
+    const pages = this.pages.map((page) =>
+      redactPage({ ...page, screenshot: page.screenshot ? path.relative(this.dir, page.screenshot) : undefined }),
+    );
     const file = buildFindingsFile(this.summary(), this.findings, pages, this.accessibility, this.baseline);
     writeFindingsFile(this.dir, file);
     writeHtml(this.dir, file, { footer: this.options.config.footer, runDir: this.dir });
