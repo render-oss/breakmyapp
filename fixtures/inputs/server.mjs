@@ -133,7 +133,7 @@ window.addEventListener("scroll", async () => {
       `<h1>Board</h1><div style="display:flex;gap:40px">
 <section id="col-todo" style="width:200px;min-height:160px;padding:12px;border:1px solid #ddd"><h2>Todo</h2><div id="draft-card"><button type="button" id="move-draft">Move Draft</button></div></section>
 <section id="col-done" style="width:200px;min-height:160px;padding:12px;border:1px solid #ddd"><h2>Done</h2><div><button type="button" id="drop-here">Drop here</button></div><div role="button" tabindex="0" id="done-card" aria-roledescription="draggable">Review analytics <button type="button" id="delete-done-card">Delete</button></div></section>
-<section id="col-trash" style="width:160px;min-height:160px;padding:12px;border:1px solid #ddd"><h2>Trash</h2><div><button type="button" id="trash-zone">Trash</button> <a href="#" id="trash-link">Trash link</a> <input type="button" id="trash-input" value="Trash input"></div></section>
+<section id="col-trash" style="width:160px;min-height:160px;padding:12px;border:1px solid #ddd"><h2>Trash</h2><div><button type="button" id="trash-zone" title="Drag cards here">Trash</button> <a href="#" id="trash-link">Trash link</a> <input type="button" id="trash-input" value="Trash input"></div></section>
 </div><p id="board-result"></p>`,
       `<script>
 document.getElementById("move-draft").addEventListener("mousedown", (event) => {
