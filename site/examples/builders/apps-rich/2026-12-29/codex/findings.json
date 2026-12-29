@@ -1,0 +1,2726 @@
+{
+  "schemaVersion": 1,
+  "summary": {
+    "schemaVersion": 1,
+    "version": "0.6.5",
+    "runId": "2026-12-29_07-28-07",
+    "target": "http://127.0.0.1:4500/",
+    "startedAt": "2026-12-29T07:28:07.258Z",
+    "finishedAt": "2026-12-29T07:36:41.966Z",
+    "durationMs": 514708,
+    "pages": 11,
+    "interactions": 352,
+    "viewports": [
+      "desktop",
+      "mobile"
+    ],
+    "limits": {
+      "maxPages": 9007199254740991,
+      "maxActions": 9007199254740991,
+      "maxDepth": 9007199254740991,
+      "timeoutMs": 600000
+    },
+    "unlimited": true,
+    "accessibilityChecked": false,
+    "counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 0,
+      "informational": 0,
+      "confirmed": 1,
+      "suspected": 0,
+      "accessibility": 0
+    },
+    "score": {
+      "value": 95,
+      "pages": 11,
+      "interactions": 352
+    },
+    "timeToFirstFindingMs": 435935,
+    "checks": [
+      {
+        "id": "enter",
+        "name": "Enter check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"New task\""
+          }
+        ]
+      },
+      {
+        "id": "lost-save",
+        "name": "lost-save check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"New task\""
+          },
+          {
+            "route": "/settings",
+            "reason": "the application did not accept the save"
+          }
+        ]
+      },
+      {
+        "id": "delete-row",
+        "name": "delete check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "the form opens only behind \"New project\""
+          },
+          {
+            "route": "/projects/:id",
+            "reason": "the form opens only behind \"New task\""
+          }
+        ]
+      },
+      {
+        "id": "delete-records",
+        "name": "delete pass",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "no page the crawl reached showed a button it reads as delete, by its English name"
+          }
+        ]
+      },
+      {
+        "id": "impossible-date",
+        "name": "impossible-date check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/projects/:id",
+            "reason": "the form sent nothing to save"
+          }
+        ]
+      },
+      {
+        "id": "apostrophe-email",
+        "name": "apostrophe-email check",
+        "ran": [
+          "/signup"
+        ],
+        "skipped": [
+          {
+            "route": "/",
+            "reason": "the plain address it compares with was not accepted here"
+          }
+        ]
+      },
+      {
+        "id": "upload-type",
+        "name": "upload check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no form with a file field"
+          }
+        ]
+      },
+      {
+        "id": "shortcut-keys",
+        "name": "shortcut-key check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": []
+      },
+      {
+        "id": "drag",
+        "name": "drag check",
+        "ran": [],
+        "skipped": [
+          {
+            "reason": "tried no draggable item with a place to drop it"
+          }
+        ]
+      },
+      {
+        "id": "dismissed-confirm",
+        "name": "dismissed-confirm check",
+        "ran": [],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "\"Active 0\" could not be clicked"
+          }
+        ]
+      },
+      {
+        "id": "reload",
+        "name": "reload check",
+        "ran": [
+          "/projects/:id"
+        ],
+        "skipped": [
+          {
+            "route": "/dashboard",
+            "reason": "\"Active 0\" could not be clicked"
+          }
+        ]
+      }
+    ],
+    "agent": "anthropic claude-sonnet-5-6 + review claude-opus-5-6 · 101 steps · 195 actions · 1 review (0 rejected) · 6 pages surveyed · 7173k tokens (7144k in, 6830k cached, 29k out) · est. $1.78 · $1.78 per confirmed finding (1) · stopped: the agent finished",
+    "agentTokens": {
+      "input": 4737,
+      "cachedInput": 6830449,
+      "cacheWrite": 308727,
+      "output": 29305,
+      "total": 7173218
+    },
+    "agentCostUsd": 1.7836108000000002,
+    "agentConfirmed": 1,
+    "projectDir": "/home/runner/work/breakmyapp/breakmyapp"
+  },
+  "findings": [
+    {
+      "id": "BMA-0001",
+      "title": "Sign up accepts a one-character password and creates the account",
+      "category": "form",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "confirmed",
+      "url": "http://127.0.0.1:4500/dashboard",
+      "route": "/dashboard",
+      "browser": "chromium",
+      "viewport": "desktop",
+      "description": "Submit the sign-up form with a valid name and new email and the password \"a\".",
+      "expected": "Sign up rejects a trivially short password such as \"a\" with a validation message.",
+      "actual": "The account is created with password \"a\" and the user lands on the dashboard.",
+      "steps": [
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "hover",
+          "locator": {
+            "css": "#root h1"
+          },
+          "description": "hover \"Create your account\""
+        },
+        {
+          "kind": "hover",
+          "locator": {
+            "css": "#root p"
+          },
+          "description": "hover \"Sign up to plan your projects and tasks.\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Full name"
+          },
+          "value": "Test User bma-0bfea6",
+          "description": "fill Full name \"Test User bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email address"
+          },
+          "value": "o'brien+bma-0bfea6.2@example.com",
+          "description": "fill Email address \"o'brien+bma-0bfea6.2@example.com\" (apostrophe edge case)",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Passw0rd-test-123",
+          "description": "fill Password \"Passw0rd-test-123\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"Password\""
+        },
+        {
+          "kind": "hover",
+          "locator": {
+            "css": "div > main > div:nth-of-type(2) > div:nth-of-type(1) > div > span"
+          },
+          "description": "hover \"Active projects\""
+        },
+        {
+          "kind": "hover",
+          "locator": {
+            "css": "div > main > div:nth-of-type(2) > div:nth-of-type(2) > div > span"
+          },
+          "description": "hover \"Open tasks\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archived 0"
+          },
+          "description": "click \"Archived 0\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Active 0"
+          },
+          "description": "click \"Active 0\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "O'Brien bma-0bfea6.2",
+          "description": "fill Project name \"O'Brien bma-0bfea6.2\" (apostrophe edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Description (optional)"
+          },
+          "value": "Desc bma-0bfea6 first",
+          "description": "fill Description (optional) \"Desc bma-0bfea6 first\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create project",
+            "css": "main > dialog > div > form > div:nth-of-type(3) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create project\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Project options for O'Brien bma-0bfea6.2"
+          },
+          "description": "click \"Project options for O'Brien bma-0bfea6.2\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Edit project"
+          },
+          "description": "click \"Edit project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "Renamed project bma-0bfea6",
+          "description": "fill Project name \"Renamed project bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Description (optional)"
+          },
+          "value": "   ",
+          "description": "fill Description (optional) \"   \" (whitespace edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div:nth-of-type(1) > dialog > div > form > div:nth-of-type(3) > button:nth-of-type(2)"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Renamed project bma-0bfea6",
+            "css": "a[href=\"http://127.0.0.1:4500/projects/3\"], a[href=\"/projects/3\"]"
+          },
+          "description": "click \"Renamed project bma-0bfea6\"",
+          "lands": "http://127.0.0.1:4500/projects/3"
+        },
+        {
+          "kind": "press",
+          "value": "/",
+          "description": "press /"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          },
+          "description": "click \"New task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "Alpha task bma-0bfea6",
+          "description": "fill Title \"Alpha task bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Description (optional)"
+          },
+          "value": "Alpha description bma-0bfea6",
+          "description": "fill Description (optional) \"Alpha description bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Tags (comma-separated)"
+          },
+          "value": "design, qa",
+          "description": "fill Tags (comma-separated) \"design, qa\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-12-29",
+          "description": "fill Due date (optional) \"2026-12-29\" (today edge case)",
+          "today": true
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          },
+          "description": "click \"New task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "<b>Bold bma-0bfea6</b>",
+          "description": "fill Title \"<b>Bold bma-0bfea6</b>\" (html edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Priority"
+          },
+          "value": "High",
+          "description": "fill Priority \"High\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Status"
+          },
+          "value": "In Progress",
+          "description": "fill Status \"In Progress\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Tags (comma-separated)"
+          },
+          "value": "Ελένη 测试 مريم bma-0bfea6",
+          "description": "fill Tags (comma-separated) \"Ελένη 测试 مريم bma-0bfea6\" (non latin edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-02-30",
+          "description": "fill Due date (optional) \"2026-02-30\" (feb 30 edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2026-01-05",
+          "description": "fill Due date (optional) \"2026-01-05\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          },
+          "description": "click \"New task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "Charlie done bma-0bfea6",
+          "description": "fill Title \"Charlie done bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Priority"
+          },
+          "value": "Low",
+          "description": "fill Priority \"Low\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Status"
+          },
+          "value": "Done",
+          "description": "fill Status \"Done\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2028-02-29",
+          "description": "fill Due date (optional) \"2028-02-29\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Due date",
+          "description": "select Sort by \"Due date\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Priority",
+          "description": "select Sort by \"Priority\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "value": "High",
+          "description": "select Filter by priority \"High\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "value": "Done",
+          "description": "select Filter by status \"Done\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Clear search and filters"
+          },
+          "description": "click \"Clear search and filters\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "#root input"
+          },
+          "value": "ALPHA",
+          "description": "fill Search tasks \"ALPHA\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "#root input"
+          },
+          "value": "design",
+          "description": "fill Search tasks \"design\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "css": "#root input"
+          },
+          "value": "Escape",
+          "description": "press Escape in \"Search tasks\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          },
+          "description": "click \"Board\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Clear search"
+          },
+          "description": "click \"Clear search\""
+        },
+        {
+          "kind": "drag",
+          "locator": {
+            "css": "#root article.task-card"
+          },
+          "target": {
+            "css": "#root section.column[data-column=\"done\"] article.task-card"
+          },
+          "description": "drag \"Alpha task bma-0bfea6 Alpha description bma-0bfea6 design qa\" onto \"Charlie done bma-0bfea6 Low Feb 29, 2028 0\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/projects/3",
+          "description": "/projects/3"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          },
+          "description": "click \"List\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Alpha task bma-0bfea6"
+          },
+          "description": "click \"Alpha task bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Comment"
+          },
+          "value": "O'Brien bma-0bfea6.3",
+          "description": "fill Comment \"O'Brien bma-0bfea6.3\" (apostrophe edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add comment",
+            "css": "main > dialog > div > section > form > button"
+          },
+          "description": "click \"Add comment\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Comment"
+          },
+          "value": "Line one bma-0bfea6",
+          "description": "fill Comment \"Line one bma-0bfea6\""
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Comment"
+          },
+          "value": "Control+Enter",
+          "description": "press Control+Enter in \"Comment\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Alpha task bma-0bfea6"
+          },
+          "description": "click \"Alpha task bma-0bfea6\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Edit task"
+          },
+          "description": "click \"Edit task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "Alpha edited bma-0bfea6",
+          "description": "fill Title \"Alpha edited bma-0bfea6\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          },
+          "description": "click \"Export CSV\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Charlie done bma-0bfea6"
+          },
+          "description": "click \"Charlie done bma-0bfea6\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div > main > dialog > div > div:nth-of-type(3) > button:nth-of-type(2):text-is(\"Delete task\")"
+          },
+          "description": "click \"Delete task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Cancel"
+          },
+          "description": "click \"Cancel\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Charlie done bma-0bfea6"
+          },
+          "description": "click \"Charlie done bma-0bfea6\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div > main > dialog > div > div:nth-of-type(3) > button:nth-of-type(2):text-is(\"Delete task\")"
+          },
+          "description": "click \"Delete task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div > main > dialog > div > div:nth-of-type(2) > button:nth-of-type(2):text-is(\"Delete task\")"
+          },
+          "description": "click \"Delete task\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Project options for Renamed project bma-0bfea6"
+          },
+          "description": "click \"Project options for Renamed project bma-0bfea6\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archive project"
+          },
+          "description": "click \"Archive project\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Archived 1"
+          },
+          "description": "click \"Archived 1\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Restore"
+          },
+          "description": "click \"Restore\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "upload",
+          "locator": {
+            "css": "div > main > section > div > div > input"
+          },
+          "value": "image",
+          "description": "upload a PNG image to \"Profile avatar\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Display name"
+          },
+          "value": "Zoe Quill bma-0bfea6",
+          "description": "fill Display name \"Zoe Quill bma-0bfea6\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > main > section > form > div:nth-of-type(3) > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "Pacific/Kiritimati",
+          "description": "fill Timezone \"Pacific/Kiritimati\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > main > section > form > div:nth-of-type(3) > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "Pacific/Pago_Pago",
+          "description": "fill Timezone \"Pacific/Pago_Pago\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > main > section > form > div:nth-of-type(3) > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/projects/3",
+          "description": "/projects/3",
+          "via": {
+            "role": "link",
+            "name": "Renamed project bma-0bfea6"
+          }
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          },
+          "description": "click \"New task\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Due date",
+          "description": "select Sort by \"Due date\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Priority",
+          "description": "select Sort by \"Priority\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "NoDate task bma-0bfea6",
+          "description": "fill Title \"NoDate task bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Priority"
+          },
+          "value": "Low",
+          "description": "fill Priority \"Low\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          },
+          "description": "click \"New task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Title"
+          },
+          "value": "Early task bma-0bfea6",
+          "description": "fill Title \"Early task bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Due date (optional)"
+          },
+          "value": "2025-03-01",
+          "description": "fill Due date (optional) \"2025-03-01\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create task",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create task\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Due date",
+          "description": "select Sort by \"Due date\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Priority",
+          "description": "select Sort by \"Priority\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "css": "#root input"
+          },
+          "value": "early",
+          "description": "fill Search tasks \"early\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "value": "High",
+          "description": "select Filter by priority \"High\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Clear search and filters"
+          },
+          "description": "click \"Clear search and filters\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Alpha edited bma-0bfea6"
+          },
+          "description": "click \"Alpha edited bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Comment"
+          },
+          "value": "Second comment bma-0bfea6",
+          "description": "fill Comment \"Second comment bma-0bfea6\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Add comment",
+            "css": "main > dialog > div > section > form > button"
+          },
+          "description": "click \"Add comment\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div > main > dialog > div > section > div:nth-of-type(1) > button[aria-label=\"Delete comment\"]"
+          },
+          "description": "click \"Delete comment\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Edit task"
+          },
+          "description": "click \"Edit task\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Priority"
+          },
+          "value": "High",
+          "description": "fill Priority \"High\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Status"
+          },
+          "value": "Todo",
+          "description": "fill Status \"Todo\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "main > dialog > div > form > div:nth-of-type(6) > button:nth-of-type(2)"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/projects/3",
+          "description": "/projects/3"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          },
+          "description": "click \"Account menu\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/login",
+          "description": "/login"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Renamed project bma-0bfea6",
+            "css": "a[href=\"http://127.0.0.1:4500/projects/3\"], a[href=\"/projects/3\"]"
+          },
+          "description": "click \"Renamed project bma-0bfea6\"",
+          "lands": "http://127.0.0.1:4500/projects/3"
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Due date",
+          "description": "select Sort by \"Due date\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Sort by"
+          },
+          "value": "Priority",
+          "description": "select Sort by \"Priority\""
+        },
+        {
+          "kind": "select",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "value": "Todo",
+          "description": "select Filter by status \"Todo\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "upload",
+          "locator": {
+            "css": "div > main > section > div > div > input"
+          },
+          "value": "too_large",
+          "description": "upload a 12 MB PNG to \"Profile avatar\""
+        },
+        {
+          "kind": "upload",
+          "locator": {
+            "css": "div > main > section > div > div > input"
+          },
+          "value": "pdf",
+          "description": "upload a PDF to \"Profile avatar\""
+        },
+        {
+          "kind": "upload",
+          "locator": {
+            "css": "div > main > section > div > div > input"
+          },
+          "value": "empty",
+          "description": "upload an empty file to \"Profile avatar\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Display name"
+          },
+          "value": "O'Brien bma-0bfea6.4",
+          "description": "fill Display name \"O'Brien bma-0bfea6.4\" (apostrophe edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Timezone"
+          },
+          "value": "Mars/Olympus",
+          "description": "fill Timezone \"Mars/Olympus\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > main > section > form > div:nth-of-type(3) > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/settings",
+          "description": "/settings"
+        },
+        {
+          "kind": "upload",
+          "locator": {
+            "css": "div > main > section > div > div > input"
+          },
+          "value": "empty",
+          "description": "upload an empty file to \"Profile avatar\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Display name"
+          },
+          "value": "<b>Bold bma-0bfea6.2</b>",
+          "description": "fill Display name \"<b>Bold bma-0bfea6.2</b>\" (html edge case)"
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Save changes",
+            "css": "div > main > section > form > div:nth-of-type(3) > button"
+          },
+          "description": "click \"Save changes\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Full name"
+          },
+          "value": "Dup User bma-0bfea6",
+          "description": "fill Full name \"Dup User bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email address"
+          },
+          "value": "o'brien+bma-0bfea6.2@example.com",
+          "description": "fill Email address \"o'brien+bma-0bfea6.2@example.com\" (duplicate edge case)"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "a",
+          "description": "fill Password \"a\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create account",
+            "css": "div > main > section > div > form > button"
+          },
+          "description": "click \"Create account\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "Passw0rd-test-123",
+          "description": "fill Password \"Passw0rd-test-123\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create account",
+            "css": "div > main > section > div > form > button"
+          },
+          "description": "click \"Create account\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Show password"
+          },
+          "description": "click \"Show password\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/pricing",
+          "description": "/pricing"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Annual −20%"
+          },
+          "description": "click \"Annual −20%\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          },
+          "description": "click \"Monthly\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Full name"
+          },
+          "value": "Second Person bma-0bfea6",
+          "description": "fill Full name \"Second Person bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email address"
+          },
+          "value": "second-bma-0bfea6@example.com",
+          "description": "fill Email address \"second-bma-0bfea6@example.com\"",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "a",
+          "description": "fill Password \"a\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create account",
+            "css": "div > main > section > div > form > button"
+          },
+          "description": "click \"Create account\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/projects/3",
+          "description": "/projects/3"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/projects/1",
+          "description": "/projects/1"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/projects/999999",
+          "description": "/projects/999999"
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/dashboard",
+          "description": "/dashboard"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          },
+          "description": "click \"New project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "   ",
+          "description": "fill Project name \"   \""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create project",
+            "css": "main > dialog > div > form > div:nth-of-type(3) > button:nth-of-type(2)"
+          },
+          "description": "click \"Create project\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "Twice project bma-0bfea6",
+          "description": "fill Project name \"Twice project bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Description (optional)"
+          },
+          "value": "Long value bma-0bfea6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "description": "fill Description (optional) \"Long value bma-0bfea6 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… (300 characters)\" (long edge case)"
+        },
+        {
+          "kind": "press",
+          "locator": {
+            "label": "Project name"
+          },
+          "value": "Enter",
+          "description": "press Enter in \"Project name\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "link",
+            "name": "Twice project bma-0bfea6",
+            "css": "a[href=\"http://127.0.0.1:4500/projects/4\"], a[href=\"/projects/4\"]"
+          },
+          "description": "click \"Twice project bma-0bfea6\"",
+          "lands": "http://127.0.0.1:4500/projects/4"
+        },
+        {
+          "kind": "press",
+          "value": "/",
+          "description": "press /"
+        },
+        {
+          "kind": "press",
+          "value": "z",
+          "description": "press z"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          },
+          "description": "click \"Board\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "New task in Done"
+          },
+          "description": "click \"New task in Done\""
+        },
+        {
+          "kind": "press",
+          "value": "Escape",
+          "description": "press Escape"
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "role": "button",
+            "name": "Project options for Twice project bma-0bfea6"
+          },
+          "description": "click \"Project options for Twice project bma-0bfea6\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > div > main > div:nth-of-type(1) > div:nth-of-type(2) > div > div > button:nth-of-type(3):text-is(\"Delete project\")"
+          },
+          "description": "click \"Delete project\""
+        },
+        {
+          "kind": "click",
+          "locator": {
+            "css": "div > main > div:nth-of-type(1) > div:nth-of-type(2) > dialog > div > div:nth-of-type(2) > button:nth-of-type(2):text-is(\"Delete project\")"
+          },
+          "description": "click \"Delete project\""
+        },
+        {
+          "kind": "navigate",
+          "url": "http://127.0.0.1:4500/signup",
+          "description": "/signup"
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Full name"
+          },
+          "value": "Test User bma-0bfea6",
+          "description": "fill Full name \"Test User bma-0bfea6\""
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Email address"
+          },
+          "value": "qa.tester+bma-0bfea6.2@example.com",
+          "description": "fill Email address \"qa.tester+bma-0bfea6.2@example.com\"",
+          "unique": true
+        },
+        {
+          "kind": "fill",
+          "locator": {
+            "label": "Password"
+          },
+          "value": "a",
+          "description": "fill Password \"a\""
+        },
+        {
+          "kind": "submit",
+          "locator": {
+            "role": "button",
+            "name": "Create account",
+            "css": "div > main > section > div > form > button"
+          },
+          "description": "click \"Create account\""
+        }
+      ],
+      "evidence": {
+        "screenshot": "screenshots/BMA-0001.png",
+        "marked": "screenshots/BMA-0001-marked.png",
+        "console": [],
+        "network": [],
+        "summary": "The page shows \"No projects yet\""
+      },
+      "timestamp": "2026-12-29T07:35:23.191Z",
+      "reproduction": {
+        "attempted": true,
+        "succeeded": true,
+        "note": "Reproduced in a fresh browser context. The replay signed up with an email address of its own, because the application accepts each address once. A record the steps created has another number there, and the replay opened it where the link or the step that led to it did."
+      },
+      "assertion": {
+        "kind": "visible_text",
+        "value": "No projects yet"
+      },
+      "signature": "agent:/dashboard:sign up accepts a one-character password and creates the account",
+      "proof": {
+        "line": "Expected: Sign up rejects a trivially short password such as \"a\" with a validation message. After the steps, the page showed \"No projects yet\", and right before the last step, the page did not show \"No projects yet\".",
+        "observed": [
+          "the page showed \"No projects yet\""
+        ],
+        "before": [
+          "the page did not show \"No projects yet\""
+        ],
+        "replays": 1,
+        "shown": 1
+      },
+      "rationale": {
+        "basis": "convention",
+        "text": "By common convention account creation enforces a minimum password length, since a one-character password can be guessed immediately."
+      },
+      "impact": "wrong_information"
+    }
+  ],
+  "pages": [
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Log in · Waymark",
+      "status": 200,
+      "depth": 0,
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Show password",
+          "locator": {
+            "role": "button",
+            "name": "Show password"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 10,
+      "findingIds": [],
+      "loadMs": 832
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Sign up · Waymark",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Show password",
+          "locator": {
+            "role": "button",
+            "name": "Show password"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Full name",
+              "required": true,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 31,
+      "findingIds": [],
+      "loadMs": 786
+    },
+    {
+      "url": "http://127.0.0.1:4500/login",
+      "route": "/login",
+      "title": "Dashboard · Waymark",
+      "status": 200,
+      "depth": 2,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active 0",
+          "locator": {
+            "role": "button",
+            "name": "Active 0"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived 0",
+          "locator": {
+            "role": "button",
+            "name": "Archived 0"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 14,
+      "findingIds": [],
+      "loadMs": 799,
+      "redirectedTo": "http://127.0.0.1:4500/dashboard"
+    },
+    {
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Waymark",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual −20%",
+          "locator": {
+            "role": "button",
+            "name": "Annual −20%"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 4,
+      "findingIds": [],
+      "loadMs": 786
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/2",
+      "route": "/projects/:id",
+      "title": "Project · Waymark",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New task",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project options for O'Brien bma-0bfea6",
+          "locator": {
+            "role": "button",
+            "name": "Project options for O'Brien bma-0bfea6"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 39,
+      "findingIds": [],
+      "loadMs": 794
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Project · Waymark",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New task",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project options for Test User bma-0bfea6",
+          "locator": {
+            "role": "button",
+            "name": "Project options for Test User bma-0bfea6"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 39,
+      "findingIds": [],
+      "loadMs": 788
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Waymark",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Upload avatar",
+          "locator": {
+            "role": "button",
+            "name": "Upload avatar"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "text",
+              "label": "Timezone",
+              "required": true,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > form > div:nth-of-type(3) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 24,
+      "findingIds": [],
+      "loadMs": 781
+    },
+    {
+      "url": "http://127.0.0.1:4500/",
+      "route": "/",
+      "title": "Log in · Waymark",
+      "status": 200,
+      "depth": 0,
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Show password",
+          "locator": {
+            "role": "button",
+            "name": "Show password"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/",
+          "fields": [
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > div > form > button",
+            "role": "button",
+            "name": "Log in"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 8,
+      "findingIds": [],
+      "loadMs": 816
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/2",
+      "route": "/projects/:id",
+      "title": "Project · Waymark",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 790
+    },
+    {
+      "url": "http://127.0.0.1:4500/signup",
+      "route": "/signup",
+      "title": "Sign up · Waymark",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/pricing",
+        "http://127.0.0.1:4500/login"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Show password",
+          "locator": {
+            "role": "button",
+            "name": "Show password"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/signup",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Full name",
+              "required": true,
+              "locator": {
+                "label": "Full name"
+              }
+            },
+            {
+              "name": "email",
+              "type": "email",
+              "label": "Email address",
+              "required": true,
+              "locator": {
+                "label": "Email address"
+              }
+            },
+            {
+              "name": "password",
+              "type": "password",
+              "label": "Password",
+              "required": true,
+              "locator": {
+                "label": "Password"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > div > form > button",
+            "role": "button",
+            "name": "Create account"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 13,
+      "findingIds": [],
+      "loadMs": 777
+    },
+    {
+      "url": "http://127.0.0.1:4500/settings",
+      "route": "/settings",
+      "title": "Settings · Waymark",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Upload avatar",
+          "locator": {
+            "role": "button",
+            "name": "Upload avatar"
+          }
+        }
+      ],
+      "forms": [
+        {
+          "index": 0,
+          "method": "get",
+          "action": "http://127.0.0.1:4500/settings",
+          "fields": [
+            {
+              "name": "name",
+              "type": "text",
+              "label": "Display name",
+              "required": true,
+              "locator": {
+                "label": "Display name"
+              }
+            },
+            {
+              "name": "timezone",
+              "type": "text",
+              "label": "Timezone",
+              "required": true,
+              "locator": {
+                "label": "Timezone"
+              }
+            }
+          ],
+          "submitLocator": {
+            "css": "div > main > section > form > div:nth-of-type(3) > button",
+            "role": "button",
+            "name": "Save changes"
+          },
+          "stateChanging": false
+        }
+      ],
+      "selects": [],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 782
+    },
+    {
+      "url": "http://127.0.0.1:4500/pricing",
+      "route": "/pricing",
+      "title": "Pricing · Waymark",
+      "status": 200,
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/",
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/signup"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Monthly",
+          "locator": {
+            "role": "button",
+            "name": "Monthly"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Annual −20%",
+          "locator": {
+            "role": "button",
+            "name": "Annual −20%"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 2,
+      "findingIds": [],
+      "loadMs": 778
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/1",
+      "route": "/projects/:id",
+      "title": "Project · Waymark",
+      "status": 200,
+      "depth": 3,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "mobile",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 1,
+      "findingIds": [],
+      "loadMs": 786
+    },
+    {
+      "url": "http://127.0.0.1:4500/dashboard",
+      "route": "/dashboard",
+      "title": "Dashboard · Waymark",
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/signup",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New project",
+          "locator": {
+            "role": "button",
+            "name": "New project"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Active 0",
+          "locator": {
+            "role": "button",
+            "name": "Active 0"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Archived 0",
+          "locator": {
+            "role": "button",
+            "name": "Archived 0"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [],
+      "interactions": 27,
+      "findingIds": [
+        "BMA-0001"
+      ],
+      "loadMs": 641
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/3",
+      "route": "/projects/:id",
+      "title": "Project · Waymark",
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New task",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project options for Renamed project bma-0bfea6",
+          "locator": {
+            "role": "button",
+            "name": "Project options for Renamed project bma-0bfea6"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 77,
+      "findingIds": [],
+      "loadMs": 283
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/4",
+      "route": "/projects/:id",
+      "title": "Project · Waymark",
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New task",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project options for Twice project bma-0bfea6",
+          "locator": {
+            "role": "button",
+            "name": "Project options for Twice project bma-0bfea6"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 7,
+      "findingIds": [],
+      "loadMs": 283
+    },
+    {
+      "url": "http://127.0.0.1:4500/projects/7",
+      "route": "/projects/:id",
+      "title": "Project · Waymark",
+      "depth": 1,
+      "source": "http://127.0.0.1:4500/dashboard",
+      "viewport": "desktop",
+      "links": [
+        "http://127.0.0.1:4500/dashboard",
+        "http://127.0.0.1:4500/settings"
+      ],
+      "buttons": [
+        {
+          "role": "button",
+          "name": "Account menu",
+          "locator": {
+            "role": "button",
+            "name": "Account menu"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Export CSV",
+          "locator": {
+            "role": "button",
+            "name": "Export CSV"
+          }
+        },
+        {
+          "role": "button",
+          "name": "New task",
+          "locator": {
+            "role": "button",
+            "name": "New task"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Project options for Sorting bma-0bfea6",
+          "locator": {
+            "role": "button",
+            "name": "Project options for Sorting bma-0bfea6"
+          }
+        },
+        {
+          "role": "button",
+          "name": "List",
+          "locator": {
+            "role": "button",
+            "name": "List"
+          }
+        },
+        {
+          "role": "button",
+          "name": "Board",
+          "locator": {
+            "role": "button",
+            "name": "Board"
+          }
+        }
+      ],
+      "forms": [],
+      "selects": [
+        {
+          "label": "Filter by status",
+          "locator": {
+            "label": "Filter by status"
+          },
+          "options": [
+            "Todo",
+            "In Progress",
+            "Done"
+          ]
+        },
+        {
+          "label": "Filter by priority",
+          "locator": {
+            "label": "Filter by priority"
+          },
+          "options": [
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "label": "Sort by",
+          "locator": {
+            "label": "Sort by"
+          },
+          "options": [
+            "Newest",
+            "Due date",
+            "Priority"
+          ]
+        }
+      ],
+      "interactions": 37,
+      "findingIds": [],
+      "loadMs": 287
+    }
+  ],
+  "accessibility": []
+}
