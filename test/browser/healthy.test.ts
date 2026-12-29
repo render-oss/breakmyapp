@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { ToolResultMessage } from "../../src/agent/provider.js";
 import { findingsFileSchema } from "../../src/findings/schema.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst } from "../helpers/run.js";
+import { ScriptedProvider } from "../helpers/scriptedprovider.js";
 import { buildBadge } from "../../src/report/badge.js";
 import { commentBody } from "../../action/body.mjs";
 import type { RunResult } from "../../src/core/run.js";
@@ -83,6 +85,49 @@ describe("healthy fixture", () => {
     const checks = new Map((withDeletes.summary.checks ?? []).map((check) => [check.id, check]));
     expect(checks.get("delete-row")?.ran).toContain("/notes");
     expect(checks.get("delete-records")?.ran).toContain("/notes");
+  });
+
+  it("moves a pointer-sensor card across a distance threshold without falsely confirming it stayed in place", async () => {
+    const buttonRef = (results: ToolResultMessage[], index: number, text: string) => {
+      const list = JSON.parse(results[index]!.content) as { buttons: Array<{ ref: string; text: string }> };
+      const found = list.buttons.find((button) => button.text === text);
+      if (!found) throw new Error(`no button "${text}" in ${JSON.stringify(list.buttons)}`);
+      return found.ref;
+    };
+    const provider = new ScriptedProvider([
+      { calls: [{ name: "navigate_internal", input: { path: "/board" } }, { name: "list_interactive_elements", input: {} }] },
+      {
+        calls: (previous) => [
+          { name: "drag_element", input: { ref: buttonRef(previous, 1, "Move Draft"), to: buttonRef(previous, 1, "Published") } },
+          { name: "click_element", input: { ref: buttonRef(previous, 1, "List view") } },
+        ],
+      },
+      {
+        calls: [
+          {
+            name: "propose_bug",
+            input: {
+              title: "Dragging Draft onto Published leaves it in Todo",
+              impact: "blocked_task",
+              why_expected: "Dropping a Todo card onto a card in Done moves it to Done.",
+              basis: "convention",
+              expected: "List view shows Draft: Done.",
+              actual: "List view still shows Draft: Todo.",
+              visible_text: "Draft: Todo",
+            },
+          },
+        ],
+      },
+      { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+    ]);
+    const boardRun = await runAgainst(new URL("/board", fixture.url).toString(), {
+      maxPages: 1,
+      agent: { provider, maxSteps: 10, maxTokens: 1_000_000, maxActions: 10 },
+    });
+    expect(provider.resultData(1, 1).appeared).toContain("Draft: Done");
+    expect(provider.resultData(3, 0).status).toBe("suspected");
+    expect(boardRun.findings[0]?.proof?.observed).toEqual(['the page did not show "Draft: Todo"']);
+    expect(boardRun.findings.filter((finding) => finding.status === "confirmed")).toEqual([]);
   });
 });
 

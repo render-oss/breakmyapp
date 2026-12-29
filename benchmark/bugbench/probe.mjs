@@ -50,7 +50,8 @@ export async function runProbe(browser, baseUrl, bug) {
       else if (step.select) await page.locator(step.select).first().selectOption({ label: step.value }, { timeout: 5_000 });
       else if (step.hover) await page.locator(step.hover).first().hover({ timeout: 5_000 });
       else if (step.press) await (step.target ? page.locator(step.target).first().press(step.press) : page.keyboard.press(step.press));
-      else if (step.drag) await page.locator(step.drag).first().dragTo(page.locator(step.to).first(), { timeout: 5_000 });
+      // Matches DRAG_STEPS in src/browser/actions.ts.
+      else if (step.drag) await page.locator(step.drag).first().dragTo(page.locator(step.to).first(), { steps: 10, timeout: 5_000 });
       else if (step.upload) await page.locator(step.upload).first().setInputFiles({ name: step.name, mimeType: step.mimeType, buffer: Buffer.from("89504e470d0a1a0a", "hex") });
       else if (step.dialog) dialogMode = step.dialog;
       else if (step.reload) await page.reload({ waitUntil: "load" });

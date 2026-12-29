@@ -1,5 +1,5 @@
 import { inScope } from "../core/scope.js";
-import { ENDS_SESSION, isDeleteControl, isSafeToClick } from "../explorer/priority.js";
+import { ENDS_SESSION, isDeleteControl, isSafeToClick, isSafeToDrop } from "../explorer/priority.js";
 
 export interface PolicyDecision {
   allowed: boolean;
@@ -69,6 +69,24 @@ export function checkKey(key: string, target?: { editable: boolean }): PolicyDec
   const base = key.split("+").at(-1) ?? key;
   if ((base === "Delete" || base === "Backspace") && !target?.editable) {
     return { allowed: false, reason: `${base} outside a text field can delete what is selected. Give a text field as the ref to press it there.` };
+  }
+  return ALLOW;
+}
+
+/**
+ * Drag-and-drop destination check. Draggable sibling records (such as task rows with nested Delete
+ * buttons) are allowed; other targets are judged by their own dropLabel, refusing delete,
+ * session-ending, financial, and wipe drop zones while allowing drop prompts ("Drop here").
+ */
+export function checkDrop(target: string | { name: string; draggable?: boolean; dropLabel?: string }): PolicyDecision {
+  const name = typeof target === "string" ? target : target.name;
+  if (typeof target !== "string" && target.draggable === true) return ALLOW;
+  const label = typeof target === "string" ? target : (target.dropLabel ?? target.name);
+  if (ENDS_SESSION.test(label)) {
+    return { allowed: false, reason: `"${name}" ends the session the run tests with. BreakMyApp never drops onto it.` };
+  }
+  if (!isSafeToDrop(label)) {
+    return { allowed: false, reason: `"${name}" looks destructive or financial. BreakMyApp never drops onto it.` };
   }
   return ALLOW;
 }
