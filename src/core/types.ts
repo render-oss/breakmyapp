@@ -175,7 +175,7 @@ export interface Interactive {
   popup?: boolean;
   /** The control has its own hover handler. */
   hover?: boolean;
-  /** The control is draggable (HTML5 draggable or ARIA aria-roledescription="draggable"). */
+  /** The control is explicitly marked draggable="true". */
   draggable?: boolean;
   /** The element's own label for drop-target policy, excluding nested controls and draggable items. */
   dropLabel?: string;

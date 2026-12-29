@@ -218,12 +218,18 @@ function scrapePage(probe?: Element | null): RawPage {
     return parts.join(" ").slice(0, 60);
   };
   const NESTED_DROP_CHILD =
-    "button, a, input, select, textarea, summary, [role=button], [role=link], [role=menuitem], [role=tab], [draggable=true], [aria-roledescription=draggable]";
-  const isDraggableEl = (el: Element): boolean =>
-    (el as HTMLElement).draggable === true || (el.getAttribute("aria-roledescription") ?? "").toLowerCase() === "draggable";
+    "button, a, input, select, textarea, summary, [role=button], [role=link], [role=menuitem], [role=tab], [draggable=true]";
+  const isDraggableEl = (el: Element): boolean => el.getAttribute("draggable") === "true";
   /** The element's own label for drop-target policy, leaving out nested controls and draggable items. */
   const ownDropLabel = (el: Element): string => {
-    const aria = (el.getAttribute("aria-label") || el.getAttribute("title") || "").replace(/\s+/g, " ").trim();
+    const aria = (
+      el.getAttribute("aria-label") ||
+      (el.tagName === "INPUT" ? (el as HTMLInputElement).value : "") ||
+      el.getAttribute("title") ||
+      ""
+    )
+      .replace(/\s+/g, " ")
+      .trim();
     if (aria) return aria.slice(0, 80);
     const parts: string[] = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {

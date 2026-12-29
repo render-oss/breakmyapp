@@ -766,8 +766,8 @@ export class AgentSession {
       if (live) {
         return {
           ...element,
-          ...(live.draggable !== undefined ? { draggable: live.draggable } : {}),
-          ...(live.dropLabel !== undefined ? { dropLabel: live.dropLabel } : {}),
+          draggable: live.draggable === true,
+          dropLabel: live.dropLabel,
         };
       }
     }

@@ -23,7 +23,7 @@ export interface ElementRef {
   editable?: boolean;
   /** A file input. */
   file?: boolean;
-  /** A draggable item (HTML5 draggable or ARIA aria-roledescription="draggable"). */
+  /** An element explicitly marked draggable="true". */
   draggable?: boolean;
   /** The element's own label for drop-target policy, excluding nested controls and draggable items. */
   dropLabel?: string;

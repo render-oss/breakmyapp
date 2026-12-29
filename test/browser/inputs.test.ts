@@ -240,6 +240,8 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
           const board = listed(previous, 1);
           return [
             { name: "drag_element", input: { ref: buttonRef(board, "Move Draft"), to: buttonRef(board, "Trash") } },
+            { name: "drag_element", input: { ref: buttonRef(board, "Move Draft"), to: buttonRef(board, "Trash link") } },
+            { name: "drag_element", input: { ref: buttonRef(board, "Move Draft"), to: buttonRef(board, "Trash input") } },
             { name: "drag_element", input: { ref: buttonRef(board, "Move Draft"), to: buttonRef(board, "Review analytics Delete") } },
           ];
         },
@@ -247,7 +249,9 @@ describe("agent inputs: hover, keys, scroll, drag, upload, and dialogs", () => {
     ]);
     const result = await runAgainst(fixture.url, { maxPages: 1, allowWrites: true, allowDeletes: false, agent: { provider, maxSteps: 5, maxTokens: 1_000_000, maxActions: 10 } });
     expect(provider.resultData(1, 0).error).toMatch(/looks destructive/);
+    expect(provider.resultData(1, 1).error).toMatch(/looks destructive/);
+    expect(provider.resultData(1, 2).error).toMatch(/looks destructive/);
     expect(result.ledger.writes.filter((entry) => entry.method === "DELETE")).toEqual([]);
-    expect(JSON.stringify(provider.resultData(1, 1).network_failures)).toMatch(/POST \/api\/board-move → 500/);
+    expect(JSON.stringify(provider.resultData(1, 3).network_failures)).toMatch(/POST \/api\/board-move → 500/);
   });
 });
