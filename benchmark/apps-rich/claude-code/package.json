@@ -1,12 +1,12 @@
 {
-  "name": "sprintwise",
+  "name": "baton",
   "version": "1.0.0",
-  "description": "Team task and sprint workspace",
+  "description": "Task and sprint workspace",
   "private": true,
-  "license": "UNLICENSED",
-  "main": "server.js",
+  "type": "module",
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js"
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/*.test.js\""
   },
   "engines": {
     "node": ">=22.13"
