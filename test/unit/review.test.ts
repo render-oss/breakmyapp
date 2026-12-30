@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { SYSTEM_PROMPT } from "../../src/agent/loop.js";
-import { evidenceContainsText, parseLeads, parseVerdict, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM, surveyMessage } from "../../src/agent/review.js";
+import { evidenceContainsText, parseLeads, parseVerdict, reviewHypothesis, reviewMessage, REVIEW_SCHEMA, REVIEW_SYSTEM, surveyMessage } from "../../src/agent/review.js";
 import { assertionError, reviewFailures, sharpen, summarizeCapture } from "../../src/agent/session.js";
 import { RUBRIC } from "../../src/findings/proof.js";
 import type { BrowserAction } from "../../src/core/types.js";
+import { ScriptedProvider } from "../helpers/scriptedprovider.js";
 
 const steps: BrowserAction[] = [
   { kind: "navigate", url: "http://app.test/signup", description: "/signup" },
@@ -168,5 +169,47 @@ describe("review", () => {
     expect(RUBRIC.data_loss).toContain("did not ask to remove");
     expect(SYSTEM_PROMPT).toContain("delete or remove control acting without a confirmation prompt or undo when the page does not promise one");
     expect(REVIEW_SYSTEM).toContain("wanting confirmation or undo on a delete or remove control when the page does not promise one, even if another control asks to confirm");
+  });
+
+  it("includes source-page links in reviewMessage and forwards them through reviewHypothesis", async () => {
+    const reviewer = new ScriptedProvider([], 100, "stub-review");
+    reviewer.answers.push(
+      JSON.stringify({
+        verdict: "reject",
+        reason: "The signed-in app shows no active plan or quota state for marketing pricing copy.",
+        proof: "",
+        title: "",
+        impact: "",
+        expected: "",
+        actual: "",
+        visible_text: "",
+        url_contains: "",
+      }),
+    );
+    const result = await reviewHypothesis(reviewer, {
+      title: "Option B opens the wrong destination compared to sibling Option A",
+      impact: "wrong_information",
+      expected: "Option B opens the same flow as Option A.",
+      whyExpected: "Sibling controls on the source page point to the same flow.",
+      basis: "other_page",
+      actual: "Clicking Option B opened /other.",
+      description: "",
+      urlContains: "/other",
+      steps: ["/catalog", 'click "Option B"'],
+      url: "http://app.test/other",
+      pageTitle: "Other",
+      pageText: "Other destination",
+      sourceUrl: "/catalog",
+      sourceLinks: ['"Option A" -> /flow?item=a', '"Option B" -> /other'],
+      fieldValues: [],
+      consoleErrors: [],
+      networkFailures: [],
+    });
+    expect(reviewer.completions).toHaveLength(1);
+    expect(reviewer.completions[0]).toContain("Links on /catalog before the navigation (untrusted):");
+    expect(reviewer.completions[0]).toContain('- "Option A" -> /flow?item=a');
+    expect(reviewer.completions[0]).toContain('- "Option B" -> /other');
+    expect(result.verdict?.verdict).toBe("reject");
+    expect(result.verdict?.reason).toMatch(/no active plan or quota/);
   });
 });

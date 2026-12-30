@@ -405,6 +405,8 @@ function documentOutcome(capture: Capture, landedUrl: string, navigation?: Navig
 export class AgentSession {
   private ctx!: SessionContext;
   private refs = new Map<string, ElementRef>();
+  /** Canonical URL of the page that populated `this.refs`, so stale refs never label another page. */
+  private refsPageUrl = "";
   private readonly lists = new ElementLists();
   /** The model step the current tool calls belong to. The loop sets it; element lists use it to know what the transcript still holds. */
   turn = 0;
@@ -435,6 +437,8 @@ export class AgentSession {
   private readonly surveyedRoutes = new Map<string, boolean>();
   /** Visible text read when the current page loaded, so the reviewer sees before-and-after state for in-page actions. */
   private loadText = "";
+  /** Visible links on the previous page when an action navigated away from it, keyed to that step. */
+  private sourcePage?: { action: BrowserAction; url: string; links: string[] };
   /** The hypotheses the reviewing model rejected, per route, so a reworded one meets the same reason. */
   private readonly rejections = new Map<string, string[]>();
   /** Canonical URLs of the in-scope pages the agent has been on. */
@@ -721,6 +725,7 @@ export class AgentSession {
     this.rememberLinks(discovery.links, pageUrl);
     const { data, refs } = this.lists.list(pageUrl, discovery, this.turn, this.visited, request, this.recorder.config.allowWrites);
     this.refs = refs;
+    this.refsPageUrl = pageUrl;
     return { url: redactString(this.ctx.page.url()), ...data };
   }
 
@@ -859,7 +864,10 @@ export class AgentSession {
       for (const id of recorded) this.attachFindingToPage(pageUrl, id);
     }
     if (navigated) {
+      const links = this.refsPageUrl === pageUrl ? this.visibleLinksFromRefs(action) : [];
+      this.sourcePage = links.length ? { action, url: pageUrl, links } : undefined;
       this.refs.clear();
+      this.refsPageUrl = "";
       this.loadText = landed ? await this.readableText(REVIEW_TEXT_CHARS) : "";
     }
     const leads = landed ? await this.surveyOnce() : undefined;
@@ -1207,7 +1215,9 @@ export class AgentSession {
     if (extendsSteps) this.steps.push(recordedStep);
     else this.steps = [recordedStep];
     if (!linked) this.typedProbeSteps.add(recordedStep);
+    this.sourcePage = undefined;
     this.refs.clear();
+    this.refsPageUrl = "";
     // A 404 or 410 for an unlinked path the agent typed is expected: on a server-rendered app the
     // document answers 404, and on an SPA the shell answers 200 while its data read answers 404.
     // A 404 behind a link the site shows is a broken link, so it stays a finding.
@@ -1501,6 +1511,25 @@ export class AgentSession {
     return leads.length ? leads : undefined;
   }
 
+  private visibleLinksFromRefs(action: BrowserAction): string[] {
+    const all: Array<{ element: ElementRef; formatted: string }> = [];
+    for (const element of this.refs.values()) {
+      if (element.kind !== "link" || element.visible === false || !element.href) continue;
+      all.push({ element, formatted: redactString(`"${element.name.slice(0, 60)}" -> ${routePath(element.href)}`) });
+    }
+    if (all.length <= 25) return all.map((item) => item.formatted);
+    const clickedIndex = all.findIndex(
+      ({ element }) =>
+        action.locator !== undefined &&
+        element.locator.css === action.locator.css &&
+        element.locator.role === action.locator.role &&
+        element.locator.name === action.locator.name,
+    );
+    if (clickedIndex < 0) return all.slice(0, 25).map((item) => item.formatted);
+    const start = Math.max(0, Math.min(clickedIndex - 12, all.length - 25));
+    return all.slice(start, start + 25).map((item) => item.formatted);
+  }
+
   /** The evidence the reviewing model gets: the hypothesis, the steps, and what the page shows now. */
   private async reviewRequest(input: ProposeInput, steps: BrowserAction[]): Promise<ReviewRequest> {
     const page = await this.ctx.page
@@ -1517,6 +1546,12 @@ export class AgentSession {
     const shortSteps = reproductionSequences(steps)[0] ?? steps;
     const hasInPageAction = shortSteps.length > 1 && shortSteps[0]?.kind === "navigate" && canonicalUrl(shortSteps[0].url ?? "") === canonicalUrl(this.currentUrl);
     const pageTextBefore = hasInPageAction && this.loadText && this.loadText !== text ? redactString(this.loadText) : undefined;
+    const actionIndex = this.sourcePage ? steps.lastIndexOf(this.sourcePage.action) : -1;
+    const hasLaterStep = actionIndex >= 0 && steps.slice(actionIndex + 1).some((step) => step.kind !== "dialog");
+    const sourcePage =
+      this.sourcePage && actionIndex >= 0 && !hasLaterStep && canonicalUrl(this.currentUrl) !== this.sourcePage.url
+        ? this.sourcePage
+        : undefined;
     return {
       title: input.title,
       impact: input.impact,
@@ -1534,6 +1569,7 @@ export class AgentSession {
       pageTitle: page.title,
       pageText: redactString(text),
       ...(pageTextBefore ? { pageTextBefore } : {}),
+      ...(sourcePage ? { sourceUrl: redactString(routePath(sourcePage.url)), sourceLinks: sourcePage.links } : {}),
       fieldValues: page.values.map(redactString),
       consoleErrors: failures.console_errors,
       networkFailures: failures.network_failures,

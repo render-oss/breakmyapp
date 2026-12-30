@@ -24,6 +24,9 @@ export interface ReviewRequest {
   pageText: string;
   /** Visible text when this page loaded, before in-page actions ran, when it differs from `pageText`. */
   pageTextBefore?: string;
+  /** Path of the page the last navigation-causing step left, and the visible in-scope links on it (`"Label" -> /path`). */
+  sourceUrl?: string;
+  sourceLinks?: string[];
   fieldValues: string[];
   consoleErrors: string[];
   networkFailures: string[];
@@ -59,7 +62,7 @@ The replay confirms a finding only when, after the steps, one of these holds:
 
 Accept a hypothesis when it describes behavior or content that is wrong for a user and one of the checks can prove it. A minor but real error is a bug: overlapping or contradictory ranges, a wrong value or total, a malformed identifier, a duplicated option. Accept it as cosmetic or wrong_information; impact, not rejection, says how much it matters.
 The agent says why the expected behavior is right in why_expected, resting on text on the page, a convention users rely on, or another page of the same app. When the page text in the evidence contradicts it, or it rests on none of these, the expected behavior is a guess.
-Reject it when the expected behavior is a guess or an opinion (such as wanting confirmation or undo on a delete or remove control when the page does not promise one, even if another control asks to confirm), the issue is only visual style such as spacing, colors, or fonts, the evidence shows that the application behaved correctly, or no check can prove it.
+Reject it when the expected behavior is a guess, an unimplemented feature the signed-in app does not claim to have (such as billing or plan enforcement mentioned only on a static marketing page when the app shows no plan or billing state), or an opinion (such as wanting confirmation or undo on a delete or remove control when the page does not promise one, even if another control asks to confirm, or expecting a status to block edits when nothing on the page marks it read-only), the issue is only visual style such as spacing, colors, or fonts, the evidence shows that the application behaved correctly, or no check can prove it.
 Judge from the evidence, not from the agent's account. When the hypothesis depends on state that the evidence does not show and the steps do not create, such as which tasks are done on another page or what an earlier action saved, it is a guess: reject it. Records that appear in a newly created account may be starter data unless the steps created them in another account first. A value that is wrong on its face, such as a negative count, needs no such state.
 
 When you accept, say what proves the bug in proof:
@@ -153,6 +156,9 @@ export function reviewMessage(request: ReviewRequest): string {
           "Earlier steps of the session, not replayed now. What they created still exists when the replay uses the session's cookies:",
           list(request.retryOf.earlierSteps),
         ]
+      : []),
+    ...(request.sourceUrl && request.sourceLinks?.length
+      ? ["", `Links on ${request.sourceUrl} before the navigation (untrusted):`, list(request.sourceLinks)]
       : []),
     ...(request.pageTextBefore ? ["", "Page text when this page loaded, before the actions on it (untrusted):", request.pageTextBefore] : []),
     "",
