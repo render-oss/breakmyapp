@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Passed windowed visible source-page links (`sourceUrl`, `sourceLinks`) into
+  post-navigation `ReviewRequest` prompts (`src/agent/session.ts`,
+  `src/agent/review.ts`), including dialog-driven navigations, and aligned
+  explorer and reviewer product-scope guidance (`src/agent/loop.ts`,
+  `src/agent/review.ts`).
 - Excluded background controls intentionally blocked by an active modal dialog
   (native `:modal`, `aria-modal="true"`, or a visible dialog paired with an
   intercepting full-viewport modal backdrop wrapper or sibling scrim and at

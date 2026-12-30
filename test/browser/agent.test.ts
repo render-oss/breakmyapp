@@ -1019,4 +1019,147 @@ describe("AI exploration with a scripted provider", () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+
+  it("passes windowed source-page links across link and confirm-dialog navigations and omits them after later in-page actions", async () => {
+    const headerLinks = Array.from({ length: 28 }, (_, i) => `<a href="/nav-${i + 1}">Nav ${i + 1}</a>`).join(" ");
+    const server: Server = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://127.0.0.1");
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      if (url.pathname === "/catalog") {
+        return void res.end(
+          `<!doctype html><title>Catalog</title><nav>${headerLinks}</nav><main><a href="/flow?item=a">Option A</a><a href="/dest">Option B</a></main>`,
+        );
+      }
+      if (url.pathname === "/dest") {
+        return void res.end(
+          `<!doctype html><title>Destination</title><h1>Destination</h1><form><label for="em">Email</label><input id="em" name="email" type="email"></form><p>Destination note.</p>`,
+        );
+      }
+      if (url.pathname === "/confirm-leave") {
+        return void res.end(
+          `<!doctype html><title>Leave</title><a href="/stay">Stay here</a><button id="go" type="button">Continue</button><script>document.getElementById('go').addEventListener('click', () => { if (confirm('Leave page?')) location.href = '/dest'; });</script>`,
+        );
+      }
+      res.end(`<!doctype html><title>Home</title><a href="/catalog">Catalog</a>`);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/catalog" } }, { name: "list_interactive_elements", input: { full: true } }] },
+        {
+          calls: (prev) => {
+            const listed = JSON.parse(prev[1]!.content) as { links: Array<{ ref: string; text: string }> };
+            const optionB = listed.links.find((link) => link.text === "Option B");
+            return [{ name: "click_element", input: { ref: optionB!.ref } }];
+          },
+        },
+        {
+          calls: [
+            {
+              name: "propose_bug",
+              input: {
+                title: "Option B opens /dest while Option A opens /flow",
+                impact: "wrong_information",
+                category: "navigation",
+                expected: "Option B opens /flow like Option A.",
+                why_expected: "The sibling Option A link on /catalog opens /flow.",
+                basis: "other_page",
+                actual: "Clicking Option B opened /dest.",
+                url_contains: "/dest",
+              },
+            },
+            { name: "list_interactive_elements", input: {} },
+          ],
+        },
+        {
+          calls: (prev) => {
+            const listed = JSON.parse(prev[1]!.content) as { forms: Array<{ fields: Array<{ ref: string }> }> };
+            return [
+              { name: "fill_input", input: { ref: listed.forms[0]!.fields[0]!.ref, value: "user@example.com" } },
+              {
+                name: "propose_bug",
+                input: {
+                  title: "Destination page shows a note",
+                  impact: "cosmetic",
+                  category: "form",
+                  expected: "No note.",
+                  why_expected: "Testing in-page proposal.",
+                  basis: "convention",
+                  actual: "Shows Destination note.",
+                  visible_text: "Destination note.",
+                },
+              },
+            ];
+          },
+        },
+        { calls: [{ name: "navigate_internal", input: { path: "/confirm-leave" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: (prev) => {
+            const listed = JSON.parse(prev[1]!.content) as { buttons: Array<{ ref: string; text: string }> };
+            const go = listed.buttons.find((button) => button.text === "Continue");
+            return [{ name: "click_element", input: { ref: go!.ref } }];
+          },
+        },
+        {
+          calls: [
+            { name: "respond_dialog", input: { action: "accept" } },
+            {
+              name: "propose_bug",
+              input: {
+                title: "Confirming Continue opens /dest",
+                impact: "wrong_information",
+                category: "navigation",
+                expected: "Stays on /confirm-leave.",
+                why_expected: "Testing dialog-driven navigation source links.",
+                basis: "convention",
+                actual: "Opened /dest.",
+                url_contains: "/dest",
+              },
+            },
+          ],
+        },
+      ]);
+      const reviewer = new ScriptedProvider([], 1000, "claude-opus-5-6");
+      const verdictJson = (verdict: "accept" | "reject", reason: string) =>
+        JSON.stringify({
+          verdict,
+          reason,
+          proof: verdict === "accept" ? "address" : "",
+          title: "",
+          impact: "",
+          expected: "",
+          actual: "",
+          visible_text: "",
+          url_contains: "",
+        });
+      reviewer.answers.push(
+        JSON.stringify({ leads: [] }), // survey /catalog
+        JSON.stringify({ leads: [] }), // survey /dest
+        verdictJson("accept", "Sibling control points to /flow."), // review on /dest after clicking Option B
+        verdictJson("reject", "Normal text."), // review on /dest after fill_input
+        JSON.stringify({ leads: [] }), // survey /confirm-leave
+        verdictJson("accept", "Dialog navigation carried source links."), // review on /dest after respond_dialog
+      );
+      const result = await runAgainst(base, {
+        allowWrites: true,
+        maxPages: 1,
+        agent: { provider, reviewer, maxSteps: 12, maxTokens: 1_000_000, maxActions: 20 },
+      });
+      expect(result.summary.agentError).toBeUndefined();
+      expect(reviewer.completions).toHaveLength(6);
+      // Windowing around clicked Option B keeps Option A and Option B despite 28 header links before them.
+      expect(reviewer.completions[2]).toContain("Links on /catalog before the navigation (untrusted):");
+      expect(reviewer.completions[2]).toContain('- "Option A" -> /flow?item=a');
+      expect(reviewer.completions[2]).toContain('- "Option B" -> /dest');
+      expect(reviewer.completions[2]).not.toContain('"Nav 1" ->');
+      // Subsequent in-page fill omits /catalog links.
+      expect(reviewer.completions[3]).not.toContain("Links on /catalog before the navigation (untrusted):");
+      // Explicit respond_dialog navigation preserves /confirm-leave links.
+      expect(reviewer.completions[5]).toContain("Links on /confirm-leave before the navigation (untrusted):");
+      expect(reviewer.completions[5]).toContain('- "Stay here" -> /stay');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
 });
