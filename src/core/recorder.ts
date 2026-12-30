@@ -8,7 +8,7 @@ import { Deduper, nextId } from "../findings/dedup.js";
 import { buildProof, defaultRationale, IMPACT_OF } from "../findings/proof.js";
 import { redactFinding, redactPage, redactString } from "../findings/redact.js";
 import { Signups } from "../findings/identity.js";
-import { deterministicVerifier, reproduce, reproductionSequences, type ReproduceOptions, type ReproductionResult, type Verifier } from "../findings/reproduce.js";
+import { deterministicVerifier, fallbackSuffixSequences, isInputStep, reproduce, reproductionSequences, type ReproduceOptions, type ReproductionResult, type Verifier } from "../findings/reproduce.js";
 import { computeScore, countFindings } from "../findings/score.js";
 import { writeHtml } from "../report/html.js";
 import { buildFindingsFile, writeFindingsFile } from "../report/json.js";
@@ -66,6 +66,13 @@ export function linkLatest(outDir: string, runDir: string): void {
 /** The number of new contexts in which a suspected finding is replayed again. */
 export const MAX_REVERIFY_ATTEMPTS = 2;
 
+/**
+ * The maximum number of shorter navigable suffixes tried when full-sequence replay cannot run.
+ * Bounds browser contexts, traces, and repeated `--allow-writes` mutations during an AI tool call
+ * whose crawl deadline is lifted (`liftDeadline`).
+ */
+export const MAX_FALLBACK_SUFFIXES = 3;
+
 type Replay = Omit<ReproductionResult, "succeeded"> & { attempted: boolean; succeeded: boolean };
 
 /** The finding a replayed candidate turned out to be about, and the evidence the replay saw of it. */
@@ -76,6 +83,11 @@ export interface Owner {
 
 export interface RecordOptions extends ReproduceOptions {
   minimize?: boolean;
+  /**
+   * When full-sequence replay cannot perform an earlier step in any context, fall back to shorter
+   * navigable interaction suffixes that still run the before-last-step control check.
+   */
+  fallbackOnCannotReplay?: boolean;
   /**
    * Asked after the replay of a new candidate. When it names a finding of this run, the candidate is
    * that finding seen again, such as an agent's hypothesis about a failure a detector recorded: it
@@ -369,14 +381,16 @@ export class Recorder {
     const sharedId = candidate.sharedSignature ? this.sharedKeys.get(candidate.sharedSignature) : undefined;
     const shared = sharedId ? this.findings.find((finding) => finding.id === sharedId) : undefined;
     if (shared) {
-      if (shared.status === "suspected" && (await this.reverify(shared, candidate, verify, options))) return [shared.id];
+      const resolved = shared.status === "suspected" ? await this.reverify(shared, candidate, verify, options) : undefined;
+      if (resolved) return [resolved];
       this.addOccurrence(shared, candidate.url);
       return [shared.id];
     }
     if (!this.deduper.isNew(candidate)) {
       const existing = this.findings.find((finding) => finding.signature === candidate.signature);
       if (!existing) return [];
-      if (existing.status === "suspected" && (await this.reverify(existing, candidate, verify, options))) return [existing.id];
+      const resolved = existing.status === "suspected" ? await this.reverify(existing, candidate, verify, options) : undefined;
+      if (resolved) return [resolved];
       this.addOccurrence(existing, candidate.url);
       return [existing.id];
     }
@@ -430,22 +444,30 @@ export class Recorder {
    * Each finding gets a small number of retries, so a failure that shows on every page does not cost
    * one replay for each page.
    */
-  private async reverify(existing: Finding, candidate: Candidate, verify: Verifier, options: RecordOptions): Promise<boolean> {
-    if (this.shouldStop()) return false;
+  private async reverify(existing: Finding, candidate: Candidate, verify: Verifier, options: RecordOptions): Promise<string | undefined> {
+    if (this.shouldStop()) return undefined;
     const tried = this.triedFor(existing);
     const key = JSON.stringify(candidate.steps);
-    if (tried.has(key) || tried.size > MAX_REVERIFY_ATTEMPTS) return false;
+    if (tried.has(key) || tried.size > MAX_REVERIFY_ATTEMPTS) return undefined;
     tried.add(key);
     // Separate artifact names, so a failed retry does not replace the evidence of the first attempt.
     const { reproduction, steps } = await this.replay(candidate, verify, `${existing.id}-retry${tried.size - 1}`, options);
     if (!reproduction.succeeded) {
       removeArtifacts(reproduction);
-      return false;
+      return undefined;
+    }
+    const owner = await options.belongsTo?.();
+    const target = owner && this.findings.find((finding) => finding.id === owner.id);
+    if (owner && target && target.id !== existing.id) {
+      const attachedId = this.attach(target, owner, candidate, reproduction, steps);
+      const updated = this.findings.find((item) => item.id === attachedId);
+      if (updated?.status === "confirmed") await this.writeFindingBrief(updated);
+      return attachedId;
     }
     this.upgrade(existing, candidate, reproduction, steps, "The first context it was seen in did not reproduce; this one did.");
     const upgraded = this.findings.find((item) => item.id === existing.id);
     if (upgraded?.status === "confirmed") await this.writeFindingBrief(upgraded);
-    return true;
+    return existing.id;
   }
 
   /** The step sequences already replayed for a suspected finding. */
@@ -526,17 +548,62 @@ export class Recorder {
       steps = attempt.steps ?? sequence;
       return attempt;
     };
-    const without: ReproductionResult[] = [];
-    for (const sequence of sequences) {
-      const attempt = await run(sequence, { setup: options.setup });
-      // A replay that sent a blocked write tested nothing; a longer one would send it too.
-      if (attempt.succeeded || attempt.blocked) return { reproduction, steps };
-      without.push(attempt);
+    const trySequences = async (list: Candidate["steps"][]): Promise<{ hit: boolean; failedIndices: number[]; allFailedToRun: boolean }> => {
+      const without: ReproductionResult[] = [];
+      const failedIndices: number[] = [];
+      let allFailedToRun = true;
+      for (const sequence of list) {
+        const attempt = await run(sequence, { setup: options.setup });
+        // A replay that sent a blocked write tested nothing; a longer one would send it too.
+        if (attempt.succeeded || attempt.blocked) return { hit: true, failedIndices, allFailedToRun: false };
+        if (attempt.failedStepIndex !== undefined) failedIndices.push(attempt.failedStepIndex);
+        else allFailedToRun = false;
+        without.push(attempt);
+      }
+      if (!options.storageState) return { hit: false, failedIndices, allFailedToRun };
+      for (const [index, sequence] of list.entries()) {
+        const attempt = await run(sequence, { storageState: options.storageState, tried: without[index] });
+        if (attempt.succeeded || attempt.blocked) return { hit: true, failedIndices, allFailedToRun: false };
+        if (attempt.failedStepIndex !== undefined) failedIndices.push(attempt.failedStepIndex);
+        else allFailedToRun = false;
+      }
+      return { hit: false, failedIndices, allFailedToRun };
+    };
+    const primary = await trySequences(sequences);
+    if (primary.hit) return { reproduction, steps };
+    const primaryNote = reproduction.note;
+    if (options.fallbackOnCannotReplay && !options.minimize && primary.allFailedToRun && primary.failedIndices.length > 0 && !this.shouldStop()) {
+      // Use Math.max so automatic suffix fallback only skips steps that failed in every primary context.
+      // When a fresh context replayed past setup and failed on the target page (as in accounts.test.ts),
+      // keep the hypothesis suspected so the agent re-proposes with steps_from: "last_navigation" through the reviewer.
+      const fallbacks = fallbackSuffixSequences(candidate.steps, Math.max(...primary.failedIndices)).slice(0, MAX_FALLBACK_SUFFIXES);
+      for (const suffix of fallbacks) {
+        if (this.shouldStop()) break;
+        const omitted = candidate.steps.slice(0, candidate.steps.length - suffix.length);
+        const omitsInput = omitted.some(isInputStep);
+        if (omitsInput) {
+          if (!options.storageState) continue;
+          const withState = await run(suffix, { storageState: options.storageState, stateOnly: true });
+          if (withState.succeeded || withState.blocked) break;
+        } else {
+          const fresh = await run(suffix, { setup: options.setup });
+          if (fresh.succeeded || fresh.blocked) break;
+          if (options.storageState && !this.shouldStop()) {
+            const withState = await run(suffix, { storageState: options.storageState, tried: fresh });
+            if (withState.succeeded || withState.blocked) break;
+          }
+        }
+      }
+      if (reproduction.succeeded) {
+        reproduction = {
+          ...reproduction,
+          note: `${reproduction.note} Earlier session steps before this page could not replay, so reproduction started from this navigation.`,
+        };
+      }
     }
-    if (!options.storageState) return { reproduction, steps };
-    for (const [index, sequence] of sequences.entries()) {
-      const attempt = await run(sequence, { storageState: options.storageState, tried: without[index] });
-      if (attempt.succeeded || attempt.blocked) break;
+    if (!reproduction.succeeded) {
+      steps = candidate.steps;
+      if (!reproduction.blocked) reproduction = { ...reproduction, note: primaryNote };
     }
     return { reproduction, steps };
   }

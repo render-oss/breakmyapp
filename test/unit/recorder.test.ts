@@ -11,17 +11,35 @@ import { writeHtml } from "../../src/report/html.js";
 // `withState` marks a replay with the cookies of the context that saw the failure.
 const replays: { steps: string; artifact: string; withState?: true }[] = [];
 let reproducesWhen: (steps: string, withState: boolean) => boolean = () => false;
+let failedStepWhen: ((steps: string, withState: boolean) => number | undefined) | undefined;
 
 vi.mock("../../src/findings/reproduce.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../../src/findings/reproduce.js")>();
   return {
     ...original,
-    reproduce: async (_session: unknown, candidate: Candidate, _verify: unknown, dir: string, id: string, options: { storageState?: unknown; tried?: unknown } = {}) => {
+    reproduce: async (
+      _session: unknown,
+      candidate: Candidate,
+      _verify: unknown,
+      dir: string,
+      id: string,
+      options: { storageState?: unknown; tried?: unknown; stateOnly?: boolean } = {},
+    ) => {
       const steps = candidate.steps.map((step) => step.description).join(" > ");
       const withState = options.storageState !== undefined;
-      // The real one replays without the state first, unless the caller already did.
-      if (withState && !options.tried) replays.push({ steps, artifact: id });
+      // The real one replays without the state first, unless the caller already did or requested stateOnly.
+      if (withState && !options.tried && !options.stateOnly) replays.push({ steps, artifact: id });
       replays.push({ steps, artifact: id, ...(withState ? { withState } : {}) });
+      const failedStepIndex = failedStepWhen?.(steps, withState);
+      if (failedStepIndex !== undefined) {
+        const how = `${candidate.steps.length} steps${withState ? " with the session's cookies and local storage" : " in a fresh browser context"}`;
+        return {
+          succeeded: false,
+          note: `${original.CANNOT_REPLAY} in a fresh browser context: missing element`,
+          failedStepIndex,
+          attempts: [{ how, shown: false, error: "missing element" }],
+        };
+      }
       const screenshot = path.join(dir, "screenshots", `${id}.png`);
       const trace = path.join(dir, "traces", `${id}.zip`);
       writeFileSync(screenshot, "");
@@ -44,7 +62,7 @@ vi.mock("../../src/fix/prompt.js", async (importOriginal) => ({
   findProjectDir: () => tmpdir(),
 }));
 
-const { Recorder, MAX_REVERIFY_ATTEMPTS } = await import("../../src/core/recorder.js");
+const { Recorder, MAX_REVERIFY_ATTEMPTS, MAX_FALLBACK_SUFFIXES } = await import("../../src/core/recorder.js");
 
 const silent: Output = {
   header() {},
@@ -125,6 +143,7 @@ beforeEach(() => {
   outDir = mkdtempSync(path.join(tmpdir(), "bma-recorder-"));
   replays.length = 0;
   reproducesWhen = () => false;
+  failedStepWhen = undefined;
 });
 
 afterEach(() => rmSync(outDir, { recursive: true, force: true }));
@@ -722,5 +741,180 @@ describe("Recorder sharedSignature folding", () => {
     });
     expect(run.pages.filter((page) => page.route === "/")).toHaveLength(3);
     expect(run.summary().pages).toBe(3);
+  });
+
+  it("does not upgrade a suspected finding during reverify when belongsTo resolves to a different owner", async () => {
+    const run = recorder();
+    reproducesWhen = () => true;
+    const [knownId] = await run.recordWith(statsCandidate("/dashboard", ["open dashboard"]), verify);
+
+    reproducesWhen = () => false;
+    const hypothesis: Candidate = {
+      ...statsCandidate("/workspace", ["step 1"]),
+      title: "Pre-existing text claim",
+      signature: "agent:/workspace:pre-existing text claim",
+    };
+    const [suspectedId] = await run.recordWith(hypothesis, verify);
+    expect(run.findings.find((finding) => finding.id === suspectedId)?.status).toBe("suspected");
+
+    // Retry with different steps where replay matches the known detector finding via belongsTo.
+    reproducesWhen = () => true;
+    const retryIds = await run.recordWith(
+      { ...hypothesis, steps: [{ kind: "click", description: "step 2" }] },
+      verify,
+      { belongsTo: () => ({ id: knownId }) },
+    );
+
+    expect(retryIds).toEqual([knownId]);
+    expect(run.findings.find((finding) => finding.id === suspectedId)?.status).toBe("suspected");
+    expect(run.findings.find((finding) => finding.id === knownId)?.occurrences).toContain("/workspace");
+  });
+
+  it("stops fallback suffix attempts when the run aborts mid-replay", async () => {
+    const controller = new AbortController();
+    const run = new Recorder({
+      session: {} as BrowserSession,
+      config: {
+        targetUrl: "http://app.test/",
+        origin: "http://app.test",
+        maxPages: 10,
+        maxActions: 10,
+        maxDepth: 3,
+        timeoutMs: 60_000,
+        viewport: "desktop",
+        outDir,
+        headed: false,
+        allowWrites: false,
+        verbose: false,
+        json: false,
+        footer: true,
+        ignore: [],
+      },
+      output: silent,
+      signal: controller.signal,
+    });
+    let calls = 0;
+    failedStepWhen = () => {
+      calls += 1;
+      if (calls === 2) controller.abort();
+      return 1;
+    };
+    const steps: Candidate["steps"] = [
+      { kind: "navigate", url: "http://app.test/a", description: "/a" },
+      { kind: "click", locator: { css: "#setup" }, description: 'click "Setup"' },
+      { kind: "navigate", url: "http://app.test/b", description: "/b" },
+      { kind: "click", locator: { css: "#go1" }, description: 'click "Go 1"' },
+      { kind: "navigate", url: "http://app.test/c", description: "/c" },
+      { kind: "click", locator: { css: "#go2" }, description: 'click "Go 2"' },
+    ];
+    await run.recordWith(
+      { ...statsCandidate("/c", []), steps, signature: "agent:/c:aborted-fallback" },
+      verify,
+      { storageState: { cookies: [], origins: [] }, fallbackOnCannotReplay: true },
+    );
+    // Only the two primary attempts ran; abort stopped all fallback suffix attempts.
+    expect(replays).toHaveLength(2);
+    expect(run.findings[0]?.steps).toHaveLength(6);
+    expect(run.findings[0]?.reproduction.note).toMatch(/^Could not replay the steps/);
+  });
+
+  it("caps fallback suffix replays at MAX_FALLBACK_SUFFIXES", async () => {
+    const run = recorder();
+    failedStepWhen = (steps) => (steps.startsWith("/a >") ? 1 : undefined);
+    reproducesWhen = () => false;
+    const steps: Candidate["steps"] = [
+      { kind: "navigate", url: "http://app.test/a", description: "/a" },
+      { kind: "fill", locator: { css: "#org" }, value: "Acme", description: "fill Org" },
+      { kind: "navigate", url: "http://app.test/b", description: "/b" },
+      { kind: "click", locator: { css: "#b" }, description: 'click "B"' },
+      { kind: "navigate", url: "http://app.test/c", description: "/c" },
+      { kind: "click", locator: { css: "#c" }, description: 'click "C"' },
+      { kind: "navigate", url: "http://app.test/d", description: "/d" },
+      { kind: "click", locator: { css: "#d" }, description: 'click "D"' },
+      { kind: "navigate", url: "http://app.test/e", description: "/e" },
+      { kind: "click", locator: { css: "#e" }, description: 'click "E"' },
+      { kind: "navigate", url: "http://app.test/f", description: "/f" },
+      { kind: "click", locator: { css: "#f" }, description: 'click "F"' },
+    ];
+    await run.recordWith(
+      { ...statsCandidate("/f", []), steps, signature: "agent:/f:capped-fallbacks" },
+      verify,
+      { storageState: { cookies: [], origins: [] }, fallbackOnCannotReplay: true },
+    );
+    // 2 primary attempts + MAX_FALLBACK_SUFFIXES stateOnly attempts (shortest-first: /f, /e, /d).
+    expect(replays).toHaveLength(2 + MAX_FALLBACK_SUFFIXES);
+    expect(replays.slice(2).map((entry) => entry.steps.split(" > ")[0])).toEqual(["/f", "/e", "/d"]);
+    expect(run.findings[0]?.status).toBe("suspected");
+    expect(run.findings[0]?.steps).toHaveLength(steps.length);
+    expect(run.findings[0]?.reproduction.note).toMatch(/^Could not replay the steps/);
+  });
+
+  it("tries non-input prefixes without state first, falls back to stored state, and continues from shortest suffix to longer suffix", async () => {
+    // 1) Click-only prefix succeeds in a fresh context without storageState.
+    const freshRun = recorder();
+    failedStepWhen = (steps) => (steps.startsWith("/a >") ? 1 : undefined);
+    reproducesWhen = (steps, withState) => steps === '/b > click "B"' && !withState;
+    const twoPageSteps: Candidate["steps"] = [
+      { kind: "navigate", url: "http://app.test/a", description: "/a" },
+      { kind: "click", locator: { css: "#banner" }, description: 'click "Dismiss"' },
+      { kind: "navigate", url: "http://app.test/b", description: "/b" },
+      { kind: "click", locator: { css: "#b" }, description: 'click "B"' },
+    ];
+    await freshRun.recordWith(
+      { ...statsCandidate("/b", []), steps: twoPageSteps, signature: "agent:/b:fresh-non-input" },
+      verify,
+      { storageState: { cookies: [], origins: [] }, fallbackOnCannotReplay: true },
+    );
+    expect(freshRun.findings[0]?.status).toBe("confirmed");
+    expect(freshRun.findings[0]?.steps.map((step) => step.description)).toEqual(["/b", 'click "B"']);
+    expect(replays).toHaveLength(3);
+    expect(replays[2]?.withState).toBeUndefined();
+
+    // 2) Click-only prefix where shortest suffix fails both contexts and longer suffix confirms with storageState.
+    replays.length = 0;
+    const multiRun = recorder();
+    const threePageSteps: Candidate["steps"] = [
+      { kind: "navigate", url: "http://app.test/a", description: "/a" },
+      { kind: "click", locator: { css: "#banner" }, description: 'click "Dismiss"' },
+      { kind: "navigate", url: "http://app.test/b", description: "/b" },
+      { kind: "click", locator: { css: "#b" }, description: 'click "B"' },
+      { kind: "navigate", url: "http://app.test/c", description: "/c" },
+      { kind: "click", locator: { css: "#c" }, description: 'click "C"' },
+    ];
+    failedStepWhen = (steps) => (steps.startsWith("/a >") ? 1 : undefined);
+    reproducesWhen = (steps, withState) => steps.startsWith("/b >") && withState;
+    await multiRun.recordWith(
+      { ...statsCandidate("/c", []), steps: threePageSteps, signature: "agent:/c:longer-suffix-with-state" },
+      verify,
+      { storageState: { cookies: [], origins: [] }, fallbackOnCannotReplay: true },
+    );
+    expect(multiRun.findings[0]?.status).toBe("confirmed");
+    expect(multiRun.findings[0]?.steps.map((step) => step.description)).toEqual(["/b", 'click "B"', "/c", 'click "C"']);
+    expect(multiRun.findings[0]?.reproduction.note).toContain("Earlier session steps before this page could not replay");
+    // 2 primary + 2 on shortest (/c fresh + state) + 2 on longer (/b fresh + state).
+    expect(replays).toHaveLength(6);
+    expect(replays[5]?.withState).toBe(true);
+  });
+
+  it("skips automatic fallback when the fresh context replayed past setup and failed on the final step", async () => {
+    const run = recorder();
+    failedStepWhen = (_steps, withState) => (withState ? 1 : 3);
+    reproducesWhen = () => false;
+    const steps: Candidate["steps"] = [
+      { kind: "navigate", url: "http://app.test/signup", description: "/signup" },
+      { kind: "fill", locator: { css: "#email" }, value: "ada@example.com", description: "fill Email" },
+      { kind: "navigate", url: "http://app.test/projects/2", description: "/projects/2" },
+      { kind: "click", locator: { css: "#activity" }, description: 'click "Activity"' },
+    ];
+    await run.recordWith(
+      { ...statsCandidate("/projects/2", []), steps, signature: "agent:/projects/2:mixed-failure-indices" },
+      verify,
+      { storageState: { cookies: [], origins: [] }, fallbackOnCannotReplay: true },
+    );
+    // Math.max(3, 1) = 3 leaves no navigable suffix after the latest failure, so only the 2 primary attempts run.
+    expect(replays).toHaveLength(2);
+    expect(run.findings[0]?.status).toBe("suspected");
+    expect(run.findings[0]?.steps).toHaveLength(4);
+    expect(run.findings[0]?.reproduction.note).toMatch(/^Could not replay the steps/);
   });
 });

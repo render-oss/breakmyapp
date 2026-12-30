@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "playwright";
 import type { BrowserSession, StorageState } from "../browser/session.js";
-import { performSteps, type NavigationResult } from "../browser/actions.js";
+import { navigate, performSteps, type NavigationResult } from "../browser/actions.js";
 import { markElement } from "../browser/mark.js";
 import { baselineOf, checksOf, elementLocator, inspect, lastActionIndex, requestShows, throttledDocument, type Baseline, type Inspection } from "./assertion.js";
 import { replayValues, uniqueValues, type ReplayValues } from "./identity.js";
@@ -30,10 +30,14 @@ export interface ReproductionResult {
   steps?: BrowserAction[];
   /** Where the replay ended. */
   endedOn?: string;
+  /** Where the first navigation step landed during this replay, for comparing signed-out redirects. */
+  firstNavLanded?: string;
   /** The screenshot cropped to the element the check is about, with a box around it. */
   marked?: string;
   /** The replays this call ran, in order, as the proof of the finding reports them. */
   attempts: ReplayAttempt[];
+  /** Index in `candidate.steps` where `performSteps` threw, when the replay could not complete. */
+  failedStepIndex?: number;
   /**
    * Without --allow-writes: the writes the replay sent, which were blocked. The replay then tested
    * nothing, and neither did the action it replays: the caller drops the candidate.
@@ -66,12 +70,12 @@ export interface ReplayAttempt {
  * the recorded values, for the detectors; `values.fresh` puts a recorded check in the replay's
  * values, to hold against the page. The check a verifier returns is in the recorded values.
  */
-export type Verifier = ((capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues) => Promise<Assertion | boolean>) & {
+export type Verifier = ((capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues, steps: BrowserAction[]) => Promise<Assertion | boolean>) & {
   /**
    * Runs right before the last step (see `lastActionIndex`), with what the replay has seen so far.
    * A verifier with a check of its own uses it for the control check: the bug must not show yet.
    */
-  beforeLast?: (page: Page, capture: Capture, values: ReplayValues) => Promise<void>;
+  beforeLast?: (page: Page, capture: Capture, values: ReplayValues, steps: BrowserAction[]) => Promise<void>;
 };
 
 export function deterministicVerifier(candidate: Candidate, context: DetectContext, origin: string, isLanding: boolean, ignore: readonly string[] = []): Verifier {
@@ -122,6 +126,44 @@ export function reproductionSequences(steps: BrowserAction[]): BrowserAction[][]
   return [short, steps];
 }
 
+/** True when a step supplies user input that may establish application state for later steps. */
+export function isInputStep(step: BrowserAction): boolean {
+  return (
+    step.kind === "fill" ||
+    step.kind === "submit" ||
+    step.kind === "upload" ||
+    step.kind === "select" ||
+    (step.kind === "dialog" && step.value === "accept" && step.text !== undefined)
+  );
+}
+
+/**
+ * Shorter suffixes to try only after a full-sequence replay fails to perform an earlier step
+ * (`afterStepIndex`). Each suffix starts at a later `navigate` step, keeps at least one in-page
+ * interaction step after that navigation, and satisfies `lastActionIndex(suffix) > 0` so the
+ * before-last-step control check still runs. Ordered shortest-first; strips `via` on the first step.
+ */
+export function fallbackSuffixSequences(steps: BrowserAction[], afterStepIndex: number): BrowserAction[][] {
+  const navIndices: number[] = [];
+  for (let index = afterStepIndex + 1; index < steps.length; index += 1) {
+    if (steps[index]?.kind === "navigate") navIndices.push(index);
+  }
+  const result: BrowserAction[][] = [];
+  for (let cursor = navIndices.length - 1; cursor >= 0; cursor -= 1) {
+    const start = navIndices[cursor]!;
+    const suffix = steps.slice(start);
+    if (suffix.length >= steps.length) continue;
+    if (lastActionIndex(suffix) <= 0) continue;
+    if (!suffix.some((step, pos) => pos > 0 && step.kind !== "navigate" && step.kind !== "dialog")) continue;
+    if (suffix[0]?.via) {
+      suffix[0] = { ...suffix[0] };
+      delete suffix[0].via;
+    }
+    result.push(suffix);
+  }
+  return result;
+}
+
 export interface ReproduceOptions {
   /** Cookies and local storage of the context that found the bug, for a second attempt when a fresh context does not show it. */
   storageState?: StorageState;
@@ -139,6 +181,11 @@ export interface ReproduceOptions {
    * before it tries any with them.
    */
   tried?: ReproductionResult;
+  /**
+   * Replay only with `storageState`, skipping the signed-out replay. Used for fallback suffixes
+   * whose omitted prefix contained input steps that created the session state.
+   */
+  stateOnly?: boolean;
 }
 
 /** How the note of a replay that could not perform a step starts. */
@@ -148,6 +195,31 @@ const SIGNED_UP = "Reproduced in a fresh browser context, after signing up for a
 const OWN_RECORD = "A record the steps created has another number there, and the replay opened it where the link or the step that led to it did.";
 const OWN_ADDRESS = "The replay signed up with an email address of its own, because the application accepts each address once.";
 
+function saveStorageState(artifactDir: string, id: string, storageState: StorageState): string {
+  const stateFile = path.join(artifactDir, "state", `${id}.json`);
+  mkdirSync(path.dirname(stateFile), { recursive: true });
+  writeFileSync(stateFile, JSON.stringify(storageState));
+  return stateFile;
+}
+
+/** Read-only navigation probe without cookies to detect login redirects for `verify`'s session-loss check. */
+async function probeSignedOutUrl(session: BrowserSession, candidate: Candidate, signedInLanding?: string): Promise<string | undefined> {
+  const first = candidate.steps[0];
+  if (!first || first.kind !== "navigate" || !first.url) return undefined;
+  const ctx = await session.newContext({ viewport: candidate.viewport });
+  try {
+    const nav = await navigate(ctx, first.url);
+    if (nav.error) return undefined;
+    const landed = nav.finalUrl || ctx.page.url();
+    // Only treat the landing page as a signed-out address when it differs from where the signed-in navigation landed.
+    return endedElsewhere(landed, signedInLanding ?? first.url);
+  } catch {
+    return undefined;
+  } finally {
+    await ctx.close();
+  }
+}
+
 export async function reproduce(
   session: BrowserSession,
   candidate: Candidate,
@@ -156,6 +228,18 @@ export async function reproduce(
   id: string,
   options: ReproduceOptions = {},
 ): Promise<ReproductionResult> {
+  if (options.stateOnly && options.storageState) {
+    const withState = await attempt(session, candidate, verify, artifactDir, id, { storageState: options.storageState });
+    if (!withState.succeeded) return withState;
+    const stateFile = saveStorageState(artifactDir, id, options.storageState);
+    const signedOutLanding = await probeSignedOutUrl(session, candidate, withState.firstNavLanded);
+    return {
+      ...withState,
+      storageState: stateFile,
+      signedOutUrl: endedElsewhere(signedOutLanding, withState.endedOn),
+      note: "Reproduced in a fresh browser context with the session's cookies and local storage.",
+    };
+  }
   const fresh = options.tried ?? (await withoutState(session, candidate, verify, artifactDir, id, options.setup));
   // The replays this call ran: a result passed in as `tried` was counted by the caller.
   const ran = options.tried ? [] : fresh.attempts;
@@ -164,11 +248,17 @@ export async function reproduce(
   const withState = await attempt(session, candidate, verify, artifactDir, id, { storageState: options.storageState });
   const attempts = [...ran, ...withState.attempts];
   // A replay with the stored state that sent a blocked write tested nothing either: the caller drops the candidate.
-  if (!withState.succeeded) return { ...fresh, attempts, ...(withState.blocked ? { blocked: withState.blocked } : {}) };
+  if (!withState.succeeded) {
+    const { failedStepIndex: _freshFailed, ...freshRest } = fresh;
+    return {
+      ...freshRest,
+      attempts,
+      ...(withState.blocked ? { blocked: withState.blocked } : {}),
+      ...(withState.failedStepIndex !== undefined ? { failedStepIndex: withState.failedStepIndex } : {}),
+    };
+  }
   // Keep the state, so `breakmyapp verify` replays with it too. It stays in the run folder, like the trace.
-  const stateFile = path.join(artifactDir, "state", `${id}.json`);
-  mkdirSync(path.dirname(stateFile), { recursive: true });
-  writeFileSync(stateFile, JSON.stringify(options.storageState));
+  const stateFile = saveStorageState(artifactDir, id, options.storageState);
   return {
     ...withState,
     attempts,
@@ -196,7 +286,13 @@ async function withoutState(
     const signedUp = await attempt(session, candidate, verify, artifactDir, id, { setup });
     const attempts = [...fresh.attempts, ...signedUp.attempts];
     if (signedUp.succeeded) return { ...signedUp, attempts, steps: [...setup, ...candidate.steps] };
-    return { ...fresh, attempts, ...(signedUp.blocked ? { blocked: signedUp.blocked } : {}) };
+    const { failedStepIndex: _freshFailed, ...freshRest } = fresh;
+    return {
+      ...freshRest,
+      attempts,
+      ...(signedUp.blocked ? { blocked: signedUp.blocked } : {}),
+      ...(signedUp.failedStepIndex !== undefined ? { failedStepIndex: signedUp.failedStepIndex } : {}),
+    };
   }
   return fresh;
 }
@@ -229,6 +325,8 @@ async function attempt(
   const ctx = await session.newContext({ trace: true, viewport: candidate.viewport, storageState: options.storageState });
   try {
     let navigation;
+    let runningIndex = 0;
+    let firstNavLanded: string | undefined;
     try {
       const last = lastActionIndex(candidate.steps);
       const split = last < 0 ? -1 : setup.length + last;
@@ -236,6 +334,8 @@ async function attempt(
         ctx,
         steps,
         async (index) => {
+          runningIndex = index;
+          if (index === setup.length + 1 && candidate.steps[0]?.kind === "navigate") firstNavLanded = ctx.page.url();
           // What signing up shows is not what the candidate's steps show.
           if (setup.length > 0 && index === setup.length) ctx.resetCapture();
           if (index !== split) return;
@@ -245,7 +345,7 @@ async function attempt(
             // Without the counts: before the last step a count reads as how many elements match, not how many the step added.
             before = await inspect(check, { capture: ctx.peekCapture(), page: ctx.page, steps: values.steps(candidate.steps.slice(0, last)), once: true }).catch(() => undefined);
           }
-          await verify.beforeLast?.(ctx.page, ctx.peekCapture(), values);
+          await verify.beforeLast?.(ctx.page, ctx.peekCapture(), values, candidate.steps);
         },
         // A record the steps created has another number here: the replay finds where it is as it goes.
         values.records,
@@ -256,10 +356,12 @@ async function attempt(
       const writes = ctx.peekCapture().blockedWrites;
       if (writes?.length) return blockedReplay(how, writes, ctx.page.url());
       const message = error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error);
+      const failedStepIndex = Math.max(0, runningIndex - setup.length);
       return {
         succeeded: false,
         note: `${CANNOT_REPLAY} in a fresh browser context: ${message}`,
         endedOn: ctx.page.url(),
+        failedStepIndex,
         attempts: [{ how, shown: false, error: message }],
       };
     }
@@ -275,7 +377,7 @@ async function attempt(
         attempts: [{ how, shown: false, error }],
       };
     }
-    const verdict = await verify(capture, navigation, ctx.page, values);
+    const verdict = await verify(capture, navigation, ctx.page, values, candidate.steps);
     // A write blocked while the check was read: the page it read may be the block's doing.
     const late = ctx.peekCapture().blockedWrites;
     if (late?.length) return blockedReplay(how, late, ctx.page.url());
@@ -305,6 +407,7 @@ async function attempt(
       trace,
       assertion: typeof verdict === "object" ? verdict : undefined,
       endedOn: ctx.page.url(),
+      ...(firstNavLanded ? { firstNavLanded } : {}),
       attempts: [record],
     };
   } finally {
