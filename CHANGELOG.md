@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Tightened `isLocalHost` (`src/core/scope.ts`, reused by `benchmark/run.sh`) to
+  require a valid IPv4 address for `127.0.0.0/8` instead of treating any
+  hostname starting with `127.` as loopback, and scoped `bench-ai.yml`
+  `builders` concurrency to runs that include `base44`.
+
 ## 0.6.6
 
 - Interpolated pointer movement across `DRAG_STEPS = 10` steps in `dragTo()`

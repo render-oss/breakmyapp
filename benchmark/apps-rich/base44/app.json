@@ -9,5 +9,5 @@
     "passwordEnv": "BASE44_BENCH_PASSWORD",
     "localStorageTokenKey": "base44_access_token"
   },
-  "notes": "Built in Base44 (base44.com) in a new project from benchmark/prompt-rich.md without its heading, with one prompt and no follow-up, and published to fantastic-sprint-flow-hq.base44.app. Because Base44's built-in email/password registration enforces a mandatory 6-digit email OTP code with no setting to disable it, benchmark runs authenticate via --auth with a pre-verified disposable benchmark account."
+  "notes": "Built in Base44 (base44.com) in a new project from benchmark/prompt-rich.md without its heading, with one prompt and no follow-up, and published to fantastic-sprint-flow-hq.base44.app. Because Base44's built-in email/password registration enforces a mandatory 6-digit email OTP code with no setting to disable it, benchmark runs authenticate via --auth with a pre-verified disposable benchmark account. Runs share this disposable account (serialized in CI by the bench-builders-base44-<suite> concurrency group), so records not deleted during --allow-deletes exploration remain across runs unless reset in Base44."
 }

@@ -229,6 +229,9 @@ jobs:
     runs-on: ubuntu-latest
     # Up to seven builder apps; benchmark/run.sh caps each crawl at 10 minutes while AI exploration runs under its step, action, and cost caps (or --unlimited bounded by budget).
     timeout-minutes: 180
+    concurrency:
+      group: ${{ (inputs.apps == '' || contains(format(' {0} ', inputs.apps), ' base44 ')) && format('bench-builders-base44-{0}', inputs.suite || 'apps') || format('bench-builders-run-{0}-{1}', github.run_id, github.run_attempt) }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:

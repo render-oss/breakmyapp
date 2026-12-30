@@ -13,7 +13,7 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0
 
 export function isLocalHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
-  return LOOPBACK_HOSTS.has(host) || host.endsWith(".localhost") || host.startsWith("127.");
+  return LOOPBACK_HOSTS.has(host) || host.endsWith(".localhost") || (isIP(host) === 4 && host.startsWith("127."));
 }
 
 function isPrivateIPv4(ip: string): boolean {
