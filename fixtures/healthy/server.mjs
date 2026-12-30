@@ -329,6 +329,25 @@ document.getElementById("list-btn").addEventListener("click", () => {
 });
 </script>`,
     ),
+  // A page that opens with a dismissible onboarding modal over its header and primary CTA.
+  // Unlinked from the header so the default crawl stays unchanged; the mobile tests start here.
+  "/welcome": () =>
+    bare(
+      "en",
+      "Welcome · Lumen Notes",
+      `<style>body{margin:0;font-family:system-ui,sans-serif;color:#111;background:#fff}header{padding:12px 16px;border-bottom:1px solid #ddd}button{padding:8px 14px;font:inherit;color:#111;background:#f3f4f6;border:1px solid #9ca3af;cursor:pointer}.modal-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.45)}.modal-card{background:#fff;color:#111;padding:24px;max-width:300px;border-radius:8px}</style>
+<header><button type="button" id="welcome-menu">Menu</button></header>
+<h1>Welcome</h1>
+<p><button type="button" id="welcome-cta">Create note</button></p>
+<div id="welcome-backdrop" class="modal-backdrop" role="presentation">
+  <div id="welcome-modal" class="modal-card" role="dialog" aria-labelledby="welcome-title">
+    <h2 id="welcome-title">Welcome to Lumen Notes</h2>
+    <p>Take a quick look around before you start.</p>
+    <button type="button" id="welcome-skip">Get started</button>
+  </div>
+</div>
+<script>document.getElementById("welcome-skip").addEventListener("click", function () { document.getElementById("welcome-backdrop").style.display = "none"; });</script>`,
+    ),
   // A form with no script: the browser posts it, and the answer to that POST is the page it shows.
   // /subscribe answers only POST, as such a form's address often does.
   "/about": () =>

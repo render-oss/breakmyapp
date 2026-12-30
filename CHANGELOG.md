@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+- Excluded background controls intentionally blocked by an active modal dialog
+  (native `:modal`, `aria-modal="true"`, or a visible dialog paired with an
+  intercepting full-viewport modal backdrop wrapper or sibling scrim and at
+  least one enabled, tappable control reachable inside the dialog, including
+  zero-height Headless UI / Tailwind dialog roots) from mobile covered-control
+  findings in `COVERED_CONTROLS_SOURCE` (`src/detectors/responsive.ts`), and
+  added `input[type="button"]` to `CONTROL_SELECTOR` alongside `button`,
+  `a[href]`, `[role="button"]`, and `input[type="submit"]`. Broken dead modals
+  (`disabled`, `inert`, `aria-disabled`, `pointer-events: none`, or
+  scroll-locked controls), obstructed controls inside a modal, fixed app
+  shells, `aria-modal="false"` overlays, off-screen drawers, full-screen
+  background or map layers behind non-modal sheets, and non-modal fixed banners
+  are still reported.
 - Tightened `isLocalHost` (`src/core/scope.ts`, reused by `benchmark/run.sh`) to
   require a valid IPv4 address for `127.0.0.0/8` instead of treating any
   hostname starting with `127.` as loopback, and scoped `bench-ai.yml`

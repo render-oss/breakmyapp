@@ -27,6 +27,7 @@
 //  21. /pricing asks a status service on another origin (PORT + 2000) that is not running: the connection is refused
 //  22. /pricing pings the API with a no-cors fetch, GET /ping, which answers 500: a no-cors request is never blocked
 //  23. /pricing throws its own Error that names Access-Control-Allow-Origin: an application's error, not the browser's CORS report
+//  24. /dead-modal opens a full-viewport modal whose only button is disabled (unlinked; the mobile tests start there)
 // Not reported, in any engine: /pricing's credentialed GET /badge answers 500 with Access-Control-Allow-Origin: *,
 // which the browser keeps from the page. Chromium shows no status for it, so no engine counts it.
 // FIXED=1 serves the same application with every defect fixed, for the fix and verify tests.
@@ -195,6 +196,16 @@ document.getElementById('inscription').addEventListener('submit', async (event) 
     ),
   // No layout: the shared vendor script fails with a 500, and an exception beside one failed request is folded into it.
   "/late": () => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Late</title></head><body><h1>Late</h1>${fixed ? "" : `<script>setTimeout(() => { throw new Error("Late boom"); }, 800);</script>`}</body></html>`,
+  // Defect 24: a full-viewport modal whose only button is disabled traps the page until FIXED=1 enables it.
+  "/dead-modal": () =>
+    bare(
+      "en",
+      "Dead modal",
+      `<style>body{margin:0;font-family:system-ui,sans-serif}.backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.45)}.card{background:#fff;color:#111;padding:24px;max-width:300px}</style>
+<h1>Settings</h1>
+<p><button id="bg-save" type="button">Save changes</button></p>
+<div id="dead-backdrop" class="backdrop" role="presentation"><div role="dialog" aria-modal="true" aria-label="Locked step" class="card"><p>Finish setup first.</p><button id="dead-continue" type="button"${fixed ? "" : " disabled"}>Continue</button></div></div>`,
+    ),
   "/notice": () =>
     layout("Notice", `<h1>Notice</h1><p id="greeting"></p><script>if (localStorage.getItem("visited")) document.getElementById("greeting").textContent = "Welcome back";</script>`),
   "/reports": () =>
@@ -211,7 +222,7 @@ fetch('/api/reports').then((response) => response.json()).then((reports) => {
     layout(
       "Pricing",
       `<h1>Pricing</h1><div class="wide">Compare plans</div><div class="plans"><p>Free for small teams.</p><p>Pro: $9 per user per month.</p><p>Enterprise: contact us.</p></div><p><a href="/signup"><button type="button" id="cta">Start free trial</button></a></p>
-<div class="banner">We use cookies. <button type="button">Accept</button></div>
+<div class="banner" role="dialog" aria-label="Cookie notice">We use cookies. <button type="button">Accept</button></div>
 <p id="prices"></p>
 <script>
 fetch('${api}/prices').then((response) => { if (!response.ok) throw new Error(); return response.json(); })
