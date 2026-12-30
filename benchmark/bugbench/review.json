@@ -2203,5 +2203,21 @@
     "firstSeen": "2026-12-29T23:52:09.205Z",
     "note": "Suspected only: replay did not confirm it. The agent issued two sequential click_element calls on Add task (writes.json shows the POSTs 300 ms apart after settle() waited for inFlight.size === 0 plus 300 ms quiet), and #new-task keeps its input values after submission (the same behavior as lines 1447-1461 and 1587-1616).",
     "lastSeen": "2026-12-29T23:52:09.205Z"
+  },
+  "agent:/dashboard:saving the display name in settings resets the timezone from america/new_york to utc": {
+    "label": "real",
+    "title": "Saving the display name in Settings resets the timezone from America/New_York to UTC",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-30T06:15:16.333Z",
+    "note": "A symptom of the planted bug settings-timezone-reset: opening /settings renders #tz with UTC selected instead of the user's America/New_York timezone, so changing Display name and clicking Save settings submits timezone=UTC and /dashboard then shows Times shown in UTC.",
+    "lastSeen": "2026-12-30T06:15:16.333Z",
+    "symptomOf": "settings-timezone-reset"
   }
 }
