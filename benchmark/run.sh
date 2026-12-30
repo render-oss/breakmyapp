@@ -107,11 +107,6 @@ async function waitReady(target, child) {
   throw new Error(`${app} did not become reachable at ${target} within 60 seconds.`);
 }
 
-function isLoopback(hostname) {
-  const host = hostname.toLowerCase();
-  return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]" || host.startsWith("127.");
-}
-
 function buildCliEnv() {
   const env = { ...process.env, BREAKMYAPP_TELEMETRY: "0" };
   for (const key of Object.keys(env)) {
@@ -144,7 +139,8 @@ async function mintAuthStorageState(authDir, authConfig, targetUrl) {
   const targetParsed = new URL(targetUrl);
   const loginParsed = new URL(authConfig.loginUrl);
   const safeLoginLabel = `${loginParsed.origin}${loginParsed.pathname}`;
-  const local = isLoopback(loginParsed.hostname);
+  const { isLocalHost } = await import(path.resolve("dist/core/scope.js"));
+  const local = isLocalHost(loginParsed.hostname);
   if (!local && loginParsed.protocol !== "https:") {
     throw new Error(`${app}: auth loginUrl must use https (${safeLoginLabel}).`);
   }

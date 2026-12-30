@@ -31,7 +31,10 @@ describe("host classification", () => {
     expect(isLocalHost("localhost")).toBe(true);
     expect(isLocalHost("app.localhost")).toBe(true);
     expect(isLocalHost("127.0.0.1")).toBe(true);
+    expect(isLocalHost("127.0.0.2")).toBe(true);
+    expect(isLocalHost("127.example.com")).toBe(false);
     expect(isLocalHost("example.com")).toBe(false);
+    expect(checkTarget("http://127.example.com")).toMatchObject({ ok: true, local: false, origin: "http://127.example.com" });
   });
 
   it("flags private ranges", () => {
