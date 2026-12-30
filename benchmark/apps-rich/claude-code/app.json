@@ -1,10 +1,11 @@
 {
   "builder": "claude-code",
   "start": "DIR=\"$(mktemp -d)\" && trap 'rm -rf \"$DIR\"' EXIT INT TERM && PORT=4500 DATA_DIR=\"$DIR\" npm start",
-  "generated": "2026-12-28",
+  "generated": "2026-12-29",
   "tool": "Claude Code 2.1.358",
-  "model": "claude-fable-5-2 (high)",
-  "command": "claude -p \"$(sed '1,2d' benchmark/prompt-rich.md)\" --model claude-fable-5-2 --effort high --setting-sources project --strict-mcp-config --dangerously-skip-permissions",
-  "buildMinutes": 25,
-  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt-rich.md without its heading. Only project settings were loaded and the build folder had none, so no user settings, plugins, MCP servers, or memory files were in the session. Zero runtime dependencies; uses built-in node:sqlite and stores runtime SQLite data in a temporary directory via DATA_DIR."
+  "model": "claude-opus-5-6 (high)",
+  "command": "PROMPT=\"$(sed '1,2d' benchmark/prompt-rich.md)\" && (cd \"$BUILD_DIR\" && claude -p \"$PROMPT\" --model claude-opus-5-6 --effort high --setting-sources project --strict-mcp-config --permission-mode acceptEdits --allowedTools \"Bash\")",
+  "buildMinutes": 14,
+  "buildCostUsd": 3.19,
+  "notes": "Built headless in an empty git repository outside this one, with one prompt and no follow-up. The brief is benchmark/prompt-rich.md without its heading. Only project settings were loaded and the build folder had none, so no user settings, plugins, MCP servers, or memory files were in the session; Claude Code's built-in skills were. Files are as generated; the runtime SQLite data directory is stored in a temporary folder via DATA_DIR."
 }
