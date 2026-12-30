@@ -2125,5 +2125,83 @@
     "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-26T08:07:47.745Z",
     "symptomOf": "stored-filter-crash"
+  },
+  "agent:/api/projects:pressing enter in <str> on /dashboard opens raw json at /api/projects": {
+    "label": "real",
+    "title": "Pressing Enter in \"Project name\" on /dashboard opens raw JSON at /api/projects",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-29T06:15:22.597Z",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-12-29T06:15:22.597Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/api/projects:create project navigates to the raw api response": {
+    "label": "real",
+    "title": "Create project navigates to the raw API response",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-29T06:15:35.626Z",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-12-29T06:15:35.626Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/api/projects:create project on dashboard opens raw json at /api/projects instead of staying on the dashboard": {
+    "label": "real",
+    "title": "Create project on dashboard opens raw JSON at /api/projects instead of staying on the dashboard",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-29T23:52:09.205Z",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-12-29T23:52:09.205Z",
+    "symptomOf": "stored-filter-crash"
+  },
+  "agent:/projects/:id:double-clicking add task saves the same task twice": {
+    "label": "false-positive",
+    "title": "Double-clicking Add task saves the same task twice",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-29T23:52:09.205Z",
+    "note": "Suspected only: replay did not confirm it. The agent issued two sequential click_element calls on Add task (writes.json shows the POSTs 300 ms apart after settle() waited for inFlight.size === 0 plus 300 ms quiet), and #new-task keeps its input values after submission (the same behavior as lines 1447-1461 and 1587-1616).",
+    "lastSeen": "2026-12-29T23:52:09.205Z"
+  },
+  "agent:/projects/:id:clicking add task twice quickly saves the same task twice": {
+    "label": "false-positive",
+    "title": "Clicking Add task twice quickly saves the same task twice",
+    "route": "/projects/:id",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-29T23:52:09.205Z",
+    "note": "Suspected only: replay did not confirm it. The agent issued two sequential click_element calls on Add task (writes.json shows the POSTs 300 ms apart after settle() waited for inFlight.size === 0 plus 300 ms quiet), and #new-task keeps its input values after submission (the same behavior as lines 1447-1461 and 1587-1616).",
+    "lastSeen": "2026-12-29T23:52:09.205Z"
   }
 }

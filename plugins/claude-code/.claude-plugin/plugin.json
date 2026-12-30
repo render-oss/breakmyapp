@@ -1,7 +1,7 @@
 {
   "name": "breakmyapp",
   "description": "Test a running web app with BreakMyApp, then fix every finding and prove each fix with breakmyapp verify.",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "author": { "name": "BreakMyApp" },
   "homepage": "https://breakmyapp.ai",
   "repository": "https://github.com/render-oss/breakmyapp",

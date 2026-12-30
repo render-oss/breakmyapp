@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "breakmyapp",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "description": "Test a running web app with BreakMyApp, then fix every finding and prove each fix with breakmyapp verify.",
   "author": { "name": "BreakMyApp", "url": "https://breakmyapp.ai" },
   "homepage": "https://breakmyapp.ai",
