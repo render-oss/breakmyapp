@@ -1,28 +1,28 @@
 {
-  "runId": "2026-12-29_07-18-46",
-  "tag": "bma-7e6252",
+  "runId": "2026-12-30_03-07-04",
+  "tag": "bma-617a89",
   "origin": "http://127.0.0.1:4500",
   "writes": [
     {
-      "at": "2026-12-29T07:18:50.483Z",
+      "at": "2026-12-30T03:07:14.760Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/login",
       "status": 401
     },
     {
-      "at": "2026-12-29T07:18:51.644Z",
+      "at": "2026-12-30T03:07:15.941Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/login",
       "status": 401
     },
     {
-      "at": "2026-12-29T07:18:52.810Z",
+      "at": "2026-12-30T03:07:17.124Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/login",
       "status": 401
     },
     {
-      "at": "2026-12-29T07:18:57.318Z",
+      "at": "2026-12-30T03:07:26.782Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/signup",
       "status": 201,
@@ -31,7 +31,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:19:42.462Z",
+      "at": "2026-12-30T03:08:21.807Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -40,7 +40,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:19:43.895Z",
+      "at": "2026-12-30T03:08:23.274Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -49,7 +49,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:19:48.228Z",
+      "at": "2026-12-30T03:08:33.860Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/2",
       "status": 200,
@@ -57,7 +57,15 @@
       "record": "projects/2"
     },
     {
-      "at": "2026-12-29T07:19:54.661Z",
+      "at": "2026-12-30T03:08:34.957Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/1",
+      "status": 200,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-30T03:08:46.774Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -66,7 +74,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:19:56.078Z",
+      "at": "2026-12-30T03:08:48.223Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -75,7 +83,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:19:57.178Z",
+      "at": "2026-12-30T03:08:50.756Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/2",
       "status": 200,
@@ -83,39 +91,7 @@
       "record": "projects/2"
     },
     {
-      "at": "2026-12-29T07:20:04.477Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/projects/2",
-      "status": 200,
-      "id": "2",
-      "record": "projects/2"
-    },
-    {
-      "at": "2026-12-29T07:20:05.911Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/projects/2",
-      "status": 200,
-      "id": "2",
-      "record": "projects/2"
-    },
-    {
-      "at": "2026-12-29T07:20:07.011Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/projects/2",
-      "status": 200,
-      "id": "2",
-      "record": "projects/2"
-    },
-    {
-      "at": "2026-12-29T07:21:02.158Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/projects/2",
-      "status": 200,
-      "id": "2",
-      "record": "projects/2"
-    },
-    {
-      "at": "2026-12-29T07:21:07.224Z",
+      "at": "2026-12-30T03:08:51.060Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/1",
       "status": 200,
@@ -123,7 +99,7 @@
       "record": "projects/1"
     },
     {
-      "at": "2026-12-29T07:21:08.641Z",
+      "at": "2026-12-30T03:09:02.839Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/1",
       "status": 200,
@@ -131,7 +107,7 @@
       "record": "projects/1"
     },
     {
-      "at": "2026-12-29T07:21:09.741Z",
+      "at": "2026-12-30T03:09:04.289Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/1",
       "status": 200,
@@ -139,7 +115,7 @@
       "record": "projects/1"
     },
     {
-      "at": "2026-12-29T07:22:04.906Z",
+      "at": "2026-12-30T03:09:05.406Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/1",
       "status": 200,
@@ -147,34 +123,135 @@
       "record": "projects/1"
     },
     {
-      "at": "2026-12-29T07:22:08.622Z",
+      "at": "2026-12-30T03:09:44.921Z",
       "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/settings",
+      "url": "http://127.0.0.1:4500/api/projects/1",
+      "status": 200,
+      "id": "1",
+      "record": "projects/1"
+    },
+    {
+      "at": "2026-12-30T03:09:55.054Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/2",
+      "status": 200,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-30T03:09:56.487Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/2",
+      "status": 200,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-30T03:09:57.603Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/2",
+      "status": 200,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-30T03:10:42.189Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/2",
+      "status": 200,
+      "id": "2",
+      "record": "projects/2"
+    },
+    {
+      "at": "2026-12-30T03:10:52.352Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/3",
+      "status": 200,
+      "id": "3",
+      "record": "projects/3"
+    },
+    {
+      "at": "2026-12-30T03:10:53.784Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/3",
+      "status": 200,
+      "id": "3",
+      "record": "projects/3"
+    },
+    {
+      "at": "2026-12-30T03:10:54.901Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/3",
+      "status": 200,
+      "id": "3",
+      "record": "projects/3"
+    },
+    {
+      "at": "2026-12-30T03:11:39.367Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/3",
+      "status": 200,
+      "id": "3",
+      "record": "projects/3"
+    },
+    {
+      "at": "2026-12-30T03:11:49.516Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/4",
+      "status": 200,
+      "id": "4",
+      "record": "projects/4"
+    },
+    {
+      "at": "2026-12-30T03:11:50.949Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/4",
+      "status": 200,
+      "id": "4",
+      "record": "projects/4"
+    },
+    {
+      "at": "2026-12-30T03:11:52.066Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/4",
+      "status": 200,
+      "id": "4",
+      "record": "projects/4"
+    },
+    {
+      "at": "2026-12-30T03:12:36.564Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/4",
+      "status": 200,
+      "id": "4",
+      "record": "projects/4"
+    },
+    {
+      "at": "2026-12-30T03:12:45.330Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
       "status": 200
     },
     {
-      "at": "2026-12-29T07:22:09.772Z",
+      "at": "2026-12-30T03:12:46.497Z",
       "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/settings",
+      "url": "http://127.0.0.1:4500/api/me",
       "status": 200
     },
     {
-      "at": "2026-12-29T07:22:11.714Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/settings/avatar",
-      "status": 200,
-      "id": "1",
-      "record": "avatar/1",
-      "created": true
+      "at": "2026-12-30T03:12:47.864Z",
+      "method": "PUT",
+      "url": "http://127.0.0.1:4500/api/me/avatar",
+      "status": 200
     },
     {
-      "at": "2026-12-29T07:22:15.439Z",
+      "at": "2026-12-30T03:12:56.613Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/signup",
-      "status": 422
+      "status": 409
     },
     {
-      "at": "2026-12-29T07:22:16.604Z",
+      "at": "2026-12-30T03:12:57.805Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/signup",
       "status": 201,
@@ -183,7 +260,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:22:41.904Z",
+      "at": "2026-12-30T03:13:26.362Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -192,7 +269,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:22:43.304Z",
+      "at": "2026-12-30T03:13:27.795Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -201,40 +278,31 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:22:46.404Z",
+      "at": "2026-12-30T03:13:44.461Z",
       "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/settings",
+      "url": "http://127.0.0.1:4500/api/me",
       "status": 200
     },
     {
-      "at": "2026-12-29T07:22:47.520Z",
+      "at": "2026-12-30T03:13:45.594Z",
       "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/settings",
+      "url": "http://127.0.0.1:4500/api/me",
       "status": 200
     },
     {
-      "at": "2026-12-29T07:22:48.870Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/settings/avatar",
-      "status": 200,
-      "id": "2",
-      "record": "avatar/2",
-      "created": true
+      "at": "2026-12-30T03:13:46.961Z",
+      "method": "PUT",
+      "url": "http://127.0.0.1:4500/api/me/avatar",
+      "status": 200
     },
     {
-      "at": "2026-12-29T07:23:08.704Z",
+      "at": "2026-12-30T03:14:19.160Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/signup",
       "status": 422
     },
     {
-      "at": "2026-12-29T07:23:10.899Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/signup",
-      "status": 422
-    },
-    {
-      "at": "2026-12-29T07:23:14.188Z",
+      "at": "2026-12-30T03:14:21.479Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/signup",
       "status": 201,
@@ -243,13 +311,13 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:23:27.836Z",
+      "at": "2026-12-30T03:14:30.194Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 422
     },
     {
-      "at": "2026-12-29T07:23:28.469Z",
+      "at": "2026-12-30T03:14:30.809Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -258,7 +326,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:23:38.703Z",
+      "at": "2026-12-30T03:14:35.730Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects/7/tasks",
       "status": 201,
@@ -267,15 +335,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:23:39.336Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/projects/7/tasks",
-      "status": 422,
-      "id": "7",
-      "record": "projects/7"
-    },
-    {
-      "at": "2026-12-29T07:23:46.469Z",
+      "at": "2026-12-30T03:14:40.642Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects/7/tasks",
       "status": 201,
@@ -284,7 +344,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:23:47.063Z",
+      "at": "2026-12-30T03:14:46.123Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects/7/tasks",
       "status": 201,
@@ -293,15 +353,15 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:24:08.478Z",
+      "at": "2026-12-30T03:14:49.355Z",
       "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/2",
+      "url": "http://127.0.0.1:4500/api/tasks/1",
       "status": 200,
-      "id": "2",
-      "record": "tasks/2"
+      "id": "1",
+      "record": "tasks/1"
     },
     {
-      "at": "2026-12-29T07:24:18.151Z",
+      "at": "2026-12-30T03:15:15.108Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/tasks/2/comments",
       "status": 201,
@@ -310,15 +370,15 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:24:18.450Z",
+      "at": "2026-12-30T03:15:15.574Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/tasks/2/comments",
-      "status": 422,
+      "status": 201,
       "id": "2",
       "record": "tasks/2"
     },
     {
-      "at": "2026-12-29T07:24:19.101Z",
+      "at": "2026-12-30T03:15:16.208Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/tasks/2",
       "status": 200,
@@ -326,15 +386,39 @@
       "record": "tasks/2"
     },
     {
-      "at": "2026-12-29T07:24:21.967Z",
-      "method": "DELETE",
+      "at": "2026-12-30T03:15:24.032Z",
+      "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/tasks/3",
       "status": 200,
       "id": "3",
       "record": "tasks/3"
     },
     {
-      "at": "2026-12-29T07:24:28.417Z",
+      "at": "2026-12-30T03:15:24.401Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/tasks/2",
+      "status": 200,
+      "id": "2",
+      "record": "tasks/2"
+    },
+    {
+      "at": "2026-12-30T03:15:33.979Z",
+      "method": "DELETE",
+      "url": "http://127.0.0.1:4500/api/comments/1",
+      "status": 200,
+      "id": "1",
+      "record": "comments/1"
+    },
+    {
+      "at": "2026-12-30T03:15:38.694Z",
+      "method": "DELETE",
+      "url": "http://127.0.0.1:4500/api/tasks/1",
+      "status": 200,
+      "id": "1",
+      "record": "tasks/1"
+    },
+    {
+      "at": "2026-12-30T03:15:44.041Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/7",
       "status": 200,
@@ -342,7 +426,7 @@
       "record": "projects/7"
     },
     {
-      "at": "2026-12-29T07:24:34.487Z",
+      "at": "2026-12-30T03:15:48.056Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/7",
       "status": 200,
@@ -350,7 +434,7 @@
       "record": "projects/7"
     },
     {
-      "at": "2026-12-29T07:24:44.350Z",
+      "at": "2026-12-30T03:15:55.273Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/7",
       "status": 200,
@@ -358,13 +442,7 @@
       "record": "projects/7"
     },
     {
-      "at": "2026-12-29T07:24:51.349Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/settings",
-      "status": 200
-    },
-    {
-      "at": "2026-12-29T07:25:03.365Z",
+      "at": "2026-12-30T03:16:09.556Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects/7/tasks",
       "status": 201,
@@ -373,57 +451,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:25:07.949Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/tasks/1/comments",
-      "status": 201,
-      "id": "2",
-      "record": "comments/2",
-      "created": true
-    },
-    {
-      "at": "2026-12-29T07:25:08.432Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/1",
-      "status": 422,
-      "id": "1",
-      "record": "tasks/1"
-    },
-    {
-      "at": "2026-12-29T07:25:08.916Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/1",
-      "status": 422,
-      "id": "1",
-      "record": "tasks/1"
-    },
-    {
-      "at": "2026-12-29T07:25:12.315Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/1",
-      "status": 200,
-      "id": "1",
-      "record": "tasks/1"
-    },
-    {
-      "at": "2026-12-29T07:25:27.681Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/settings/avatar",
-      "status": 200,
-      "id": "3",
-      "record": "avatar/3",
-      "created": true
-    },
-    {
-      "at": "2026-12-29T07:25:46.497Z",
-      "method": "DELETE",
-      "url": "http://127.0.0.1:4500/api/comments/2",
-      "status": 200,
-      "id": "2",
-      "record": "comments/2"
-    },
-    {
-      "at": "2026-12-29T07:25:58.580Z",
+      "at": "2026-12-30T03:16:10.289Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects/7/tasks",
       "status": 201,
@@ -432,7 +460,25 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:25:59.380Z",
+      "at": "2026-12-30T03:16:24.438Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-30T03:16:37.338Z",
+      "method": "PUT",
+      "url": "http://127.0.0.1:4500/api/me/avatar",
+      "status": 200
+    },
+    {
+      "at": "2026-12-30T03:16:41.854Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-30T03:16:50.204Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects/7/tasks",
       "status": 201,
@@ -441,39 +487,15 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:26:17.179Z",
+      "at": "2026-12-30T03:17:09.820Z",
       "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/6",
-      "status": 422,
-      "id": "6",
-      "record": "tasks/6"
-    },
-    {
-      "at": "2026-12-29T07:26:20.233Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/6",
+      "url": "http://127.0.0.1:4500/api/tasks/3",
       "status": 200,
-      "id": "6",
-      "record": "tasks/6"
+      "id": "3",
+      "record": "tasks/3"
     },
     {
-      "at": "2026-12-29T07:26:31.002Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/4",
-      "status": 200,
-      "id": "4",
-      "record": "tasks/4"
-    },
-    {
-      "at": "2026-12-29T07:26:44.628Z",
-      "method": "DELETE",
-      "url": "http://127.0.0.1:4500/api/projects/7",
-      "status": 200,
-      "id": "7",
-      "record": "projects/7"
-    },
-    {
-      "at": "2026-12-29T07:26:53.760Z",
+      "at": "2026-12-30T03:17:18.836Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects",
       "status": 201,
@@ -482,7 +504,7 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:26:56.094Z",
+      "at": "2026-12-30T03:17:28.586Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/8",
       "status": 200,
@@ -490,21 +512,7 @@
       "record": "projects/8"
     },
     {
-      "at": "2026-12-29T07:26:58.677Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/projects/8",
-      "status": 200,
-      "id": "8",
-      "record": "projects/8"
-    },
-    {
-      "at": "2026-12-29T07:27:03.444Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/settings",
-      "status": 200
-    },
-    {
-      "at": "2026-12-29T07:27:07.727Z",
+      "at": "2026-12-30T03:17:29.052Z",
       "method": "POST",
       "url": "http://127.0.0.1:4500/api/projects/8/tasks",
       "status": 201,
@@ -513,37 +521,79 @@
       "created": true
     },
     {
-      "at": "2026-12-29T07:27:27.327Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/projects/8/tasks",
-      "status": 201,
-      "id": "8",
-      "record": "projects/8"
-    },
-    {
-      "at": "2026-12-29T07:27:28.126Z",
-      "method": "POST",
-      "url": "http://127.0.0.1:4500/api/projects/8/tasks",
-      "status": 201,
-      "id": "9",
-      "record": "tasks/9",
-      "created": true
-    },
-    {
-      "at": "2026-12-29T07:27:58.292Z",
-      "method": "PATCH",
-      "url": "http://127.0.0.1:4500/api/tasks/8",
-      "status": 200,
-      "id": "8",
-      "record": "tasks/8"
-    },
-    {
-      "at": "2026-12-29T07:27:58.842Z",
+      "at": "2026-12-30T03:17:29.619Z",
       "method": "PATCH",
       "url": "http://127.0.0.1:4500/api/projects/8",
       "status": 200,
       "id": "8",
       "record": "projects/8"
+    },
+    {
+      "at": "2026-12-30T03:17:34.740Z",
+      "method": "DELETE",
+      "url": "http://127.0.0.1:4500/api/projects/8",
+      "status": 200,
+      "id": "8",
+      "record": "projects/8"
+    },
+    {
+      "at": "2026-12-30T03:17:50.402Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/tasks/2",
+      "status": 200,
+      "id": "2",
+      "record": "tasks/2"
+    },
+    {
+      "at": "2026-12-30T03:18:15.351Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/tasks/4",
+      "status": 200,
+      "id": "4",
+      "record": "tasks/4"
+    },
+    {
+      "at": "2026-12-30T03:18:27.883Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-30T03:19:03.765Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 422
+    },
+    {
+      "at": "2026-12-30T03:19:04.232Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/me",
+      "status": 200
+    },
+    {
+      "at": "2026-12-30T03:19:10.398Z",
+      "method": "POST",
+      "url": "http://127.0.0.1:4500/api/tasks/5/comments",
+      "status": 201,
+      "id": "3",
+      "record": "comments/3",
+      "created": true
+    },
+    {
+      "at": "2026-12-30T03:19:15.448Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7",
+      "status": 200,
+      "id": "7",
+      "record": "projects/7"
+    },
+    {
+      "at": "2026-12-30T03:19:17.531Z",
+      "method": "PATCH",
+      "url": "http://127.0.0.1:4500/api/projects/7",
+      "status": 200,
+      "id": "7",
+      "record": "projects/7"
     }
   ]
 }
