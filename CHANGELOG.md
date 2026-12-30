@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 0.6.7
 
 - Passed windowed visible source-page links (`sourceUrl`, `sourceLinks`) into
   post-navigation `ReviewRequest` prompts (`src/agent/session.ts`,
@@ -24,6 +24,19 @@
   require a valid IPv4 address for `127.0.0.0/8` instead of treating any
   hostname starting with `127.` as loopback, and scoped `bench-ai.yml`
   `builders` concurrency to runs that include `base44`.
+- Rebuilt `benchmark/apps-rich/claude-code` with `claude-opus-5-6` (`high`) and
+  published its BreakMyApp `0.6.6` plus `main` (`4d20dbc`, `bench-ai.yml`
+  `workflow_dispatch` run `52668178398`) report (`100 / 100`, 0 confirmed, 0
+  suspected, 16 pages, 361 interactions, 4/11 crawler checks + 158 AI actions)
+  in `site/examples/builders/apps-rich/2026-12-29/`, `site/index.html`, and
+  `benchmark/README.md`; narrowed `.docs` link hover underlines in
+  `site/site.css` to link text width; and recorded `bugbench` runs
+  `52462729912` (`schedule`, `0.6.5`, `5b4bd7c`) and `52640424010`
+  (`workflow_dispatch`, `0.6.6`, `5929948`)
+  (`benchmark/bugbench/history.jsonl:287-292`, `benchmark/bugbench/history.svg`,
+  `benchmark/bugbench/review.json`).
+- Pinned GitHub Action workflow examples in `README.md`, `action/README.md`,
+  and `site/index.html` to `render-oss/breakmyapp/action@v0.6.7`.
 
 ## 0.6.6
 
