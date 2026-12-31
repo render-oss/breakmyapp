@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fenceUntrusted } from "../core/brief.js";
 import type { Finding } from "../core/types.js";
 import { describeAssertion } from "../findings/assertion.js";
 import { originOf } from "../core/scope.js";
@@ -12,9 +13,7 @@ const MAX_EVIDENCE_LINES = 5;
 
 /** Fenced so that text from the page cannot end the block and read as part of the brief. */
 function fence(text: string, language = "text"): string {
-  const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((match) => match[0].length));
-  const ticks = "`".repeat(longest + 1);
-  return `${ticks}${language}\n${text}\n${ticks}`;
+  return fenceUntrusted(text, language);
 }
 
 function inline(text: string): string {

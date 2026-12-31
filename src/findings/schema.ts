@@ -103,7 +103,7 @@ export const findingSchema = z.object({
       suspected: z.string().optional(),
     })
     .optional(),
-  rationale: z.object({ basis: z.enum(["page_text", "convention", "other_page"]), text: z.string() }).optional(),
+  rationale: z.object({ basis: z.enum(["page_text", "brief", "convention", "other_page"]), text: z.string() }).optional(),
   impact: z.enum(["data_loss", "blocked_task", "wrong_information", "cosmetic"]).optional(),
 });
 
@@ -178,6 +178,7 @@ export const summarySchema = z.object({
   agentError: z.string().optional(),
   projectDir: z.string().optional(),
   prioritizedRoutes: z.array(z.string()).optional(),
+  brief: z.string().optional(),
 });
 
 export const a11yViolationSchema = z.object({

@@ -105,6 +105,9 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
         output.warn(`AI exploration stopped: ${message}. The deterministic results are kept.`);
       }
     }
+    if (options.agent && config.briefPath && !recorder.briefUsed) {
+      output.warn(`Product brief (${config.briefPath}) was not evaluated because AI exploration did not complete.`);
+    }
   } finally {
     await ledger.flush();
     await session.close();

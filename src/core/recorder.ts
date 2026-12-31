@@ -146,6 +146,8 @@ export class Recorder {
   agentCostUsd?: number;
   agentConfirmed?: number;
   agentError?: string;
+  /** Project-relative path or filename of --brief once evaluated by AI or an MCP session. */
+  briefUsed?: string;
   /** With --baseline: the comparison with that run, set after the run's own findings are in. */
   baseline?: BaselineComparison;
   private readonly deduper = new Deduper();
@@ -696,6 +698,7 @@ export class Recorder {
       agentError: this.agentError,
       projectDir: this.projectDir,
       prioritizedRoutes: config.changedRoutes?.length ? config.changedRoutes.map((route) => route.pattern) : undefined,
+      brief: this.briefUsed,
       changes: this.baseline ? countChanges(this.findings, this.baseline) : undefined,
     };
   }

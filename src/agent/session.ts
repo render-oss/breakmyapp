@@ -1352,6 +1352,14 @@ export class AgentSession {
 
   private async propose(input: ProposeInput): Promise<ToolResult> {
     if (this.steps.length === 0) return { ok: false, data: { error: "Navigate and interact first. A hypothesis needs a reproduction sequence." } };
+    if (input.basis === "brief" && !this.recorder.config.productBrief) {
+      return {
+        ok: false,
+        data: {
+          error: 'basis "brief" requires --brief, and no product brief was provided for this run. Base why_expected on page_text, convention, or other_page.',
+        },
+      };
+    }
     const shortSteps = reproductionSequences(this.steps)[0] ?? this.steps;
     const retryShort = this.similarSuspected(input.title)?.reproduction.note.startsWith(CANNOT_REPLAY) === true;
     const steps =
@@ -1549,6 +1557,7 @@ export class AgentSession {
       selects: page.selects.map(redactString),
       inputs: inputs.map(redactString),
       ...(links.length ? { links: links.map(redactString) } : {}),
+      ...(this.recorder.config.productBrief ? { productBrief: this.recorder.config.productBrief } : {}),
     });
     return leads.length ? leads : undefined;
   }
@@ -1616,6 +1625,7 @@ export class AgentSession {
       consoleErrors: failures.console_errors,
       networkFailures: failures.network_failures,
       rejectedBefore: this.rejections.get(routePattern(this.currentUrl)),
+      ...(this.recorder.config.productBrief ? { productBrief: this.recorder.config.productBrief } : {}),
     };
   }
 

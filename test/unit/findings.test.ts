@@ -78,8 +78,20 @@ describe("redaction", () => {
     expect(redactString("key sk-abcdefghijklmnop was leaked")).toBe("key [redacted] was leaked");
   });
 
-  it("leaves ordinary text and synthetic form values alone", () => {
+  it("leaves ordinary text, validation checks, sibling URL params, and single-line page text intact", () => {
     expect(redactString('fill Password "O\'Brien1!"')).toBe('fill Password "O\'Brien1!"');
+    expect(redactString("Password: must contain a digit")).toBe("Password: must contain a digit");
+    expect(redactString("/callback?access_token=abc&tab=billing#x")).toBe("/callback?access_token=[redacted]&tab=billing#x");
+    expect(redactString("Settings Cookie: enabled, theme dark")).toBe("Settings Cookie: [redacted], theme dark");
+    const redactedAssertion = redactFinding(
+      finding({
+        assertion: { kind: "visible_text", value: "Password: must contain a digit" },
+      }),
+    );
+    expect(redactedAssertion.assertion?.value).toBe("Password: must contain a digit");
+    // Double redaction stays idempotent.
+    const once = redactString("https://user:pass@app.test/?token=abc123&x=1");
+    expect(redactString(once)).toBe(once);
   });
 
   it("redacts nested finding fields", () => {

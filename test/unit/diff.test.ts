@@ -279,7 +279,7 @@ describe("GitHub Action diff shell logic", () => {
   function runActionDiffBlock(cwd: string, env: Record<string, string>, cliHasDiff: boolean): { args: string[]; stderr: string } {
     const yaml = readFileSync(path.join(repoRoot, "action", "action.yml"), "utf8");
     const startMarker = "        diff_args=()";
-    const endMarker = '        "${bma[@]}" test ';
+    const endMarker = "        # Versions before --brief";
     const start = yaml.indexOf(startMarker);
     const end = yaml.indexOf(endMarker, start);
     expect(start).toBeGreaterThan(-1);
