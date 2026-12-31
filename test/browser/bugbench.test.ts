@@ -92,17 +92,18 @@ describe("bugbench probes", () => {
     });
   }
 
-  it("keeps signup plan selection, entity escaping, rename title, and avatar persistence working on clean", async () => {
+  it("keeps signup plan selection, signed-in plan switching, entity escaping, rename title, and avatar persistence working on clean", async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
+      const email = `clean-${Date.now()}@example.com`;
       await page.goto(new URL("/pricing", clean.url).toString());
       expect(await page.locator(".plans").innerText()).not.toContain("3 projects");
 
       await page.locator("#cta-team").click();
       expect(page.url()).toContain("/signup?plan=team");
       await page.locator("#name").fill("Clean Check");
-      await page.locator("#email").fill(`clean-${Date.now()}@example.com`);
+      await page.locator("#email").fill(email);
       await page.locator("#password").fill("Passw0rd!Clean");
       await Promise.all([page.waitForURL("**/dashboard"), page.locator("#signup-submit").click()]);
 
@@ -130,8 +131,74 @@ describe("bugbench probes", () => {
       expect(await page.locator("#avatar img").getAttribute("src")).toMatch(/^data:image\/png;base64,/);
       await page.locator("#avatar").hover();
       await expect.poll(() => page.locator("#user-menu").innerText()).toContain("Team plan");
+
+      // Signed-in plan switching updates the active account in place instead of opening /signup.
+      expect(await page.locator("#trial-bar").innerText()).toContain("Current plan: Team.");
+      await Promise.all([page.waitForURL("**/pricing"), page.locator("#trial-bar a").click()]);
+      expect(await page.locator("#cta-team").isDisabled()).toBe(true);
+      expect(await page.locator("#cta-team").innerText()).toBe("Current plan");
+
+      await page.locator("#cta-free").click();
+      await expect.poll(() => page.locator("#plan-result").innerText()).toBe("Switched to the Free plan.");
+      expect(await page.locator("#trial-bar").innerText()).toContain("Your free trial ends in 12 days.");
+
+      await page.locator("#cta-pro").click();
+      await expect.poll(() => page.locator("#plan-result").innerText()).toBe("Switched to the Pro plan.");
+      expect(new URL(page.url()).pathname).toBe("/pricing");
+      expect(await page.locator("#trial-bar").innerText()).toContain("Current plan: Pro.");
+      await page.locator("#avatar").hover();
+      await expect.poll(() => page.locator("#user-menu").innerText()).toContain(`${email} · Pro plan`);
+
+      await page.goto(new URL("/dashboard", clean.url).toString());
+      expect(await page.locator("#projects").innerText()).toContain("Platform &amp; Ops");
+      await page.locator("#avatar").hover();
+      await expect.poll(() => page.locator("#user-menu").innerText()).toContain(`${email} · Pro plan`);
+
+      await page.goto(new URL("/pricing", clean.url).toString());
+      await Promise.all([page.waitForURL("**/signup"), page.locator("#new-account-link").click()]);
+      expect(await page.locator("h1").innerText()).toBe("Create another account");
+      expect(await page.locator("main").innerText()).toContain(`You are signed in as ${email}.`);
+
+      // Plan API validation rejects invalid or prototype-inherited names and does not accept POST.
+      const invalidPlan = await page.request.put(new URL("/api/plan", clean.url).toString(), { data: { plan: "constructor" } });
+      expect(invalidPlan.status()).toBe(400);
+      const unknownPlan = await page.request.put(new URL("/api/plan", clean.url).toString(), { data: { plan: "enterprise" } });
+      expect(unknownPlan.status()).toBe(400);
+      const postPlan = await page.request.post(new URL("/api/plan", clean.url).toString(), { data: { plan: "pro" } });
+      expect(postPlan.status()).toBe(404);
+      const guestPlan = await fetch(new URL("/api/plan", clean.url), {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan: "pro" }),
+      });
+      expect(guestPlan.status).toBe(401);
     } finally {
       await context.close();
     }
+  });
+
+  it("keeps an earlier session valid when duplicate invalid-email signups run on all-bugs", async () => {
+    const first = await fetch(new URL("/api/signup", allBugs.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "First User", email: "not-an-email", password: "Passw0rd!First" }),
+    });
+    expect(first.status).toBe(201);
+    const cookie = first.headers.get("set-cookie")?.split(";")[0];
+    expect(cookie).toContain("bb_session=");
+
+    const second = await fetch(new URL("/api/signup", allBugs.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "Second User", email: "not-an-email", password: "Passw0rd!Second" }),
+    });
+    expect(second.status).toBe(201);
+
+    const dashboard = await fetch(new URL("/dashboard", allBugs.url), {
+      headers: { cookie: cookie ?? "" },
+      redirect: "manual",
+    });
+    expect(dashboard.status).toBe(200);
+    expect(await dashboard.text()).toContain("First User");
   });
 });
