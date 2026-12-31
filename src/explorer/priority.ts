@@ -1,21 +1,92 @@
 import { isRecordId, routePath } from "../core/scope.js";
 import type { FormRecord } from "../core/types.js";
+import { classifyChangedRoute, type ChangedRoute } from "./diff.js";
+
+const AUTH_SINGLE_TOKENS = new Set([
+  "signup",
+  "register",
+  "join",
+  "login",
+  "signin",
+  "auth",
+  "authenticate",
+  "authentication",
+  "authorize",
+  "oauth",
+  "sso",
+]);
+
+/**
+ * True when a URL path (pathname or SPA hash route) contains an auth word on segment/word boundaries,
+ * such as "/login.html", "/user-login", "/register-now", or "/?tenant=1#/login", without matching
+ * unrelated substrings such as "/authors".
+ */
+export function isAuthRoute(urlOrPath: string): boolean {
+  let pathname = urlOrPath;
+  let hashPath = "";
+  try {
+    const parsed = new URL(urlOrPath, "http://x");
+    pathname = parsed.pathname;
+    const hash = parsed.hash;
+    if (hash.startsWith("#!/")) hashPath = (hash.slice(2).split("?")[0] ?? "");
+    else if (hash.startsWith("#/")) hashPath = (hash.slice(1).split("?")[0] ?? "");
+  } catch {
+    pathname = urlOrPath.split("?")[0] ?? urlOrPath;
+  }
+  for (const part of [pathname, hashPath]) {
+    if (!part) continue;
+    for (const rawSegment of part.split("/")) {
+      if (!rawSegment) continue;
+      const tokens = wordTokens(rawSegment);
+      for (let index = 0; index < tokens.length; index += 1) {
+        const token = tokens[index]!;
+        if (AUTH_SINGLE_TOKENS.has(token)) return true;
+        const next = tokens[index + 1];
+        if (!next) continue;
+        if ((token === "sign" && (next === "up" || next === "in")) || (token === "log" && next === "in") || (token === "create" && next === "account")) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
 
 const RULES: Array<[RegExp, number]> = [
-  [/(sign-?up|register|join|create-?account)/i, 1],
-  [/(log-?in|sign-?in|auth)/i, 1],
   [/(dashboard|app|home|overview|projects|workspace)/i, 3],
   [/(new|create|edit|contact|form|submit|checkout|search)/i, 4],
   [/(settings|account|profile|preferences)/i, 5],
 ];
 
-export function priorityOf(url: string, depth: number, fromNav: boolean): number {
+export interface PriorityOptions {
+  changedRoutes?: readonly ChangedRoute[];
+  hasAuth?: boolean;
+}
+
+export function priorityOf(url: string, depth: number, fromNav: boolean, options?: PriorityOptions): number {
   if (depth === 0) return 0;
   const path = routePath(url);
-  for (const [pattern, score] of RULES) {
-    if (pattern.test(path)) return score;
+  let base = fromNav ? 2 : 6;
+  if (isAuthRoute(url)) {
+    base = 1;
+  } else {
+    for (const [pattern, score] of RULES) {
+      if (pattern.test(path)) {
+        base = score;
+        break;
+      }
+    }
   }
-  return fromNav ? 2 : 6;
+  if (options?.changedRoutes?.length) {
+    const match = classifyChangedRoute(url, options.changedRoutes);
+    if (match === "exact") {
+      return options.hasAuth || base === 1 ? 0.5 : 1.5;
+    }
+    if (match === "ancestor") {
+      return Math.min(base, options.hasAuth ? 0.75 : 1.75);
+    }
+  }
+  return base;
 }
 
 /** Controls that end the session. They stay blocked whatever the flags. */

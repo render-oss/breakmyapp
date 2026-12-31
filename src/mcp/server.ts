@@ -14,6 +14,7 @@ import { checkTarget, MAX_DEPTH, NO_LIMIT, normalizeTargetUrl } from "../core/sc
 import { reachable } from "../core/outage.js";
 import type { BrowserName, TestConfig } from "../core/types.js";
 import { explore } from "../explorer/explore.js";
+import { resolveGitDiff } from "../explorer/diff.js";
 import { runMobilePass } from "../explorer/mobile.js";
 import { AgentSession } from "../agent/session.js";
 import { TOOLS } from "../agent/tools.js";
@@ -31,6 +32,7 @@ export interface McpOptions {
   allowDeletes?: boolean;
   outDir: string;
   storageStatePath?: string;
+  diff?: string | boolean;
   headed: boolean;
   ignore: string[];
   a11y: boolean;
@@ -173,13 +175,20 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           .string()
           .optional()
           .describe("An earlier run to compare with: a run ID under the output directory, a run folder, or a findings.json path. Each finding is labeled new, still open, or flaky, and the baseline's other findings are replayed to tell which are fixed"),
+        diff: z
+          .string()
+          .optional()
+          .describe('Prioritize routes affected by git changes: pass "auto" for uncommitted and branch changes against the default branch, or a git revision such as "origin/main"'),
       }),
     },
     async (input, extra) => {
       try {
-        // Read before the crawl, so a wrong path fails at once.
+        // Read before the crawl, so a wrong path or git revision fails at once.
+        const projectDir = findProjectDir();
         const baseline = input.baseline ? resolveBaseline(input.baseline, options.outDir) : undefined;
-        const ignored = loadIgnores(findProjectDir());
+        const ignored = loadIgnores(projectDir);
+        const effectiveDiff = input.diff ?? options.diff;
+        const diffResult = effectiveDiff !== undefined ? resolveGitDiff(effectiveDiff, projectDir) : undefined;
         const { targetUrl: normalizedTarget } = resolveTarget(input.url);
         const unreachable = await reachable(normalizedTarget);
         if (unreachable) {
@@ -191,9 +200,11 @@ export async function serveMcp(options: McpOptions): Promise<void> {
         const current = await ensure(input.url);
         if (baseline && baseline.data.summary.runId === current.recorder.runId) throw new Error("The baseline is this session's own run. Pass the ID of an earlier run.");
         current.crawled = true;
-        const config = input.unlimited
-          ? { ...current.config, maxPages: NO_LIMIT, maxActions: NO_LIMIT, maxDepth: NO_LIMIT, unlimited: true }
-          : { ...current.config, maxPages: input.max_pages ?? current.config.maxPages, maxActions: input.max_actions ?? current.config.maxActions };
+        const effectiveConfig: TestConfig = input.unlimited
+          ? { ...current.config, maxPages: NO_LIMIT, maxActions: NO_LIMIT, maxDepth: NO_LIMIT, unlimited: true, changedRoutes: diffResult?.routes.length ? diffResult.routes : undefined }
+          : { ...current.config, maxPages: input.max_pages ?? current.config.maxPages, maxActions: input.max_actions ?? current.config.maxActions, changedRoutes: diffResult?.routes.length ? diffResult.routes : undefined };
+        Object.assign(current.config, effectiveConfig);
+        const config = current.config;
         const progressToken = extra?._meta?.progressToken;
         const shouldStop = (): string | undefined =>
           current.recorder.shouldStop() ?? (extra?.signal?.aborted ? "cancelled by the MCP client" : undefined);
@@ -268,6 +279,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
               ...(file.baseline ? { baseline: { runId: file.baseline.runId, fixed: file.baseline.fixed, open: file.baseline.open, unchecked: file.baseline.unchecked } } : {}),
               paths,
               writes: { file: path.join(current.recorder.dir, "writes.json"), tag: config.runTag, count: current.recorder.session.ledger?.writes.length ?? 0 },
+              ...(file.summary.prioritizedRoutes?.length ? { prioritized_routes: file.summary.prioritizedRoutes } : {}),
               ...(authWarnings.length > 0 ? { auth_warnings: authWarnings } : {}),
             }),
           ],

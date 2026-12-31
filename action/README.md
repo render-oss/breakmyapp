@@ -59,6 +59,7 @@ out of the counts, the score, `fail-on`, and the comment. Write that file with
 out the repository for the run to read it.
 
 Inputs: `url` (required), `fail-on`, `baseline` (`auto`, `none`, or a path),
+`diff` (`auto`, `none`, or a git revision; on checked-out pull requests `auto` fetches the PR base commit automatically even on shallow checkouts, whereas an explicit branch ref such as `origin/main` requires checking out that ref with `fetch-depth: 0` or an explicit `git fetch`),
 `comment`, `ai`, `allow-writes`,
 `allow-deletes`, `setup`, `teardown`, `max-pages`, `max-actions`, `timeout`, `ignore` (comma-separated URL substrings
 or globs of failed requests to leave out), `ai-max-cost` (dollar cap for AI

@@ -13,6 +13,9 @@ inputs:
   baseline:
     description: What to compare the run with. auto downloads the latest breakmyapp-report artifact from a run on the pull request's base branch (run this workflow on pushes to that branch too, and give the job actions read permission); none compares with nothing; anything else is the path of a run folder or a findings.json file
     default: auto
+  diff:
+    description: Prioritize routes affected by git changes when the repository is checked out. auto diffs against the pull request base SHA on pull_request events; none disables it; anything else is a git revision such as origin/main
+    default: auto
   comment:
     description: Post or update the PR comment
     default: "true"
@@ -124,6 +127,9 @@ runs:
         BMA_SETUP: ${{ inputs.setup }}
         BMA_TEARDOWN: ${{ inputs.teardown }}
         BMA_BASELINE: ${{ inputs.baseline == 'auto' && steps.baseline.outputs.dir || inputs.baseline != 'none' && inputs.baseline != 'auto' && inputs.baseline || '' }}
+        BMA_DIFF: ${{ inputs.diff }}
+        BMA_EVENT: ${{ github.event_name }}
+        BMA_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       run: |
         set -o pipefail
         writes=""
@@ -148,7 +154,30 @@ runs:
           if "${bma[@]}" test --help | grep -q -- "--baseline"; then baseline=(--baseline "$BMA_BASELINE")
           else echo "breakmyapp@$BMA_VERSION has no --baseline; the run is not compared with the base branch." >&2; fi
         fi
-        "${bma[@]}" test "$BMA_URL" --yes --ai "$BMA_AI" --ai-max-cost "$BMA_AI_MAX_COST" $writes "${ignore[@]}" $a11y "${hooks[@]}" "${browser[@]}" "${baseline[@]}" \
+        # Versions before --diff would refuse the flag, so it goes in only when the CLI has it.
+        diff_args=()
+        if [ "$BMA_DIFF" = "auto" ]; then
+          if [ "$BMA_EVENT" = "pull_request" ] && [ -n "$BMA_BASE_SHA" ]; then
+            if [ ! -d .git ]; then
+              echo "No git checkout in workspace; skipping diff-aware route prioritization." >&2
+            elif "${bma[@]}" test --help | grep -q -- "--diff"; then
+              if ! git cat-file -e "${BMA_BASE_SHA}^{commit}" 2>/dev/null; then
+                git fetch --no-tags --depth=1 origin "$BMA_BASE_SHA" >/dev/null 2>&1 || true
+              fi
+              if git cat-file -e "${BMA_BASE_SHA}^{commit}" 2>/dev/null; then
+                diff_args=("--diff=$BMA_BASE_SHA")
+              else
+                echo "Could not resolve pull request base commit $BMA_BASE_SHA; skipping diff-aware route prioritization." >&2
+              fi
+            else
+              echo "breakmyapp@$BMA_VERSION has no --diff; running in default route order." >&2
+            fi
+          fi
+        elif [ -n "$BMA_DIFF" ] && [ "$BMA_DIFF" != "none" ]; then
+          if "${bma[@]}" test --help | grep -q -- "--diff"; then diff_args=("--diff=$BMA_DIFF")
+          else echo "breakmyapp@$BMA_VERSION has no --diff; running in default route order." >&2; fi
+        fi
+        "${bma[@]}" test "$BMA_URL" --yes --ai "$BMA_AI" --ai-max-cost "$BMA_AI_MAX_COST" $writes "${ignore[@]}" $a11y "${hooks[@]}" "${browser[@]}" "${baseline[@]}" "${diff_args[@]}" \
           --max-pages "$BMA_MAX_PAGES" --max-actions "$BMA_MAX_ACTIONS" --timeout "$BMA_TIMEOUT" \
           --out ./breakmyapp-results
         node "$GITHUB_ACTION_PATH/summary.mjs" ./breakmyapp-results/latest/findings.json >> "$GITHUB_OUTPUT"

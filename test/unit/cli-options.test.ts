@@ -199,3 +199,42 @@ describe("login and --auth CLI validation", () => {
     expect(badMcpAuth.stderr).toContain("not valid JSON");
   });
 });
+
+describe("--diff CLI validation", () => {
+  it("exposes --diff on test and mcp, parses --diff before <url>, and rejects invalid or flag-like revisions", async () => {
+    const program = buildProgram();
+    const help = (name: string) => program.commands.find((command) => command.name() === name)!.helpInformation();
+    expect(help("test")).toContain("--diff");
+    expect(help("mcp")).toContain("--diff");
+
+    // Passing --diff before positional <url> (including schemeless IPv6 and .localhost hosts) must not swallow <url>.
+    const beforeUrl = await run(["test", "--diff", "http://127.0.0.1:9"]);
+    expect(beforeUrl.exit).toBe(2);
+    expect(beforeUrl.stderr).toContain("Cannot reach http://127.0.0.1:9/");
+
+    const beforeIpv6 = await run(["test", "--diff", "[::1]:9"]);
+    expect(beforeIpv6.exit).toBe(2);
+    expect(beforeIpv6.stderr).toContain("Cannot reach http://[::1]:9/");
+
+    const beforeLocalSubdomain = await run(["test", "--diff", "demo.localhost:9"]);
+    expect(beforeLocalSubdomain.exit).toBe(2);
+    expect(beforeLocalSubdomain.stderr).toContain("Cannot reach http://demo.localhost:9/");
+
+    // Missing <url> with a git ref must still report missing required argument 'url'.
+    const missingUrl = await run(["test", "--diff", "origin/main"]);
+    expect(missingUrl.exit).toBe(1);
+    expect(missingUrl.stderr).toContain("missing required argument 'url'");
+
+    const badRef = await run(["test", "http://127.0.0.1:9", "--diff", "nonexistent-ref-xyz"]);
+    expect(badRef.exit).toBe(2);
+    expect(badRef.stderr).toContain("could not resolve git revision");
+
+    const flagInjection = await run(["test", "http://127.0.0.1:9", "--diff=--json"]);
+    expect(flagInjection.exit).toBe(2);
+    expect(flagInjection.stderr).toContain("Invalid --diff git revision");
+
+    const badMcpRef = await run(["mcp", "--out", "test", "--diff", "nonexistent-ref-xyz"]);
+    expect(badMcpRef.exit).toBe(2);
+    expect(badMcpRef.stderr).toContain("could not resolve git revision");
+  });
+});

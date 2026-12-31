@@ -20,6 +20,7 @@ import { responsiveVerifier } from "./mobile.js";
 import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, syntheticValue, VARIANTS, type FormVariant } from "./forms.js";
 import { brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, hasSignInForm, isSafeForm, isSafeToClick, isSafeToFollow, priorityOf, unsafeFormMessage } from "./priority.js";
+import { classifyChangedRoute } from "./diff.js";
 import { loginCommandHint } from "../core/auth.js";
 import { redactString } from "../findings/redact.js";
 import { BLOCKED_WRITE, CHECKS, checkOff, type CheckId, type Coverage } from "../core/coverage.js";
@@ -109,6 +110,7 @@ interface QueueItem {
   depth: number;
   priority: number;
   order: number;
+  fromNav?: boolean;
   source?: string;
   linkText?: string;
   /** The link appeared after the run submitted a form: the page of a record the run created. */
@@ -170,7 +172,20 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
     if (visited.has(key) || queued.has(key)) return;
     if (depth > config.maxDepth) return;
     queued.add(key);
-    queue.push({ url: key, depth, priority: priorityOf(key, depth, fromNav), order: order++, source, linkText, ...(created ? { created } : {}), ...(created && arrival ? { arrival } : {}) });
+    queue.push({
+      url: key,
+      depth,
+      priority: priorityOf(key, depth, fromNav, {
+        changedRoutes: config.changedRoutes,
+        hasAuth: Boolean(config.storageStatePath) || Boolean(account.setup),
+      }),
+      order: order++,
+      fromNav,
+      source,
+      linkText,
+      ...(created ? { created } : {}),
+      ...(created && arrival ? { arrival } : {}),
+    });
   };
 
   const budget = (): string | undefined => {
@@ -365,13 +380,31 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         account,
         onSignedIn: () => {
           chromeTried.clear();
+          // Recalculate queued priorities now that the session is authenticated so changed routes
+          // jump ahead of untouched auth routes such as /login.
+          if (config.changedRoutes?.length) {
+            for (const queuedItem of queue) {
+              if (queuedItem.priority < 99) {
+                queuedItem.priority = priorityOf(queuedItem.url, queuedItem.depth, Boolean(queuedItem.fromNav), {
+                  changedRoutes: config.changedRoutes,
+                  hasAuth: true,
+                });
+              }
+            }
+          }
           for (const earlier of pages) {
             if (earlier.redirectedTo && inScope(earlier.redirectedTo, config.origin)) {
               visited.delete(earlier.url);
               if (!queued.has(earlier.url)) {
                 queued.add(earlier.url);
-                // Revisit after post-signup destinations (such as /dashboard) run under their own URL.
-                queue.push({ url: earlier.url, depth: earlier.depth, priority: 99, order: order++, source: earlier.source });
+                // Revisit non-landing changed routes at their authenticated changed priority (0.5/0.75) so
+                // they do not wait behind untouched nav links after signup; keep landing (depth 0) and
+                // untouched pages at 99 so post-signup destinations such as /dashboard run under their own URL first.
+                const requeuePriority =
+                  earlier.depth > 0 && config.changedRoutes?.length && classifyChangedRoute(earlier.url, config.changedRoutes)
+                    ? priorityOf(earlier.url, earlier.depth, false, { changedRoutes: config.changedRoutes, hasAuth: true })
+                    : 99;
+                queue.push({ url: earlier.url, depth: earlier.depth, priority: requeuePriority, order: order++, source: earlier.source });
               }
             }
           }

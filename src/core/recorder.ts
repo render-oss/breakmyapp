@@ -695,6 +695,7 @@ export class Recorder {
       agentConfirmed: this.agentConfirmed,
       agentError: this.agentError,
       projectDir: this.projectDir,
+      prioritizedRoutes: config.changedRoutes?.length ? config.changedRoutes.map((route) => route.pattern) : undefined,
       changes: this.baseline ? countChanges(this.findings, this.baseline) : undefined,
     };
   }
