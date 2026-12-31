@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "breakmyapp",
   "displayName": "BreakMyApp",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "description": "Test a running web app with BreakMyApp, then fix every finding and prove each fix with breakmyapp verify.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

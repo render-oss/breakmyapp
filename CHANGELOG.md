@@ -1,5 +1,87 @@
 # Changelog
 
+## 0.6.8
+
+- Added `--brief <file>` across `breakmyapp test`, `breakmyapp mcp`, MCP
+  `run_test` (`brief` input confined to the project directory and
+  `{ path, content, untrusted: true, redacted }` output), and `action/action.yml`
+  (`brief` input) to pass a validated, secret-redacted (`redactBriefText`),
+  dynamically backtick-fenced UTF-8 product brief to the AI explorer, page
+  surveyor, and reviewer strictly in user messages (`src/core/brief.ts`,
+  `src/findings/redact.ts`, `src/agent/loop.ts`, `src/agent/review.ts`,
+  `src/agent/session.ts`, `src/agent/tools.ts`, `src/cli/index.ts`,
+  `src/mcp/server.ts`, `src/core/recorder.ts`, `src/core/run.ts`,
+  `src/findings/proof.ts`, `src/findings/schema.ts`, `src/fix/brief.ts`). Added
+  optional `summary.brief` to `findings.json` and `rationale.basis: "brief"`
+  (rejected when no brief is active) to `findings.json`, HTML reports, and fix
+  briefs, and refined static marketing and pricing CTA guidance so uniform
+  signup CTAs without billing state are not flagged while contradicting sibling
+  CTAs classify as `wrong_information` (`medium`) unless they block the user's
+  task.
+- Added zero-regex diff-aware route prioritization (`src/explorer/diff.ts`)
+  across `breakmyapp test --diff [base]`, `breakmyapp mcp --diff [base]`, MCP
+  `run_test` (`diff` input and `prioritized_routes` output), `findings.json`
+  (`summary.prioritizedRoutes`), and `action/action.yml` (`diff` input,
+  defaulting to `auto` on checked-out pull requests with shallow base-SHA fetch)
+  to infer modified routes from `git diff` across Next.js App and Pages Routers,
+  Nuxt, Astro, SvelteKit, Remix v2, `views/`, `templates/`, `public/*.html`, API
+  routes, and monorepo workspace roots, prioritizing discovered in-scope links
+  on desktop, in `mobileSubset` (with `runMobilePass` skipping redirected mobile
+  destinations using bounded backfill), and in standalone AI exploration without
+  inventing unlinked URLs (`src/explorer/explore.ts`, `src/explorer/mobile.ts`,
+  `src/explorer/priority.ts`, `src/agent/loop.ts`, `src/cli/index.ts`,
+  `src/mcp/server.ts`).
+- Added `npx breakmyapp login <url> [--out <file>] [--browser <name>]` to
+  capture interactive Playwright storage state (including SSO, OAuth, MFA, and
+  OTP) to `.breakmyapp/auth.json` (`0600` atomic write, refusing git-tracked
+  output paths and writing `.breakmyapp/.gitignore` for `/auth.json`), added
+  `breakmyapp mcp --auth <file>`, validated `--auth` storage state upfront with
+  `inspectAuthFile`, and added structural expired-session detection
+  (`auth_warnings` on MCP `run_test`, `reproduction.firstNavLanded` in
+  `findings.json`, and signed-out redirect and `401`/`403` checks in
+  `verifyFinding`, with `compareWithBaseline` forwarding `storageStatePath` and
+  recording expired replays as `unchecked` while `verify` exits `2` instead of
+  reporting unfixed bugs as `fixed`; `src/core/auth.ts`, `src/cli/index.ts`,
+  `src/mcp/server.ts`, `src/findings/reproduce.ts`, `src/findings/verify.ts`,
+  `src/findings/baseline.ts`).
+- Added bounded navigable suffix replay fallback (`MAX_FALLBACK_SUFFIXES = 3`,
+  `fallbackSuffixSequences`, `isInputStep`) in `Recorder.replay` and
+  `src/findings/reproduce.ts` when an AI hypothesis's full session sequence
+  fails on an earlier non-reproducible setup step across all replay contexts,
+  replaying shorter navigable suffixes that keep `lastActionIndex(suffix) > 0`
+  for the `beforeLast` control check (using `stateOnly: true` and
+  `probeSignedOutUrl` when omitted steps contain user input), while restoring
+  the full recorded `steps` and `CANNOT_REPLAY` note if fallback fails
+  (`src/core/recorder.ts`, `src/findings/reproduce.ts`, `src/agent/session.ts`).
+- Deduplicated site-wide landmark chrome buttons across routes and identical
+  button labels within the same page region (`src/explorer/discover.ts`,
+  `src/explorer/explore.ts`, `src/explorer/mobile.ts`); centralized fail-closed
+  HTML form target, credential and MFA lockout, and `ownedRecord` delete path
+  guards across the crawler, AI agent, and `performAction()`
+  (`src/explorer/priority.ts`, `src/browser/actions.ts`,
+  `src/agent/elements.ts`, `src/agent/session.ts`, `src/findings/verify.ts`);
+  classified Engine.IO v3/v4 HTTP long-polling control frames (`src/core/rpc.ts`)
+  so `guardWrites` still blocks non-GraphQL POSTs without `--allow-writes` per
+  `SPEC.md` while excluding `sid`-bearing control frames from write ledgers and
+  failure noise and redacting Engine.IO `sid=` query parameters
+  (`src/browser/session.ts`, `src/core/ledger.ts`, `src/detectors/index.ts`,
+  `src/findings/redact.ts`); and suppressed `4xx` write validation refusals
+  (such as `400`/`409`/`413`/`422`, still reporting `404`/`405`) on post-input
+  clicks and secondary form submits while propagating non-GET main-frame
+  `landingDocument` methods so native POST `500` pages confirm and verify
+  cleanly.
+- Expanded `.github/workflows/browser-tests.yml` from 6 to 10 shards per engine,
+  rebalanced `test/helpers/sequencer.ts` from Firefox CI timings, updated
+  `.github/scripts/changes.mjs` (`BENCHMARK_APPS`, `NON_ENGINE`, and
+  `git diff --no-renames --name-only -z`), fixed an out-of-order concurrent
+  `POST /tasks` render race in `test/browser/apiforms.test.ts`, and recorded
+  scheduled `bugbench` run `52692998733` (`0.6.6`, `373b8ec`: `crawler` 25/30
+  recall, `openai` 27/30 recall, `anthropic` 28/30 recall, all at 100% precision
+  and 0 clean false positives) in `benchmark/bugbench/history.jsonl:293-295`,
+  `benchmark/bugbench/history.svg`, and `benchmark/bugbench/review.json`.
+- Pinned GitHub Action workflow examples in `README.md`, `action/README.md`,
+  and `site/index.html` to `render-oss/breakmyapp/action@v0.6.8`.
+
 ## 0.6.7
 
 - Passed windowed visible source-page links (`sourceUrl`, `sourceLinks`) into
