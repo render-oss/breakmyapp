@@ -66,7 +66,7 @@ npm run fixture:broken                                   # http://127.0.0.1:4310
 npm run dev -- test http://127.0.0.1:4310 --allow-writes # the CLI from source
 npm run test:unit                                        # fast
 npm run test:browser                                     # both fixtures, about 20 minutes
-npx vitest run test/browser --shard=1/6                  # a sixth of them, as one CI job runs
+npx vitest run test/browser --shard=1/10                 # a tenth of them, as one CI job runs
 npm run typecheck
 ```
 
@@ -76,9 +76,11 @@ npm run typecheck
 - Add or update a test. A detector change without a fixture defect will not be merged.
 - Run `npm run typecheck` and `npm test` before you push. CI runs the same.
   CI skips the jobs a change can't affect, so a docs-only pull request finishes
-  in seconds. The lists are in `.github/scripts/changes.mjs`. If you add a test
-  that reads a file on one of those lists, take the file off the list.
-- CI runs the browser tests in six parallel shards per engine, balanced by each
+  in seconds, and skips Firefox and WebKit for non-browser source and tooling
+  files already covered by unit tests and Chromium. The lists are in
+  `.github/scripts/changes.mjs`. If you add a test that reads a file the `test`
+  job skips, take the file off that list.
+- CI runs the browser tests in ten parallel shards per engine, balanced by each
   file's running time in `test/helpers/sequencer.ts`. A new browser test file
   that takes more than a minute or two should get its time there, or it can
   make one shard the slowest. Split a file that grows past about five minutes.

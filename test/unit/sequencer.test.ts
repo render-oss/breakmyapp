@@ -3,7 +3,7 @@ import { DEFAULT_SECONDS, SECONDS, shardByTime } from "../helpers/sequencer.js";
 
 const files = Object.keys(SECONDS);
 
-const SHARD_COUNT = 6;
+const SHARD_COUNT = 10;
 const indices = Array.from({ length: SHARD_COUNT }, (_, i) => i + 1);
 
 describe("shardByTime", () => {
