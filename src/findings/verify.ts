@@ -96,6 +96,9 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     writes: options.writes ? { origin: to, ...options.writes } : undefined,
   });
   const ctx = await session.newContext({ viewport: finding.viewport });
+  // Recorded steps were already authorized when captured (including owned deletes whose runtime proof
+  // is not stored in actionSchema); guardWrites still blocks writes when allowWrites is false.
+  ctx.enforceFormPolicy = false;
   // What the page did after a blocked write is what the block did to it: the check would read nothing of the application.
   const blocked = (): VerifyResult | undefined => {
     const writes = ctx.peekCapture().blockedWrites;

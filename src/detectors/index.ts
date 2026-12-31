@@ -8,7 +8,7 @@ import { isAppTraffic, isIgnored, thirdPartyVendor, vendorFailureSignature } fro
 
 export type DetectContext =
   | { kind: "load"; linkText?: string; sourceUrl?: string; typedProbe?: boolean; typedProbes?: readonly string[] }
-  | { kind: "click"; elementName: string }
+  | { kind: "click"; elementName: string; hadInput?: boolean }
   | { kind: "select"; label: string; option: string }
   /** A hover, key, scroll, drag, upload, or dialog answer. `submitted` marks a synthetic field submission (such as Enter in a standalone input). */
   | { kind: "input"; action: string; submitted?: boolean }
@@ -338,7 +338,14 @@ export function withoutTypedProbeMissing(
  */
 export function refusesInput(event: NetworkEvent): boolean {
   const status = event.status ?? 0;
-  return isWriteMethod(event.method, { withDelete: true }) && status >= 400 && status < 500 && status !== 429;
+  return (
+    isWriteMethod(event.method, { withDelete: true }) &&
+    !event.graphqlRead &&
+    !event.rpcRead &&
+    status >= 400 &&
+    status < 500 &&
+    status !== 429
+  );
 }
 
 /** A request the server turned away for coming too fast (429). Neither a refusal of its input nor an application failure. */
@@ -360,8 +367,23 @@ function isPrefetch(url: string): boolean {
   }
 }
 
+/** Last main-frame document request in `capture` whose canonical URL matches `pageUrl`. */
+export function landingDocument(capture: Capture, pageUrl: string): NetworkEvent | undefined {
+  const target = canonicalUrl(pageUrl);
+  for (let index = capture.network.length - 1; index >= 0; index -= 1) {
+    const event = capture.network[index]!;
+    if (event.resourceType !== "document" || event.mainFrame === false) continue;
+    try {
+      if (canonicalUrl(event.url) === target) return event;
+    } catch {
+      // Ignore malformed document URLs.
+    }
+  }
+  return undefined;
+}
+
 function navigationCandidates(input: DetectInput): Candidate[] {
-  const { pageUrl, steps, context, navigation, isLanding, capture } = input;
+  const { pageUrl, origin, steps, context, navigation, isLanding, capture } = input;
   const route = routePattern(pageUrl);
   if (navigation?.error) {
     const loop = navigation.error.includes("TOO_MANY_REDIRECTS");
@@ -393,6 +415,14 @@ function navigationCandidates(input: DetectInput): Candidate[] {
       ? `Link "${context.linkText}" on ${routePath(context.sourceUrl ?? "")} points to a missing page (${routePath(pageUrl)} → ${status})`
       : `${routePath(pageUrl)} returns ${status}`
     : `${routePath(pageUrl)} returns ${status}`;
+  const doc = landingDocument(capture, pageUrl);
+  const method = doc?.method ?? "GET";
+  const docs = capture.network.filter((event) => event.resourceType === "document");
+  const evidenceNetwork = doc ? [doc, ...docs.filter((event) => event !== doc)] : docs;
+  const signature =
+    method === "GET"
+      ? `http:${route}:${status}`
+      : `net:${requestKey({ method, url: doc?.url ?? pageUrl, status, resourceType: "document" }, origin)}`;
   return [
     {
       title,
@@ -407,20 +437,55 @@ function navigationCandidates(input: DetectInput): Candidate[] {
       steps,
       evidence: {
         console: capture.consoleErrors,
-        network: capture.network.filter((event) => event.resourceType === "document"),
-        summary: `GET ${routePath(pageUrl)} → ${status}`,
+        network: evidenceNetwork,
+        summary: `${method} ${routePath(pageUrl)} → ${status}`,
       },
-      signature: `http:${route}:${status}`,
-      assertion: { kind: "http_status", method: "GET", url: pageUrl, value: String(status) },
+      signature,
+      assertion: { kind: "http_status", method, url: pageUrl, value: String(status) },
     },
   ];
 }
 
-function failedRequests(capture: Capture, origin: string, pageUrl: string, context: DetectContext, ignore: readonly string[]): NetworkEvent[] {
+/** True when a state-changing request failed with a validation/conflict 4xx rather than a broken 404/405 endpoint or 429 rate limit. */
+export function refusesValidationInput(event: NetworkEvent): boolean {
+  return refusesInput(event) && event.status !== 404 && event.status !== 405;
+}
+
+function failedRequests(
+  capture: Capture,
+  origin: string,
+  pageUrl: string,
+  context: DetectContext,
+  ignore: readonly string[],
+  steps: readonly BrowserAction[] = [],
+): NetworkEvent[] {
   const seen = new Set<string>();
   const result: NetworkEvent[] = [];
   const probeUrls =
     context.kind === "load" ? [...(context.typedProbe ? [pageUrl] : []), ...(context.typedProbes ?? [])] : [];
+  let hadInputBeforeClick = false;
+  if (context.kind === "click") {
+    if (context.hadInput !== undefined) {
+      hadInputBeforeClick = context.hadInput;
+    } else {
+      let lastBoundary = -1;
+      for (let index = 0; index < steps.length - 1; index += 1) {
+        const step = steps[index]!;
+        const enterPress = step.kind === "press" && (step.value ?? "").split("+").at(-1) === "Enter";
+        if (step.kind === "navigate" || step.kind === "submit" || step.lands !== undefined || enterPress) {
+          lastBoundary = index;
+        }
+      }
+      hadInputBeforeClick = steps
+        .slice(lastBoundary + 1, -1)
+        .some(
+          (step) =>
+            step.kind === "fill" ||
+            step.kind === "upload" ||
+            (step.kind === "dialog" && step.value === "accept" && step.text !== undefined),
+        );
+    }
+  }
   for (const event of capture.network) {
     if (!inScope(event.url, origin) && !failedApiCall(event, origin)) continue;
     if (isIgnored(event.url, ignore)) continue;
@@ -431,10 +496,13 @@ function failedRequests(capture: Capture, origin: string, pageUrl: string, conte
     if (status !== undefined) {
       if (status < 400) continue;
       if (status < 500) {
+        // Expired Engine.IO polling control frames return 400 on reconnect; keep 404/500 transport errors reported.
+        if (event.engineIoControl && status === 400) continue;
         // A 4xx answer to a submit, or to a write that an input sends (Enter in a field, an upload, a
-        // drop), is the application rejecting the input, not a failure.
+        // drop), is the application rejecting the input, not a failure; keep 404/405 broken endpoints reported on fill/click.
         if (context.kind === "submit" || (context.kind === "input" && context.submitted)) continue;
-        if (context.kind === "input" && refusesInput(event)) continue;
+        if (context.kind === "input" && refusesValidationInput(event)) continue;
+        if (hadInputBeforeClick && refusesValidationInput(event)) continue;
         if (status === 401 || status === 403 || rateLimited(event)) continue;
         if (!isAppRequest(event)) continue;
         if (probeUrls.some((probeUrl) => isTypedProbeMissing(event, probeUrl, capture, origin, ignore))) continue;
@@ -496,7 +564,7 @@ export function detect(input: DetectInput): Candidate[] {
 
   const consoleErrors = capture.consoleErrors.filter((event) => ownSource(event.url, origin) && !aboutThirdParty(event.text, origin));
   const pageErrors = capture.pageErrors.filter((error) => ownSource(firstStackUrl(error.stack), origin));
-  const allFailures = failedRequests(capture, origin, pageUrl, context, ignore);
+  const allFailures = failedRequests(capture, origin, pageUrl, context, ignore, steps);
   // A vendor proxied through the target's origin. A vendor on its own host never reaches the failures (isAppTraffic).
   const vendorOf = (event: NetworkEvent) => (inScope(event.url, origin) ? thirdPartyVendor(event.url) : undefined);
   const failures = allFailures.filter((event) => !vendorOf(event));

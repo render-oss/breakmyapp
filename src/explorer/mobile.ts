@@ -52,6 +52,7 @@ export async function runMobilePass(
   // As in the desktop crawl: what a page sends after a dismissed confirm is held back.
   ctx.guardDismiss = true;
   const popupsOpened = new Set<string>();
+  const chromeTried = new Set<string>();
   try {
     for (const [index, page] of subset.entries()) {
       if (recorder.shouldStop()) break;
@@ -106,6 +107,7 @@ export async function runMobilePass(
         },
         targets: discovery.targets,
         popupsOpened,
+        chromeTried,
         coverage: recorder.coverage,
       });
       // A spent action budget ends the interactions, not the responsive checks on the other pages.

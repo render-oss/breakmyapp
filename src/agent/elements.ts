@@ -1,11 +1,11 @@
 import { routePath } from "../core/scope.js";
 import type { Locator } from "../core/types.js";
 import { linkSelector, type Discovery } from "../explorer/discover.js";
-import { isSafeToClick, priorityOf } from "../explorer/priority.js";
+import { isSafeToClick, priorityOf, unsafeFormMessage } from "../explorer/priority.js";
 import { KEEP_RECENT_TURNS } from "./provider.js";
 import { fieldKind, formVariants, type FieldKind } from "./edgecases.js";
 
-export { linkSelector };
+export { linkSelector, unsafeFormMessage };
 
 export interface ElementRef {
   kind: "button" | "link" | "field" | "submit" | "select" | "target";
@@ -17,6 +17,8 @@ export interface ElementRef {
   fieldKind?: FieldKind;
   options?: string[];
   submitsStateChangingForm?: boolean;
+  /** True when a button in discovery.buttons submits a form that has input fields (such as a secondary submit button). */
+  submitsFormWithFields?: boolean;
   /** False when every anchor for this link is hidden, for example inside a closed menu. */
   visible?: boolean;
   /** Text can be typed into it: a text field, or an element with contenteditable. */
@@ -27,6 +29,8 @@ export interface ElementRef {
   draggable?: boolean;
   /** The element's own label for drop-target policy, excluding nested controls and draggable items. */
   dropLabel?: string;
+  /** Set on fields and submit buttons of a form that is unsafe to submit (for example logout, delete, or password change). */
+  unsafeFormReason?: string;
 }
 
 /** Field types that take typed text. */
@@ -86,17 +90,40 @@ export class ElementLists {
     discovery.buttons.forEach((button, order) => {
       const key = `button:${button.name}:${button.locator.css ?? ""}:${button.locator.role ?? ""}`;
       const ref = this.refFor(memory, key, "b");
+      const submitUnsafeReason = button.submitForm
+        ? unsafeFormMessage(
+            {
+              action: button.submitForm.action,
+              stateChanging: button.submitForm.stateChanging,
+              fields: button.submitForm.fields.map((field) => ({ ...field, required: false, locator: {} })),
+              submitLocator: { name: button.name },
+            },
+            allowWrites,
+          )
+        : undefined;
       const element: ElementRef = {
         kind: "button",
         name: button.name,
         locator: button.locator,
         ...(button.draggable ? { draggable: true } : {}),
         ...(button.dropLabel !== undefined ? { dropLabel: button.dropLabel } : {}),
+        ...(button.submitForm?.stateChanging ? { submitsStateChangingForm: true } : {}),
+        ...(button.submitForm && button.submitForm.fields.length > 0 ? { submitsFormWithFields: true } : {}),
+        ...(submitUnsafeReason ? { unsafeFormReason: submitUnsafeReason } : {}),
       };
       refs.set(ref, element);
       const marks = { ...(button.popup ? { opens_popup: true } : {}), ...(button.hover ? { hover: true } : {}) };
       // Destructive and financial controls go last: the policy refuses them anyway.
-      candidates.push({ key, ref, kind: "button", order, rank: isSafeToClick(button.name, allowWrites) ? 0 : 1, entry: { ref, text: button.name, ...marks }, text: button.name, element });
+      candidates.push({
+        key,
+        ref,
+        kind: "button",
+        order,
+        rank: isSafeToClick(button.name, allowWrites) && !submitUnsafeReason ? 0 : 1,
+        entry: { ref, text: button.name, ...marks },
+        text: button.name,
+        element,
+      });
     });
     const anchors =
       discovery.anchors ??
@@ -150,18 +177,34 @@ export class ElementLists {
       const prefix = `f${form.index + 1}`;
       const kinds = form.fields.map((field) => fieldKind(field));
       const variants = formVariants(kinds);
+      const unsafeFormReason = unsafeFormMessage(form, allowWrites);
       const fields = form.fields.map((field, index) => {
         const id = `${prefix}.${field.name.replace(/[^A-Za-z0-9_-]/g, "_") || "field"}`;
         const kind = kinds[index];
         const file = field.type === "file";
-        refs.set(id, { kind: "field", name: field.label, locator: field.locator, type: field.type, editable: TEXT_TYPES.has(field.type), file, fieldKind: kind });
+        refs.set(id, {
+          kind: "field",
+          name: field.label,
+          locator: field.locator,
+          type: field.type,
+          editable: TEXT_TYPES.has(field.type),
+          file,
+          fieldKind: kind,
+          ...(unsafeFormReason ? { unsafeFormReason } : {}),
+        });
         const edge = variants[index] ?? [];
         return { ref: id, label: field.label, type: field.type, required: field.required, ...(file ? { takes_file: true } : {}), ...(edge.length ? { edge_cases: edge } : {}) };
       });
       let submit: { ref: string; text: string } | undefined;
       if (form.submitLocator) {
         const id = `${prefix}.submit`;
-        refs.set(id, { kind: "submit", name: form.submitLocator.name ?? "Submit", locator: form.submitLocator, submitsStateChangingForm: form.stateChanging });
+        refs.set(id, {
+          kind: "submit",
+          name: form.submitLocator.name ?? "Submit",
+          locator: form.submitLocator,
+          submitsStateChangingForm: form.stateChanging,
+          ...(unsafeFormReason ? { unsafeFormReason } : {}),
+        });
         submit = { ref: id, text: form.submitLocator.name ?? "Submit" };
       }
       return { ref: prefix, method: form.method, state_changing: form.stateChanging, fields, submit };

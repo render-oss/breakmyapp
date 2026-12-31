@@ -94,6 +94,8 @@ export interface BrowserAction {
    * ends on the same page with another number uses that number in the steps and checks that follow.
    */
   lands?: string;
+  /** Runtime-only flag set when a delete step proved ownership of a record created in this run (stripped by actionSchema). */
+  ownedRecord?: true;
 }
 
 /**
@@ -120,8 +122,10 @@ export interface NetworkEvent {
   graphqlRead?: true;
   /** True when the request is a GraphQL operation POST (HTTP 200 can still hold GraphQL errors). */
   graphql?: true;
-  /** True when the request is a Connect or gRPC-Web POST for a standard Get, List, or BatchGet read method. */
+  /** True when the request is a Connect/gRPC-Web Get, List, or BatchGet read POST or an Engine.IO HTTP polling control POST. */
   rpcRead?: true;
+  /** True when the request is an Engine.IO HTTP polling control POST (expired session 400s are not treated as write failures). */
+  engineIoControl?: true;
   /** For a state-changing response: whether the request URL or body carried the invalid-email probe value. */
   sentInvalidEmail?: boolean;
   /** For a document response: whether it loaded the page's main frame (false for subframes). */
@@ -179,6 +183,14 @@ export interface Interactive {
   draggable?: boolean;
   /** The element's own label for drop-target policy, excluding nested controls and draggable items. */
   dropLabel?: string;
+  /** True when the control sits in site-wide landmark chrome (header, nav, aside, footer) outside main/article/dialog. */
+  chrome?: boolean;
+  /** Effective form metadata when a secondary or externally associated button submits a form (stripped by pageRecordSchema). */
+  submitForm?: {
+    action: string;
+    stateChanging: boolean;
+    fields: Array<{ name: string; type: string; label: string }>;
+  };
 }
 
 /**
@@ -202,6 +214,8 @@ export interface InputTarget {
   inputType?: string;
   /** A file input outside a form. */
   file?: boolean;
+  /** True when the control sits in site-wide landmark chrome (header, nav, aside, footer) outside main/article/dialog. */
+  chrome?: boolean;
 }
 
 export interface PageRecord {

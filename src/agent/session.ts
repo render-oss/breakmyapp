@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import type { DialogInfo, SessionContext, StorageState } from "../browser/session.js";
 import { browserToday, inspectLink, navigate, performAction, resolveLocator, settlesItself, uploadTarget, visibleNavigationLinks, type NavigationResult } from "../browser/actions.js";
 import type { Recorder } from "../core/recorder.js";
-import { canonicalUrl, isRecordId, namesRecord, NO_LIMIT, originOf, requestName, routeParts, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, isRecordId, isWriteMethod, namesRecord, NO_LIMIT, originOf, requestName, routeParts, routePath, routePattern } from "../core/scope.js";
 import type { Assertion, BrowserAction, Candidate, Capture, ConsoleEvent, ElementState, ElementTarget, Finding, Impact, NetworkEvent, PageRecord, Rationale, RationaleBasis, Severity, Category } from "../core/types.js";
 import { keyEvidence, namedBy, SEVERITY_OF } from "../findings/proof.js";
 import { allOf, baselineOf, bugShows, checksOf, describeAssertion, lastActionIndex, namesError, namesFailure, namesRequest, requestShows, type Baseline } from "../findings/assertion.js";
 import { readVisibleText } from "../browser/visibletext.js";
-import { detect, failedApiCall, isTypedProbeMissing, normalizeMessage, rateLimited, refusesInput, resourceStem, typedProbeStatus, withoutTypedProbeMissing, type DetectContext } from "../detectors/index.js";
+import { detect, failedApiCall, isTypedProbeMissing, landingDocument, normalizeMessage, rateLimited, refusesInput, refusesValidationInput, resourceStem, typedProbeStatus, withoutTypedProbeMissing, type DetectContext } from "../detectors/index.js";
 import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import { replayOptions, type Account } from "../explorer/explore.js";
@@ -97,7 +97,13 @@ export function summarizeCapture(capture: Capture, origin: string, ignore: reado
   return {
     console_errors: [...capture.pageErrors, ...capture.consoleErrors].map((event) => redactString(event.text.split("\n")[0] ?? "")).slice(0, 10),
     network_failures: capture.network
-      .filter((event) => !isIgnored(event.url, ignore) && !rateLimited(event) && (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || event.failure : failedApiCall(event, origin)))
+      .filter(
+        (event) =>
+          !isIgnored(event.url, ignore) &&
+          !(event.engineIoControl && event.status === 400) &&
+          !rateLimited(event) &&
+          (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || event.failure : failedApiCall(event, origin)),
+      )
       .map((event) => redactString(`${event.method} ${requestName(event.url, origin)} → ${event.status ?? event.failure}`))
       .slice(0, 10),
   };
@@ -105,7 +111,7 @@ export function summarizeCapture(capture: Capture, origin: string, ignore: reado
 
 /**
  * Console errors and server failures that `requestReproduction` can confirm with `proof: "error"`
- * (excluding ignored URLs, known third-party vendors, 4xx write refusals, and 429 rate limits).
+ * (excluding ignored URLs, known third-party vendors, 4xx write refusals, expired Engine.IO 400s, and 429 rate limits).
  */
 export function reviewFailures(capture: Capture, origin: string, ignore: readonly string[] = []) {
   return {
@@ -119,6 +125,7 @@ export function reviewFailures(capture: Capture, origin: string, ignore: readonl
           !isIgnored(event.url, ignore) &&
           !thirdPartyVendor(event.url) &&
           !refusesInput(event) &&
+          !(event.engineIoControl && event.status === 400) &&
           !rateLimited(event) &&
           (inScope(event.url, origin) ? (event.status ?? 0) >= 400 || Boolean(event.failure) : failedApiCall(event, origin)),
       )
@@ -455,6 +462,8 @@ export class AgentSession {
   private currentPage?: PageRecord;
   private hadCookies = false;
   private hadLocalStorage = false;
+  /** True when user input (fill/upload/prompt) happened on the current page without a subsequent navigation, submission, or write click. */
+  private pendingInputForClick = false;
 
   private constructor(
     private readonly recorder: Recorder,
@@ -822,6 +831,26 @@ export class AgentSession {
       await this.noteSignup(capture);
     }
     const landed = navigated && inScope(now, this.origin);
+    const acceptedWrite = settled.network.some(
+      (event) =>
+        isWriteMethod(event.method, { withDelete: true }) &&
+        !event.graphqlRead &&
+        !event.rpcRead &&
+        event.status !== undefined &&
+        event.status >= 200 &&
+        event.status < 400 &&
+        isAppTraffic(event.url, event.resourceType, this.origin),
+    );
+    const enterPress = action.kind === "press" && (action.value ?? "").split("+").at(-1) === "Enter";
+    if (navigated || action.kind === "submit" || enterPress || (action.kind === "click" && acceptedWrite)) {
+      this.pendingInputForClick = false;
+    } else if (
+      action.kind === "fill" ||
+      action.kind === "upload" ||
+      (action.kind === "dialog" && action.value === "accept" && action.text !== undefined)
+    ) {
+      this.pendingInputForClick = true;
+    }
     if (navigated) this.currentTypedProbe = undefined;
     if (landed) {
       this.visited.add(canonicalUrl(now));
@@ -834,13 +863,17 @@ export class AgentSession {
       !navigated && this.currentTypedProbe
         ? withoutTypedProbeMissing(capture, undefined, [this.currentTypedProbe], false, this.origin, this.recorder.config.ignore, this.sinceNavigate).capture
         : capture;
+    const validationContext =
+      context.kind === "submit" || context.kind === "input" || (context.kind === "click" && context.hadInput === true);
+    const landingDoc = landed ? landingDocument(actionCapture, canonicalUrl(now)) : undefined;
+    const submitValidationNav = validationContext && landingDoc !== undefined && refusesValidationInput(landingDoc);
     const candidates = detect({
       capture: actionCapture,
       pageUrl: landed ? canonicalUrl(now) : pageUrl,
       origin: this.origin,
       steps: [...this.steps],
       context: effectiveContext,
-      navigation: landed && extra.navigation ? extra.navigation : undefined,
+      navigation: landed && extra.navigation && !submitValidationNav ? extra.navigation : undefined,
       isLanding: false,
       ignore: this.recorder.config.ignore,
     });
@@ -948,13 +981,14 @@ export class AgentSession {
       allowDeletes && element.kind === "button" && isDeleteControl(element.name)
         ? await ownedDeleteLocator(this.ctx.page, element.locator, this.recorder.session.ledger?.createdRecords() ?? [])
         : undefined;
+    if (element.unsafeFormReason && !owned) return { ok: false, data: { error: element.unsafeFormReason } };
     const decision = checkClick(element.name, { allowWrites, allowDeletes, ownedRecord: owned !== undefined, submitsStateChangingForm: element.submitsStateChangingForm === true });
     if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
     const locator = owned ?? element.locator;
     const action: BrowserAction =
       element.kind === "submit"
         ? { kind: "submit", locator, description: `click "${element.name}"` }
-        : { kind: "click", locator, description: `click "${element.name}"` };
+        : { kind: "click", locator, description: `click "${element.name}"`, ...(owned ? { ownedRecord: true } : {}) };
     const pageUrl = canonicalUrl(this.currentUrl);
     const before = await this.visibleLines();
     this.ctx.resetCapture();
@@ -965,7 +999,7 @@ export class AgentSession {
     const context: DetectContext =
       element.kind === "submit"
         ? { kind: "submit", formLabel: `"${element.name}" form`, variant: "the agent's input", variantName: "agent", formIndex: 0 }
-        : { kind: "click", elementName: element.name };
+        : { kind: "click", elementName: element.name, hadInput: this.pendingInputForClick || element.submitsFormWithFields === true };
     const data = await this.afterAction(action, context, pageUrl, { navigation, before });
     return { ok: true, data: dialog ? { ...data, ...this.dialogNote(dialog) } : data };
   }
@@ -1055,7 +1089,7 @@ export class AgentSession {
       ...(variant ? { typed: shown } : {}),
       ...(today ? { note: TODAY_NOTE } : {}),
       ...(retyped ? { note: "This run already typed this address, so a signup with it may meet an account the run created. That is not a bug. For a fresh address pass a variant." } : {}),
-      ...(await this.afterAction(action, { kind: "click", elementName: element.name }, pageUrl, { before })),
+      ...(await this.afterAction(action, { kind: "input", action: `Filling "${element.name}"` }, pageUrl, { before })),
     };
     return { ok: true, data: dialog ? { ...data, ...this.dialogNote(dialog) } : data };
   }
@@ -1107,6 +1141,10 @@ export class AgentSession {
     const element = ref ? await this.currentRef(ref, ["button", "link", "field", "submit", "select", "target"]) : undefined;
     const decision = checkKey(key, { editable: element?.editable === true });
     if (!decision.allowed) return { ok: false, data: { error: decision.reason } };
+    const base = key.split("+").at(-1) ?? key;
+    if (element?.unsafeFormReason && (base === "Enter" || (base === "Space" && (element.kind === "submit" || element.kind === "button")))) {
+      return { ok: false, data: { error: element.unsafeFormReason } };
+    }
     const where = element ? ` in "${element.name}"` : "";
     return this.input({ kind: "press", value: key, ...(element ? { locator: element.locator } : {}), description: `press ${key}${where}` }, `Pressing ${key}${where}`);
   }
@@ -1197,6 +1235,7 @@ export class AgentSession {
     const linked = positiveLink || (inspection.linked === "unknown" && nav.status !== 404 && nav.status !== 410);
     this.sinceNavigate = emptyCapture();
     this.beforePassword = undefined;
+    this.pendingInputForClick = false;
     const capture = await this.settleAndCapture();
     const blocked = this.blockedWrites(url, "loading the page", capture, { page: true });
     this.loadWrites = capture.blockedWrites;

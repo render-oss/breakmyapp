@@ -6,7 +6,7 @@ import { detect, failedApiCall, isAppRequest, isServerFailure, refusesInput, typ
 import { plural } from "../core/output.js";
 import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routePath, routePattern } from "../core/scope.js";
 import { isGraphQLRead } from "../core/graphql.js";
-import { isConnectRead } from "../core/rpc.js";
+import { isConnectRead, isEngineIoControlPost } from "../core/rpc.js";
 import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
 import { isUnreadApiCall } from "../findings/assertion.js";
 import { HELD_AFTER_DISMISS, type A11yViolation, type BrowserAction, type Candidate, type Capture, type FormRecord, type InputTarget, type Interactive, type Locator, type NetworkEvent, type PageRecord, type TestConfig, type Viewport } from "../core/types.js";
@@ -19,7 +19,7 @@ import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
 import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, syntheticValue, VARIANTS, type FormVariant } from "./forms.js";
 import { brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
-import { DESTRUCTIVE, isSafeToClick, isSafeToFollow, priorityOf } from "./priority.js";
+import { DESTRUCTIVE, isSafeForm, isSafeToClick, isSafeToFollow, priorityOf, unsafeFormMessage } from "./priority.js";
 import { BLOCKED_WRITE, CHECKS, checkOff, type CheckId, type Coverage } from "../core/coverage.js";
 import { checkVerifier, countText, dismissedCandidate, ENTER_TYPES, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
@@ -151,6 +151,8 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
   let stopped: string | undefined;
   // A menu in the site header shows on every page. It is opened once per run.
   const popupsOpened = new Set<string>();
+  // Global header/nav/aside/footer buttons and standalone inputs are tried once per auth state.
+  const chromeTried = new Set<string>();
   // The checks that add records of their own run once per route pattern.
   const checkedOnce = new Set<string>();
   const pagesPerRoute = new Map<string, { explored: number; created: boolean; logged: boolean }>();
@@ -323,10 +325,12 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         arrival: item.arrival,
         targets,
         popupsOpened,
+        chromeTried,
         signups,
         checkedOnce,
         account,
         onSignedIn: () => {
+          chromeTried.clear();
           for (const earlier of pages) {
             if (earlier.redirectedTo && inScope(earlier.redirectedTo, config.origin)) {
               visited.delete(earlier.url);
@@ -381,6 +385,8 @@ export interface PageInteraction {
   targets?: InputTarget[];
   /** The menus already opened in this run, so a menu on every page is opened once. */
   popupsOpened?: Set<string>;
+  /** Site-wide chrome buttons and standalone inputs already tried in the current auth state. */
+  chromeTried?: Set<string>;
   /** The addresses the run has registered. A form that registers one is noted here. */
   signups?: Signups;
   /** Checks that run once per route pattern in the whole run, by key: the delete check. */
@@ -403,8 +409,24 @@ interface PopupControl {
 
 /** The controls that open a menu, a popup, or a hover card: declared with ARIA, or with their own hover handler. */
 export function popupControls(buttons: Interactive[], targets: InputTarget[], allowWrites: boolean): PopupControl[] {
+  const safePopupButton = (button: Interactive): boolean => {
+    if (!button.popup || !isSafeToClick(button.name, allowWrites)) return false;
+    if (!button.submitForm) return true;
+    if (button.submitForm.fields.length > 0) return false;
+    return (
+      unsafeFormMessage(
+        {
+          action: button.submitForm.action,
+          stateChanging: button.submitForm.stateChanging,
+          fields: [],
+          submitLocator: { name: button.name },
+        },
+        allowWrites,
+      ) === undefined
+    );
+  };
   return [
-    ...buttons.filter((button) => button.popup && isSafeToClick(button.name, allowWrites)).map((button) => ({ name: button.name, locator: button.locator, via: "click" as const })),
+    ...buttons.filter(safePopupButton).map((button) => ({ name: button.name, locator: button.locator, via: "click" as const })),
     ...buttons.filter((button) => button.hover && !button.popup).map((button) => ({ name: button.name, locator: button.locator, via: "hover" as const })),
     ...targets.filter((target) => target.ownHover).map((target) => ({ name: target.name, locator: target.locator, via: "hover" as const })),
   ];
@@ -494,6 +516,32 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   };
   /** Why the action policy leaves a control alone. */
   const leftAlone = (name: string) => `does not click "${name}"${!config.allowWrites && isSafeToClick(name, true) ? " without --allow-writes" : ""}`;
+  /** Why the action policy leaves a form alone. */
+  const leftFormAlone = (form: Pick<FormRecord, "action" | "fields" | "submitLocator">) => {
+    const name = form.submitLocator?.name ?? "";
+    const label = name ? `"${name}"` : `the ${formLabel(form as FormRecord, pageUrl)}`;
+    return `does not click ${label}${!config.allowWrites && isSafeForm(form, true) ? " without --allow-writes" : ""}`;
+  };
+  const buttonForm = (button: Interactive) =>
+    button.submitForm
+      ? {
+          action: button.submitForm.action,
+          stateChanging: button.submitForm.stateChanging,
+          fields: button.submitForm.fields.map((field) => ({ ...field, required: false, locator: {} })),
+          submitLocator: { name: button.name },
+        }
+      : undefined;
+  const isSafeButton = (button: Interactive): boolean => {
+    if (!isSafeToClick(button.name, config.allowWrites)) return false;
+    const form = buttonForm(button);
+    return !form || unsafeFormMessage(form, config.allowWrites) === undefined;
+  };
+  const leftButtonAlone = (button: Interactive): string => {
+    const form = buttonForm(button);
+    if (form && !isSafeForm(form, config.allowWrites)) return leftFormAlone(form);
+    if (form && form.stateChanging && !config.allowWrites) return `does not click "${button.name}" without --allow-writes`;
+    return leftAlone(button.name);
+  };
   /** When the page no longer shows itself, as a signup page that sends a signed-in visitor on: where it sends the run, by route pattern, so one reason covers every record's page. */
   const elsewhere = () => (canonicalUrl(ctx.page.url()) !== pageUrl ? `${routePattern(pageUrl)} now sends the run on to ${routePattern(ctx.page.url())}` : undefined);
   const reportChecked = async (candidate: Candidate, verify: Verifier = checkVerifier(candidate)) => {
@@ -639,8 +687,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       for (const [check] of checks ? formChecks(form) : []) cover(check, `its submit ${BLOCKED_WRITE}`);
       return undefined;
     }
-    const submitName = form.submitLocator?.name ?? "";
-    const submitAllowed = Boolean(form.submitLocator) && (submitName === "" || isSafeToClick(submitName, config.allowWrites));
+    const submitAllowed = Boolean(form.submitLocator) && isSafeForm(form, config.allowWrites);
     const canSubmit = submitAllowed && (!form.stateChanging || config.allowWrites);
     const variants = canSubmit ? applicableVariants(form) : applicableVariants(form).slice(0, 1);
     // The steps of a submit of the valid values that the application accepted. A finding of another
@@ -717,7 +764,8 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         ctx.page.off("requestfailed", markDone);
       }
       const capture = ctx.flushCapture();
-      const isPendingWrite = (request: Request) => isWriteMethod(request.method()) && !isGraphQLRead(request) && !isConnectRead(request) && !done.has(request);
+      const isPendingWrite = (request: Request) =>
+        isWriteMethod(request.method()) && !isGraphQLRead(request) && !isConnectRead(request) && !isEngineIoControlPost(request) && !done.has(request);
       // A write still unanswered is not in the capture yet. Requests the next page sends as it loads do not count.
       const unansweredWrites = sent.filter(isPendingWrite).length;
       // The writes the application answered, then the ones still waiting for an answer, which the
@@ -751,7 +799,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const unsent = !form.submitLocator
       ? "the form has no submit button"
       : !submitAllowed
-        ? leftAlone(submitName)
+        ? leftFormAlone(form)
         : !canSubmit
           ? "needs --allow-writes to submit this form"
           : undefined;
@@ -823,13 +871,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       if (!canSubmit) {
         untested(ctx.flushCapture(), `filling the ${formLabel(form, pageUrl)}`);
         if (!submitAllowed && !checkOff("enter", config) && reveal.length === 0) {
-          if (await editProbe(ctx.page, form)) cover("lost-save", leftAlone(submitName));
-          else skipRows(leftAlone(submitName));
+          if (await editProbe(ctx.page, form)) cover("lost-save", leftFormAlone(form));
+          else skipRows(leftFormAlone(form));
         }
         needsReload = true;
         input.log(
           !submitAllowed
-            ? `skipped submitting the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)} (${leftAlone(submitName)})`
+            ? `skipped submitting the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)} (${leftFormAlone(form)})`
             : `skipped submitting the ${formLabel(form, pageUrl)} on ${routePath(pageUrl)} (use --allow-writes to submit state-changing forms)`,
         );
         break;
@@ -1134,8 +1182,12 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     for (const href of shownLinks) {
       if (isSafeToFollow(href, after.linkText.get(href) ?? "", config.allowWrites)) input.onDestination?.(href, after.linkText.get(href) ?? "");
     }
-    for (const item of items.filter((button) => !isSafeToClick(button.name, config.allowWrites))) unclicked(leftAlone(item.name));
-    const safeItems = items.filter((button) => isSafeToClick(button.name, config.allowWrites));
+    for (const item of items.filter((button) => Boolean(button.submitForm && button.submitForm.fields.length > 0))) {
+      unclicked(`"${item.name}" submits a form with fields`);
+    }
+    const clickableItems = items.filter((button) => !(button.submitForm && button.submitForm.fields.length > 0));
+    for (const item of clickableItems.filter((button) => !isSafeButton(button))) unclicked(leftButtonAlone(item));
+    const safeItems = clickableItems.filter(isSafeButton);
     if (safeItems.length > MAX_MENU_ITEMS) unclicked(`the items past the first ${MAX_MENU_ITEMS} in "${control.name}" were not clicked`);
     for (const item of safeItems.slice(0, MAX_MENU_ITEMS)) {
       stopped = budget();
@@ -1187,16 +1239,38 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     untested(ctx.flushCapture(), "closing a menu");
   }
 
-  if (record.buttons.length > MAX_BUTTONS_PER_PAGE) unclicked(`the page's buttons past the first ${MAX_BUTTONS_PER_PAGE} were not clicked`);
-  for (const button of record.buttons.slice(0, MAX_BUTTONS_PER_PAGE)) {
-    stopped = budget();
-    if (stopped) return stopped;
-    if (!isSafeToClick(button.name, config.allowWrites)) {
-      unclicked(leftAlone(button.name));
-      continue;
-    }
+  const seenPageButtons = new Set<string>();
+  const candidateButtons: Interactive[] = [];
+  for (const button of record.buttons) {
     // A menu button was opened above, with what is in its menu.
     if (opened.has(locatorKey(button.locator))) continue;
+    // Secondary submit buttons on a multi-field form (such as "Save draft") belong to the form and
+    // would submit blank fields if clicked directly by the crawler; keep them for agent listing and policy.
+    if (button.submitForm && button.submitForm.fields.length > 0) {
+      unclicked(`"${button.name}" submits a form with fields`);
+      continue;
+    }
+    const chromeKey = `button:${viewport}:${button.role}:${button.name}`;
+    if (button.chrome && input.chromeTried?.has(chromeKey)) {
+      unclicked(`site-wide "${button.name}" was already tried on another page`);
+      continue;
+    }
+    const samePageKey = `${button.chrome ? "chrome" : "main"}:${button.role}:${button.name}`;
+    if (seenPageButtons.has(samePageKey)) {
+      unclicked(`another "${button.name}" button on this page was already clicked`);
+      continue;
+    }
+    if (!isSafeButton(button)) {
+      unclicked(leftButtonAlone(button));
+      continue;
+    }
+    seenPageButtons.add(samePageKey);
+    candidateButtons.push(button);
+  }
+  if (candidateButtons.length > MAX_BUTTONS_PER_PAGE) unclicked(`the page's buttons past the first ${MAX_BUTTONS_PER_PAGE} were not clicked`);
+  for (const button of candidateButtons.slice(0, MAX_BUTTONS_PER_PAGE)) {
+    stopped = budget();
+    if (stopped) return stopped;
     if (needsReload) await reload();
     const action: BrowserAction = { kind: "click", locator: button.locator, description: `click "${button.name}"` };
     const stored = await storedBefore();
@@ -1212,6 +1286,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     count();
     const clickCapture = ctx.flushCapture();
     if (untested(clickCapture, action.description)) continue;
+    if (button.chrome) input.chromeTried?.add(`button:${viewport}:${button.role}:${button.name}`);
     if (await reportHeld(clickCapture, [...navigateSteps(pageUrl), action], button.name)) continue;
     const now = ctx.page.url();
     const navigatedAway = canonicalUrl(now) !== pageUrl && inScope(now, config.origin);
@@ -1346,7 +1421,13 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
   }
 
   // Single-line <input> controls outside a <form>, such as a search box or a quick-add field submitted with Enter.
-  const standaloneInputs = (input.targets ?? []).filter((target) => target.editable && target.inputType && ENTER_TYPES.has(target.inputType));
+  const standaloneInputs = (input.targets ?? []).filter(
+    (target) =>
+      target.editable &&
+      target.inputType &&
+      ENTER_TYPES.has(target.inputType) &&
+      !(target.chrome && input.chromeTried?.has(`input:${viewport}:${target.inputType}:${target.name}`)),
+  );
   if (standaloneInputs.length > MAX_STANDALONE_INPUTS_PER_PAGE) {
     unclicked(`the standalone text fields past the first ${MAX_STANDALONE_INPUTS_PER_PAGE} were not submitted`);
   }
@@ -1397,6 +1478,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       input.coverage.blockedForms.add(blockedKey);
       continue;
     }
+    if (target.chrome) input.chromeTried?.add(`input:${viewport}:${target.inputType}:${target.name}`);
     const steps = [...navigateSteps(pageUrl), fill, press];
     input.signups?.submitted(steps, { accepted: submitAccepted(enterCapture, config.origin), signedIn: false });
     if (await reportHeld(enterCapture, steps, target.name)) continue;
@@ -1452,23 +1534,27 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
     const seen = new Set<string>();
     const once = (key: string) => !seen.has(key) && Boolean(seen.add(key));
     const buttonForms = now.forms.filter((form) => form.fields.length === 0 && form.submitLocator?.name);
-    for (const form of buttonForms) if (!isSafeToClick(form.submitLocator?.name ?? "", config.allowWrites)) unclicked(leftAlone(form.submitLocator?.name ?? ""));
-    const oneButtonForms = buttonForms.filter((form) => isSafeToClick(form.submitLocator?.name ?? "", config.allowWrites));
+    for (const form of buttonForms) if (!isSafeForm(form, config.allowWrites)) unclicked(leftFormAlone(form));
+    const oneButtonForms = buttonForms.filter((form) => isSafeForm(form, config.allowWrites));
     const skipped = oneButtonForms.filter((form) => form.stateChanging && !config.allowWrites);
     if (skipped.length > 0) {
       input.log(`skipped ${[...new Set(skipped.map((form) => `"${form.submitLocator?.name}"`))].join(", ")} on ${routePath(pageUrl)} (use --allow-writes to submit state-changing forms)`);
       for (const form of skipped) unclicked(`does not submit "${form.submitLocator?.name}" without --allow-writes`);
     }
     const atLoad = new Set(record.buttons.map((button) => locatorKey(button.locator)));
-    const newButtons = submitted ? now.buttons.filter((button) => !atLoad.has(locatorKey(button.locator))) : [];
-    for (const button of newButtons) if (!isSafeToClick(button.name, config.allowWrites)) unclicked(leftAlone(button.name));
+    const addedButtons = submitted ? now.buttons.filter((button) => !atLoad.has(locatorKey(button.locator))) : [];
+    for (const button of addedButtons) {
+      if (button.submitForm && button.submitForm.fields.length > 0) unclicked(`"${button.name}" submits a form with fields`);
+    }
+    const newButtons = addedButtons.filter((button) => !(button.submitForm && button.submitForm.fields.length > 0));
+    for (const button of newButtons) if (!isSafeButton(button)) unclicked(leftButtonAlone(button));
     const controls: Array<{ name: string; locator: Locator }> = [
       // The same action on every row of a list is tried once.
       ...oneButtonForms
         .filter((form) => !skipped.includes(form) && once(`${form.method} ${actionPattern(form.action)} ${form.submitLocator?.name}`))
         .map((form) => ({ name: form.submitLocator?.name ?? "", locator: form.submitLocator ?? {} })),
       ...newButtons
-        .filter((button) => isSafeToClick(button.name, config.allowWrites) && once(`${button.role} ${button.name}`))
+        .filter((button) => isSafeButton(button) && once(`${button.role} ${button.name}`))
         .map((button) => ({ name: button.name, locator: button.locator })),
     ]
       // What changes the page most goes last: Archive after Mark done.

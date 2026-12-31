@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ElementLists, LIST_LINKS } from "../../src/agent/elements.js";
+import { reviewFailures, summarizeCapture } from "../../src/agent/session.js";
 import type { Discovery } from "../../src/explorer/discover.js";
 
 const origin = "http://app.test";
@@ -88,5 +89,53 @@ describe("ElementLists", () => {
     const lists = new ElementLists();
     const listed = lists.list(`${origin}/`, page([], ["Delete project", "Save"]), 1, new Set(), {}, false).data as unknown as Listed;
     expect(listed.buttons.map((button) => button.text)).toEqual(["Save", "Delete project"]);
+  });
+
+  it("carries form-with-fields metadata on secondary submit buttons and excludes Engine.IO 400s from reviewFailures", () => {
+    const lists = new ElementLists();
+    const listed = lists.list(
+      `${origin}/`,
+      page([], [], {
+        buttons: [
+          {
+            role: "button",
+            name: "Save draft",
+            locator: { role: "button", name: "Save draft" },
+            submitForm: { action: `${origin}/api/draft`, stateChanging: true, fields: [{ name: "title", type: "text", label: "Title" }] },
+          },
+          {
+            role: "button",
+            name: "Sync",
+            locator: { role: "button", name: "Sync" },
+            submitForm: { action: `${origin}/api/sync`, stateChanging: true, fields: [] },
+          },
+        ],
+      }),
+      1,
+      new Set(),
+      {},
+      true,
+    );
+    expect(listed.refs.get("b1")?.submitsFormWithFields).toBe(true);
+    expect(listed.refs.get("b1")?.submitsStateChangingForm).toBe(true);
+    expect(listed.refs.get("b2")?.submitsFormWithFields).toBeUndefined();
+    expect(listed.refs.get("b2")?.submitsStateChangingForm).toBe(true);
+
+    const capture = {
+      pageErrors: [],
+      consoleErrors: [],
+      navigations: [],
+      network: [
+        { method: "POST", url: `${origin}/socket.io/?EIO=4&transport=polling&sid=abc`, status: 400, resourceType: "fetch", rpcRead: true, engineIoControl: true },
+        { method: "POST", url: `${origin}/socket.io/?EIO=4&transport=polling&sid=abc`, status: 500, resourceType: "fetch", rpcRead: true, engineIoControl: true },
+        { method: "POST", url: `${origin}/memos.api.MemoService/ListMemos`, status: 400, resourceType: "fetch", rpcRead: true },
+      ],
+    };
+    const expectedFailures = [
+      "POST /socket.io/?EIO=4&transport=polling&sid=[redacted] → 500",
+      "POST /memos.api.MemoService/ListMemos → 400",
+    ];
+    expect(reviewFailures(capture, origin).network_failures).toEqual(expectedFailures);
+    expect(summarizeCapture(capture, origin).network_failures).toEqual(expectedFailures);
   });
 });

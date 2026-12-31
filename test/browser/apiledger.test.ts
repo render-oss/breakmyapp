@@ -463,8 +463,8 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
           : "<p>About page</p>";
       response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       response.end(`<!doctype html><html lang="en"><head><title>${title}</title></head><body>
-        <header><nav><a href="/">Home</a> <a href="/about">About</a></nav><input id="jump" type="text" aria-label="Jump to project"></header>
-        <main><h1>${title}</h1>${extra}</main>
+        <header><nav><a href="/">Home</a> <a href="/about">About</a></nav></header>
+        <main><div class="toolbar"><input id="jump" type="text" aria-label="Jump to project"></div><h1>${title}</h1>${extra}</main>
         <script src="/app.js"></script>
       </body></html>`);
     });
@@ -545,7 +545,7 @@ describe("shared-handler deduplication, WebSocket 429 rate limits, and ConnectRP
     if (certDir) rmSync(certDir, { recursive: true, force: true });
   });
 
-  it("folds shared-header exceptions across routes and excludes ConnectRPC reads from writes.json", async () => {
+  it("folds shared-toolbar exceptions across routes and excludes ConnectRPC reads from writes.json", async () => {
     const run = await runAgainst(`${baseUrl}/`, { allowWrites: true, viewport: "desktop" });
     const confirmed = run.findings.filter((finding) => finding.status === "confirmed");
     expect(confirmed, run.log).toHaveLength(1);
