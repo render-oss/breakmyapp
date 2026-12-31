@@ -164,8 +164,10 @@ describe("tool definitions", () => {
     }
     const schema = toolJsonSchema(TOOLS.find((tool) => tool.name === "propose_bug")!);
     expect(schema.type).toBe("object");
-    expect((schema.properties as Record<string, unknown>).impact).toBeDefined();
-    expect((schema.properties as Record<string, unknown>).why_expected).toBeDefined();
+    const props = schema.properties as Record<string, { enum?: string[] }>;
+    expect(props.impact).toBeDefined();
+    expect(props.why_expected).toBeDefined();
+    expect(props.basis?.enum).toEqual(["page_text", "brief", "convention", "other_page"]);
     expect(schema.required).toEqual(expect.arrayContaining(["impact", "why_expected", "basis"]));
   });
 });

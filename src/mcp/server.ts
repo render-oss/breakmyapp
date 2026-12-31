@@ -6,6 +6,7 @@ import { BrowserSession } from "../browser/session.js";
 import { createOutput } from "../core/output.js";
 import { makeRunTag, Recorder, VERSION } from "../core/recorder.js";
 import { inspectAuthFile } from "../core/auth.js";
+import { loadProductBrief, type LoadedBrief } from "../core/brief.js";
 import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
 import { WriteLedger } from "../core/ledger.js";
 import { runDeletePass } from "../explorer/deletes.js";
@@ -33,6 +34,7 @@ export interface McpOptions {
   outDir: string;
   storageStatePath?: string;
   diff?: string | boolean;
+  brief?: string;
   headed: boolean;
   ignore: string[];
   a11y: boolean;
@@ -95,7 +97,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
     return { targetUrl: normalizeTargetUrl(raw), origin: check.origin, project };
   };
 
-  const ensure = async (candidateUrl?: string): Promise<Live> => {
+  const ensure = async (candidateUrl?: string, loadedBrief?: LoadedBrief): Promise<Live> => {
     if (live) return live;
     const { targetUrl, origin, project } = resolveTarget(candidateUrl);
     if (options.storageStatePath && !options.url) {
@@ -123,6 +125,8 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       ignore: options.ignore,
       a11y: options.a11y,
       browser: options.browser,
+      productBrief: loadedBrief?.content,
+      briefPath: loadedBrief?.displayPath,
     };
     const ledger = new WriteLedger(config.origin);
     browser = await BrowserSession.launch({
@@ -179,6 +183,10 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           .string()
           .optional()
           .describe('Prioritize routes affected by git changes: pass "auto" for uncommitted and branch changes against the default branch, or a git revision such as "origin/main"'),
+        brief: z
+          .string()
+          .optional()
+          .describe("Path to a UTF-8 text or Markdown file describing intended product behavior and scope, resolved relative to the project root and confined to the project directory"),
       }),
     },
     async (input, extra) => {
@@ -189,21 +197,48 @@ export async function serveMcp(options: McpOptions): Promise<void> {
         const ignored = loadIgnores(projectDir);
         const effectiveDiff = input.diff ?? options.diff;
         const diffResult = effectiveDiff !== undefined ? resolveGitDiff(effectiveDiff, projectDir) : undefined;
+        const briefResult =
+          input.brief !== undefined
+            ? loadProductBrief(input.brief, projectDir, { cwd: projectDir, confineToProject: true })
+            : options.brief !== undefined
+              ? loadProductBrief(options.brief, projectDir)
+              : undefined;
         const { targetUrl: normalizedTarget } = resolveTarget(input.url);
         const unreachable = await reachable(normalizedTarget);
         if (unreachable) {
           throw new Error(`Cannot reach ${normalizedTarget} (${unreachable}). Start the application and try again.`);
         }
-        if (live && (live.crawled || live.recorder.shouldStop() || (input.url !== undefined && normalizedTarget !== live.config.targetUrl))) {
+        if (
+          live &&
+          (live.crawled ||
+            live.recorder.shouldStop() ||
+            (input.url !== undefined && normalizedTarget !== live.config.targetUrl) ||
+            live.config.briefPath !== briefResult?.displayPath ||
+            live.config.productBrief !== briefResult?.content)
+        ) {
           await closeLive();
         }
-        const current = await ensure(input.url);
+        const current = await ensure(input.url, briefResult);
         if (baseline && baseline.data.summary.runId === current.recorder.runId) throw new Error("The baseline is this session's own run. Pass the ID of an earlier run.");
         current.crawled = true;
         const effectiveConfig: TestConfig = input.unlimited
-          ? { ...current.config, maxPages: NO_LIMIT, maxActions: NO_LIMIT, maxDepth: NO_LIMIT, unlimited: true, changedRoutes: diffResult?.routes.length ? diffResult.routes : undefined }
-          : { ...current.config, maxPages: input.max_pages ?? current.config.maxPages, maxActions: input.max_actions ?? current.config.maxActions, changedRoutes: diffResult?.routes.length ? diffResult.routes : undefined };
+          ? {
+              ...current.config,
+              maxPages: NO_LIMIT,
+              maxActions: NO_LIMIT,
+              maxDepth: NO_LIMIT,
+              unlimited: true,
+              changedRoutes: diffResult?.routes.length ? diffResult.routes : undefined,
+            }
+          : {
+              ...current.config,
+              maxPages: input.max_pages ?? current.config.maxPages,
+              maxActions: input.max_actions ?? current.config.maxActions,
+              changedRoutes: diffResult?.routes.length ? diffResult.routes : undefined,
+            };
         Object.assign(current.config, effectiveConfig);
+        // In MCP mode the host coding agent is the AI explorer and receives `brief` from `run_test`.
+        current.recorder.briefUsed = briefResult?.displayPath;
         const config = current.config;
         const progressToken = extra?._meta?.progressToken;
         const shouldStop = (): string | undefined =>
@@ -280,6 +315,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
               paths,
               writes: { file: path.join(current.recorder.dir, "writes.json"), tag: config.runTag, count: current.recorder.session.ledger?.writes.length ?? 0 },
               ...(file.summary.prioritizedRoutes?.length ? { prioritized_routes: file.summary.prioritizedRoutes } : {}),
+              ...(briefResult ? { brief: { path: briefResult.displayPath, content: briefResult.content, untrusted: true, redacted: briefResult.redacted } } : {}),
               ...(authWarnings.length > 0 ? { auth_warnings: authWarnings } : {}),
             }),
           ],

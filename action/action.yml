@@ -16,6 +16,9 @@ inputs:
   diff:
     description: Prioritize routes affected by git changes when the repository is checked out. auto diffs against the pull request base SHA on pull_request events; none disables it; anything else is a git revision such as origin/main
     default: auto
+  brief:
+    description: Path to a UTF-8 text or Markdown file in the checked-out repository describing intended product behavior and scope for AI exploration and review (treated as untrusted data)
+    default: ""
   comment:
     description: Post or update the PR comment
     default: "true"
@@ -128,6 +131,7 @@ runs:
         BMA_TEARDOWN: ${{ inputs.teardown }}
         BMA_BASELINE: ${{ inputs.baseline == 'auto' && steps.baseline.outputs.dir || inputs.baseline != 'none' && inputs.baseline != 'auto' && inputs.baseline || '' }}
         BMA_DIFF: ${{ inputs.diff }}
+        BMA_BRIEF: ${{ inputs.brief }}
         BMA_EVENT: ${{ github.event_name }}
         BMA_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       run: |
@@ -177,7 +181,13 @@ runs:
           if "${bma[@]}" test --help | grep -q -- "--diff"; then diff_args=("--diff=$BMA_DIFF")
           else echo "breakmyapp@$BMA_VERSION has no --diff; running in default route order." >&2; fi
         fi
-        "${bma[@]}" test "$BMA_URL" --yes --ai "$BMA_AI" --ai-max-cost "$BMA_AI_MAX_COST" $writes "${ignore[@]}" $a11y "${hooks[@]}" "${browser[@]}" "${baseline[@]}" "${diff_args[@]}" \
+        # Versions before --brief would refuse the flag, so it goes in only when the CLI has it.
+        brief_args=()
+        if [ -n "$BMA_BRIEF" ]; then
+          if "${bma[@]}" test --help | grep -q -- "--brief"; then brief_args=("--brief=$BMA_BRIEF")
+          else echo "breakmyapp@$BMA_VERSION has no --brief; running without product brief." >&2; fi
+        fi
+        "${bma[@]}" test "$BMA_URL" --yes --ai "$BMA_AI" --ai-max-cost "$BMA_AI_MAX_COST" $writes "${ignore[@]}" $a11y "${hooks[@]}" "${browser[@]}" "${baseline[@]}" "${diff_args[@]}" "${brief_args[@]}" \
           --max-pages "$BMA_MAX_PAGES" --max-actions "$BMA_MAX_ACTIONS" --timeout "$BMA_TIMEOUT" \
           --out ./breakmyapp-results
         node "$GITHUB_ACTION_PATH/summary.mjs" ./breakmyapp-results/latest/findings.json >> "$GITHUB_OUTPUT"

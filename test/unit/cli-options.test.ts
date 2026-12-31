@@ -238,3 +238,47 @@ describe("--diff CLI validation", () => {
     expect(badMcpRef.stderr).toContain("could not resolve git revision");
   });
 });
+
+describe("--brief CLI validation", () => {
+  it("exposes --brief on test and mcp, preserves positional <url> with --diff, and rejects invalid brief files with exit 2", async () => {
+    const program = buildProgram();
+    const help = (name: string) => program.commands.find((command) => command.name() === name)!.helpInformation();
+    expect(help("test")).toContain("--brief");
+    expect(help("mcp")).toContain("--brief");
+
+    const dir = mkdtempSync(path.join(os.tmpdir(), "bma-cli-brief-"));
+    const validBrief = path.join(dir, "spec.md");
+    writeFileSync(validBrief, "Pricing CTAs lead to signup.\n", "utf8");
+
+    // Passing --brief before --diff <url> must still preserve <url> as the positional argument.
+    const withDiffBeforeUrl = await run(["test", "--brief", validBrief, "--diff", "http://127.0.0.1:9"]);
+    expect(withDiffBeforeUrl.exit).toBe(2);
+    expect(withDiffBeforeUrl.stderr).toContain("Cannot reach http://127.0.0.1:9/");
+
+    const missing = await run(["test", "http://127.0.0.1:9", "--brief", path.join(dir, "nope.md")]);
+    expect(missing.exit).toBe(2);
+    expect(missing.stderr).toContain("Product brief not found");
+
+    const empty = path.join(dir, "empty.md");
+    writeFileSync(empty, "   \n", "utf8");
+    const emptyRes = await run(["test", "http://127.0.0.1:9", "--brief", empty]);
+    expect(emptyRes.exit).toBe(2);
+    expect(emptyRes.stderr).toContain("is empty");
+
+    const binary = path.join(dir, "bin.md");
+    writeFileSync(binary, Buffer.from([0x41, 0x00, 0x42]));
+    const binaryRes = await run(["test", "http://127.0.0.1:9", "--brief", binary]);
+    expect(binaryRes.exit).toBe(2);
+    expect(binaryRes.stderr).toContain("not valid UTF-8 text");
+
+    const huge = path.join(dir, "huge.md");
+    writeFileSync(huge, "x".repeat(32_001), "utf8");
+    const hugeRes = await run(["test", "http://127.0.0.1:9", "--brief", huge]);
+    expect(hugeRes.exit).toBe(2);
+    expect(hugeRes.stderr).toContain("max 32,000");
+
+    const badMcp = await run(["mcp", "--brief", path.join(dir, "nope.md")]);
+    expect(badMcp.exit).toBe(2);
+    expect(badMcp.stderr).toContain("Product brief not found");
+  });
+});

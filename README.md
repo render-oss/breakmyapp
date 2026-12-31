@@ -134,7 +134,8 @@ trace:
   step, a step that could not run again, and a failure that did not come back
   each say so, which tells you whether to rerun or dismiss it.
 - **Why this is a bug.** One sentence on why the expected behavior is right,
-  and what it rests on: text on the page, a convention such as HTML
+  and what it rests on: text on the page, an explicit requirement in `--brief`
+  when provided, a convention such as HTML
   validation, or another page of the same app that behaves differently. The
   AI agent must give one with every hypothesis; a crawler finding carries the
   rule of its check.
@@ -153,7 +154,7 @@ severity follows from it; the crawler's checks use the same rules.
 | --- | --- | --- |
 | Data loss | critical | Saved data the user did not ask to remove is lost, changed, or shown to someone who should not see it, such as a form that says it saved and shows the old value after a reload (intentional deletion without confirmation or undo is not data loss unless the page promises it). |
 | Blocked task | high | A main task cannot be finished, or the app does something the user did not ask for: a page or request fails, a save is refused, a dismissed confirm dialog goes ahead. |
-| Wrong information | medium | The page shows a wrong value, total, date, or message, or a secondary feature misbehaves, such as a form that accepts an invalid email address or a control a phone cannot reach. |
+| Wrong information | medium | The page shows a wrong value, total, date, or message, or a secondary link or feature misbehaves without blocking a main task, such as a form that accepts an invalid email address, a link that opens the wrong working page, or a control a phone cannot reach. |
 | Cosmetic | low | A minor problem that changes nothing the user learns or can do, such as a console error with no visible effect or a third-party script that fails. |
 
 To disagree with a severity, point at the rule. To leave a finding out
@@ -357,7 +358,7 @@ and the action tested nothing.
 npx breakmyapp mcp --url http://localhost:3000 --allow-writes   # or omit --url and pass a full URL to run_test
 ```
 
-`breakmyapp mcp` takes `--allow-deletes`, `--auth <file>`, and `--diff [base]` too (`run_test` also accepts `diff: "auto"` or a git revision and returns `prioritized_routes`), keeps a `writes.json` ledger in
+`breakmyapp mcp` takes `--allow-deletes`, `--auth <file>`, `--diff [base]`, and `--brief <file>` too (`mcp --brief` resolves from the current working directory and delivers the brief on `run_test`, which starts a fresh session if toolbox tools were called first; `run_test` also accepts `diff: "auto"` or a git revision and a `brief` path resolved relative to the project root and confined to the project directory, returning `prioritized_routes` and the redacted `brief`), keeps a `writes.json` ledger in
 its run folder, and needs `writeOrigins` for a remote origin with
 `--allow-writes`, as `test` does. It has no `--setup` or `--teardown`: the
 session lasts as long as your agent, so create and remove the test account
@@ -382,10 +383,14 @@ its findings live like any other.
 
 The agent uses two models. The exploring model drives the browser on every
 step, so it is a cheap one: `claude-haiku-5-5` for Anthropic and `gpt-6-luna`
-for OpenAI. The reviewing model gets one call for each `propose_bug`, with the
+for OpenAI. Pass `--brief <file>` with a UTF-8 text or Markdown specification
+(up to 32,000 characters, fenced as untrusted data with best-effort secret
+redaction; do not put live credentials in a brief) so the
+explorer, page surveyor, and reviewer can check explicit product requirements
+and avoid reporting behavior the brief specifies as intended. The reviewing model gets one call for each `propose_bug`, with the
 hypothesis, the steps, the page text, and the console and network failures. It
 rejects a weak hypothesis before a replay is spent, such as one whose
-`why_expected` rests on no text on the page, convention, or other page of the
+`why_expected` rests on no text on the page, product brief requirement, convention, or other page of the
 app, and it sharpens the assertion, for example to the exact error text on the
 page, and corrects the impact by the [severity rubric](#severity). The first time the
 agent opens a page, at most 20 pages per run, the reviewing model also reads
@@ -564,6 +569,7 @@ Flags for `test`:
 | `--out <dir>` | ./breakmyapp-results | Output directory |
 | `--baseline <run>` | | Compare with an earlier run: `latest`, a run ID, a run folder, or a `findings.json`. See [Compare with an earlier run](#compare-with-an-earlier-run) |
 | `--diff [base]` | off | Prioritize discovered routes affected by git changes (defaults to uncommitted and branch changes against the default branch, or pass a git revision such as `origin/main`). Also prioritizes matching routes in the mobile subset and AI exploration without inventing unlinked URLs |
+| `--brief <file>` | off | UTF-8 text or Markdown file (up to 32,000 characters) describing intended product behavior and scope for AI exploration and review (redacted and treated as untrusted data; ignored with a warning when no AI provider runs) |
 | `--json` | off | Print `findings.json` to stdout when done |
 | `--headed` | off | Show the browser |
 | `--yes` | off | Accept the authorization prompt for a remote origin, for CI |

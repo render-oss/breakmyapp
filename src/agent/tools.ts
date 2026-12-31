@@ -142,9 +142,11 @@ export const TOOLS: ToolDef[] = [
         .min(10)
         .max(400)
         .describe(
-          "One sentence on why the expected behavior is right, naming what it rests on: text on the page that promises it (the field says 'Max 50 characters'), a convention users rely on (a date field rejects Feb 30, a total equals the sum of its rows, Cancel changes nothing), or another page of the same app that behaves differently (Edit project keeps the name; Edit task drops it). Not 'it should work'.",
+          "One sentence on why the expected behavior is right, naming what it rests on: text on the page that promises it (the field says 'Max 50 characters'), an explicit requirement in the product brief (only when --brief was given), a convention users rely on (a date field rejects Feb 30, a total equals the sum of its rows, Cancel changes nothing), or another page of the same app that behaves differently (Edit project keeps the name; Edit task drops it). Not 'it should work'.",
         ),
-      basis: z.enum(["page_text", "convention", "other_page"]).describe("What why_expected rests on: page_text, convention, or other_page"),
+      basis: z
+        .enum(["page_text", "brief", "convention", "other_page"])
+        .describe("What why_expected rests on: page_text, brief (only when a product brief was provided), convention, or other_page"),
       actual: z.string().min(4).max(500),
       description: z.string().max(1500).default(""),
       visible_text: z.string().max(300).optional().describe("Exact text that appears on the page, in its title, or as a field value, only when the bug occurs, never a heading or other content that a working page also shows. Reproduction replays every step since the sequence started, including a reload, then looks for this text."),

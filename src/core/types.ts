@@ -40,6 +40,10 @@ export interface TestConfig {
   projectDir?: string;
   /** Routes prioritized from --diff git changes. */
   changedRoutes?: ChangedRoute[];
+  /** Redacted text of the --brief product specification, treated as untrusted product context. */
+  productBrief?: string;
+  /** Project-relative path or filename of --brief, recorded in summary.brief when evaluated. */
+  briefPath?: string;
 }
 
 export type ActionKind = "navigate" | "click" | "fill" | "select" | "submit" | "hover" | "press" | "scroll" | "drag" | "upload" | "dialog";
@@ -377,8 +381,8 @@ export interface Finding {
  */
 export type Impact = "data_loss" | "blocked_task" | "wrong_information" | "cosmetic";
 
-/** What the expected behavior rests on: text on the page, a convention such as HTML validation, or another page of the same app. */
-export type RationaleBasis = "page_text" | "convention" | "other_page";
+/** What the expected behavior rests on: text on the page, an explicit requirement in --brief, a convention such as HTML validation, or another page of the same app. */
+export type RationaleBasis = "page_text" | "brief" | "convention" | "other_page";
 
 export interface Rationale {
   basis: RationaleBasis;
@@ -533,4 +537,6 @@ export interface RunSummary {
   projectDir?: string;
   /** With --diff: URL route patterns inferred from git diff and prioritized during the crawl and mobile pass. */
   prioritizedRoutes?: string[];
+  /** With --brief: project-relative path (or filename) of the product brief evaluated in this run. */
+  brief?: string;
 }
