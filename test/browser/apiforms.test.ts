@@ -28,6 +28,9 @@ describe("form and dialog checks against the application's API on another origin
     const accounts = new Set<string>();
     let settingsName = "Ada";
     let nextTaskId = 1;
+    let tasksVersion = 0;
+    let inFlightTaskPosts = 0;
+    let releaseFirstTaskPost: (() => void) | undefined;
     let tasks: Array<{ id: number; title: string; due: string }> = [];
     let lockedItems: Array<{ id: number; label: string }> = [];
 
@@ -126,7 +129,12 @@ document.getElementById("newsletter-form").addEventListener("submit", async (e) 
 </form>
 <ul id="task-list">${tasks.map((t) => `<li class="task-row"><span>${esc(t.title)}</span> <span>${esc(t.due)}</span> <button type="button" data-id="${t.id}">Delete</button></li>`).join("")}</ul>
 <script>
-async function renderTasks(list) {
+let renderedTaskVersion = ${tasksVersion};
+async function renderTasks(list, version) {
+  if (typeof version === "number") {
+    if (version < renderedTaskVersion) return;
+    renderedTaskVersion = version;
+  }
   const ul = document.getElementById("task-list");
   ul.innerHTML = list.map((t) => '<li class="task-row"><span>' + t.title.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</span> <span>' + t.due + '</span> <button type="button" data-id="' + t.id + '">Delete</button></li>').join("");
 }
@@ -137,7 +145,7 @@ async function addTask() {
   const r = await fetch("${apiOrigin}/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, due }) });
   if (r.ok) {
     const data = await r.json();
-    await renderTasks(data.tasks);
+    await renderTasks(data.tasks, data.version);
   }
 }
 document.getElementById("title").addEventListener("keydown", (e) => {
@@ -154,7 +162,7 @@ document.getElementById("task-list").addEventListener("click", async (e) => {
   const r = await fetch("${apiOrigin}/tasks/" + btn.getAttribute("data-id"), { method: "DELETE" });
   if (r.ok) {
     const data = await r.json();
-    await renderTasks(data.tasks);
+    await renderTasks(data.tasks, data.version);
   }
 });
 </script>`,
@@ -359,13 +367,36 @@ fetch("${apiOrigin}/spa-report").catch(() => {});
         }
         const task = { id: nextTaskId++, title: String(body.title ?? ""), due };
         tasks.push(task);
-        return json(201, { id: task.id, tasks });
+        const version = ++tasksVersion;
+        const snapshot = [...tasks];
+        const order = ++inFlightTaskPosts;
+        try {
+          if (order === 1) {
+            // Hold the first of concurrent POST /tasks responses until the second flushes (with a
+            // short 60 ms fallback bound for single non-concurrent button submits) so out-of-order
+            // response delivery is exercised when Enter double-POSTs overlap.
+            await new Promise<void>((resolve) => {
+              const done = () => {
+                clearTimeout(timer);
+                if (releaseFirstTaskPost === done) releaseFirstTaskPost = undefined;
+                resolve();
+              };
+              const timer = setTimeout(done, 60);
+              releaseFirstTaskPost = done;
+            });
+            return json(201, { id: task.id, version, tasks: snapshot });
+          }
+          res.once("finish", () => releaseFirstTaskPost?.());
+          return json(201, { id: task.id, version, tasks: snapshot });
+        } finally {
+          inFlightTaskPosts--;
+        }
       }
       if (url.pathname.startsWith("/tasks/") && req.method === "DELETE") {
         const targetId = Number(url.pathname.slice("/tasks/".length));
         if (fixed) tasks = tasks.filter((t) => t.id !== targetId);
         else if (tasks.length > 0) tasks = tasks.slice(0, -1);
-        return json(200, { tasks });
+        return json(200, { version: ++tasksVersion, tasks: [...tasks] });
       }
       if (url.pathname === "/locked-items" && req.method === "POST") {
         const body = JSON.parse(raw || "{}") as { label?: string };

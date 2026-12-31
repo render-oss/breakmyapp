@@ -49,8 +49,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
 
-  # The browser tests, six shards per engine (see browser-tests.yml). A file runs serially within
-  # its shard, as before. Chromium runs whenever the tests do; Firefox and WebKit skip unit-test-only changes.
+  # The browser tests, ten shards per engine (see browser-tests.yml). A file runs serially within
+  # its shard, as before. Chromium runs whenever the tests do; Firefox and WebKit skip changes
+  # outside engine-dependent code and browser tests.
   chromium:
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.test == 'true') }}
