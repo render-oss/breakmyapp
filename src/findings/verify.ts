@@ -1,14 +1,18 @@
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { BrowserSession } from "../browser/session.js";
-import { performStepAt, type NavigationResult } from "../browser/actions.js";
-import type { BrowserAction, Finding } from "../core/types.js";
-import { baselineOf, checksOf, describeAssertion, inspect, lastActionIndex, movedRequest, rateLimitedRequest, retarget, retargetAssertion, throttledDocument, unreadRequest, type Baseline } from "./assertion.js";
+import { navigate, performStepAt, type NavigationResult } from "../browser/actions.js";
+import type { BrowserAction, Capture, Finding } from "../core/types.js";
+import { baselineOf, checksOf, deniedRequest, describeAssertion, inspect, lastActionIndex, movedRequest, rateLimitedRequest, retarget, retargetAssertion, throttledDocument, unreadRequest, type Baseline } from "./assertion.js";
 import { replayValues } from "./identity.js";
 import { LATE_ERROR_GRACE_MS } from "./reproduce.js";
-import { canonicalUrl, routePath } from "../core/scope.js";
+import { canonicalUrl, inScope, originOf, routePath, routePattern } from "../core/scope.js";
 import { BLOCKED_WRITE } from "../core/coverage.js";
 import type { WriteFlags } from "../core/config.js";
+import { loginCommandHint } from "../core/auth.js";
+import { discover } from "../explorer/discover.js";
+import { hasSignInForm } from "../explorer/priority.js";
+import { redactString } from "./redact.js";
 
 export type VerifyStatus = "fixed" | "broken" | "steps_failed" | "no_check";
 
@@ -30,6 +34,8 @@ export interface VerifyOptions {
    * saved no cookies of its own. A finding seen behind a login replays on the login page without it.
    */
   storageStatePath?: string;
+  /** True when storageStatePath came from --setup rather than --auth. */
+  authFromSetup?: boolean;
   /**
    * Block the writes a run with these flags blocks (WritePolicy). Steps that send one check nothing:
    * the result is steps_failed. Without it, every write goes through.
@@ -77,6 +83,23 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
   const loadErrors = new Set(checksOf(saved).flatMap((item) => (item.kind === "http_status" ? [item.value] : [])));
   const split = lastActionIndex(steps);
   const stateFile = finding.reproduction.storageState ? path.join(runDir, finding.reproduction.storageState) : undefined;
+  const usingAuthFile = !(stateFile && existsSync(stateFile)) && options.storageStatePath !== undefined;
+  const httpChecks = checksOf(saved).filter((item) => item.kind === "http_status");
+  const expectsAuthError = httpChecks.some((item) => item.value === "401" || item.value === "403");
+  const expectsSuccessStatus = httpChecks.some((item) => {
+    const code = Number(item.value);
+    return Number.isFinite(code) && code < 400;
+  });
+  const findingTargetUrl = retarget(finding.url, from, to);
+  const recordedFirstNav = finding.reproduction.firstNavLanded ? retarget(finding.reproduction.firstNavLanded, from, to) : undefined;
+  const expectedOpeningRoute = recordedFirstNav ?? findingTargetUrl;
+  const sameOriginRoute = (a: string, b: string): boolean => {
+    try {
+      return originOf(a) === originOf(b) && routePattern(a) === routePattern(b);
+    } catch {
+      return false;
+    }
+  };
   // Where the steps end for a visitor without the saved cookies. Ending there means the cookies no longer sign in.
   const signedOut = stateFile && finding.reproduction.signedOutUrl ? retarget(finding.reproduction.signedOutUrl, from, to) : undefined;
   const sessionLost = (url: string): VerifyResult | undefined => {
@@ -84,8 +107,72 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     return {
       status: "steps_failed",
       exitCode: 2,
-      message: `${finding.id} cannot be checked: the cookies saved with it no longer sign in. The replay ended on ${routePath(url)}, where a visitor who is not signed in ends up. The session expired or the database was reset. Run "breakmyapp test" again to record the finding with a live session.`,
+      message: `${finding.id} cannot be checked: the cookies saved with it no longer sign in. The replay ended on ${redactString(routePath(url))}, where a visitor who is not signed in ends up. The session expired or the database was reset. Run "breakmyapp test" again to record the finding with a live session.`,
     };
+  };
+  let reachedFindingRoute = false;
+  let openingStayedUrl: string | undefined;
+  let redirectedFrom: string | undefined;
+  let redirectedTo: string | undefined;
+  const authDeniedResult = (reason: string): VerifyResult => {
+    const source = options.authFromSetup ? "from --setup" : `in ${options.storageStatePath}`;
+    const guidance = options.authFromSetup
+      ? "Check that --setup writes a valid signed-in storage state to $BREAKMYAPP_STORAGE_STATE."
+      : `Run "${loginCommandHint(to, options.storageStatePath)}" to refresh the session, then run verify again.`;
+    return {
+      status: "steps_failed",
+      exitCode: 2,
+      message: `${finding.id} cannot be checked: the session ${source} no longer signs in (${reason}). ${guidance}`,
+    };
+  };
+  const checkAuthDenied = async (
+    capture: Capture,
+    nav: NavigationResult | undefined,
+    checkedAssertion: typeof saved,
+    baselineForCheck: Baseline | undefined,
+    opts: { stepFailed: boolean },
+  ): Promise<VerifyResult | undefined> => {
+    if (!usingAuthFile || !options.storageStatePath) return undefined;
+    if (!expectsAuthError) {
+      const deniedDocStatus = (status: number | undefined): boolean => status === 401 || (status === 403 && !expectsSuccessStatus);
+      if (deniedDocStatus(nav?.status)) {
+        return authDeniedResult(`loading ${redactString(routePath(nav!.finalUrl || findingTargetUrl))} answered HTTP ${nav!.status}`);
+      }
+      const deniedDoc = capture.network.find(
+        (event) => event.resourceType === "document" && event.mainFrame !== false && inScope(event.url, to) && deniedDocStatus(event.status),
+      );
+      if (deniedDoc) {
+        return authDeniedResult(`loading ${redactString(routePath(deniedDoc.url))} answered HTTP ${deniedDoc.status}`);
+      }
+    }
+    const deniedApi = deniedRequest(checkedAssertion, capture.network, to, baselineForCheck);
+    if (deniedApi) return authDeniedResult(deniedApi);
+    if (redirectedTo && redirectedFrom && !sameOriginRoute(redirectedTo, expectedOpeningRoute) && !sameOriginRoute(redirectedTo, findingTargetUrl)) {
+      const crossOriginRedirect = originOf(redirectedTo) !== to;
+      const discovery = crossOriginRedirect ? undefined : await discover(ctx.page, to).catch(() => undefined);
+      const looksLikeAuthWall = opts.stepFailed || crossOriginRedirect || (discovery !== undefined && hasSignInForm(discovery.forms));
+      if (!looksLikeAuthWall) return undefined;
+      const probeCtx = await session.newContext({ viewport: finding.viewport, storageState: { cookies: [], origins: [] } });
+      try {
+        const unauthNav = await navigate(probeCtx, redirectedFrom);
+        const unauthLanded = unauthNav.finalUrl || redirectedFrom;
+        if (sameOriginRoute(unauthLanded, redirectedTo)) {
+          const why = discovery && hasSignInForm(discovery.forms) ? " with a sign-in form" : ", where a signed-out visitor lands";
+          return authDeniedResult(
+            `opening ${redactString(routePath(redirectedFrom))} redirected to ${redactString(routePath(redirectedTo))}${why}`,
+          );
+        }
+      } catch {
+        // Ignore probe errors; do not misclassify when session loss cannot be confirmed.
+      } finally {
+        await probeCtx.close().catch(() => undefined);
+      }
+    } else if (openingStayedUrl && recordedFirstNav) {
+      return authDeniedResult(
+        `loading ${redactString(routePath(openingStayedUrl))} stayed on a sign-in form instead of reaching ${redactString(routePath(recordedFirstNav))}`,
+      );
+    }
+    return undefined;
   };
 
   const session = await BrowserSession.launch({
@@ -116,9 +203,49 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
         result = await performStepAt(ctx, steps, index, values.records);
       } catch (error) {
         const message = error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error);
-        return blocked() ?? sessionLost(ctx.page.url()) ?? { status: "steps_failed", exitCode: 2, message: `The step "${step.description}" no longer runs: ${message}` };
+        return (
+          blocked() ??
+          sessionLost(ctx.page.url()) ??
+          (await checkAuthDenied(ctx.peekCapture(), navigation, check(), baseline, { stepFailed: true })) ??
+          { status: "steps_failed", exitCode: 2, message: `The step "${step.description}" no longer runs: ${message}` }
+        );
       }
-      if (result) navigation = result;
+      if (result) {
+        navigation = result;
+        const landed = result.finalUrl || ctx.page.url();
+        if (landed) {
+          if (index === 0 && step.kind === "navigate") {
+            if (sameOriginRoute(landed, expectedOpeningRoute)) {
+              if (sameOriginRoute(landed, findingTargetUrl) || steps.length === 1) reachedFindingRoute = true;
+              redirectedFrom = undefined;
+              redirectedTo = undefined;
+            } else if (step.url && !sameOriginRoute(landed, step.url)) {
+              redirectedFrom = step.url;
+              redirectedTo = landed;
+            } else if (
+              usingAuthFile &&
+              recordedFirstNav &&
+              (landed.startsWith("http://") || landed.startsWith("https://")) &&
+              !sameOriginRoute(landed, recordedFirstNav)
+            ) {
+              const discovery = await discover(ctx.page, to).catch(() => undefined);
+              if (discovery && hasSignInForm(discovery.forms)) openingStayedUrl = landed;
+            }
+          } else if (sameOriginRoute(landed, findingTargetUrl)) {
+            reachedFindingRoute = true;
+            redirectedFrom = undefined;
+            redirectedTo = undefined;
+          } else if (step.kind === "navigate") {
+            if (step.url && !sameOriginRoute(landed, step.url)) {
+              redirectedFrom = step.url;
+              redirectedTo = landed;
+            }
+          } else if (step.kind !== "submit" && !reachedFindingRoute) {
+            redirectedFrom = findingTargetUrl;
+            redirectedTo = landed;
+          }
+        }
+      }
       const stopped = blocked();
       if (stopped) return stopped;
       if (result?.error && !loadErrors.has(result.error)) {
@@ -165,6 +292,8 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     if (throttled) {
       return { status: "steps_failed", exitCode: 2, message: `${finding.id} cannot be checked: ${throttled} answered 429 (rate limited), so whether the bug is fixed is unknown.${seen}` };
     }
+    const denied = await checkAuthDenied(capture, navigation, checked, baseline, { stepFailed: false });
+    if (denied) return denied;
     const dir = path.join(runDir, "verify");
     mkdirSync(dir, { recursive: true });
     const screenshot = await ctx.screenshot(path.join(dir, `${finding.id}.png`));

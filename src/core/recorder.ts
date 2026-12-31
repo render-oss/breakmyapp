@@ -640,6 +640,7 @@ export class Recorder {
         note: reproduction.note,
         storageState: reproduction.storageState ? path.relative(this.dir, reproduction.storageState) : undefined,
         signedOutUrl: reproduction.storageState ? reproduction.signedOutUrl : undefined,
+        ...(reproduction.succeeded && reproduction.firstNavLanded ? { firstNavLanded: reproduction.firstNavLanded } : {}),
       },
       assertion: reproduction.succeeded ? (reproduction.assertion ?? candidate.assertion) : candidate.assertion,
       signature: candidate.signature,

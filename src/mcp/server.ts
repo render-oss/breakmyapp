@@ -5,6 +5,7 @@ import { z } from "zod";
 import { BrowserSession } from "../browser/session.js";
 import { createOutput } from "../core/output.js";
 import { makeRunTag, Recorder, VERSION } from "../core/recorder.js";
+import { inspectAuthFile } from "../core/auth.js";
 import { checkWriteOrigin, loadProjectConfig } from "../core/config.js";
 import { WriteLedger } from "../core/ledger.js";
 import { runDeletePass } from "../explorer/deletes.js";
@@ -29,6 +30,7 @@ export interface McpOptions {
   allowWrites: boolean;
   allowDeletes?: boolean;
   outDir: string;
+  storageStatePath?: string;
   headed: boolean;
   ignore: string[];
   a11y: boolean;
@@ -94,6 +96,10 @@ export async function serveMcp(options: McpOptions): Promise<void> {
   const ensure = async (candidateUrl?: string): Promise<Live> => {
     if (live) return live;
     const { targetUrl, origin, project } = resolveTarget(candidateUrl);
+    if (options.storageStatePath && !options.url) {
+      const auth = inspectAuthFile(options.storageStatePath, origin);
+      if (auth.warning) output.warn(auth.warning);
+    }
     const config: TestConfig = {
       targetUrl,
       origin,
@@ -102,6 +108,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       maxDepth: MAX_DEPTH,
       timeoutMs: 24 * 60 * 60 * 1000,
       viewport: "both",
+      storageStatePath: options.storageStatePath,
       outDir: options.outDir,
       headed: options.headed,
       allowWrites: options.allowWrites,
@@ -118,6 +125,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
     const ledger = new WriteLedger(config.origin);
     browser = await BrowserSession.launch({
       headed: options.headed,
+      storageStatePath: config.storageStatePath,
       viewport: "desktop",
       browser: options.browser,
       origin: config.origin,
@@ -189,6 +197,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
         const progressToken = extra?._meta?.progressToken;
         const shouldStop = (): string | undefined =>
           current.recorder.shouldStop() ?? (extra?.signal?.aborted ? "cancelled by the MCP client" : undefined);
+        const authWarnings: string[] = [];
         const result = await explore(current.recorder.session, config, current.recorder.dir, {
           onPage: (page) => {
             const saved = current.recorder.addPage(page);
@@ -213,6 +222,10 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           coverage: current.recorder.coverage,
           onAccessibility: (violations) => current.recorder.addAccessibility(violations),
           onAccessibilityError: (message) => output.warn(message),
+          onAuthWarning: (message) => {
+            authWarnings.push(message);
+            output.warn(message);
+          },
           shouldStop,
           log: () => undefined,
         });
@@ -255,6 +268,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
               ...(file.baseline ? { baseline: { runId: file.baseline.runId, fixed: file.baseline.fixed, open: file.baseline.open, unchecked: file.baseline.unchecked } } : {}),
               paths,
               writes: { file: path.join(current.recorder.dir, "writes.json"), tag: config.runTag, count: current.recorder.session.ledger?.writes.length ?? 0 },
+              ...(authWarnings.length > 0 ? { auth_warnings: authWarnings } : {}),
             }),
           ],
         };
@@ -310,7 +324,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
       inputSchema: z.object({
         finding_id: z.string().describe("Finding ID, for example BMA-0003"),
         run: z.string().optional().describe("Run ID; defaults to this session's run, else the latest run"),
-        url: z.string().optional().describe("Replay against this origin instead, for example a dev server on a new port"),
+        url: z.string().optional().describe("Replay against this origin (must match --url when the server is pinned by --url)"),
       }),
     },
     async (input) => {
@@ -318,14 +332,14 @@ export async function serveMcp(options: McpOptions): Promise<void> {
         const run = runFor(input.run);
         const finding = findFinding(run.data, input.finding_id);
         if (!finding) throw new Error(`No finding ${input.finding_id} in run ${run.data.summary.runId}.`);
-        if (input.url) {
-          const check = checkTarget(input.url);
-          if (!check.ok) throw new Error(check.reason);
-          if (!check.local && check.origin !== new URL(finding.url).origin && !options.yes) {
-            throw new Error(`${check.origin} is not a local origin. Start the server with --yes to confirm you own it or have permission.`);
-          }
-        }
-        const result = await verifyFinding(finding, run.dir, { url: input.url, headed: options.headed, writes: { allowWrites: options.allowWrites, writeOrigins: options.allowWrites ? loadProjectConfig().writeOrigins : [] } });
+        const { origin, project } = resolveTarget(input.url ?? options.url ?? finding.url);
+        const targetUrl = origin === new URL(finding.url).origin ? undefined : origin;
+        const result = await verifyFinding(finding, run.dir, {
+          url: targetUrl,
+          headed: options.headed,
+          storageStatePath: options.storageStatePath,
+          writes: { allowWrites: options.allowWrites, writeOrigins: project?.writeOrigins ?? [] },
+        });
         return { content: [text({ finding_id: finding.id, status: result.status, exit_code: result.exitCode, message: result.message, screenshot: result.screenshot })] };
       } catch (error) {
         return { content: [text({ error: error instanceof Error ? error.message : String(error) })], isError: true };

@@ -144,6 +144,11 @@ export function formLocksSession(form: Pick<FormRecord, "action" | "fields" | "s
   });
 }
 
+/** True when a page displays an ordinary single-password sign-in form rather than a password-change/MFA form. */
+export function hasSignInForm(forms: ReadonlyArray<Pick<FormRecord, "action" | "fields" | "submitLocator">>): boolean {
+  return forms.some((form) => form.fields.filter((field) => field.type === "password").length === 1 && !formLocksSession(form));
+}
+
 /**
  * Whether a control may be clicked. `ownedRecord` is true only for a delete control that the
  * caller proved belongs to a record this run created, with --allow-deletes on.
