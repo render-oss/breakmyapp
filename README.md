@@ -357,7 +357,7 @@ and the action tested nothing.
 npx breakmyapp mcp --url http://localhost:3000 --allow-writes   # or omit --url and pass a full URL to run_test
 ```
 
-`breakmyapp mcp` takes `--allow-deletes` too, keeps a `writes.json` ledger in
+`breakmyapp mcp` takes `--allow-deletes`, `--auth <file>`, and `--diff [base]` too (`run_test` also accepts `diff: "auto"` or a git revision and returns `prioritized_routes`), keeps a `writes.json` ledger in
 its run folder, and needs `writeOrigins` for a remote origin with
 `--allow-writes`, as `test` does. It has no `--setup` or `--teardown`: the
 session lasts as long as your agent, so create and remove the test account
@@ -563,6 +563,7 @@ Flags for `test`:
 | `--teardown <command>` | | Shell command that runs after the report is written, also when the run fails or is interrupted |
 | `--out <dir>` | ./breakmyapp-results | Output directory |
 | `--baseline <run>` | | Compare with an earlier run: `latest`, a run ID, a run folder, or a `findings.json`. See [Compare with an earlier run](#compare-with-an-earlier-run) |
+| `--diff [base]` | off | Prioritize discovered routes affected by git changes (defaults to uncommitted and branch changes against the default branch, or pass a git revision such as `origin/main`). Also prioritizes matching routes in the mobile subset and AI exploration without inventing unlinked URLs |
 | `--json` | off | Print `findings.json` to stdout when done |
 | `--headed` | off | Show the browser |
 | `--yes` | off | Accept the authorization prompt for a remote origin, for CI |

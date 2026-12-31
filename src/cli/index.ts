@@ -18,13 +18,14 @@ import { renderCards } from "../report/cards.js";
 import { badgeMarkdown, buildBadge, writeBadge } from "../report/badge.js";
 import { execFileSync } from "node:child_process";
 import { buildPayload, isDisabledByEnv, readConsent, send, writeConsent } from "../core/telemetry.js";
-import { checkTarget, MAX_DEPTH, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
+import { checkTarget, isLocalHost, MAX_DEPTH, NO_LIMIT, normalizeTargetUrl } from "../core/scope.js";
 import type { Finding, RunSummary, TestConfig, ViewportChoice } from "../core/types.js";
 import { findFinding, loadRun, runFixContext } from "../core/runs.js";
 import { verifyFinding } from "../findings/verify.js";
 import { writeBrief, writeBriefs } from "../fix/brief.js";
 import { createRunHooks } from "../core/hooks.js";
 import { captureLoginSession, DEFAULT_AUTH_FILE, inspectAuthFile } from "../core/auth.js";
+import { resolveGitDiff, type DiffResolution } from "../explorer/diff.js";
 import { redactString } from "../findings/redact.js";
 import { AGENTS, CLI_AGENTS, defaultAgent, defaultHeadlessAgent, isCliAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
 import { runHeadlessFixes, summaryLine } from "../fix/headless.js";
@@ -95,11 +96,76 @@ async function confirmAuthorization(origin: string): Promise<boolean> {
   }
 }
 
+function hasHostPort(token: string): boolean {
+  const authority = token.split("/")[0] ?? "";
+  const colon = authority.lastIndexOf(":");
+  if (colon <= 0 || colon === authority.length - 1) return false;
+  const port = authority.slice(colon + 1);
+  for (let index = 0; index < port.length; index += 1) {
+    const code = port.charCodeAt(index);
+    if (code < 48 || code > 57) return false;
+  }
+  return true;
+}
+
+function isUrlLikeToken(token: string): boolean {
+  if (token.includes("://") || token.startsWith("[") || hasHostPort(token)) return true;
+  const host = (token.split("/")[0] ?? "").split(":")[0] ?? "";
+  return host.length > 0 && isLocalHost(host);
+}
+
+/**
+ * When `test` is given `--diff <token>` with no other positional argument and `<token>` looks like
+ * a target URL or host (for example `breakmyapp test --diff [::1]:3000` or
+ * `breakmyapp test --diff demo.localhost:3000`), rewrite `--diff` to `--diff=auto` so Commander
+ * does not consume `<url>` as `--diff`'s value.
+ */
+function normalizeDiffArgv(argv: readonly string[], testValueOptions: ReadonlySet<string>): string[] {
+  const out = [...argv];
+  if (out[2] !== "test") return out;
+  let diffIndex = -1;
+  let diffNext: string | undefined;
+  let otherPositionals = 0;
+  let afterDoubleDash = false;
+  for (let index = 3; index < out.length; index += 1) {
+    const token = out[index]!;
+    if (afterDoubleDash) {
+      otherPositionals += 1;
+      continue;
+    }
+    if (token === "--") {
+      afterDoubleDash = true;
+      continue;
+    }
+    if (token === "--diff") {
+      const next = out[index + 1];
+      if (next && !next.startsWith("-")) {
+        diffIndex = index;
+        diffNext = next;
+        index += 1;
+      }
+      continue;
+    }
+    if (token.startsWith("--")) {
+      if (!token.includes("=") && testValueOptions.has(token)) {
+        index += 1;
+      }
+      continue;
+    }
+    if (token.startsWith("-")) continue;
+    otherPositionals += 1;
+  }
+  if (diffIndex >= 0 && otherPositionals === 0 && diffNext && isUrlLikeToken(diffNext)) {
+    out[diffIndex] = "--diff=auto";
+  }
+  return out;
+}
+
 export function buildProgram(): Command {
   const program = new Command();
   program.name("breakmyapp").description("Find the bugs in your web app before your users do.").version(VERSION).hook("preAction", refuseRemoved);
 
-  program
+  const testCommand = program
     .command("test")
     .description("Explore a running web application and report the bugs it finds.")
     .argument("<url>", "URL of the application to test, for example http://localhost:3000")
@@ -115,6 +181,7 @@ export function buildProgram(): Command {
     .option("--ai-max-cost <usd>", "stop AI exploration when the estimated spend reaches this many US dollars", positiveNumber, 5)
     .option("--out <dir>", "output directory", "./breakmyapp-results")
     .option("--baseline <run>", "compare with an earlier run and label each finding new, still open, fixed, or flaky: latest, a run ID, a run folder, or a findings.json file")
+    .option("--diff [base]", "prioritize routes affected by git changes (defaults to uncommitted and branch changes against the default branch, or pass a git revision such as origin/main)")
     .option("--json", "print the findings JSON to stdout at the end", false)
     .option("--headed", "show the browser window", false)
     .option("--yes", "accept the authorization prompt for a remote origin (for CI)", false)
@@ -190,12 +257,15 @@ export function buildProgram(): Command {
       const targetUrl = normalizeTargetUrl(rawUrl);
       const output = createOutput(process.stderr);
 
-      // Read both before the run, so a wrong path fails in a second, and "latest" is the run before this one.
+      // Read before the run, so a wrong path or git revision fails in a second, and "latest" is the run before this one.
       let baseline: LoadedRun | undefined;
       let ignored: ReturnType<typeof loadIgnores>;
+      let diff: DiffResolution | undefined;
       try {
         baseline = opts.baseline ? resolveBaseline(opts.baseline, opts.out) : undefined;
-        ignored = loadIgnores(findProjectDir());
+        const projectDir = findProjectDir();
+        ignored = loadIgnores(projectDir);
+        if (opts.diff !== undefined) diff = resolveGitDiff(opts.diff, projectDir);
       } catch (error) {
         process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
         process.exitCode = 2;
@@ -283,6 +353,7 @@ export function buildProgram(): Command {
         unlimited: opts.unlimited,
         a11y: opts.a11y,
         browser: opts.browser,
+        changedRoutes: diff?.routes.length ? diff.routes : undefined,
       };
       if (opts.unlimited) {
         const aiCap = agent
@@ -310,6 +381,20 @@ export function buildProgram(): Command {
 
       const viewportLabel = opts.viewport === "both" ? "desktop 1440×900 + mobile 390×844" : opts.viewport === "mobile" ? "mobile 390×844" : "desktop 1440×900";
       output.header(VERSION, targetUrl, `${viewportLabel}${agent ? `   AI  ${describeModels(agent)}` : ""}`, opts.browser);
+      if (diff) {
+        if (diff.shallowFallback) {
+          output.info(`Shallow git history: compared ${diff.source} without merge-base.`);
+        }
+        if (diff.files.length === 0) {
+          output.info(`--diff found no changed files (${diff.source}); exploring in default order.`);
+        } else if (diff.routes.length === 0) {
+          output.info(`--diff (${diff.source}) touched ${plural(diff.files.length, "file")} with no route-specific paths; exploring in default order.`);
+        } else {
+          const shown = diff.routes.slice(0, 10).map((route) => route.pattern).join(", ");
+          const more = diff.routes.length > 10 ? `, and ${diff.routes.length - 10} more` : "";
+          output.info(`Prioritizing ${plural(diff.routes.length, "changed route")} from git diff (${diff.source}): ${shown}${more}`);
+        }
+      }
       try {
         const result = await runTest(config, { output, signal: controller.signal, agent, baseline, ignored });
         output.summary(result.summary, result.findings, result.paths, result.baseline);
@@ -669,6 +754,7 @@ export function buildProgram(): Command {
     .option("--allow-deletes", "with --allow-writes, allow delete controls on records this session created and listed in writes.json", false)
     .option("--out <dir>", "output directory", "./breakmyapp-results")
     .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
+    .option("--diff [base]", "prioritize routes affected by git changes during run_test (defaults to uncommitted and branch changes against the default branch, or pass a git revision such as origin/main)")
     .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
     .option("--a11y", "run axe-core accessibility checks during run_test (off by default)", false)
     .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
@@ -696,8 +782,21 @@ export function buildProgram(): Command {
           return;
         }
       }
-      await serveMcp({ url: opts.url, yes: opts.yes, allowWrites: opts.allowWrites, allowDeletes: opts.allowDeletes, outDir: opts.out, storageStatePath: opts.auth, headed: opts.headed, ignore: opts.ignore, a11y: opts.a11y, browser: opts.browser });
+      if (opts.diff !== undefined) {
+        try {
+          resolveGitDiff(opts.diff, findProjectDir());
+        } catch (error) {
+          process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+          process.exitCode = 2;
+          return;
+        }
+      }
+      await serveMcp({ url: opts.url, yes: opts.yes, allowWrites: opts.allowWrites, allowDeletes: opts.allowDeletes, outDir: opts.out, storageStatePath: opts.auth, diff: opts.diff, headed: opts.headed, ignore: opts.ignore, a11y: opts.a11y, browser: opts.browser });
     });
+
+  const testValueOptions = new Set(testCommand.options.filter((option) => option.required && option.long).map((option) => option.long!));
+  const parseAsync = program.parseAsync.bind(program);
+  program.parseAsync = (argv, parseOptions) => parseAsync(argv ? normalizeDiffArgv(argv, testValueOptions) : argv, parseOptions);
 
   return program;
 }

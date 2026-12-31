@@ -3,6 +3,8 @@ import path from "node:path";
 import type { Recorder } from "../core/recorder.js";
 import { plural } from "../core/output.js";
 import { canonicalUrl, NO_LIMIT, routePath } from "../core/scope.js";
+import { classifyChangedRoute } from "../explorer/diff.js";
+import { redactString } from "../findings/redact.js";
 import { AgentSession } from "./session.js";
 import { reviewHypothesis, surveyPage, type ReviewRequest, type ReviewVerdict, type SurveyRequest } from "./review.js";
 import { addUsage, formatUsage, totalTokens, uncachedTokens, ZERO_USAGE, type Provider, type ProviderTurn, type TokenUsage, type ToolResultMessage } from "./provider.js";
@@ -79,17 +81,38 @@ A stronger reviewing model checks every propose_bug before the replay, and it ca
 /** How many times the loop asks the model to go on after it stops with most of the budget left. */
 const MAX_NUDGES = 2;
 
-function initialMessage(recorder: Recorder, maxActions: number, costBounded: boolean): string {
+export function initialMessage(recorder: Pick<Recorder, "config" | "pages" | "findings">, maxActions: number, costBounded: boolean): string {
+  const changed = recorder.config.changedRoutes ?? [];
   const pages = recorder.pages
-    .map((page) => `- ${routePath(page.url)}${page.title ? ` (${page.title})` : ""}${page.status && page.status >= 400 ? ` HTTP ${page.status}` : ""}: ${page.links.length} links, ${page.buttons.length} buttons, ${page.forms.length} forms`)
+    .map((page) => {
+      const tag = changed.length > 0 && classifyChangedRoute(page.url, changed) === "exact" ? " [changed]" : "";
+      return `- ${redactString(routePath(page.url))}${tag}${page.title ? ` (${page.title})` : ""}${page.status && page.status >= 400 ? ` HTTP ${page.status}` : ""}: ${page.links.length} links, ${page.buttons.length} buttons, ${page.forms.length} forms`;
+    })
     .join("\n");
   const findings = recorder.findings.map((finding) => `- ${finding.id} [${finding.status}] (${finding.route}) ${finding.title}`).join("\n");
+  const discoveredChanged =
+    changed.length > 0
+      ? [
+          ...new Set(
+            recorder.pages
+              .filter((page) => (page.status === undefined || page.status < 400) && classifyChangedRoute(page.url, changed) === "exact")
+              .map((page) => redactString(routePath(page.url))),
+          ),
+        ]
+      : [];
+  const changedLine =
+    discoveredChanged.length > 0
+      ? [
+          `Changed pages from git diff (prioritize user journeys touching these discovered routes): ${discoveredChanged.slice(0, 20).join(", ")}${discoveredChanged.length > 20 ? `, and ${discoveredChanged.length - 20} more` : ""}.`,
+        ]
+      : [];
   return [
     `Target: ${recorder.config.origin}`,
     `Action budget: ${maxActions === NO_LIMIT ? `unlimited (bounded by the run's ${costBounded ? "cost" : "token"} cap; stop when nothing in scope is left to try)` : `${maxActions} browser actions`}.`,
     `State-changing forms ${recorder.config.allowWrites ? "may be submitted with test data." : "must not be submitted (the user did not pass --allow-writes). Test validation without submitting them."}`,
     `Test data tag: ${recorder.config.runTag ?? "none"}. Put it in every name, email, and title you type, for example "Test project ${recorder.config.runTag ?? ""}", or leave out the value in fill_input to get a tagged value.`,
     ...(recorder.config.allowDeletes ? ["Delete buttons may be clicked only on records this run created. Create a record before you test deleting one."] : []),
+    ...changedLine,
     "",
     "The deterministic pass already explored these pages:",
     pages || "- (none)",
@@ -106,14 +129,16 @@ function budgetMostlyLeft(used: number, max: number): boolean {
   return max - used >= Math.max(5, Math.ceil(max * 0.25));
 }
 
-function unvisitedPages(recorder: Recorder, session: AgentSession): string[] {
-  return [
-    ...new Set(
-      recorder.pages
-        .filter((page) => (page.status === undefined || page.status < 400) && !session.visited.has(canonicalUrl(page.url)))
-        .map((page) => routePath(page.url)),
-    ),
-  ].slice(0, 25);
+export function unvisitedPages(recorder: Pick<Recorder, "config" | "pages">, session: Pick<AgentSession, "visited">): string[] {
+  const changed = recorder.config.changedRoutes;
+  const remaining = recorder.pages.filter((page) => (page.status === undefined || page.status < 400) && !session.visited.has(canonicalUrl(page.url)));
+  if (changed?.length) {
+    remaining.sort(
+      (a, b) =>
+        Number(classifyChangedRoute(b.url, changed) === "exact") - Number(classifyChangedRoute(a.url, changed) === "exact"),
+    );
+  }
+  return [...new Set(remaining.map((page) => redactString(routePath(page.url))))].slice(0, 25);
 }
 
 function nudgeMessage(recorder: Recorder, session: AgentSession, maxActions: number): string {

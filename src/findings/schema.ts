@@ -177,6 +177,7 @@ export const summarySchema = z.object({
   agentConfirmed: z.number().optional(),
   agentError: z.string().optional(),
   projectDir: z.string().optional(),
+  prioritizedRoutes: z.array(z.string()).optional(),
 });
 
 export const a11yViolationSchema = z.object({

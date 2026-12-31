@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Recorder } from "../core/recorder.js";
 import { plural } from "../core/output.js";
-import { routePath } from "../core/scope.js";
+import { canonicalUrl, inScope, routePath } from "../core/scope.js";
 import type { Candidate, PageRecord } from "../core/types.js";
 import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
@@ -9,7 +9,10 @@ import { navigate } from "../browser/actions.js";
 import type { Verifier } from "../findings/reproduce.js";
 import { bugShows } from "../findings/assertion.js";
 import { discover } from "./discover.js";
+import { classifyChangedRoute, type ChangedRoute } from "./diff.js";
+import { isAuthRoute } from "./priority.js";
 import { interactWithPage, untriedControls } from "./explore.js";
+import { redactString } from "../findings/redact.js";
 
 export const MOBILE_SUBSET = 6;
 
@@ -21,12 +24,25 @@ export function responsiveVerifier(candidate: Candidate): Verifier {
   };
 }
 
-/** Pick the pages worth a second look on a phone: the landing page first, then the most interactive ones. */
-export function mobileSubset(pages: PageRecord[], limit = MOBILE_SUBSET): PageRecord[] {
+/** Pick the pages worth a second look on a phone: the landing page first, then changed routes, then the most interactive ones. */
+export function mobileSubset(
+  pages: PageRecord[],
+  limit = MOBILE_SUBSET,
+  changedRoutes?: readonly ChangedRoute[],
+  options?: { hasAuth?: boolean },
+): PageRecord[] {
   const loadable = pages.filter((page) => !page.redirectedTo && (page.status === undefined || page.status < 400) && page.viewport === "desktop");
   const [landing, ...rest] = loadable;
   if (!landing) return [];
-  const ranked = rest.sort((a, b) => b.forms.length * 3 + b.buttons.length + b.links.length - (a.forms.length * 3 + a.buttons.length + a.links.length) || a.depth - b.depth);
+  const changedRank = (url: string) => (changedRoutes?.length && classifyChangedRoute(url, changedRoutes) === "exact" ? 1 : 0);
+  const authBeforeChanged = (url: string) => (changedRoutes?.length && !options?.hasAuth && isAuthRoute(url) ? 1 : 0);
+  const ranked = rest.sort(
+    (a, b) =>
+      authBeforeChanged(b.url) - authBeforeChanged(a.url) ||
+      changedRank(b.url) - changedRank(a.url) ||
+      b.forms.length * 3 + b.buttons.length + b.links.length - (a.forms.length * 3 + a.buttons.length + a.links.length) ||
+      a.depth - b.depth,
+  );
   // One page of each route first: /projects/1 and /projects/2 share a template, and a phone shows it once.
   const routes = new Set([landing.route]);
   const distinct = ranked.filter((page) => !routes.has(page.route) && Boolean(routes.add(page.route)));
@@ -45,26 +61,39 @@ export async function runMobilePass(
   log: (message: string) => void,
   onWarn?: (message: string) => void,
 ): Promise<void> {
-  const subset = mobileSubset(pages);
-  if (subset.length === 0) return;
-  log(`mobile 390×844: ${subset.map((page) => routePath(page.url)).join(", ")}`);
+  const maxAttempts = MOBILE_SUBSET * 3;
+  const candidates = mobileSubset(pages, maxAttempts, recorder.config.changedRoutes, {
+    hasAuth: Boolean(recorder.config.storageStatePath),
+  });
+  if (candidates.length === 0) return;
+  log(`mobile 390×844: ${candidates.slice(0, MOBILE_SUBSET).map((page) => routePath(page.url)).join(", ")}`);
   const ctx = await recorder.session.newContext({ viewport: "mobile" });
   // As in the desktop crawl: what a page sends after a dismissed confirm is held back.
   ctx.guardDismiss = true;
   const popupsOpened = new Set<string>();
   const chromeTried = new Set<string>();
+  let tested = 0;
   try {
-    for (const [index, page] of subset.entries()) {
-      if (recorder.shouldStop()) break;
+    for (const page of candidates) {
+      if (tested >= MOBILE_SUBSET || recorder.shouldStop()) break;
       ctx.resetCapture();
       const nav = await navigate(ctx, page.url);
       // A page that writes as it loads: the write was blocked, so neither the load nor the page's controls test anything.
       let loadBlocked = recorder.coverage.blocked(page.url, "loading the page on a phone", ctx.flushCapture().blockedWrites, { page: true });
       if (nav.error || (nav.status !== undefined && nav.status >= 400)) continue;
+      const finalUrl = nav.finalUrl || page.url;
+      // Do not attribute a redirected destination (such as /login when an unauthenticated mobile context visits a gated page) to page.url.
+      if (!inScope(finalUrl, recorder.config.origin) || canonicalUrl(finalUrl) !== canonicalUrl(page.url)) {
+        const dest = inScope(finalUrl, recorder.config.origin) ? redactString(routePath(finalUrl)) : redactString(finalUrl);
+        log(`skipped mobile ${redactString(routePath(page.url))}: redirected to ${dest}`);
+        continue;
+      }
+      tested += 1;
       // A phone shows other controls than a desktop: a menu button, a filter drawer, a different form.
       const discovery = await discover(ctx.page, recorder.config.origin);
       const record: PageRecord = {
         ...page,
+        title: discovery.title,
         viewport: "mobile",
         links: discovery.links,
         buttons: discovery.buttons,
@@ -73,7 +102,7 @@ export async function runMobilePass(
         interactions: 0,
         findingIds: [],
         loadMs: nav.loadMs,
-        screenshot: await ctx.screenshot(path.join(recorder.dir, "screenshots", `mobile-${index + 1}.png`)),
+        screenshot: await ctx.screenshot(path.join(recorder.dir, "screenshots", `mobile-${tested}.png`)),
       };
       recorder.pages.push(record);
       if (recorder.config.a11y && !loadBlocked) recorder.addAccessibility(await detectA11y(ctx.page, page.url, "mobile", onWarn));

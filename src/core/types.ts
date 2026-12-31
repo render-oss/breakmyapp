@@ -1,4 +1,5 @@
 import type { CheckCoverage, NotTested } from "./coverage.js";
+import type { ChangedRoute } from "../explorer/diff.js";
 export type Viewport = "desktop" | "mobile";
 export type BrowserName = "chromium" | "firefox" | "webkit";
 export type ViewportChoice = Viewport | "both";
@@ -37,6 +38,8 @@ export interface TestConfig {
   runTag?: string;
   /** The project folder a coding agent opens to fix findings. Defaults to the git root of the working directory. */
   projectDir?: string;
+  /** Routes prioritized from --diff git changes. */
+  changedRoutes?: ChangedRoute[];
 }
 
 export type ActionKind = "navigate" | "click" | "fill" | "select" | "submit" | "hover" | "press" | "scroll" | "drag" | "upload" | "dialog";
@@ -528,4 +531,6 @@ export interface RunSummary {
   agentError?: string;
   /** The folder of the project under test, where a coding agent opens to fix a finding. Local only: shared cards leave it out. */
   projectDir?: string;
+  /** With --diff: URL route patterns inferred from git diff and prioritized during the crawl and mobile pass. */
+  prioritizedRoutes?: string[];
 }
