@@ -2219,5 +2219,66 @@
     "note": "A symptom of the planted bug settings-timezone-reset: opening /settings renders #tz with UTC selected instead of the user's America/New_York timezone, so changing Display name and clicking Save settings submits timezone=UTC and /dashboard then shows Times shown in UTC.",
     "lastSeen": "2026-12-30T06:15:16.333Z",
     "symptomOf": "settings-timezone-reset"
+  },
+  "agent:/dashboard:starting a pro trial while signed in switches the session to a newly created account": {
+    "label": "real",
+    "title": "Starting a Pro trial while signed in switches the session to a newly created account",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-31T06:15:19.532Z",
+    "note": "Real unplanted bug in both builds: layout() in views.mjs renders #trial-bar (\"Your free trial ends in 12 days. Upgrade\" -> /pricing) and plan state in #user-menu for signed-in users, pricingPage() links \"Start Pro trial\" to /signup?plan=pro without checking ctx.user, and POST /api/signup in server.mjs overwrites the signed-in user's bb_session cookie with a newly created account.",
+    "lastSeen": "2026-12-31T06:15:19.532Z"
+  },
+  "agent:/dashboard:export csv ignores the selected archived project view": {
+    "label": "false-positive",
+    "title": "Export CSV ignores the selected Archived project view",
+    "route": "/dashboard",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-31T06:15:19.532Z",
+    "note": "Not an app bug: GET /api/export.csv in server.mjs exports all user projects with an explicit name,archived,tasks column regardless of the dashboard #filter view, and nothing on /dashboard promises a filter-scoped export.",
+    "lastSeen": "2026-12-31T06:15:19.532Z"
+  },
+  "agent:/signup:starting a pro trial while signed in opens a new-account signup form": {
+    "label": "real",
+    "title": "Starting a Pro trial while signed in opens a new-account signup form",
+    "route": "/signup",
+    "status": "confirmed",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2026-12-31T06:15:19.532Z",
+    "note": "Real unplanted bug in both builds: layout() in views.mjs renders #trial-bar (\"Your free trial ends in 12 days. Upgrade\" -> /pricing) and plan state in #user-menu for signed-in users, yet pricingPage() ignores ctx.user and links \"Start Pro trial\" to /signup?plan=pro, opening the new-account signup form while signed in.",
+    "lastSeen": "2026-12-31T06:15:19.532Z"
+  },
+  "agent:/api/projects:creating a project on /dashboard navigates to raw json at /api/projects instead of staying on the dashboard": {
+    "label": "real",
+    "title": "Creating a project on /dashboard navigates to raw JSON at /api/projects instead of staying on the dashboard",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2026-12-31T06:15:32.792Z",
+    "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey in dashboardPage() (views.mjs) before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
+    "lastSeen": "2026-12-31T06:15:32.792Z",
+    "symptomOf": "stored-filter-crash"
   }
 }
