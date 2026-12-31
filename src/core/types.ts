@@ -12,6 +12,8 @@ export interface TestConfig {
   timeoutMs: number;
   viewport: ViewportChoice;
   storageStatePath?: string;
+  /** True when storageStatePath came from --setup rather than --auth. */
+  authFromSetup?: boolean;
   outDir: string;
   headed: boolean;
   allowWrites: boolean;
@@ -343,6 +345,8 @@ export interface Finding {
      * as the login page. A later replay that ends there has cookies that no longer sign in.
      */
     signedOutUrl?: string;
+    /** URL where the confirming replay's opening navigation landed, when it succeeded. */
+    firstNavLanded?: string;
   };
   testFile?: string;
   /** The check that confirmed the finding. `breakmyapp verify` and the exported test run it again. */

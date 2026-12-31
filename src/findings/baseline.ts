@@ -249,6 +249,8 @@ export interface CompareOptions {
   writes: WriteFlags;
   /** This run's --auth storage state. The replays start signed in with it, as this run did. */
   storageStatePath?: string;
+  /** True when storageStatePath came from --setup rather than --auth. */
+  authFromSetup?: boolean;
   /** The most replays to spend on the baseline's findings that this run did not see. */
   maxReplays?: number;
   signal?: AbortSignal;
@@ -304,7 +306,12 @@ export async function compareWithBaseline(current: Finding[], baseline: LoadedRu
     let result: VerifyResult;
     try {
       // A replay that sends a write the run would block is blocked as the run is, and checks nothing.
-      result = await verify(finding, baseline.dir, { url: options.target, storageStatePath: options.storageStatePath, writes: options.writes });
+      result = await verify(finding, baseline.dir, {
+        url: options.target,
+        storageStatePath: options.storageStatePath,
+        authFromSetup: options.authFromSetup,
+        writes: options.writes,
+      });
     } catch (error) {
       comparison.unchecked.push(entry(`The replay failed: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`));
       continue;

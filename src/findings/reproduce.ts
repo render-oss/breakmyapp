@@ -397,6 +397,7 @@ async function attempt(
     const screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `${id}.png`));
     const marked = succeeded ? await markTarget(ctx.page, decided, values.steps(candidate.steps), path.join(artifactDir, "screenshots", `${id}-marked.png`)) : undefined;
     const trace = await ctx.stopTrace(path.join(artifactDir, "traces", `${id}.zip`));
+    const openingLanding = firstNavLanded ?? (candidate.steps[0]?.kind === "navigate" ? ctx.page.url() : undefined);
     return {
       succeeded,
       note: succeeded
@@ -407,7 +408,7 @@ async function attempt(
       trace,
       assertion: typeof verdict === "object" ? verdict : undefined,
       endedOn: ctx.page.url(),
-      ...(firstNavLanded ? { firstNavLanded } : {}),
+      ...(openingLanding ? { firstNavLanded: openingLanding } : {}),
       attempts: [record],
     };
   } finally {

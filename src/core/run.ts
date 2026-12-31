@@ -63,6 +63,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       coverage: recorder.coverage,
       onAccessibility: (violations) => recorder.addAccessibility(violations),
       onAccessibilityError: (message) => output.warn(message),
+      onAuthWarning: (message) => output.warn(message),
       shouldStop: () => recorder.shouldStop(),
       log: (message) => {
         if (config.verbose) output.info(message);
@@ -120,6 +121,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       target: config.targetUrl,
       writes: { allowWrites: config.allowWrites, writeOrigins: config.writeOrigins ?? [] },
       storageStatePath: config.storageStatePath,
+      authFromSetup: config.authFromSetup,
       signal,
       log: (message) => output.info(message),
     });

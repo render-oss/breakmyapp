@@ -84,6 +84,7 @@ export const findingSchema = z.object({
     note: z.string(),
     storageState: z.string().optional(),
     signedOutUrl: z.string().optional(),
+    firstNavLanded: z.string().optional(),
   }),
   testFile: z.string().optional(),
   assertion: assertionSchema.optional(),

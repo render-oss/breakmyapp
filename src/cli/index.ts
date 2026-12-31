@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Command, InvalidArgumentError, Option } from "commander";
@@ -24,6 +24,8 @@ import { findFinding, loadRun, runFixContext } from "../core/runs.js";
 import { verifyFinding } from "../findings/verify.js";
 import { writeBrief, writeBriefs } from "../fix/brief.js";
 import { createRunHooks } from "../core/hooks.js";
+import { captureLoginSession, DEFAULT_AUTH_FILE, inspectAuthFile } from "../core/auth.js";
+import { redactString } from "../findings/redact.js";
 import { AGENTS, CLI_AGENTS, defaultAgent, defaultHeadlessAgent, isCliAgent, launchAgent, openUrl, type AgentTarget } from "../fix/launch.js";
 import { runHeadlessFixes, summaryLine } from "../fix/headless.js";
 import { rememberAgent } from "../fix/remember.js";
@@ -147,10 +149,15 @@ export function buildProgram(): Command {
         process.exitCode = 2;
         return;
       }
-      if (opts.auth && !existsSync(opts.auth)) {
-        process.stderr.write(`Storage state file not found: ${opts.auth}\n`);
-        process.exitCode = 2;
-        return;
+      if (opts.auth) {
+        try {
+          const auth = inspectAuthFile(opts.auth, check.origin);
+          if (auth.warning) process.stderr.write(`Warning: ${auth.warning}\n`);
+        } catch (error) {
+          process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+          process.exitCode = 2;
+          return;
+        }
       }
       if (opts.auth && opts.setup) {
         process.stderr.write("--setup writes the storage state for the run. Leave out --auth.\n");
@@ -261,6 +268,7 @@ export function buildProgram(): Command {
         timeoutMs: opts.unlimited && !timeoutGiven ? NO_LIMIT : opts.timeout * 1000,
         viewport: opts.viewport as ViewportChoice,
         storageStatePath,
+        authFromSetup: Boolean(hooks && opts.setup),
         outDir: opts.out,
         headed: opts.headed,
         allowWrites: opts.allowWrites,
@@ -317,6 +325,52 @@ export function buildProgram(): Command {
         process.off("SIGINT", onInterrupt);
         process.off("SIGTERM", onInterrupt);
       }
+    });
+
+  program
+    .command("login")
+    .description("Open a browser window to sign in to your app and save a Playwright storage state for --auth.")
+    .argument("<url>", "URL of the application to sign in to, for example http://localhost:3000")
+    .option("--out <file>", "where to write the Playwright storage state JSON file", DEFAULT_AUTH_FILE)
+    .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
+    .action(async (rawUrl: string, opts) => {
+      const check = checkTarget(rawUrl);
+      if (!check.ok) {
+        process.stderr.write(`${check.reason}\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (!isBrowserName(opts.browser)) {
+        process.stderr.write(`--browser must be chromium, firefox, or webkit, not "${opts.browser}".\n`);
+        process.exitCode = 2;
+        return;
+      }
+      const targetUrl = normalizeTargetUrl(rawUrl);
+      const unreachable = await reachable(targetUrl);
+      if (unreachable) {
+        process.stderr.write(`Cannot reach ${targetUrl} (${unreachable}). Start the application and try again.\n`);
+        process.exitCode = 2;
+        return;
+      }
+      const safeDisplayUrl = redactString(targetUrl);
+      process.stderr.write(`Sign in at ${safeDisplayUrl} in the browser window, then press Enter here (or close the browser window) to save the session.\n`);
+      let result: Awaited<ReturnType<typeof captureLoginSession>>;
+      try {
+        result = await captureLoginSession({ targetUrl, outFile: opts.out, browser: opts.browser, headed: true });
+      } catch (error) {
+        process.stderr.write(`${error instanceof Error ? error.message.split("\n")[0] : String(error)}\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (result.cancelled) {
+        process.stderr.write("Cancelled. No session file was written.\n");
+        process.exitCode = 130;
+        return;
+      }
+      const rel = path.relative(process.cwd(), result.file) || opts.out;
+      process.stderr.write(`Saved session to ${rel} (${plural(result.cookies, "cookie")}, ${plural(result.origins, "origin")} with localStorage).\n`);
+      if (result.warning) process.stderr.write(`Warning: ${result.warning}\n`);
+      process.stderr.write(`Run: npx breakmyapp test ${check.origin} --auth ${rel}\n`);
     });
 
   program
@@ -429,10 +483,10 @@ export function buildProgram(): Command {
           }
         }
         process.stderr.write(`Verifying ${finding.id}: ${finding.title}\n`);
-        if (opts.auth && !existsSync(opts.auth)) {
-          process.stderr.write(`Storage state file not found: ${opts.auth}\n`);
-          process.exitCode = 2;
-          return;
+        if (opts.auth) {
+          const authOrigin = opts.url ? new URL(opts.url).origin : new URL(finding.url).origin;
+          const auth = inspectAuthFile(opts.auth, authOrigin);
+          if (auth.warning) process.stderr.write(`Warning: ${auth.warning}\n`);
         }
         const result = await verifyFinding(finding, dir, { url: opts.url, headed: opts.headed, storageStatePath: opts.auth });
         process.stderr.write(`${result.message}\n`);
@@ -614,6 +668,7 @@ export function buildProgram(): Command {
     .option("--allow-writes", "let the browser send POST, PUT, PATCH, and DELETE requests, which are blocked without it, and submit state-changing forms such as signup; a remote origin must be in writeOrigins in breakmyapp.config.json", false)
     .option("--allow-deletes", "with --allow-writes, allow delete controls on records this session created and listed in writes.json", false)
     .option("--out <dir>", "output directory", "./breakmyapp-results")
+    .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
     .option("--ignore <pattern>", "leave out failed requests whose URL matches this substring or glob (repeatable, comma-separated)", collect, [])
     .option("--a11y", "run axe-core accessibility checks during run_test (off by default)", false)
     .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
@@ -630,7 +685,18 @@ export function buildProgram(): Command {
         process.exitCode = 2;
         return;
       }
-      await serveMcp({ url: opts.url, yes: opts.yes, allowWrites: opts.allowWrites, allowDeletes: opts.allowDeletes, outDir: opts.out, headed: opts.headed, ignore: opts.ignore, a11y: opts.a11y, browser: opts.browser });
+      if (opts.auth) {
+        try {
+          const urlCheck = opts.url ? checkTarget(opts.url) : undefined;
+          const auth = inspectAuthFile(opts.auth, urlCheck?.ok ? urlCheck.origin : undefined);
+          if (auth.warning) process.stderr.write(`Warning: ${auth.warning}\n`);
+        } catch (error) {
+          process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+          process.exitCode = 2;
+          return;
+        }
+      }
+      await serveMcp({ url: opts.url, yes: opts.yes, allowWrites: opts.allowWrites, allowDeletes: opts.allowDeletes, outDir: opts.out, storageStatePath: opts.auth, headed: opts.headed, ignore: opts.ignore, a11y: opts.a11y, browser: opts.browser });
     });
 
   return program;
@@ -709,10 +775,16 @@ async function headlessFix(findingId: string | undefined, opts: Record<string, u
     process.exitCode = 2;
     return;
   }
-  if (typeof opts.auth === "string" && !existsSync(opts.auth)) {
-    process.stderr.write(`Storage state file not found: ${opts.auth}\n`);
-    process.exitCode = 2;
-    return;
+  if (typeof opts.auth === "string") {
+    try {
+      const authOrigin = typeof opts.url === "string" ? new URL(opts.url).origin : new URL(run.data.summary.target).origin;
+      const auth = inspectAuthFile(opts.auth, authOrigin);
+      if (auth.warning) process.stderr.write(`Warning: ${auth.warning}\n`);
+    } catch (error) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 2;
+      return;
+    }
   }
   const { data } = run;
   let findings: Finding[];

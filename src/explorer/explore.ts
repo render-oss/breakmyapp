@@ -19,7 +19,9 @@ import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
 import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, syntheticValue, VARIANTS, type FormVariant } from "./forms.js";
 import { brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
-import { DESTRUCTIVE, isSafeForm, isSafeToClick, isSafeToFollow, priorityOf, unsafeFormMessage } from "./priority.js";
+import { DESTRUCTIVE, hasSignInForm, isSafeForm, isSafeToClick, isSafeToFollow, priorityOf, unsafeFormMessage } from "./priority.js";
+import { loginCommandHint } from "../core/auth.js";
+import { redactString } from "../findings/redact.js";
 import { BLOCKED_WRITE, CHECKS, checkOff, type CheckId, type Coverage } from "../core/coverage.js";
 import { checkVerifier, countText, dismissedCandidate, ENTER_TYPES, type EnterProbe, dragStep, heldWrites, editProbe, enterCandidate, enterProbe, enterStep, notSavedCandidate, rejectionShown, reloadStep, revertedFields, savedFields, savedVerifier } from "./statechecks.js";
 
@@ -88,6 +90,8 @@ export interface ExploreHooks {
   onVerifiedCandidate?(candidate: Candidate, verify: Verifier, replay?: ReproduceOptions): Promise<string[]>;
   onAccessibility?(violations: A11yViolation[] | undefined): void;
   onAccessibilityError?(message: string): void;
+  /** Called when an explicit --auth storage state appears signed out or expired on the landing page. */
+  onAuthWarning?(message: string): void;
   /** Where the checks of the crawl run, and where they cannot and why. */
   coverage: Coverage;
   shouldStop(): string | undefined;
@@ -265,6 +269,36 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       record.screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `page-${pages.length}.png`));
       const stored = hooks.onPage(record) ?? record;
       pages[pages.length - 1] = stored;
+      if (item.depth === 0 && config.storageStatePath && hooks.onAuthWarning) {
+        let authDetail: string | undefined;
+        const unresolvedApp401 = capture.network.some((event, index) => {
+          if (event.status !== 401 || !isAppRequest(event)) return false;
+          if (!inScope(event.url, config.origin) && !isAppTraffic(event.url, event.resourceType, config.origin)) return false;
+          const target = canonicalUrl(event.url);
+          return !capture.network.slice(index + 1).some(
+            (later) =>
+              later.method === event.method &&
+              later.status !== undefined &&
+              later.status >= 200 &&
+              later.status < 400 &&
+              canonicalUrl(later.url) === target,
+          );
+        });
+        if (nav.status === 401 || nav.status === 403) {
+          authDetail = `landing page answered HTTP ${nav.status}`;
+        } else if (unresolvedApp401) {
+          authDetail = "landing page received HTTP 401";
+        } else if (redirected && hasSignInForm(record.forms)) {
+          authDetail = `${redactString(routePath(item.url))} redirected to ${redactString(routePath(finalUrl))} with a sign-in form`;
+        }
+        if (authDetail) {
+          const guidance = config.authFromSetup
+            ? "Check that --setup writes a valid signed-in storage state to $BREAKMYAPP_STORAGE_STATE."
+            : `Run "${loginCommandHint(config.origin, config.storageStatePath)}" to save a fresh session.`;
+          const source = config.authFromSetup ? "from --setup" : `in ${config.storageStatePath}`;
+          hooks.onAuthWarning(`The session ${source} appears signed out or expired (${authDetail}). ${guidance}`);
+        }
+      }
       if (loadable && !loadBlocked && config.a11y && hooks.onAccessibility && pages.length <= MAX_A11Y_PAGES) {
         hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport, hooks.onAccessibilityError));
       }

@@ -450,6 +450,7 @@ Node 22 or newer. The first run downloads Chromium for Playwright.
 
 ```bash
 npx breakmyapp test <url>         # explore and test an application
+npx breakmyapp login <url>        # open a browser window to sign in and save .breakmyapp/auth.json for --auth
 npx breakmyapp report [run-id]    # print the HTML report's path, and open it when run in a terminal (defaults to latest)
 npx breakmyapp verify BMA-0001    # replay a finding and run its saved check: exit 0 fixed, 1 still broken, 2 steps no longer run (--auth for a page behind a login)
 npx breakmyapp fix BMA-0001       # write the fix brief and hand it to a coding agent (--agent claude|codex|agy|vscode|copy|none)
@@ -664,24 +665,32 @@ storage state to test behind a login.
 ### Testing behind a login
 
 `--auth` takes a Playwright storage state file: the cookies and localStorage of
-a signed-in session. Make one with Playwright's codegen:
+a signed-in session. Capture one with `breakmyapp login`:
 
 ```bash
-npx playwright@1.65 codegen --save-storage=auth.json https://app.example.com
+npx breakmyapp login https://app.example.com
 ```
 
-Log in by hand in the window that opens, then close it. Playwright writes
-`auth.json`. Pass it to the run:
+Sign in by hand in the browser window that opens, then press Enter in the
+terminal (or close the window). BreakMyApp writes `.breakmyapp/auth.json` with
+`0600` permissions and adds `/auth.json` to `.breakmyapp/.gitignore` so
+committable `.breakmyapp/ignore.json` and `.breakmyapp/badge.json` stay tracked
+while live session cookies stay out of Git. Pass `--out <file>` to write
+elsewhere, then pass the file to `test`, `verify`, `fix --headless`, or `mcp`:
 
 ```bash
-npx breakmyapp test https://app.example.com --auth auth.json
+npx breakmyapp test https://app.example.com --auth .breakmyapp/auth.json
 ```
 
-The file holds live session cookies. Keep it out of version control and delete
-it when you are done. Writes stay off unless you pass `--allow-writes`, so an
-authenticated run reads and clicks, and the browser sends no POST, PUT,
-PATCH, or DELETE request in the account other than a GraphQL query, with the
-exceptions under [Limitations](#limitations-in-this-release).
+When cookies in the file expire or the landing page redirects back to sign-in,
+BreakMyApp warns and points you back to `npx breakmyapp login <url>` so expired
+sessions do not silently look like fixed checks. Keep any custom `--out` file out of
+version control and delete it when you are done. In `test` and `mcp`, writes
+stay off unless you pass `--allow-writes`, so an authenticated run reads and
+clicks without sending POST, PUT, PATCH, or DELETE requests other than GraphQL
+queries (with the exceptions under
+[Limitations](#limitations-in-this-release)). `verify` and `fix --headless`
+replay a finding's recorded steps directly against the target to check the fix.
 
 ## Safe writes on staging
 

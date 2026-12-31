@@ -8,6 +8,7 @@ import { CORS_BLOCKED_PATTERN, FIREFOX_CODES, WEBKIT_PATTERNS } from "../browser
 import { isAppTraffic } from "../detectors/thirdparty.js";
 import { COVERED_CONTROLS_SOURCE, detectResponsive } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
+import { redactString } from "./redact.js";
 
 /**
  * One definition per assertion kind, with three uses: the live verifier during a run,
@@ -209,6 +210,26 @@ export function rateLimitedRequest(assertion: Assertion, network: NetworkEvent[]
     const sent = relevantRequests(check, network, baseline);
     if (sent.length > 0 && sent.some((event) => rateLimited(event)) && sent.every((event) => rateLimited(event) || isUnreadApiCall(event, origin))) {
       return `${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)}`;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The request an http_status check names, when the check expects a non-auth failure status
+ * (not 401/403 and not a success < 400 status where 403 may be the fix) and every observed
+ * response for the action under test was 401 or 403 (or rate-limited/unread, with at least one
+ * 401/403): access denial prevents checking whether the underlying failure still shows.
+ */
+export function deniedRequest(assertion: Assertion, network: NetworkEvent[], origin: string, baseline?: Baseline): string | undefined {
+  for (const check of checksOf(assertion)) {
+    if (check.kind !== "http_status" || check.value === HELD_AFTER_DISMISS || check.value === "401" || check.value === "403") continue;
+    const expectedCode = Number(check.value);
+    if (Number.isFinite(expectedCode) && expectedCode < 400) continue;
+    const sent = relevantRequests(check, network, baseline);
+    const denied = sent.find((event) => event.status === 401 || event.status === 403);
+    if (denied && sent.every((event) => event.status === 401 || event.status === 403 || rateLimited(event) || isUnreadApiCall(event, origin))) {
+      return redactString(`${(check.method ?? "GET").toUpperCase()} ${requestName(check.url ?? "", origin, pathOf)} answered HTTP ${denied.status}`);
     }
   }
   return undefined;

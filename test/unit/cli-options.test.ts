@@ -169,3 +169,33 @@ describe("badge", () => {
     expect(result.stderr).toContain("The origin remote's default branch is unknown, so the markdown names main.");
   });
 });
+
+describe("login and --auth CLI validation", () => {
+  it("exposes login help with --out and --browser, and mcp help with --auth", () => {
+    const program = buildProgram();
+    const help = (name: string) => program.commands.find((command) => command.name() === name)!.helpInformation();
+    expect(help("login")).toContain("--out");
+    expect(help("login")).toContain("--browser");
+    expect(help("mcp")).toContain("--auth");
+  });
+
+  it("rejects invalid URLs, unknown browsers, and malformed --auth JSON with exit 2", async () => {
+    const badUrl = await run(["login", "ftp://example.com"]);
+    expect(badUrl.exit).toBe(2);
+
+    const badBrowser = await run(["login", "http://127.0.0.1:9", "--browser", "opera"]);
+    expect(badBrowser.exit).toBe(2);
+    expect(badBrowser.stderr).toContain("--browser must be chromium, firefox, or webkit");
+
+    const dir = mkdtempSync(path.join(os.tmpdir(), "bma-bad-auth-"));
+    const malformed = path.join(dir, "auth.json");
+    writeFileSync(malformed, "{bad json");
+    const badTestAuth = await run(["test", "http://127.0.0.1:9", "--auth", malformed]);
+    expect(badTestAuth.exit).toBe(2);
+    expect(badTestAuth.stderr).toContain("not valid JSON");
+
+    const badMcpAuth = await run(["mcp", "--auth", malformed]);
+    expect(badMcpAuth.exit).toBe(2);
+    expect(badMcpAuth.stderr).toContain("not valid JSON");
+  });
+});
