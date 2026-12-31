@@ -78,6 +78,108 @@ function isConnectOrGrpcWeb(headers: Record<string, string>): boolean {
   );
 }
 
+/** The request methods that say whether a POST is an Engine.IO HTTP long-polling control packet. */
+export type EngineIoRequestLike = {
+  method(): string;
+  url(): string;
+  headers(): Record<string, string>;
+  postData(): string | null;
+};
+
+const ENGINE_IO_TRANSPORT_PACKETS = new Set(["0", "1", "2", "3", "5", "6", "2probe", "3probe"]);
+
+function isEngineIoTextContentType(headers: Record<string, string>): boolean {
+  const raw = headerValue(headers, "content-type");
+  if (!raw) return true;
+  const mediaType = raw.split(";")[0]?.trim().toLowerCase() ?? "";
+  return mediaType === "" || mediaType === "text/plain";
+}
+
+function isValidJsonObject(raw: string): boolean {
+  if (!raw.startsWith("{") || !raw.endsWith("}")) return false;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed);
+  } catch {
+    return false;
+  }
+}
+
+function isEngineIoControlPacket(packet: string): boolean {
+  if (ENGINE_IO_TRANSPORT_PACKETS.has(packet)) return true;
+  if (packet.startsWith("40") || packet.startsWith("41")) {
+    const isConnect = packet.startsWith("40");
+    let rest = packet.slice(2);
+    if (rest.length === 0) return true;
+    if (rest.startsWith("/")) {
+      const comma = rest.indexOf(",");
+      if (comma < 0) return !rest.includes("{") && !rest.includes("[") && !rest.includes(" ");
+      const namespace = rest.slice(0, comma);
+      if (namespace.includes("{") || namespace.includes("[") || namespace.includes(" ")) return false;
+      rest = rest.slice(comma + 1);
+      if (rest.length === 0) return true;
+      if (!isConnect) return false;
+    }
+    return isConnect && isValidJsonObject(rest);
+  }
+  return false;
+}
+
+function parseEngineIoV3Packets(body: string): string[] | undefined {
+  const packets: string[] = [];
+  let pos = 0;
+  while (pos < body.length) {
+    const nextColon = body.indexOf(":", pos);
+    if (nextColon <= pos) return undefined;
+    for (let index = pos; index < nextColon; index += 1) {
+      if (!isAsciiDigit(body.charCodeAt(index))) return undefined;
+    }
+    const len = Number(body.slice(pos, nextColon));
+    if (!Number.isSafeInteger(len) || len <= 0) return undefined;
+    const start = nextColon + 1;
+    const end = start + len;
+    if (end > body.length) return undefined;
+    packets.push(body.slice(start, end));
+    pos = end;
+  }
+  return packets.length > 0 ? packets : undefined;
+}
+
+/**
+ * True when a POST is a validly framed Engine.IO v3/v4 HTTP long-polling transport control frame
+ * (open/close/ping/pong/upgrade/noop or Socket.IO namespace connect/disconnect `40`/`41`) carrying
+ * an active session ID (`sid`) and text/plain content type, with no application `EVENT` (`42`),
+ * `ACK` (`43`), or binary (`45`/`46`) frames.
+ *
+ * Used to exclude transport heartbeats and handshakes from `writes.json`, submit-write attribution,
+ * and dismissed-confirm noise while keeping write-guard blocking without `--allow-writes` aligned
+ * with SPEC.md.
+ */
+export function isEngineIoControlPost(request: EngineIoRequestLike): boolean {
+  if (request.method().toUpperCase() !== "POST") return false;
+  if (!isEngineIoTextContentType(request.headers())) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(request.url());
+  } catch {
+    return false;
+  }
+  if (parsed.searchParams.get("transport") !== "polling") return false;
+  const eio = parsed.searchParams.get("EIO");
+  if (eio !== "3" && eio !== "4") return false;
+  const sid = parsed.searchParams.get("sid");
+  if (!sid || sid.trim().length === 0) return false;
+  const body = request.postData();
+  if (!body || body.length === 0) return false;
+  for (let index = 0; index < body.length; index += 1) {
+    const code = body.charCodeAt(index);
+    if (code < 32 && code !== 30 && code !== 9 && code !== 10 && code !== 13) return false;
+  }
+  const packets = eio === "4" ? body.split("\x1e") : parseEngineIoV3Packets(body);
+  if (!packets || packets.length === 0) return false;
+  return packets.every((packet) => packet.length > 0 && isEngineIoControlPacket(packet));
+}
+
 /**
  * True when a POST is a Connect or gRPC-Web RPC whose Protobuf service/method path names a standard
  * read method (Get*, List*, or BatchGet* per Google AIP-131/132/231).

@@ -255,7 +255,7 @@ export async function deleteTargetCheck(ctx: SessionContext, config: TestConfig,
   if (!selector || (await ctx.page.locator(selector).count().catch(() => 0)) !== 1) return skip("the row has no delete button of its own (a delete link is never followed)");
   const name = (await ctx.page.locator(selector).first().evaluate((el) => (el.getAttribute("aria-label") || el.textContent || (el as HTMLInputElement).value || "").replace(/\s+/g, " ").trim()).catch(() => "")) || "Delete";
   if (!isDeleteControl(name)) return skip(`"${name}" is not a control that deletes one record`);
-  const action: BrowserAction = { kind: "click", locator: { css: selector }, description: `click "${name}" in the row "${first}"` };
+  const action: BrowserAction = { kind: "click", locator: { css: selector }, description: `click "${name}" in the row "${first}"`, ownedRecord: true };
   ctx.resetCapture();
   ctx.takeDialogs();
   ctx.acceptDialogs = true;
@@ -363,7 +363,7 @@ export async function runDeletePass(session: BrowserSession, config: TestConfig,
           if (onPage === 0) hooks.cover(pageUrl, "no delete button there belongs to a record the run created");
           break;
         }
-        const action: BrowserAction = { kind: "click", locator: target.locator, description: `click "${target.name}"` };
+        const action: BrowserAction = { kind: "click", locator: target.locator, description: `click "${target.name}"`, ownedRecord: true };
         ctx.resetCapture();
         ctx.takeDialogs();
         ctx.acceptDialogs = true;

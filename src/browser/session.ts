@@ -9,7 +9,7 @@ import type { WriteLedger } from "../core/ledger.js";
 import { writeAllowed, type WritePolicy } from "../core/config.js";
 import { preflightRefused } from "./cors.js";
 import { isGraphQLRead, isGraphQLRequest } from "../core/graphql.js";
-import { isConnectRead } from "../core/rpc.js";
+import { isConnectRead, isEngineIoControlPost } from "../core/rpc.js";
 import { isAppRequest } from "../detectors/index.js";
 
 export const VIEWPORTS: Record<Viewport, { width: number; height: number }> = {
@@ -298,6 +298,7 @@ export class BrowserSession {
       this.rateLimitedRequests,
       this.options.origin ?? this.options.writes?.origin,
       this.options.ignore ?? [],
+      this.options.writes,
     );
     if (this.options.writes) await session.guardWrites(this.options.writes, this.unlistedOrigins, this.preflights);
     return session;
@@ -319,6 +320,8 @@ export class SessionContext {
   private lastCaptureAt = 0;
   /** Accept confirm dialogs instead of dismissing them, while a permitted delete runs. */
   acceptDialogs = false;
+  /** Enforce live effective HTML form-submission policy inside performAction (disabled only when verifying already-recorded steps). */
+  enforceFormPolicy = true;
   /**
    * Keep a dialog open until answerDialog is called, instead of dismissing it, so the agent can read it
    * and choose. Only for contexts whose every action goes through withDialogs: a click waits as long as
@@ -362,6 +365,8 @@ export class SessionContext {
     private readonly targetOrigin?: string,
     /** User --ignore patterns excluded from rate-limit coverage notes. */
     private readonly ignore: readonly string[] = [],
+    /** Active run write policy, when write guarding is configured. */
+    readonly writePolicy?: WritePolicy,
   ) {
     page.setDefaultTimeout(5_000);
     page.setDefaultNavigationTimeout(15_000);
@@ -416,7 +421,8 @@ export class SessionContext {
         resourceType: request.resourceType(),
         ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
-        ...(isConnectRead(request) ? { rpcRead: true } : {}),
+        ...(isConnectRead(request) || isEngineIoControlPost(request) ? { rpcRead: true } : {}),
+        ...(isEngineIoControlPost(request) ? { engineIoControl: true } : {}),
       };
       this.network.push(event);
       this.noteUnread(event, errorText);
@@ -443,7 +449,8 @@ export class SessionContext {
         resourceType: type,
         ...(isGraphQLRead(request) ? { graphqlRead: true } : {}),
         ...(isGraphQLRequest(request) ? { graphql: true } : {}),
-        ...(isConnectRead(request) ? { rpcRead: true } : {}),
+        ...(isConnectRead(request) || isEngineIoControlPost(request) ? { rpcRead: true } : {}),
+        ...(isEngineIoControlPost(request) ? { engineIoControl: true } : {}),
         ...(sentInvalidEmail !== undefined ? { sentInvalidEmail } : {}),
         ...(type === "document" ? { mainFrame: request.frame() === page.mainFrame() } : {}),
       });
@@ -531,7 +538,8 @@ export class SessionContext {
         url: request.url(),
         failure: HELD_AFTER_DISMISS,
         resourceType: request.resourceType(),
-        ...(isConnectRead(request) ? { rpcRead: true } : {}),
+        ...(isConnectRead(request) || isEngineIoControlPost(request) ? { rpcRead: true } : {}),
+        ...(isEngineIoControlPost(request) ? { engineIoControl: true } : {}),
       });
       return route.abort("blockedbyclient");
     };

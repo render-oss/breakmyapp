@@ -285,6 +285,71 @@ describe("detect", () => {
     const [finding] = detect(base({ capture }));
     expect(finding).toMatchObject({ severity: "low", category: "javascript-error" });
   });
+
+  it("ignores 400/409/413/422 write refusals on a click after page input while keeping 404, 405, 500, and standalone click 400", () => {
+    const nav = { kind: "navigate" as const, url: `${origin}/memos`, description: "/memos" };
+    const fill = { kind: "fill" as const, locator: { css: "#body" }, value: "x", description: 'fill Body "x"' };
+    const click = { kind: "click" as const, locator: { css: "#save" }, description: 'click "Save"' };
+    const context = { kind: "click" as const, elementName: "Save" };
+
+    for (const status of [400, 409, 413, 422]) {
+      const capture = empty();
+      capture.network.push({ method: "POST", url: `${origin}/api/memos`, status, resourceType: "fetch" });
+      expect(detect(base({ capture, pageUrl: `${origin}/memos`, steps: [nav, fill, click], context }))).toEqual([]);
+    }
+
+    for (const status of [404, 405, 500]) {
+      const capture = empty();
+      capture.network.push({ method: "POST", url: `${origin}/api/memos`, status, resourceType: "fetch" });
+      expect(detect(base({ capture, pageUrl: `${origin}/memos`, steps: [nav, fill, click], context }))).toHaveLength(1);
+    }
+
+    // Without prior input on the page, a 400 write refusal on a button click is still reported.
+    const standalone = empty();
+    standalone.network.push({ method: "POST", url: `${origin}/api/sync`, status: 400, resourceType: "fetch" });
+    expect(detect(base({ capture: standalone, pageUrl: `${origin}/memos`, steps: [nav, click], context }))).toHaveLength(1);
+
+    // An earlier <form> submit, Enter press, navigation landing, or explicit hadInput: false resets the input boundary.
+    const submitStep: BrowserAction = { kind: "submit", description: 'click "Create"' };
+    expect(detect(base({ capture: standalone, pageUrl: `${origin}/memos`, steps: [nav, fill, submitStep, click], context }))).toHaveLength(1);
+    const enterStep: BrowserAction = { kind: "press", value: "Enter", description: "press Enter" };
+    expect(detect(base({ capture: standalone, pageUrl: `${origin}/memos`, steps: [nav, fill, enterStep, click], context }))).toHaveLength(1);
+    const linkStep: BrowserAction = { kind: "click", lands: `${origin}/other`, description: 'click "Other"' };
+    expect(detect(base({ capture: standalone, pageUrl: `${origin}/other`, steps: [nav, fill, linkStep, click], context }))).toHaveLength(1);
+    expect(
+      detect(base({ capture: standalone, pageUrl: `${origin}/memos`, steps: [nav, fill, click], context: { kind: "click", elementName: "Save", hadInput: false } })),
+    ).toHaveLength(1);
+
+    // Fill-triggered POST 404/405 broken endpoints remain reported while 422 validation is ignored.
+    const inputContext = { kind: "input" as const, action: 'Filling "Memo text"' };
+    for (const status of [404, 405]) {
+      const brokenFill = empty();
+      brokenFill.network.push({ method: "POST", url: `${origin}/api/autosave`, status, resourceType: "fetch" });
+      expect(detect(base({ capture: brokenFill, pageUrl: `${origin}/memos`, steps: [nav, fill], context: inputContext }))).toHaveLength(1);
+    }
+    const validationFill = empty();
+    validationFill.network.push({ method: "POST", url: `${origin}/api/autosave`, status: 422, resourceType: "fetch" });
+    expect(detect(base({ capture: validationFill, pageUrl: `${origin}/memos`, steps: [nav, fill], context: inputContext }))).toEqual([]);
+
+    // Read-only GraphQL and Connect POSTs returning 400 are read failures, never write input refusals.
+    const rpcRead400 = empty();
+    rpcRead400.network.push({ method: "POST", url: `${origin}/memos.api.MemoService/ListMemos`, status: 400, resourceType: "fetch", rpcRead: true });
+    expect(detect(base({ capture: rpcRead400, pageUrl: `${origin}/memos`, steps: [nav, fill, click], context }))).toHaveLength(1);
+    const gqlRead400 = empty();
+    gqlRead400.network.push({ method: "POST", url: `${origin}/graphql`, status: 400, resourceType: "fetch", graphqlRead: true });
+    expect(detect(base({ capture: gqlRead400, pageUrl: `${origin}/memos`, steps: [nav, fill, click], context }))).toHaveLength(1);
+
+    // Expired Engine.IO control frames returning 400 are ignored on load and click, while 404/500 stay reported.
+    const eio400 = empty();
+    eio400.network.push({ method: "POST", url: `${origin}/socket.io/?EIO=4&transport=polling&sid=abc`, status: 400, resourceType: "fetch", rpcRead: true, engineIoControl: true });
+    expect(detect(base({ capture: eio400, pageUrl: `${origin}/`, steps: [nav], context: { kind: "load" } }))).toEqual([]);
+    expect(detect(base({ capture: eio400, pageUrl: `${origin}/memos`, steps: [nav, click], context }))).toEqual([]);
+    for (const status of [404, 500]) {
+      const eioFail = empty();
+      eioFail.network.push({ method: "POST", url: `${origin}/socket.io/?EIO=4&transport=polling&sid=abc`, status, resourceType: "fetch", rpcRead: true, engineIoControl: true });
+      expect(detect(base({ capture: eioFail, pageUrl: `${origin}/`, steps: [nav], context: { kind: "load" } }))).toHaveLength(1);
+    }
+  });
 });
 
 describe("normalizeMessage", () => {

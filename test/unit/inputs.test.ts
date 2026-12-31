@@ -218,8 +218,30 @@ describe("the element list marks how to reach each control", () => {
       { name: "Account", locator: { role: "button", name: "Account" }, via: "click" },
       { name: "A", locator: { css: "#avatar" }, via: "hover" },
     ]);
-    // A menu button that looks destructive is not opened.
+    // A menu button that looks destructive or submits a multi-field form is not opened.
     expect(popupControls([{ role: "button", name: "Delete", locator: { role: "button", name: "Delete" }, popup: true }], [], true)).toEqual([]);
+    expect(
+      popupControls(
+        [
+          {
+            role: "button",
+            name: "Priority",
+            locator: { role: "button", name: "Priority" },
+            popup: true,
+            submitForm: { action: "http://app.test/tasks", stateChanging: true, fields: [{ name: "title", type: "text", label: "Title" }] },
+          },
+          {
+            role: "button",
+            name: "Continue",
+            locator: { role: "button", name: "Continue" },
+            popup: true,
+            submitForm: { action: "http://app.test/logout", stateChanging: true, fields: [] },
+          },
+        ],
+        [],
+        true,
+      ),
+    ).toEqual([]);
   });
 });
 

@@ -2,7 +2,8 @@ import type { Locator as PwLocator, Page } from "playwright";
 import type { BrowserAction, Locator } from "../core/types.js";
 import type { SessionContext } from "./session.js";
 import { canonicalUrl, isNavigationHref, routeHash, sameDocument, sameRoute } from "../core/scope.js";
-import { listedAs } from "../explorer/discover.js";
+import { inspectSubmissionTarget, listedAs, type EffectiveSubmission } from "../explorer/discover.js";
+import { unsafeFormMessage } from "../explorer/priority.js";
 import { netErrorCode } from "./engines.js";
 import { isUploadKind, syntheticFile } from "./files.js";
 
@@ -249,6 +250,12 @@ async function performInput(ctx: SessionContext, action: BrowserAction): Promise
       break;
     case "press": {
       const key = action.value ?? "";
+      const base = key.split("+").at(-1) ?? key;
+      if (ctx.writePolicy && ctx.enforceFormPolicy && (base === "Enter" || base === "Space")) {
+        const opts = { onlyIfSubmitter: base === "Space" };
+        if (action.locator) await assertSafeTarget(resolveLocator(page, action.locator), ctx.writePolicy.allowWrites, action.ownedRecord === true, opts);
+        else await assertSafeActiveElement(page, ctx.writePolicy.allowWrites, action.ownedRecord === true, opts);
+      }
       if (action.locator) await resolveLocator(page, action.locator).press(key, { timeout: 5_000 });
       else await page.keyboard.press(key);
       break;
@@ -278,6 +285,49 @@ export function settlesItself(kind: BrowserAction["kind"]): boolean {
   return kind !== "fill" && kind !== "select";
 }
 
+/** Refuses an action if the live element's effective HTML form submission violates the active write policy. Fails closed on evaluation errors. */
+function enforceEffectiveSubmission(live: EffectiveSubmission | null, allowWrites: boolean, ownedRecord: boolean): void {
+  if (!live) return;
+  const reason = unsafeFormMessage(
+    {
+      action: live.action,
+      stateChanging: live.stateChanging,
+      fields: live.fields.map((field) => ({ ...field, required: false, locator: {} })),
+      ...(live.submitName ? { submitLocator: { name: live.submitName } } : {}),
+    },
+    allowWrites,
+    ownedRecord,
+  );
+  if (reason) throw new Error(reason);
+}
+
+async function assertSafeTarget(
+  target: PwLocator,
+  allowWrites: boolean,
+  ownedRecord: boolean,
+  opts: { onlyIfSubmitter: boolean },
+): Promise<void> {
+  const live = await target.evaluate(inspectSubmissionTarget, opts, { timeout: 5_000 });
+  enforceEffectiveSubmission(live, allowWrites, ownedRecord);
+}
+
+async function assertSafeActiveElement(
+  page: Page,
+  allowWrites: boolean,
+  ownedRecord: boolean,
+  opts: { onlyIfSubmitter: boolean },
+): Promise<void> {
+  const handle = await page.evaluateHandle(() => document.activeElement);
+  try {
+    const el = handle.asElement();
+    if (!el) return;
+    const live = await el.evaluate(inspectSubmissionTarget, opts);
+    enforceEffectiveSubmission(live, allowWrites, ownedRecord);
+  } finally {
+    await handle.dispose().catch(() => undefined);
+  }
+}
+
 export async function performAction(ctx: SessionContext, action: BrowserAction): Promise<NavigationResult | void> {
   // A click, submit, or key press can open a confirm. Under guard, what the page sends after it is dismissed is held back.
   if (action.kind === "click" || action.kind === "submit" || action.kind === "press") return ctx.guarding(() => perform(ctx, action));
@@ -292,6 +342,9 @@ async function perform(ctx: SessionContext, action: BrowserAction): Promise<Navi
       return navigate(ctx, await addressToOpen(page, action));
     case "click": {
       const target = await clickTarget(page, action.locator ?? {});
+      if (ctx.writePolicy && ctx.enforceFormPolicy) {
+        await assertSafeTarget(target, ctx.writePolicy.allowWrites, action.ownedRecord === true, { onlyIfSubmitter: true });
+      }
       const before = page.url();
       const started = Date.now();
       await target.click({ timeout: 5_000 });
@@ -322,13 +375,22 @@ async function perform(ctx: SessionContext, action: BrowserAction): Promise<Navi
       return;
     }
     case "submit": {
+      const before = page.url();
+      const started = Date.now();
       if (action.locator) {
         const target = await submitTarget(page, action.locator);
+        if (ctx.writePolicy && ctx.enforceFormPolicy) {
+          await assertSafeTarget(target, ctx.writePolicy.allowWrites, action.ownedRecord === true, { onlyIfSubmitter: false });
+        }
         await target.click({ timeout: 5_000 });
       } else {
+        if (ctx.writePolicy && ctx.enforceFormPolicy) {
+          await assertSafeActiveElement(page, ctx.writePolicy.allowWrites, action.ownedRecord === true, { onlyIfSubmitter: false });
+        }
         await page.keyboard.press("Enter");
       }
       await ctx.settle();
+      if (page.url() !== before) return { status: ctx.documentStatus(page.url()), finalUrl: page.url(), loadMs: Date.now() - started };
       return;
     }
     case "dialog":

@@ -13,6 +13,12 @@ interface RawElement {
   dropLabel?: string;
   /** No ARIA role finds the element, as for a <summary>: its selector does. */
   byCss?: boolean;
+  chrome?: boolean;
+  submitForm?: {
+    action: string;
+    stateChanging: boolean;
+    fields: Array<{ name: string; type: string; label: string }>;
+  };
 }
 
 interface RawTarget {
@@ -26,6 +32,7 @@ interface RawTarget {
   editable?: boolean;
   inputType?: string;
   file?: boolean;
+  chrome?: boolean;
 }
 
 interface RawField {
@@ -145,6 +152,7 @@ function scrapePage(probe?: Element | null): RawPage {
     (
       el.getAttribute("aria-label") ||
       (el as HTMLInputElement).value ||
+      (el instanceof HTMLInputElement && el.type === "image" ? el.alt : "") ||
       el.textContent ||
       el.getAttribute("title") ||
       ""
@@ -219,6 +227,14 @@ function scrapePage(probe?: Element | null): RawPage {
   };
   const NESTED_DROP_CHILD =
     "button, a, input, select, textarea, summary, [role=button], [role=link], [role=menuitem], [role=tab], [draggable=true]";
+  const SITE_LANDMARK = "nav, aside, [role=banner], [role=navigation], [role=complementary], [role=contentinfo]";
+  const MAIN_OR_DIALOG = "main, [role=main], article, dialog, [role=dialog], [role=alertdialog]";
+  const inChrome = (el: Element): boolean => {
+    if (el.getAttribute("role") === "tab" || el.closest("[role=tablist]") || el.closest(MAIN_OR_DIALOG)) return false;
+    if (el.closest(SITE_LANDMARK)) return true;
+    const headerOrFooter = el.closest("header, footer");
+    return headerOrFooter !== null && !headerOrFooter.closest("section");
+  };
   const isDraggableEl = (el: Element): boolean => el.getAttribute("draggable") === "true";
   /** The element's own label for drop-target policy, combining own text and attributes while leaving out nested controls and draggable items. */
   const ownDropLabel = (el: Element): string => {
@@ -252,7 +268,7 @@ function scrapePage(probe?: Element | null): RawPage {
     const existing = targets.get(el);
     if (existing) return Object.assign(existing, mark);
     if (targets.size >= 30) return;
-    targets.set(el, { name: words(el) || el.tagName.toLowerCase(), dropLabel: ownDropLabel(el), css: targetSelector(el), ...mark });
+    targets.set(el, { name: words(el) || el.tagName.toLowerCase(), dropLabel: ownDropLabel(el), css: targetSelector(el), ...(inChrome(el) ? { chrome: true } : {}), ...mark });
   };
   const all = Array.from(document.querySelectorAll("body *"));
   // Hover: an element with its own handler, or the items of a list whose handler serves them all, one of each kind.
@@ -428,14 +444,119 @@ function scrapePage(probe?: Element | null): RawPage {
     }
   }
 
+  const forms: RawForm[] = [];
+  const primarySubmitters = new Set<Element>();
+  const isExplicitSubmitter = (el: Element): boolean =>
+    (el instanceof HTMLButtonElement && (el.getAttribute("type") ?? "").trim().toLowerCase() === "submit") ||
+    (el instanceof HTMLInputElement && (el.type === "submit" || el.type === "image"));
+  const isFormSubmitter = (el: Element): boolean =>
+    (el instanceof HTMLButtonElement && el.type === "submit") ||
+    (el instanceof HTMLInputElement && (el.type === "submit" || el.type === "image"));
+  // Query document buttons/inputs by `.form === form` because HTMLFormElement.elements omits <input type="image">.
+  const allDocSubmitters = Array.from(document.querySelectorAll("button, input")).filter(isFormSubmitter);
+  const submittersOf = (form: HTMLFormElement): Element[] =>
+    allDocSubmitters.filter((el) => (el as HTMLButtonElement | HTMLInputElement).form === form);
+  const pickPrimarySubmitter = (form: HTMLFormElement, closed: boolean): Element | null => {
+    const submitters = submittersOf(form).filter((el) => closed || visible(el));
+    const enabled = (el: Element) => !(el as HTMLButtonElement | HTMLInputElement).disabled;
+    // Prefer explicit type="submit" over typeless <button> (which can be an icon toggle like "Show password"),
+    // and prefer enabled submitters while still falling back to disabled-until-valid submit buttons.
+    return (
+      submitters.find((el) => isExplicitSubmitter(el) && enabled(el)) ??
+      submitters.find(isExplicitSubmitter) ??
+      submitters.find(enabled) ??
+      submitters[0] ??
+      null
+    );
+  };
+  const searchFieldNames = new Set(["q", "query", "search", "s"]);
+  const elementsGetter = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements")?.get;
+  const formElementsOf = (form: HTMLFormElement): Element[] =>
+    Array.from(elementsGetter ? (elementsGetter.call(form) as HTMLFormControlsCollection) : form.elements);
+  const formControlsOf = (form: HTMLFormElement): Array<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement> =>
+    formElementsOf(form).filter(
+      (control): control is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement =>
+        control.tagName === "INPUT" || control.tagName === "TEXTAREA" || control.tagName === "SELECT",
+    );
+  const resolveUrlAttr = (raw: string | null): string => {
+    const trimmed = (raw ?? "").trim();
+    if (!trimmed) return location.href;
+    try {
+      return new URL(trimmed, document.baseURI).href;
+    } catch {
+      return trimmed;
+    }
+  };
+  const submitterAction = (form: HTMLFormElement, submitter: Element | null): string => {
+    const override = submitter?.getAttribute("formaction");
+    if (override !== null && override !== undefined) return resolveUrlAttr(override);
+    return resolveUrlAttr(form.getAttribute("action"));
+  };
+  const submitterMethod = (form: HTMLFormElement, submitter: Element | null): string =>
+    (submitter?.getAttribute("formmethod") || form.getAttribute("method") || "get").trim().toLowerCase();
+  const isSearchForm = (form: HTMLFormElement, controls: Array<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>): boolean =>
+    (form.getAttribute("role") || "").trim().toLowerCase() === "search" ||
+    controls.some((c) => (c.getAttribute("type") || "").trim().toLowerCase() === "search" || searchFieldNames.has((c.getAttribute("name") || "").trim().toLowerCase()));
+  const collectFormFields = (
+    controls: Array<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+    closed: Element | null,
+    recordProbe: boolean,
+  ): RawField[] => {
+    const out: RawField[] = [];
+    for (const control of controls) {
+      const type = control.tagName === "INPUT" ? (control.getAttribute("type") || "text").toLowerCase() : control.tagName.toLowerCase();
+      if (["hidden", "submit", "button", "reset", "image"].includes(type)) continue;
+      // A file input is often hidden behind a styled label. It is a field all the same.
+      if (type !== "file" && !closed && !visible(control)) continue;
+      // A disabled or read-only field takes no input: the rest of the form is still worth filling.
+      if (control.disabled || (control as HTMLInputElement).readOnly === true) continue;
+      const label = displayLabel(control, type);
+      if (recordProbe && control === probe) listed.push({ kind: "field", name: label });
+      out.push({
+        name: control.getAttribute("name") || control.id || label || type,
+        type,
+        label,
+        required: control.hasAttribute("required"),
+        css: cssPath(control),
+        labelStable: isLabelStable(control),
+      });
+    }
+    return out;
+  };
+  for (const form of Array.from(document.querySelectorAll<HTMLFormElement>("form"))) {
+    // A form in a closed <details> shows once its summary is clicked. Engines differ on whether its
+    // boxes have a size while it is closed, so the summary decides whether it counts.
+    const closed = form.closest("details:not([open])");
+    const summary = closed ? Array.from(closed.children).find((child) => child.tagName === "SUMMARY") : undefined;
+    const allElements = formElementsOf(form);
+    const hasVisibleControl = allElements.some((control) => visible(control)) || submittersOf(form).some((control) => visible(control));
+    if (closed ? !(summary && visible(summary)) : !visible(form) && !hasVisibleControl) continue;
+    const controls = formControlsOf(form);
+    const fields = collectFormFields(controls, closed, true);
+    const submitEl = pickPrimarySubmitter(form, Boolean(closed));
+    if (submitEl) primarySubmitters.add(submitEl);
+    const search = isSearchForm(form, controls);
+    const method = submitterMethod(form, submitEl);
+    const action = submitterAction(form, submitEl);
+    if (submitEl && submitEl === probe) listed.push({ kind: "submit", name: text(submitEl) || "Submit" });
+    forms.push({
+      method,
+      action,
+      fields,
+      submit: submitEl ? { role: "button", name: text(submitEl) || "Submit", css: cssPath(submitEl) } : undefined,
+      ...(summary ? { opener: { role: "button", name: text(summary) || "Details", css: cssPath(summary) } } : {}),
+      search,
+    });
+  }
+
   const buttons: RawElement[] = [];
   const buttonSelector =
-    "button, [role=button], input[type=button], input[type=reset], a:not([href]), a[href^='#'], a[href^='javascript:'], summary, [role=tab], [role=menuitem]";
+    "button, [role=button], input[type=button], input[type=reset], input[type=submit], input[type=image], a:not([href]), a[href^='#'], a[href^='javascript:'], summary, [role=tab], [role=menuitem]";
   for (const el of Array.from(document.querySelectorAll(buttonSelector))) {
     if (!visible(el)) continue;
     if ((el as HTMLButtonElement).disabled) continue;
     if (el.tagName === "A" && /^#!?\//.test(el.getAttribute("href") ?? "")) continue;
-    if (el.closest("form") && (el.getAttribute("type") ?? (el.tagName === "BUTTON" ? "submit" : "")) === "submit") continue;
+    if (primarySubmitters.has(el)) continue;
     const name = text(el);
     if (!name) continue;
     const role = el.getAttribute("role") || (el.tagName === "BUTTON" || el.tagName === "INPUT" ? "button" : el.tagName === "A" ? "link" : el.tagName === "SUMMARY" ? "button" : "button");
@@ -448,6 +569,17 @@ function scrapePage(probe?: Element | null): RawPage {
       (controlsHidden !== null && !visible(controlsHidden));
     const dropLabel = ownDropLabel(el);
     const draggable = isDraggableEl(el);
+    const ownerForm = isFormSubmitter(el) ? ((el as HTMLButtonElement | HTMLInputElement).form ?? el.closest("form")) : null;
+    let submitForm: RawElement["submitForm"];
+    if (ownerForm) {
+      const ownerControls = formControlsOf(ownerForm);
+      const ownerMethod = submitterMethod(ownerForm, el);
+      submitForm = {
+        action: submitterAction(ownerForm, el),
+        stateChanging: ownerMethod === "post" && !isSearchForm(ownerForm, ownerControls),
+        fields: collectFormFields(ownerControls, null, false).map(({ name: fieldName, type, label }) => ({ name: fieldName, type, label })),
+      };
+    }
     if (el === probe) listed.push({ kind: "button", name, dropLabel, ...(draggable ? { draggable: true } : {}) });
     buttons.push({
       role,
@@ -458,6 +590,8 @@ function scrapePage(probe?: Element | null): RawPage {
       ...(listens(el, HOVER) ? { hover: true } : {}),
       ...(draggable ? { draggable: true } : {}),
       ...(el.tagName === "SUMMARY" ? { byCss: true } : {}),
+      ...(inChrome(el) ? { chrome: true } : {}),
+      ...(submitForm ? { submitForm } : {}),
     });
   }
 
@@ -481,52 +615,7 @@ function scrapePage(probe?: Element | null): RawPage {
     if (!name) continue;
     toggles += 1;
     if (el === probe) listed.push({ kind: "button", name });
-    buttons.push({ role: el.getAttribute("role") || "checkbox", name, css: cssPath(el) });
-  }
-
-  const forms: RawForm[] = [];
-  for (const form of Array.from(document.querySelectorAll("form"))) {
-    // A form in a closed <details> shows once its summary is clicked. Engines differ on whether its
-    // boxes have a size while it is closed, so the summary decides whether it counts.
-    const closed = form.closest("details:not([open])");
-    const summary = closed ? Array.from(closed.children).find((child) => child.tagName === "SUMMARY") : undefined;
-    if (closed ? !(summary && visible(summary)) : !visible(form)) continue;
-    const fields: RawField[] = [];
-    const controls = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select"));
-    for (const control of controls) {
-      const type = control.tagName === "INPUT" ? (control.getAttribute("type") || "text").toLowerCase() : control.tagName.toLowerCase();
-      if (["hidden", "submit", "button", "reset", "image"].includes(type)) continue;
-      // A file input is often hidden behind a styled label. It is a field all the same.
-      if (type !== "file" && !closed && !visible(control)) continue;
-      // A disabled or read-only field takes no input: the rest of the form is still worth filling.
-      if (control.disabled || (control as HTMLInputElement).readOnly === true) continue;
-      const label = displayLabel(control, type);
-      if (control === probe) listed.push({ kind: "field", name: label });
-      fields.push({
-        name: control.getAttribute("name") || control.id || label || type,
-        type,
-        label,
-        required: control.hasAttribute("required"),
-        css: cssPath(control),
-        labelStable: isLabelStable(control),
-      });
-    }
-    const submitEl =
-      form.querySelector("button[type=submit], input[type=submit]") ||
-      Array.from(form.querySelectorAll("button")).find((b) => !b.getAttribute("type") || b.getAttribute("type") === "submit") ||
-      null;
-    const search =
-      (form.getAttribute("role") || "").toLowerCase() === "search" ||
-      controls.some((c) => (c.getAttribute("type") || "").toLowerCase() === "search" || /^(q|query|search|s)$/i.test(c.getAttribute("name") || ""));
-    if (submitEl && submitEl === probe) listed.push({ kind: "submit", name: text(submitEl) || "Submit" });
-    forms.push({
-      method: (form.getAttribute("method") || "get").toLowerCase(),
-      action: (form as HTMLFormElement).action || location.href,
-      fields,
-      submit: submitEl ? { role: "button", name: text(submitEl) || "Submit", css: cssPath(submitEl) } : undefined,
-      ...(summary ? { opener: { role: "button", name: text(summary) || "Details", css: cssPath(summary) } } : {}),
-      search,
-    });
+    buttons.push({ role: el.getAttribute("role") || "checkbox", name, css: cssPath(el), ...(inChrome(el) ? { chrome: true } : {}) });
   }
 
   const selects: RawSelect[] = [];
@@ -551,6 +640,108 @@ function scrapePage(probe?: Element | null): RawPage {
   }
 
   return { title: document.title, links: Array.from(links), anchors: Array.from(anchors.values()), buttons, forms, selects, linkText, linkVisible, targets: Array.from(targets.values()), keys, listed };
+}
+
+/** Effective form submission descriptor read live from the DOM for policy enforcement. */
+export interface EffectiveSubmission {
+  action: string;
+  stateChanging: boolean;
+  fields: Array<{ name: string; type: string; label: string }>;
+  submitName: string;
+}
+
+/**
+ * Self-contained browser evaluator that inspects the live HTML form ownership, external `form=`
+ * association, and submitter `formaction`/`formmethod` overrides for `el`. Contains no regular
+ * expressions or outer closures so Playwright serializes it cleanly across all engines.
+ */
+export function inspectSubmissionTarget(el: Element | null, opts: { onlyIfSubmitter: boolean }): EffectiveSubmission | null {
+  if (!el) return null;
+  const collapseWs = (raw: string | null | undefined): string => {
+    const s = raw ?? "";
+    let out = "";
+    let inSpace = true;
+    for (let index = 0; index < s.length; index += 1) {
+      const code = s.charCodeAt(index);
+      if (code <= 32) {
+        if (!inSpace) {
+          out += " ";
+          inSpace = true;
+        }
+      } else {
+        out += s[index]!;
+        inSpace = false;
+      }
+    }
+    return out.endsWith(" ") ? out.slice(0, -1) : out;
+  };
+  const isSubmitter = (node: Element): boolean =>
+    (node instanceof HTMLButtonElement && node.type === "submit") ||
+    (node instanceof HTMLInputElement && (node.type === "submit" || node.type === "image"));
+  const targetIsSubmitter = isSubmitter(el);
+  if (opts.onlyIfSubmitter && !targetIsSubmitter) return null;
+  // Implicit Enter submission only applies to submit controls and <input> fields (not <textarea>,
+  // <button type="button">, <select>, or links inside a form).
+  if (!targetIsSubmitter && !(el instanceof HTMLInputElement)) return null;
+  const owner = (el as HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).form ?? el.closest("form");
+  if (!owner) return null;
+  const elementsGetter = Object.getOwnPropertyDescriptor(HTMLFormElement.prototype, "elements")?.get;
+  const allElements = Array.from(elementsGetter ? (elementsGetter.call(owner) as HTMLFormControlsCollection) : owner.elements);
+  // HTML implicit Enter submission targets the form's default button: the first submitter in tree
+  // order (including typeless <button> and <input type="image">, which form.elements omits). When
+  // the default button is disabled, HTML suppresses implicit submission altogether.
+  let submitter: Element | null = targetIsSubmitter ? el : null;
+  if (!targetIsSubmitter) {
+    const defaultButton =
+      Array.from(document.querySelectorAll("button, input")).find(
+        (item) => isSubmitter(item) && (item as HTMLButtonElement | HTMLInputElement).form === owner,
+      ) ?? null;
+    if (defaultButton && (defaultButton as HTMLButtonElement | HTMLInputElement).disabled) return null;
+    submitter = defaultButton;
+  }
+  const searchNames = new Set(["q", "query", "search", "s"]);
+  const fields: Array<{ name: string; type: string; label: string }> = [];
+  let hasSearchField = false;
+  for (const control of allElements) {
+    if (control.tagName !== "INPUT" && control.tagName !== "TEXTAREA" && control.tagName !== "SELECT") continue;
+    const input = control as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+    const type = input.tagName === "INPUT" ? (input.getAttribute("type") || "text").trim().toLowerCase() : input.tagName.toLowerCase();
+    const fieldName = (input.getAttribute("name") || "").trim().toLowerCase();
+    if (type === "search" || searchNames.has(fieldName)) hasSearchField = true;
+    if (type === "hidden" || type === "submit" || type === "button" || type === "reset" || type === "image") continue;
+    if (input.disabled || (input as HTMLInputElement).readOnly === true) continue;
+    const aria = collapseWs(input.getAttribute("aria-label"));
+    const htmlLabel = collapseWs((input as HTMLInputElement).labels?.[0]?.textContent);
+    const placeholder = collapseWs(input.getAttribute("placeholder"));
+    const label = aria || htmlLabel || placeholder || input.getAttribute("name") || input.id || type;
+    fields.push({ name: input.getAttribute("name") || input.id || label || type, type, label });
+  }
+  const resolveUrlAttr = (raw: string | null): string => {
+    const trimmed = (raw ?? "").trim();
+    if (!trimmed) return location.href;
+    try {
+      return new URL(trimmed, document.baseURI).href;
+    } catch {
+      return trimmed;
+    }
+  };
+  const overrideAction = submitter?.getAttribute("formaction");
+  const action =
+    overrideAction !== null && overrideAction !== undefined ? resolveUrlAttr(overrideAction) : resolveUrlAttr(owner.getAttribute("action"));
+  const method = (submitter?.getAttribute("formmethod") || owner.getAttribute("method") || "get").trim().toLowerCase();
+  const isSearch = (owner.getAttribute("role") || "").trim().toLowerCase() === "search" || hasSearchField;
+  let submitName = "";
+  if (submitter) {
+    const aria = collapseWs(submitter.getAttribute("aria-label"));
+    const val = submitter instanceof HTMLInputElement ? collapseWs(submitter.value || submitter.alt) : collapseWs(submitter.textContent);
+    submitName = aria || val || collapseWs(submitter.getAttribute("title"));
+  }
+  return {
+    action,
+    stateChanging: method === "post" && !isSearch,
+    fields,
+    submitName,
+  };
 }
 
 /**
@@ -618,6 +809,8 @@ export async function discover(page: Page, origin: string): Promise<Discovery> {
       ...(button.hover ? { hover: true } : {}),
       ...(button.draggable ? { draggable: true } : {}),
       ...(button.dropLabel !== undefined ? { dropLabel: button.dropLabel } : {}),
+      ...(button.chrome ? { chrome: true } : {}),
+      ...(button.submitForm ? { submitForm: button.submitForm } : {}),
     })),
   );
   const targets: InputTarget[] = raw.targets.slice(0, MAX_TARGETS).map(({ css, ...marks }) => ({ ...marks, locator: { css } }));

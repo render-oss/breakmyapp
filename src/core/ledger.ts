@@ -3,7 +3,7 @@ import type { BrowserContext, Response } from "playwright";
 import { redactString } from "../findings/redact.js";
 import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
 import { isGraphQLRead } from "./graphql.js";
-import { isConnectRead } from "./rpc.js";
+import { isConnectRead, isEngineIoControlPost } from "./rpc.js";
 import { inScope, isWriteMethod, requestName } from "./scope.js";
 
 /** One state-changing request to the target origin or to the application's API on another origin. */
@@ -187,9 +187,9 @@ export class WriteLedger {
     context.on("response", (response) => {
       const request = response.request();
       const method = request.method();
-      // A GraphQL query or Connect/gRPC-Web read sent by POST reads: it is not a write. Same-origin proxied vendors are excluded too.
+      // A GraphQL query, Connect/gRPC-Web read, or Engine.IO transport control POST is not a write. Same-origin proxied vendors are excluded too.
       const sameOriginVendor = inScope(response.url(), this.meta.origin) && Boolean(thirdPartyVendor(response.url()));
-      if (!isWriteMethod(method, { withDelete: true }) || isGraphQLRead(request) || isConnectRead(request) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin) || sameOriginVendor) return;
+      if (!isWriteMethod(method, { withDelete: true }) || isGraphQLRead(request) || isConnectRead(request) || isEngineIoControlPost(request) || !isAppTraffic(response.url(), request.resourceType(), this.meta.origin) || sameOriginVendor) return;
       const task = this.add(method, response).finally(() => this.pending.delete(task));
       this.pending.add(task);
     });
