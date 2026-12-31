@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
 import { compactionBoundary, compactTranscript, countResultTurns, moveCacheBreakpoint } from "../../src/agent/anthropic.js";
-import { reproductionSequences } from "../../src/findings/reproduce.js";
+import { fallbackSuffixSequences, isInputStep, reproductionSequences } from "../../src/findings/reproduce.js";
 import { COMPACT_ABOVE_TOKENS, CompactionPolicy, MIN_TURNS_BETWEEN_COMPACTIONS } from "../../src/agent/provider.js";
 import type { BrowserAction } from "../../src/core/types.js";
 
@@ -176,6 +176,48 @@ describe("reproductionSequences", () => {
     // The step itself keeps it, for the whole sequence.
     expect(steps[2]).toBe(viaLink);
     expect(viaLink.via).toEqual({ role: "link", name: "Roadmap" });
+  });
+});
+
+describe("fallbackSuffixSequences", () => {
+  const nav = (path: string): BrowserAction => ({ kind: "navigate", url: `http://app.test${path}`, description: path });
+  const click: BrowserAction = { kind: "click", locator: { css: "#go" }, description: 'click "Go"' };
+  const fill: BrowserAction = { kind: "fill", locator: { css: "#name" }, value: "Ada", description: "fill Name" };
+  const submit: BrowserAction = { kind: "submit", locator: { css: "#save" }, description: 'click "Save"' };
+
+  it("picks navigable suffixes after the failed step that keep at least one interaction step and skips trailing reload-only slices", () => {
+    const steps = [nav("/a"), click, nav("/b"), fill, submit, nav("/b")];
+    expect(fallbackSuffixSequences(steps, 1)).toEqual([[nav("/b"), fill, submit, nav("/b")]]);
+  });
+
+  it("orders multiple actionable suffixes shortest-first and strips via on the first step", () => {
+    const viaB: BrowserAction = { ...nav("/b"), via: { role: "link", name: "B" } };
+    const viaC: BrowserAction = { ...nav("/c"), via: { role: "link", name: "C" } };
+    const steps = [nav("/a"), click, viaB, fill, viaC, submit];
+    expect(fallbackSuffixSequences(steps, 1)).toEqual([
+      [nav("/c"), submit],
+      [nav("/b"), fill, viaC, submit],
+    ]);
+    expect(viaB.via).toEqual({ role: "link", name: "B" });
+    expect(viaC.via).toEqual({ role: "link", name: "C" });
+  });
+
+  it("returns empty when the failure happened after the last navigation or only pure navigations follow", () => {
+    expect(fallbackSuffixSequences([nav("/a"), click, nav("/b")], 1)).toEqual([]);
+    expect(fallbackSuffixSequences([nav("/a"), click, nav("/b"), nav("/c")], 1)).toEqual([]);
+    expect(fallbackSuffixSequences([nav("/a"), nav("/b"), click], 2)).toEqual([]);
+  });
+
+  it("classifies fill, submit, upload, select, and accepted prompt dialogs with text as input steps", () => {
+    expect(isInputStep(fill)).toBe(true);
+    expect(isInputStep(submit)).toBe(true);
+    expect(isInputStep({ kind: "upload", locator: { css: "#file" }, value: "image", description: "upload" })).toBe(true);
+    expect(isInputStep({ kind: "select", locator: { css: "#role" }, value: "Admin", description: "select" })).toBe(true);
+    expect(isInputStep({ kind: "dialog", value: "accept", text: "secret", description: "accept prompt" })).toBe(true);
+    expect(isInputStep({ kind: "dialog", value: "accept", description: "accept confirm" })).toBe(false);
+    expect(isInputStep({ kind: "dialog", value: "dismiss", text: "ignored", description: "dismiss prompt" })).toBe(false);
+    expect(isInputStep(click)).toBe(false);
+    expect(isInputStep(nav("/a"))).toBe(false);
   });
 });
 

@@ -1,7 +1,7 @@
 import path from "node:path";
 import type { Page } from "playwright";
 import { readFileSync } from "node:fs";
-import type { DialogInfo, SessionContext } from "../browser/session.js";
+import type { DialogInfo, SessionContext, StorageState } from "../browser/session.js";
 import { browserToday, inspectLink, navigate, performAction, resolveLocator, settlesItself, uploadTarget, visibleNavigationLinks, type NavigationResult } from "../browser/actions.js";
 import type { Recorder } from "../core/recorder.js";
 import { canonicalUrl, isRecordId, namesRecord, NO_LIMIT, originOf, requestName, routeParts, routePath, routePattern } from "../core/scope.js";
@@ -14,7 +14,7 @@ import { CANNOT_REPLAY, reproductionSequences } from "../findings/reproduce.js";
 import { submitAccepted, type ReplayValues } from "../findings/identity.js";
 import { replayOptions, type Account } from "../explorer/explore.js";
 import { discover, listedAs, type Discovery } from "../explorer/discover.js";
-import { redactString } from "../findings/redact.js";
+import { redactFinding, redactString } from "../findings/redact.js";
 import { inScope } from "../core/scope.js";
 import { checkBudget, checkClick, checkDialog, checkDrop, checkFill, checkKey, checkNavigation } from "./policy.js";
 import { toolByName } from "./tools.js";
@@ -89,6 +89,8 @@ interface Hypothesis {
   endsOnTypedProbe: boolean;
   /** What the detectors saw during the agent's own steps, in load context like the replay. */
   seen: Candidate[];
+  /** Browser cookies and local storage captured when the hypothesis was proposed. */
+  storageState: StorageState;
 }
 
 export function summarizeCapture(capture: Capture, origin: string, ignore: readonly string[] = []) {
@@ -1409,6 +1411,7 @@ export class AgentSession {
         isLanding: false,
         ignore: this.recorder.config.ignore,
       }),
+      storageState: await this.ctx.context.storageState(),
     });
     return {
       ok: true,
@@ -1658,7 +1661,6 @@ export class AgentSession {
     let control: boolean | undefined;
     // True when a replay's control check showed the bug already, for the note to the agent.
     let controlShowed = false;
-    const controlSteps = hypothesis.steps.slice(0, Math.max(0, lastActionIndex(hypothesis.steps)));
     let observed: { console: ConsoleEvent[]; network: NetworkEvent[]; summary: string } | undefined;
     // The first new failure a replay showed when no stated check confirmed the hypothesis. It goes to
     // `record`, to be a finding under its own title and check, never this hypothesis's proof.
@@ -1668,37 +1670,51 @@ export class AgentSession {
     // The finding the hypothesis was attached to instead of becoming a new one, and its status before.
     let attached: { id: string; status: Finding["status"] } | undefined;
     const origin = this.origin;
-    const probeContext: DetectContext =
-      hypothesis.typedProbes.length > 0
-        ? { kind: "load", typedProbe: hypothesis.endsOnTypedProbe, typedProbes: hypothesis.typedProbes }
-        : { kind: "load" };
-    const cleanReplay = (rawCapture: Capture, rawNavigation: NavigationResult | undefined, values: ReplayValues) =>
-      withoutTypedProbeMissing(
-        rawCapture,
-        rawNavigation,
-        hypothesis.typedProbes.map((probeUrl) => values.records.inReplay(probeUrl)),
-        hypothesis.endsOnTypedProbe,
-        origin,
-        this.recorder.config.ignore,
-      );
-    const verifier = async (seen: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues): Promise<Assertion | boolean> => {
+    const probeStateFor = (replayedSteps: BrowserAction[]) => {
+      const replayedUrls = new Set(replayedSteps.filter((step) => step.kind === "navigate" && step.url).map((step) => canonicalUrl(step.url!)));
+      const typedProbes = hypothesis.typedProbes.filter((probeUrl) => replayedUrls.has(canonicalUrl(probeUrl)));
+      const lastReplayed = replayedSteps.at(-1);
+      const endsOnTypedProbe =
+        hypothesis.endsOnTypedProbe &&
+        lastReplayed?.kind === "navigate" &&
+        lastReplayed.url !== undefined &&
+        typedProbes.some((probeUrl) => canonicalUrl(probeUrl) === canonicalUrl(lastReplayed.url!));
+      const context: DetectContext = typedProbes.length > 0 ? { kind: "load", typedProbe: endsOnTypedProbe, typedProbes } : { kind: "load" };
+      return { typedProbes, endsOnTypedProbe, context };
+    };
+    let unclaimedProbeContext: DetectContext = probeStateFor(hypothesis.steps).context;
+    const verifier = async (
+      seen: Capture,
+      navigation: NavigationResult | undefined,
+      page: Page,
+      values: ReplayValues,
+      replayedSteps: BrowserAction[] = hypothesis.steps,
+    ): Promise<Assertion | boolean> => {
       // A replay that signed up with an address of its own shows that address. The detectors and the
       // evidence get what it saw in the recorded values; the stated checks are held against the page in the replay's.
       const capture = values.recorded(seen);
+      const probe = probeStateFor(replayedSteps);
       const deterministic = detect({
         capture,
         pageUrl: hypothesis.url,
         origin,
-        steps: hypothesis.steps,
+        steps: replayedSteps,
         // Load context, so site-wide failures that are already recorded keep their known signature.
-        context: probeContext,
+        context: probe.context,
         navigation: values.recorded(navigation),
         isLanding: false,
         ignore: this.recorder.config.ignore,
       });
       // The checks the agent stated come first, and all must hold. Only they can prove the hypothesis.
-      const cleaned = cleanReplay(seen, navigation, values);
-      if (stated && control !== true && (await bugShows(values.fresh(stated), { capture: cleaned.capture, navigation: cleaned.navigation, page, steps: values.steps(hypothesis.steps), baseline }))) {
+      const cleaned = withoutTypedProbeMissing(
+        seen,
+        navigation,
+        probe.typedProbes.map((probeUrl) => values.records.inReplay(probeUrl)),
+        probe.endsOnTypedProbe,
+        origin,
+        this.recorder.config.ignore,
+      );
+      if (stated && control !== true && (await bugShows(values.fresh(stated), { capture: cleaned.capture, navigation: cleaned.navigation, page, steps: values.steps(replayedSteps), baseline }))) {
         // A stated console error or request that the run already holds is that finding seen again, as for the detectors below.
         const failuresOnly = checksOf(stated).every(namesFailure);
         known = failuresOnly ? this.knownFailure(hypothesis, deterministic) : undefined;
@@ -1719,7 +1735,12 @@ export class AgentSession {
       // confirming the hypothesis with it would put the agent's title on that failure's evidence. It
       // goes to `record` instead. A hypothesis with no stated check is about such a failure, so it is
       // then attached to the failure's own finding (`belongsTo` below), as for a failure the run holds.
-      if (fresh) unclaimed ??= fresh;
+      if (fresh && !unclaimed) {
+        unclaimed = fresh;
+        unclaimedProbeContext = probe.context;
+      }
+      // A hypothesis whose stated check already held right before the last step cannot confirm via a known failure.
+      if (stated && control === true) return false;
       // A hypothesis about a failure the run already holds is that finding seen again, not a new one.
       known = this.knownFailure(hypothesis, deterministic);
       if (known) {
@@ -1729,9 +1750,9 @@ export class AgentSession {
       return false;
     };
     const verify = Object.assign(
-      async (capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues) => {
+      async (capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues, replayedSteps: BrowserAction[] = hypothesis.steps) => {
         try {
-          return await verifier(capture, navigation, page, values);
+          return await verifier(capture, navigation, page, values, replayedSteps);
         } finally {
           // Each replay runs its own control check.
           baseline = undefined;
@@ -1739,10 +1760,11 @@ export class AgentSession {
         }
       },
       {
-        beforeLast: async (page: Page, capture: Capture, values: ReplayValues) => {
+        beforeLast: async (page: Page, capture: Capture, values: ReplayValues, replayedSteps: BrowserAction[] = hypothesis.steps) => {
           if (!stated) return;
           const check = values.fresh(stated);
           baseline = await baselineOf(check, page);
+          const controlSteps = replayedSteps.slice(0, Math.max(0, lastActionIndex(replayedSteps)));
           control = await bugShows(check, { capture, page, steps: values.steps(controlSteps), baseline, once: true });
           if (control) controlShowed = true;
         },
@@ -1753,12 +1775,13 @@ export class AgentSession {
     const recordUnclaimed = () =>
       (recording ??= unclaimed
         ? (async () => {
-            const otherIds = await this.recorder.record(unclaimed, probeContext, await replayOptions(this.ctx, this.account));
+            const otherIds = await this.recorder.record(unclaimed, unclaimedProbeContext, await replayOptions(this.ctx, this.account));
             return this.recorder.findings.find((item) => otherIds.includes(item.id));
           })()
         : Promise.resolve(undefined));
     const ids = await this.recorder.recordWith(candidate, verify, {
-      storageState: await this.ctx.context.storageState(),
+      storageState: hypothesis.storageState,
+      fallbackOnCannotReplay: true,
       belongsTo: async () => {
         // A hypothesis proved by its own check is a finding of its own. One with no stated check is the
         // new failure its replay showed, recorded on its own. One that did not reproduce still belongs
@@ -1794,9 +1817,10 @@ export class AgentSession {
     if (finding) {
       const attachedPage = this.attachFindingToPage(hypothesis.url, finding.id);
       if (observed) {
-        finding.evidence.console = observed.console;
-        finding.evidence.network = observed.network;
-        finding.evidence.summary = observed.summary;
+        const redacted = redactFinding({ ...finding, evidence: { ...finding.evidence, ...observed } }).evidence;
+        finding.evidence.console = redacted.console;
+        finding.evidence.network = redacted.network;
+        finding.evidence.summary = redacted.summary;
       }
       if (observed || attachedPage) this.recorder.persist();
     }

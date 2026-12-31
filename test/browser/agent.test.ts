@@ -6,6 +6,7 @@ import path from "node:path";
 import { BrowserSession } from "../../src/browser/session.js";
 import { NO_LIMIT } from "../../src/core/scope.js";
 import { discover } from "../../src/explorer/discover.js";
+import { verifyFinding } from "../../src/findings/verify.js";
 import { startFixture, type Fixture } from "../helpers/fixture.js";
 import { runAgainst, TEST_BROWSER } from "../helpers/run.js";
 import { ScriptedProvider } from "../helpers/scriptedprovider.js";
@@ -1158,6 +1159,308 @@ describe("AI exploration with a scripted provider", () => {
       // Explicit respond_dialog navigation preserves /confirm-leave links.
       expect(reviewer.completions[5]).toContain("Links on /confirm-leave before the navigation (untrusted):");
       expect(reviewer.completions[5]).toContain('- "Stay here" -> /stay');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  async function startOneTimeSetupApp() {
+    let setupDone = false;
+    let sessionValid = true;
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/setup" && req.method === "POST") {
+        setupDone = true;
+        res.writeHead(200, { "content-type": "application/json", "set-cookie": "bma_demo_session=1; Path=/" });
+        res.end('{"ok":true}');
+        return;
+      }
+      if (req.url === "/workspace") {
+        const signedIn = sessionValid && (req.headers.cookie ?? "").includes("bma_demo_session=1");
+        if (!signedIn) {
+          res.writeHead(302, { location: "/login" });
+          res.end();
+          return;
+        }
+        res.writeHead(200, { "content-type": "text/html" });
+        res.end(`<!doctype html><html><body>
+          <h1>Workspace</h1>
+          <p id="static">Already there</p>
+          <button id="trigger-bug" type="button">Run report</button>
+          <p id="result"></p>
+          <script>
+            document.getElementById('trigger-bug').addEventListener('click', () => {
+              document.getElementById('result').textContent = 'Crash: report failed';
+            });
+          </script>
+        </body></html>`);
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/login") {
+        res.end("<!doctype html><html><body><h1>Sign in required</h1><p>Crash: report failed</p></body></html>");
+        return;
+      }
+      if (req.url === "/setup") {
+        if (!setupDone) {
+          res.end(`<!doctype html><html><body>
+            <h1>Onboarding</h1>
+            <form id="onboarding">
+              <label for="org">Workspace</label>
+              <input id="org" name="org" type="text" />
+              <button id="setup-once" type="submit">Complete setup</button>
+            </form>
+            <p id="setup-status"></p>
+            <script>
+              document.getElementById('onboarding').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                await fetch('/api/setup', { method: 'POST' });
+                document.getElementById('setup-status').textContent = 'Setup done';
+              });
+            </script>
+          </body></html>`);
+        } else {
+          res.end("<!doctype html><html><body><h1>Onboarding</h1><p>Setup already complete</p></body></html>");
+        }
+        return;
+      }
+      res.end("<!doctype html><html><body><h1>Home</h1></body></html>");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    const { port } = server.address() as AddressInfo;
+    return {
+      base: `http://127.0.0.1:${port}`,
+      invalidateSession: () => {
+        sessionValid = false;
+      },
+      stop: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    };
+  }
+
+  it("falls back to an actionable suffix with session state when earlier one-time setup steps cannot replay", async () => {
+    const app = await startOneTimeSetupApp();
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/setup" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: [
+            { name: "fill_input", input: { ref: "f1.org", value: "Acme" } },
+            { name: "click_element", input: { ref: "f1.submit" } },
+          ],
+        },
+        { calls: [{ name: "navigate_internal", input: { path: "/workspace" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: (prev) => {
+            const listed = JSON.parse(prev[1]!.content) as { buttons: Array<{ ref: string; text: string }> };
+            const trigger = listed.buttons.find((button) => button.text === "Run report");
+            return [{ name: "click_element", input: { ref: trigger!.ref } }];
+          },
+        },
+        {
+          calls: [
+            {
+              name: "propose_bug",
+              input: {
+                title: "Running the workspace report shows a crash error",
+                steps_from: "all",
+                impact: "blocked_task",
+                category: "interaction",
+                why_expected: "The report button should generate a report without crashing.",
+                basis: "convention",
+                expected: "The report runs cleanly.",
+                actual: 'The page shows "Crash: report failed".',
+                visible_text: "Crash: report failed",
+              },
+            },
+          ],
+        },
+        { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+      ]);
+
+      const result = await runAgainst(app.base, {
+        allowWrites: true,
+        maxPages: 1,
+        agent: { provider, maxSteps: 12, maxTokens: 1_000_000, maxActions: 15 },
+      });
+
+      expect(result.summary.agentError).toBeUndefined();
+      const confirmed = result.findings.find((finding) => finding.title === "Running the workspace report shows a crash error");
+      expect(confirmed).toBeDefined();
+      expect(confirmed?.status).toBe("confirmed");
+      expect(confirmed?.steps.map((step) => step.kind)).toEqual(["navigate", "click"]);
+      expect(new URL(confirmed!.steps[0]!.url!).pathname).toBe("/workspace");
+      expect(confirmed?.reproduction.storageState).toBeTruthy();
+      expect(confirmed?.reproduction.signedOutUrl).toBe(`${app.base}/login`);
+      expect(confirmed?.reproduction.note).toContain("Earlier session steps before this page could not replay");
+      // 2 primary attempts (fresh + storageState) + 1 stateOnly fallback (omitsInput skips signed-out replay).
+      expect(confirmed?.proof?.replays).toBe(3);
+
+      const verification = await verifyFinding(confirmed!, result.dir);
+      expect(verification.exitCode).toBe(1);
+
+      // Once the session expires and /workspace redirects to /login, verify detects session loss instead of reporting fixed.
+      app.invalidateSession();
+      const expired = await verifyFinding(confirmed!, result.dir);
+      expect(expired.exitCode).toBe(2);
+      expect(expired.message).toMatch(/no longer sign in/);
+    } finally {
+      await app.stop();
+    }
+  });
+
+  it("still rejects pre-existing text on the before-last control check during suffix fallback and keeps full recorded steps", async () => {
+    const app = await startOneTimeSetupApp();
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/setup" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: [
+            { name: "fill_input", input: { ref: "f1.org", value: "Acme" } },
+            { name: "click_element", input: { ref: "f1.submit" } },
+          ],
+        },
+        { calls: [{ name: "navigate_internal", input: { path: "/workspace" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: (prev) => {
+            const listed = JSON.parse(prev[1]!.content) as { buttons: Array<{ ref: string; text: string }> };
+            const trigger = listed.buttons.find((button) => button.text === "Run report");
+            return [{ name: "click_element", input: { ref: trigger!.ref } }];
+          },
+        },
+        {
+          calls: [
+            {
+              name: "propose_bug",
+              input: {
+                title: "Workspace shows pre-existing text after running report",
+                steps_from: "all",
+                impact: "wrong_information",
+                category: "interaction",
+                why_expected: "Testing that fallback still runs the before-last control check.",
+                basis: "convention",
+                expected: "Text does not appear.",
+                actual: 'The page shows "Already there".',
+                visible_text: "Already there",
+              },
+            },
+          ],
+        },
+        { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+      ]);
+
+      const result = await runAgainst(app.base, {
+        allowWrites: true,
+        maxPages: 1,
+        agent: { provider, maxSteps: 12, maxTokens: 1_000_000, maxActions: 15 },
+      });
+
+      expect(result.summary.agentError).toBeUndefined();
+      const rejected = result.findings.find((finding) => finding.title === "Workspace shows pre-existing text after running report");
+      expect(rejected).toBeDefined();
+      expect(rejected?.status).toBe("suspected");
+      expect(rejected?.steps).toHaveLength(5);
+      expect(rejected?.reproduction.note).toMatch(/^Could not replay the steps/);
+      expect(rejected?.proof?.suspected).toMatch(/already held right before the last step/);
+      expect(String(provider.resultData(5, 0).note)).toMatch(/already held right before the last step/);
+    } finally {
+      await app.stop();
+    }
+  });
+
+  it("omits signedOutUrl on stateOnly fallback when the first suffix page does not redirect without cookies", async () => {
+    let setupDone = false;
+    let bugFixed = false;
+    const server: Server = createServer((req, res) => {
+      if (req.url === "/api/setup" && req.method === "POST") {
+        setupDone = true;
+        res.writeHead(200, { "content-type": "application/json", "set-cookie": "bma_pub_session=1; Path=/" });
+        res.end('{"ok":true}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html" });
+      if (req.url === "/setup") {
+        res.end(
+          setupDone
+            ? "<!doctype html><html><body><h1>Setup</h1><p>Already configured</p></body></html>"
+            : `<!doctype html><html><body><form id="onboarding"><label for="org">Org</label><input id="org" name="org" /><button type="submit">Finish</button></form><script>document.getElementById('onboarding').addEventListener('submit', async (e) => { e.preventDefault(); await fetch('/api/setup', { method: 'POST' }); });</script></body></html>`,
+        );
+        return;
+      }
+      if (req.url === "/projects") {
+        // Public page (does not redirect without cookies); clicking Open navigates away when signed in.
+        const signedIn = (req.headers.cookie ?? "").includes("bma_pub_session=1");
+        res.end(
+          signedIn
+            ? `<!doctype html><html><body><h1>Projects</h1><button id="open-item" type="button">Open item</button><script>document.getElementById('open-item').addEventListener('click', () => { location.href = '/projects/1'; });</script></body></html>`
+            : "<!doctype html><html><body><h1>Projects</h1><p>Public directory</p></body></html>",
+        );
+        return;
+      }
+      if (req.url === "/projects/1") {
+        res.end(
+          bugFixed
+            ? "<!doctype html><html><body><h1>Project 1</h1><p>Loaded cleanly</p></body></html>"
+            : "<!doctype html><html><body><h1>Project 1</h1><p>Fatal detail error</p></body></html>",
+        );
+        return;
+      }
+      res.end("<!doctype html><html><body><h1>Home</h1></body></html>");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    const { port } = server.address() as AddressInfo;
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const provider = new ScriptedProvider([
+        { calls: [{ name: "navigate_internal", input: { path: "/setup" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: [
+            { name: "fill_input", input: { ref: "f1.org", value: "Acme" } },
+            { name: "click_element", input: { ref: "f1.submit" } },
+          ],
+        },
+        { calls: [{ name: "navigate_internal", input: { path: "/projects" } }, { name: "list_interactive_elements", input: {} }] },
+        {
+          calls: (prev) => {
+            const listed = JSON.parse(prev[1]!.content) as { buttons: Array<{ ref: string; text: string }> };
+            const openBtn = listed.buttons.find((button) => button.text === "Open item");
+            return [{ name: "click_element", input: { ref: openBtn!.ref } }];
+          },
+        },
+        {
+          calls: [
+            {
+              name: "propose_bug",
+              input: {
+                title: "Opening project 1 from projects shows a fatal detail error",
+                steps_from: "all",
+                impact: "blocked_task",
+                category: "interaction",
+                why_expected: "Opening a project should display its details.",
+                basis: "convention",
+                expected: "Project details render.",
+                actual: 'The page shows "Fatal detail error".',
+                visible_text: "Fatal detail error",
+              },
+            },
+          ],
+        },
+        { calls: [{ name: "request_reproduction", input: { hypothesis_id: "H-1" } }] },
+      ]);
+
+      const result = await runAgainst(base, {
+        allowWrites: true,
+        maxPages: 1,
+        agent: { provider, maxSteps: 12, maxTokens: 1_000_000, maxActions: 15 },
+      });
+
+      const confirmed = result.findings.find((finding) => finding.title === "Opening project 1 from projects shows a fatal detail error");
+      expect(confirmed?.status).toBe("confirmed");
+      expect(confirmed?.reproduction.storageState).toBeTruthy();
+      expect(confirmed?.reproduction.signedOutUrl).toBeUndefined();
+      expect((await verifyFinding(confirmed!, result.dir)).exitCode).toBe(1);
+
+      bugFixed = true;
+      const fixed = await verifyFinding(confirmed!, result.dir);
+      expect(fixed.exitCode).toBe(0);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
