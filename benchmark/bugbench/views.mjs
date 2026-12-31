@@ -26,7 +26,7 @@ header.top .brand{font-weight:700;color:#111;text-decoration:none}#site-nav{disp
 #user-menu{position:absolute;right:20px;top:48px;background:#fff;border:1px solid #e5e7eb;padding:10px;display:none}#user-menu.open{display:block}
 main{padding:20px;max-width:960px;margin:0 auto}footer{padding:20px;text-align:center;color:#6b7280}footer a{margin:0 8px}
 label{display:block;margin:10px 0 4px;font-weight:500}input,select{padding:7px 9px;font:inherit;border:1px solid #d1d5db;border-radius:6px;max-width:100%}
-button{padding:7px 13px;font:inherit;cursor:pointer;border:1px solid #d1d5db;border-radius:6px;background:#fff}button.primary{background:#2563eb;color:#fff;border-color:#2563eb}
+button{padding:7px 13px;font:inherit;cursor:pointer;border:1px solid #d1d5db;border-radius:6px;background:#fff}button.primary{background:#2563eb;color:#fff;border-color:#2563eb}button:disabled{color:#4b5563;background:#f3f4f6;cursor:default}
 .error{color:#b91c1c}.ok{color:#047857}.muted{color:#6b7280}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
 #trial-bar{background:#fef3c7;padding:10px 20px;border-bottom:1px solid #fde68a}
 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.plan{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:16px}
@@ -80,7 +80,15 @@ document.getElementById('logout').addEventListener('click', async () => {
 <title>${esc(title)} · Bugbench Tasks</title><style>${STYLE}\n${extraStyle}</style></head><body>
 <header class="top"><a class="brand" href="/">Bugbench Tasks</a><button type="button" id="menu-btn" aria-controls="site-nav">Menu</button>
 <nav id="site-nav">${nav}</nav></header>
-${user ? `<div id="trial-bar">Your free trial ends in 12 days. <a href="/pricing">Upgrade</a></div>` : ""}
+${
+    user
+      ? `<div id="trial-bar">${
+          user.plan === "Free"
+            ? 'Your free trial ends in 12 days. <a href="/pricing">Upgrade</a>'
+            : `Current plan: ${esc(user.plan)}. <a href="/pricing">Manage plan</a>`
+        }</div>`
+      : ""
+  }
 <main>${body}</main>
 <footer><a href="/pricing">Pricing</a><a id="footer-terms" href="${on("terms-link-404") ? "/terms-of-service" : "/terms"}">Terms</a><a href="/privacy">Privacy</a></footer>
 <script>document.getElementById('menu-btn').addEventListener('click', () => document.getElementById('site-nav').classList.toggle('${menuToggleClass}'));</script>
@@ -104,9 +112,16 @@ ${
 }
 
 export function pricingPage(ctx) {
-  const { on } = ctx;
-  const plan = (id, name, price, features, cta, href) =>
-    `<div class="plan"><h2>${name}</h2><p><strong>${price}</strong></p><ul>${features.map((f) => `<li>${f}</li>`).join("")}</ul><a id="cta-${id}" href="${href}">${cta}</a></div>`;
+  const { on, user } = ctx;
+  const actionFor = (id, name, cta, guestHref) => {
+    if (!user) return `<a id="cta-${id}" href="${guestHref}">${cta}</a>`;
+    if (id === "team" && on("pricing-cta-wrong-page")) return `<a id="cta-team" href="/login">${cta}</a>`;
+    const current = user.plan === name;
+    const label = current ? "Current plan" : id === "free" ? "Switch to Free" : cta;
+    return `<button type="button" id="cta-${id}" data-plan="${id}" data-cta="${esc(cta)}"${current ? " disabled" : ""}>${label}</button>`;
+  };
+  const plan = (id, name, price, features, cta, guestHref) =>
+    `<div class="plan"><h2>${name}</h2><p><strong>${price}</strong></p><ul>${features.map((f) => `<li>${f}</li>`).join("")}</ul>${actionFor(id, name, cta, guestHref)}</div>`;
   return layout({
     ...ctx,
     title: "Pricing",
@@ -114,18 +129,63 @@ export function pricingPage(ctx) {
 ${plan("free", "Free", "$0", ["Personal workspace", "Unlimited tasks"], "Start free", "/signup?plan=free")}
 ${plan("pro", "Pro", "$9 per user per month", ["Priority support", "Due date reminders"], "Start Pro trial", "/signup?plan=pro")}
 ${plan("team", "Team", "$19 per user per month", ["Everything in Pro", "Shared projects"], "Start Team trial", on("pricing-cta-wrong-page") ? "/login" : "/signup?plan=team")}
-</div>`,
+</div>${user ? '\n<p id="plan-result" role="status"></p>\n<p class="muted">Need a separate workspace? <a id="new-account-link" href="/signup">Create another account</a>.</p>' : ""}`,
+    script: user
+      ? `<script>
+const buttons = [...document.querySelectorAll('.plan button[data-plan]')];
+let currentPlan = ${json(user.plan)};
+const syncButtons = (busy) => {
+  buttons.forEach((other) => {
+    const active = other.dataset.plan === String(currentPlan).toLowerCase();
+    other.disabled = busy || active;
+    other.textContent = active ? 'Current plan' : (other.dataset.plan === 'free' ? 'Switch to Free' : other.dataset.cta);
+  });
+};
+buttons.forEach((btn) => {
+  btn.addEventListener('click', async () => {
+    const result = document.getElementById('plan-result');
+    syncButtons(true);
+    try {
+      const response = await fetch('/api/plan', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan: btn.dataset.plan }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) { result.textContent = body.error || 'Could not update plan.'; result.className = 'error'; return; }
+      currentPlan = body.plan;
+      if (window.__USER__ && window.__USER__.plan) window.__USER__.plan.name = body.plan;
+      const bar = document.getElementById('trial-bar');
+      if (bar) {
+        bar.textContent = body.plan === 'Free' ? 'Your free trial ends in 12 days. ' : 'Current plan: ' + body.plan + '. ';
+        const link = document.createElement('a');
+        link.href = '/pricing';
+        link.textContent = body.plan === 'Free' ? 'Upgrade' : 'Manage plan';
+        bar.appendChild(link);
+      }
+      result.textContent = 'Switched to the ' + body.plan + ' plan.';
+      result.className = 'ok';
+    } catch {
+      result.textContent = 'Could not update plan.';
+      result.className = 'error';
+    } finally {
+      syncButtons(false);
+    }
+  });
+});
+</script>`
+      : "",
   });
 }
 
 export function signupPage(ctx, requestedPlan) {
-  const { on } = ctx;
+  const { on, user } = ctx;
   const normalizedPlan = String(requestedPlan ?? "").toLowerCase();
   const planField = ["free", "pro", "team"].includes(normalizedPlan) ? `<input type="hidden" name="plan" value="${esc(normalizedPlan)}">` : "";
+  const heading = user ? "Create another account" : "Create your account";
+  const signedInNote = user
+    ? `\n<p class="muted">You are signed in as ${esc(user.email)}. Submitting this form creates a new account and switches your session to it.</p>`
+    : "";
   return layout({
     ...ctx,
     title: "Sign up",
-    body: `<h1>Create your account</h1>
+    body: `<h1>${heading}</h1>${signedInNote}
 <form id="signup" method="post" action="/api/signup" novalidate>${planField}
 <label for="name">Name</label><input id="name" name="name" type="text" required>
 <label for="email">Email</label><input id="email" name="email" type="text" required>

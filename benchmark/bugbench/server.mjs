@@ -6,7 +6,7 @@
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import { parseBugs } from "./flags.mjs";
-import { createStore } from "./store.mjs";
+import { createStore, PLANS } from "./store.mjs";
 import * as views from "./views.mjs";
 
 const SESSION_COOKIE = "bb_session";
@@ -110,6 +110,16 @@ export function createApp(enabled) {
         if (project) return html(200, views.projectPage(ctx, project));
       }
       return html(404, views.notFoundPage(ctx));
+    }
+
+    if (request.method === "PUT" && path === "/api/plan") {
+      if (!user) return sendJson(401, { error: "Log in first." });
+      const body = await readJson(request);
+      if (body.__tooLarge) return sendJson(413, { error: "Images must be 5 MB or smaller." });
+      const nextPlan = PLANS.get(String(body.plan ?? "").toLowerCase());
+      if (!nextPlan) return sendJson(400, { error: "Choose Free, Pro, or Team." });
+      user.plan = nextPlan;
+      return sendJson(200, { plan: user.plan });
     }
 
     if (request.method === "POST") {
