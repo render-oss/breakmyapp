@@ -1,8 +1,8 @@
 {
   "name": "breakmyapp",
-  "owner": { "name": "BreakMyApp" },
+  "owner": { "name": "Render" },
   "metadata": {
-    "description": "Find the bugs in your web app before your users do."
+    "description": "Find bugs in your web app before your users do. Open source by Render."
   },
   "plugins": [
     {

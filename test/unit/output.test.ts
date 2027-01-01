@@ -67,7 +67,9 @@ describe("terminal summary", () => {
       score: { value: null, reason: "Not enough coverage for a score", pages: 1, interactions: 1 },
       timeToFirstFindingMs: null,
     };
+    createOutput(stream).header("0.6.0", "http://app.test/", "desktop");
     createOutput(stream).summary(single, [], { report: "index.html", findings: "findings.json", tests: "tests" });
+    expect(text).toContain("BreakMyApp 0.6.0 · by Render\n");
     expect(text).toContain("No confirmed bugs in 1 page and 1 interaction\n");
     expect(text).toContain("Results   1 page  ·  1 interaction  ·  5s");
     expect(text).toContain("Score     Not enough coverage for a score (1 page, 1 interaction)");
@@ -79,6 +81,8 @@ describe("terminal summary", () => {
     expect(html).toContain("<span>interaction</span>");
     expect(html).toContain("Limits: 1 page, 1 action, depth 4, 60s.");
     expect(html).toContain("No findings. 1 page and 1 interaction were tested.");
+    expect(html).not.toContain("<footer>");
+    expect(renderHtml(file, { footer: true })).toContain('by <a href="https://render.com">Render</a>');
 
     expect(buildBadge(single).message).toBe("not enough coverage · 1 page");
     expect(buildBadge({ ...single, score: { value: 100, pages: 1, interactions: 1 } }).message).toBe("0 bugs · 1 page");
@@ -106,6 +110,7 @@ describe("terminal summary", () => {
     expect(renderCardHtml(oneFinding, single, undefined, { showUrl: false, version: "0.6.0" })).toContain("No score yet · 1 page, 1 interaction");
     expect(commentBody(file, {})).toContain("No confirmed bugs in 1 page and 1 interaction");
     expect(commentBody(file, {})).toContain("Not enough coverage for a score (1 page, 1 interaction)");
+    expect(commentBody(file, {})).toContain("[BreakMyApp](https://breakmyapp.ai) by [Render](https://render.com)");
   });
 
   it("withholds green clean-run styling when actions were blocked or cross-origin responses could not be read", () => {

@@ -332,7 +332,7 @@ Design direction: the summary and the top three findings must fit in one screens
 
 ### 9.3 Finding cards
 
-`breakmyapp card BMA-0001` renders a 1200×675 PNG with the title, severity, the screenshot, the one-line repro, the score with coverage, and "Found by BreakMyApp · npx breakmyapp test". Render it with Playwright from an HTML template, so there is no new dependency. The card is the unit people post. Offer `--all` to render every confirmed finding.
+`breakmyapp card BMA-0001` renders a 1200×675 PNG with the title, severity, the screenshot, the one-line repro, the score with coverage, and "BreakMyApp by Render · npx breakmyapp test". Render it with Playwright from an HTML template, so there is no new dependency. The card is the unit people post. Offer `--all` to render every confirmed finding.
 
 The card never includes the target URL unless the user passes `--show-url`. Default to the route path only.
 

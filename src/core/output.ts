@@ -70,7 +70,7 @@ export function createOutput(stream: NodeJS.WriteStream = process.stderr, starte
   return {
     elapsed: () => formatElapsed(Date.now() - startedAt),
     header(version, target, viewport, browser = "chromium") {
-      write(paint.bold(`BreakMyApp ${version}`));
+      write(`${paint.bold(`BreakMyApp ${version}`)}${paint.dim(" · by Render")}`);
       write(`Target  ${target}   Browser  ${{ chromium: "Chromium", firefox: "Firefox", webkit: "WebKit" }[browser]}   Viewport  ${viewport}`);
       write();
     },

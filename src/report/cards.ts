@@ -54,7 +54,7 @@ h1{font-size:44px;line-height:48px;margin:28px 0 20px;font-weight:500;letter-spa
   <div class="repro"><b>repro</b> ${esc(repro)}</div>
 </div>
 ${screenshotDataUri ? `<div class="shot"><img src="${screenshotDataUri}" alt=""></div>` : `<div class="shot empty">no screenshot</div>`}
-<div class="foot"><span>${esc(scoreText)}</span><span><span class="brand">Found by BreakMyApp</span> · <code>npx breakmyapp test</code></span></div>
+<div class="foot"><span>${esc(scoreText)}</span><span><span class="brand">BreakMyApp by Render</span> · <code>npx breakmyapp test</code></span></div>
 </div></body></html>`;
 }
 

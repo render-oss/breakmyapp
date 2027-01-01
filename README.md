@@ -1,42 +1,43 @@
 # BreakMyApp
 
-Find the bugs in your web app before your users do.
+Find bugs in your web app before your users do.
 
 ```bash
 npx breakmyapp test http://localhost:3000
 ```
 
-BreakMyApp opens your running web application in an isolated Chromium
-browser, explores it the way a careful tester would, reproduces every bug it
-finds in a fresh browser context, and prints each one the moment it is
-confirmed. No account, no API key, nothing leaves your machine.
+BreakMyApp is an open-source browser QA tool by [Render](https://render.com).
+It opens your running web application in an isolated Chromium browser, explores
+it the way a careful tester would, reproduces every bug it finds in a fresh
+browser context, and prints each one the moment it is confirmed. No account, no
+API key, nothing leaves your machine.
 
 ```
-BreakMyApp 0.6.3
+BreakMyApp 0.6.9 · by Render
 Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900 + mobile 390×844
 
-  0:01  /                      12 links, 1 button
+  0:00  /                      12 links, 1 button
   0:06  /signup                10 links, form: Name, Email, Password
   0:11  ✗ HIGH  Submitting the "Sign up" form on /signup with an apostrophe fails: POST /api/signup → 500
                POST /api/signup → 500
                seen: POST /api/signup got 500
-               repro: /signup → fill Name "O'Brien bma-e9c90f" → fill Email "o'brien+bma-e9c90f@example.com" → fill Password "O'Brien1!" → click "Sign up"
-  0:23  ✗ HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
+               repro: /signup → fill Name "O'Brien bma-148339" → fill Email "o'brien+bma-148339@example.com" → fill Password "O'Brien1!" → click "Sign up"
+  0:22  ✗ HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
   0:42  ✗ HIGH  Selecting "Archived" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')
   0:49  ✗ CRIT  The "Save" form does not save Display name and Timezone: the old value is back after a reload
                seen: the field "Display name" held "Ada"; the field "Timezone" held "UTC"
-               repro: /settings → fill Display name "Test User bma-e9c90f" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
+               repro: /settings → fill Display name "Test User bma-148339" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
   0:59  mobile 390×844: /, /signup, /login, /settings, /pricing, /dashboard
-  1:31  ✗ MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
-  1:41  done
+  1:30  ✗ MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
+  1:39  done
 
-Results   12 pages  ·  76 interactions  ·  1m 41s
+Results   12 pages  ·  71 interactions  ·  1m 39s
   1 critical  ·  10 high  ·  5 medium  ·  2 low  ·  0 suspected
 Checks    1 of the crawler's 11 page checks ran
 Not run   Enter check (tried no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), …
 Not checked: 1 call to another origin got no answer the page could read, as when CORS blocks it, so its status is unknown (GET 127.0.0.1:5318/badge).
 
-Score     0 / 100   (coverage: 12 pages, 76 interactions)
+Score     0 / 100   (coverage: 12 pages, 71 interactions)
 
 Report    ./breakmyapp-results/latest/index.html
 Findings  ./breakmyapp-results/latest/findings.json
@@ -530,7 +531,8 @@ nothing.
 
 ## GitHub Action
 
-Test a preview deployment on every pull request and keep one PR comment up to
+Test a [Render preview environment](https://render.com/docs/preview-environments)
+or any preview deployment on every pull request and keep one PR comment up to
 date with the score, coverage, and top findings. Each confirmed finding comes
 with a fix prompt in a code block, because GitHub strips custom link schemes.
 When the workflow also runs on pushes to the base branch, the Action compares
@@ -540,9 +542,11 @@ critical findings that the pull request brought, so a bug already on the base
 branch does not block an unrelated change. See `action/README.md`.
 
 ```yaml
-- uses: render-oss/breakmyapp/action@v0.6.8
+- uses: actions/checkout@v7
+- uses: render-oss/breakmyapp/action@v0.6.9
   with:
-    url: https://pr-${{ github.event.pull_request.number }}.example.com
+    url: https://my-app-pr-${{ github.event.pull_request.number }}.onrender.com
+    diff: auto
     fail-on: new-high
 ```
 

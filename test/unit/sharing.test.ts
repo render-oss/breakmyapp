@@ -87,7 +87,7 @@ describe("card template", () => {
   it("shows the route, not the target URL, unless asked", () => {
     const html = renderCardHtml(finding, summary(), undefined, { showUrl: false, version: "0.1.0" });
     expect(html).toContain("Score 71 / 100 · 18 pages, 74 interactions");
-    expect(html).toContain("Found by BreakMyApp");
+    expect(html).toContain("BreakMyApp by Render");
     expect(html).toContain("/signup");
     expect(html).not.toContain("http://app.test/signup");
     expect(renderCardHtml(finding, summary(), undefined, { showUrl: true, version: "0.1.0" })).toContain("http://app.test/signup");

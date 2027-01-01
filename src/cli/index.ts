@@ -164,7 +164,7 @@ function normalizeDiffArgv(argv: readonly string[], testValueOptions: ReadonlySe
 
 export function buildProgram(): Command {
   const program = new Command();
-  program.name("breakmyapp").description("Find the bugs in your web app before your users do.").version(VERSION).hook("preAction", refuseRemoved);
+  program.name("breakmyapp").description("Find bugs in your web app before your users do.").version(VERSION).hook("preAction", refuseRemoved);
 
   const testCommand = program
     .command("test")

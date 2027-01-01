@@ -1,8 +1,12 @@
 {
   "name": "breakmyapp",
-  "version": "0.6.8",
+  "version": "0.6.9",
   "mcpName": "io.github.render-oss/breakmyapp",
-  "description": "Find the bugs in your web app before your users do.",
+  "description": "Find bugs in your web app before your users do.",
+  "author": {
+    "name": "Render",
+    "url": "https://render.com"
+  },
   "license": "Apache-2.0",
   "type": "module",
   "bin": {

@@ -109,7 +109,7 @@ export function commentBody(file, env = {}) {
   const counts = `${summary.counts.critical} critical · ${summary.counts.high} high · ${summary.counts.medium} medium · ${summary.counts.low} low · ${summary.counts.suspected} suspected · ${summary.counts.accessibility} accessibility${summary.counts.ignored ? ` · ${summary.counts.ignored} ignored` : ""}`;
   const footer = [
     env.ARTIFACT_URL ? `[Full report, screenshots, and Playwright tests](${env.ARTIFACT_URL}) · ` : "",
-    `Target \`${summary.target}\` · run \`${summary.runId}\` · [BreakMyApp](https://breakmyapp.ai)`,
+    `Target \`${summary.target}\` · run \`${summary.runId}\` · [BreakMyApp](https://breakmyapp.ai) by [Render](https://render.com)`,
   ];
 
   if (changes) {

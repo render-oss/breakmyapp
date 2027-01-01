@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "summary": {
     "schemaVersion": 1,
-    "version": "0.6.3",
-    "runId": "2026-12-27_21-26-03",
+    "version": "0.6.9",
+    "runId": "2027-01-01_02-13-49",
     "target": "http://127.0.0.1:4318/",
-    "startedAt": "2026-12-27T21:26:03.834Z",
-    "finishedAt": "2026-12-27T21:27:44.751Z",
-    "durationMs": 100917,
+    "startedAt": "2027-01-01T02:13:49.185Z",
+    "finishedAt": "2027-01-01T02:15:28.508Z",
+    "durationMs": 99323,
     "pages": 12,
-    "interactions": 76,
+    "interactions": 71,
     "viewports": [
       "desktop",
       "mobile"
@@ -34,9 +34,9 @@
     "score": {
       "value": 0,
       "pages": 12,
-      "interactions": 76
+      "interactions": 71
     },
-    "timeToFirstFindingMs": 3301,
+    "timeToFirstFindingMs": 3214,
     "checks": [
       {
         "id": "enter",
@@ -93,7 +93,7 @@
         "skipped": [
           {
             "route": "/signup",
-            "reason": "the application failed on o'brien+bma-e9c90f@example.com rather than refused it (POST /api/signup → 500; that failure is not reported from this check)"
+            "reason": "the application failed on o'brien+bma-148339@example.com rather than refused it (POST /api/signup → 500; that failure is not reported from this check)"
           },
           {
             "route": "/login",
@@ -147,7 +147,8 @@
         "ran": [],
         "skipped": [
           {
-            "reason": "tried no click or choice that changes what the browser stores"
+            "route": "/pricing",
+            "reason": "\"Accept\" opened a dialog, so the reload check did not compare what the browser stores"
           }
         ]
       }
@@ -193,11 +194,12 @@
         ],
         "summary": "GET /seg/cdn/v1/projects/abc123def456/settings → 500"
       },
-      "timestamp": "2026-12-27T21:26:07.133Z",
+      "timestamp": "2027-01-01T02:13:52.399Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/"
       },
       "testFile": "tests/BMA-0001.spec.ts",
       "assertion": {
@@ -268,11 +270,12 @@
         ],
         "summary": "GET /vendor/flags.js → 500"
       },
-      "timestamp": "2026-12-27T21:26:09.498Z",
+      "timestamp": "2027-01-01T02:13:54.755Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/"
       },
       "testFile": "tests/BMA-0002.spec.ts",
       "assertion": {
@@ -333,16 +336,16 @@
           "locator": {
             "label": "Name"
           },
-          "value": "O'Brien bma-e9c90f",
-          "description": "fill Name \"O'Brien bma-e9c90f\""
+          "value": "O'Brien bma-148339",
+          "description": "fill Name \"O'Brien bma-148339\""
         },
         {
           "kind": "fill",
           "locator": {
             "label": "Email"
           },
-          "value": "o'brien+bma-e9c90f@example.com",
-          "description": "fill Email \"o'brien+bma-e9c90f@example.com\""
+          "value": "o'brien+bma-148339@example.com",
+          "description": "fill Email \"o'brien+bma-148339@example.com\""
         },
         {
           "kind": "fill",
@@ -377,11 +380,12 @@
         ],
         "summary": "POST /api/signup → 500"
       },
-      "timestamp": "2026-12-27T21:26:14.879Z",
+      "timestamp": "2027-01-01T02:14:00.111Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/signup"
       },
       "testFile": "tests/BMA-0003.spec.ts",
       "assertion": {
@@ -433,8 +437,8 @@
           "locator": {
             "label": "Name"
           },
-          "value": "Test User bma-e9c90f",
-          "description": "fill Name \"Test User bma-e9c90f\""
+          "value": "Test User bma-148339",
+          "description": "fill Name \"Test User bma-148339\""
         },
         {
           "kind": "fill",
@@ -477,11 +481,12 @@
         ],
         "summary": "POST /api/signup → 201 with email \"not-an-email\""
       },
-      "timestamp": "2026-12-27T21:26:18.757Z",
+      "timestamp": "2027-01-01T02:14:03.990Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/signup"
       },
       "testFile": "tests/BMA-0004.spec.ts",
       "assertion": {
@@ -549,11 +554,12 @@
         ],
         "summary": "GET /api/reports → 500"
       },
-      "timestamp": "2026-12-27T21:26:26.787Z",
+      "timestamp": "2027-01-01T02:14:11.990Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/reports"
       },
       "testFile": "tests/BMA-0005.spec.ts",
       "assertion": {
@@ -612,11 +618,12 @@
         ],
         "summary": "GET 127.0.0.1:6318/status → net::ERR_CONNECTION_REFUSED"
       },
-      "timestamp": "2026-12-27T21:26:29.966Z",
+      "timestamp": "2027-01-01T02:14:15.168Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/pricing"
       },
       "testFile": "tests/BMA-0006.spec.ts",
       "assertion": {
@@ -678,11 +685,12 @@
         ],
         "summary": "GET 127.0.0.1:5318/prices → 500"
       },
-      "timestamp": "2026-12-27T21:26:32.326Z",
+      "timestamp": "2027-01-01T02:14:17.510Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/pricing"
       },
       "testFile": "tests/BMA-0007.spec.ts",
       "assertion": {
@@ -744,11 +752,12 @@
         ],
         "summary": "GET 127.0.0.1:5318/ping → 500"
       },
-      "timestamp": "2026-12-27T21:26:34.677Z",
+      "timestamp": "2027-01-01T02:14:19.875Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/pricing"
       },
       "testFile": "tests/BMA-0008.spec.ts",
       "assertion": {
@@ -828,11 +837,12 @@
         ],
         "summary": "Error: Access-Control-Allow-Origin is not set for the price feed"
       },
-      "timestamp": "2026-12-27T21:26:37.036Z",
+      "timestamp": "2027-01-01T02:14:22.215Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/pricing"
       },
       "testFile": "tests/BMA-0009.spec.ts",
       "assertion": {
@@ -887,16 +897,18 @@
             "method": "GET",
             "url": "http://127.0.0.1:4318/docs",
             "status": 404,
-            "resourceType": "document"
+            "resourceType": "document",
+            "mainFrame": true
           }
         ],
         "summary": "GET /docs → 404"
       },
-      "timestamp": "2026-12-27T21:26:42.055Z",
+      "timestamp": "2027-01-01T02:14:27.198Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/docs"
       },
       "testFile": "tests/BMA-0010.spec.ts",
       "assertion": {
@@ -963,11 +975,12 @@
         "network": [],
         "summary": "TypeError: Cannot read properties of undefined (reading 'length')"
       },
-      "timestamp": "2026-12-27T21:26:46.117Z",
+      "timestamp": "2027-01-01T02:14:31.255Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/dashboard"
       },
       "testFile": "tests/BMA-0011.spec.ts",
       "assertion": {
@@ -1020,11 +1033,12 @@
         "network": [],
         "summary": "net::ERR_TOO_MANY_REDIRECTS"
       },
-      "timestamp": "2026-12-27T21:26:47.790Z",
+      "timestamp": "2027-01-01T02:14:32.944Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "chrome-error://chromewebdata/"
       },
       "testFile": "tests/BMA-0012.spec.ts",
       "assertion": {
@@ -1060,8 +1074,8 @@
       "browser": "chromium",
       "viewport": "desktop",
       "description": "The form was submitted with a new value and the application accepted it (POST /api/settings → 200), without showing an error. After a reload of the page the field holds the value it had before, so the change was lost.",
-      "expected": "After a reload, Display name holds \"Test User bma-e9c90f\" and Timezone holds \"Europe/Berlin\".",
-      "actual": "Display name was saved as \"Test User bma-e9c90f\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload.",
+      "expected": "After a reload, Display name holds \"Test User bma-148339\" and Timezone holds \"Europe/Berlin\".",
+      "actual": "Display name was saved as \"Test User bma-148339\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload.",
       "steps": [
         {
           "kind": "navigate",
@@ -1073,8 +1087,8 @@
           "locator": {
             "label": "Display name"
           },
-          "value": "Test User bma-e9c90f",
-          "description": "fill Display name \"Test User bma-e9c90f\""
+          "value": "Test User bma-148339",
+          "description": "fill Display name \"Test User bma-148339\""
         },
         {
           "kind": "select",
@@ -1112,13 +1126,14 @@
             "resourceType": "fetch"
           }
         ],
-        "summary": "Display name was saved as \"Test User bma-e9c90f\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload."
+        "summary": "Display name was saved as \"Test User bma-148339\" and holds \"Ada\" after a reload; Timezone was saved as \"Europe/Berlin\" and holds \"UTC\" after a reload."
       },
-      "timestamp": "2026-12-27T21:26:53.295Z",
+      "timestamp": "2027-01-01T02:14:38.464Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/settings"
       },
       "testFile": "tests/BMA-0013.spec.ts",
       "assertion": {
@@ -1146,13 +1161,13 @@
         "/settings?tab=billing"
       ],
       "proof": {
-        "line": "Expected: After a reload, Display name holds \"Test User bma-e9c90f\" and Timezone holds \"Europe/Berlin\". After the steps, the field \"Display name\" held \"Ada\"; the field \"Timezone\" held \"UTC\", and right before the last step, the field \"Display name\" held \"Test User bma-e9c90f\"; the field \"Timezone\" held \"Europe/Berlin\".",
+        "line": "Expected: After a reload, Display name holds \"Test User bma-148339\" and Timezone holds \"Europe/Berlin\". After the steps, the field \"Display name\" held \"Ada\"; the field \"Timezone\" held \"UTC\", and right before the last step, the field \"Display name\" held \"Test User bma-148339\"; the field \"Timezone\" held \"Europe/Berlin\".",
         "observed": [
           "the field \"Display name\" held \"Ada\"",
           "the field \"Timezone\" held \"UTC\""
         ],
         "before": [
-          "the field \"Display name\" held \"Test User bma-e9c90f\"",
+          "the field \"Display name\" held \"Test User bma-148339\"",
           "the field \"Timezone\" held \"Europe/Berlin\""
         ],
         "replays": 1,
@@ -1194,16 +1209,18 @@
             "method": "GET",
             "url": "http://127.0.0.1:4318/crash",
             "status": 500,
-            "resourceType": "document"
+            "resourceType": "document",
+            "mainFrame": true
           }
         ],
         "summary": "GET /crash → 500"
       },
-      "timestamp": "2026-12-27T21:27:00.524Z",
+      "timestamp": "2027-01-01T02:14:45.697Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/crash"
       },
       "testFile": "tests/BMA-0014.spec.ts",
       "assertion": {
@@ -1264,11 +1281,12 @@
         "network": [],
         "summary": "10 hidden links stay hidden after tapping \"Menu\""
       },
-      "timestamp": "2026-12-27T21:27:08.122Z",
+      "timestamp": "2027-01-01T02:14:53.287Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/"
       },
       "testFile": "tests/BMA-0015.spec.ts",
       "assertion": {
@@ -1340,11 +1358,12 @@
         "network": [],
         "summary": "TypeError: Cannot read properties of null (reading 'focus')"
       },
-      "timestamp": "2026-12-27T21:27:12.491Z",
+      "timestamp": "2027-01-01T02:14:57.680Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/"
       },
       "testFile": "tests/BMA-0016.spec.ts",
       "assertion": {
@@ -1397,11 +1416,12 @@
         "network": [],
         "summary": "horizontal overflow 1230px from div.wide (1600px wide)"
       },
-      "timestamp": "2026-12-27T21:27:32.859Z",
+      "timestamp": "2027-01-01T02:15:17.129Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/pricing"
       },
       "testFile": "tests/BMA-0017.spec.ts",
       "assertion": {
@@ -1451,11 +1471,12 @@
         "network": [],
         "summary": "\"Start free trial\" is covered by div.banner"
       },
-      "timestamp": "2026-12-27T21:27:35.224Z",
+      "timestamp": "2027-01-01T02:15:19.510Z",
       "reproduction": {
         "attempted": true,
         "succeeded": true,
-        "note": "Reproduced in a fresh browser context."
+        "note": "Reproduced in a fresh browser context.",
+        "firstNavLanded": "http://127.0.0.1:4318/pricing"
       },
       "testFile": "tests/BMA-0018.spec.ts",
       "assertion": {
@@ -1519,7 +1540,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 778
+      "loadMs": 777
     },
     {
       "url": "http://127.0.0.1:4318/signup",
@@ -1593,7 +1614,7 @@
         "BMA-0003",
         "BMA-0004"
       ],
-      "loadMs": 760
+      "loadMs": 762
     },
     {
       "url": "http://127.0.0.1:4318/login",
@@ -1656,7 +1677,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 760
+      "loadMs": 761
     },
     {
       "url": "http://127.0.0.1:4318/reports",
@@ -1742,7 +1763,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 765
+      "loadMs": 766
     },
     {
       "url": "http://127.0.0.1:4318/docs",
@@ -1815,7 +1836,7 @@
         "BMA-0002",
         "BMA-0011"
       ],
-      "loadMs": 763
+      "loadMs": 759
     },
     {
       "url": "http://127.0.0.1:4318/old-dashboard",
@@ -1833,7 +1854,7 @@
       "findingIds": [
         "BMA-0012"
       ],
-      "loadMs": 15
+      "loadMs": 14
     },
     {
       "url": "http://127.0.0.1:4318/settings",
@@ -1961,7 +1982,7 @@
         "BMA-0002",
         "BMA-0013"
       ],
-      "loadMs": 759
+      "loadMs": 757
     },
     {
       "url": "http://127.0.0.1:4318/crash",
@@ -1982,7 +2003,7 @@
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 765
+      "loadMs": 756
     },
     {
       "url": "http://127.0.0.1:4318/pricing?ref=hidden-menu",
@@ -2028,15 +2049,15 @@
       "interactions": 2,
       "findingIds": [
         "BMA-0001",
-        "BMA-0006",
         "BMA-0002",
+        "BMA-0006",
         "BMA-0007",
         "BMA-0008",
         "BMA-0009",
         "BMA-0001",
         "BMA-0002"
       ],
-      "loadMs": 765
+      "loadMs": 760
     },
     {
       "url": "http://127.0.0.1:4318/",
@@ -2094,7 +2115,7 @@
         "BMA-0015",
         "BMA-0016"
       ],
-      "loadMs": 767
+      "loadMs": 766
     },
     {
       "url": "http://127.0.0.1:4318/signup",
@@ -2170,7 +2191,7 @@
         }
       ],
       "selects": [],
-      "interactions": 13,
+      "interactions": 12,
       "findingIds": [
         "BMA-0015",
         "BMA-0003",
@@ -2243,11 +2264,11 @@
         }
       ],
       "selects": [],
-      "interactions": 10,
+      "interactions": 9,
       "findingIds": [
         "BMA-0015"
       ],
-      "loadMs": 764
+      "loadMs": 756
     },
     {
       "url": "http://127.0.0.1:4318/settings",
@@ -2314,11 +2335,11 @@
         }
       ],
       "selects": [],
-      "interactions": 5,
+      "interactions": 4,
       "findingIds": [
         "BMA-0015"
       ],
-      "loadMs": 761
+      "loadMs": 757
     },
     {
       "url": "http://127.0.0.1:4318/pricing",
@@ -2369,14 +2390,14 @@
       ],
       "forms": [],
       "selects": [],
-      "interactions": 2,
+      "interactions": 1,
       "findingIds": [
         "BMA-0017",
         "BMA-0018",
         "BMA-0018",
         "BMA-0015"
       ],
-      "loadMs": 761
+      "loadMs": 763
     },
     {
       "url": "http://127.0.0.1:4318/dashboard",
@@ -2430,12 +2451,12 @@
           ]
         }
       ],
-      "interactions": 4,
+      "interactions": 3,
       "findingIds": [
         "BMA-0015",
         "BMA-0011"
       ],
-      "loadMs": 761
+      "loadMs": 762
     }
   ],
   "accessibility": []

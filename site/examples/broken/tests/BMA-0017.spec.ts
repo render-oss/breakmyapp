@@ -6,8 +6,13 @@ import { test, expect } from "@playwright/test";
 test.use({ browserName: "chromium", viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 });
 
 test("BMA-0017 /pricing overflows horizontally on mobile by 1230px", async ({ page }) => {
+  const throttledDocs: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 429 && response.request().resourceType() === "document" && response.request().frame() === page.mainFrame()) throttledDocs.push(response.url());
+  });
   await page.goto("http://127.0.0.1:4318/pricing");
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  expect(throttledDocs, "main document answered 429 (rate limited); could not check").toEqual([]);
 
   // Bug: The page scrolls sideways on a phone-sized screen.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

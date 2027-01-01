@@ -1,6 +1,7 @@
 # BreakMyApp GitHub Action
 
-Test a preview deployment on every pull request, upload the report as a
+Test a [Render preview environment](https://render.com/docs/preview-environments)
+or any preview deployment on every pull request, upload the report as a
 workflow artifact, and keep one PR comment up to date with the score, the
 coverage, and the top findings. The comment is edited on each run; there is
 never a new comment per push.
@@ -27,11 +28,21 @@ jobs:
   breakmyapp:
     runs-on: ubuntu-latest
     steps:
-      - uses: render-oss/breakmyapp/action@v0.6.8
+      - uses: actions/checkout@v7
+      - uses: render-oss/breakmyapp/action@v0.6.9
         with:
-          url: ${{ github.event_name == 'pull_request' && format('https://pr-{0}.example.com', github.event.pull_request.number) || 'https://staging.example.com' }}
+          url: ${{ github.event_name == 'pull_request' && format('https://my-app-pr-{0}.onrender.com', github.event.pull_request.number) || 'https://my-app-staging.onrender.com' }}
+          diff: auto
           fail-on: new-high      # none (default), low, medium, high, critical, or new-low … new-critical
 ```
+
+Keep the workflow on `pull_request` (baseline comparison, `diff: auto`, and PR
+comments run on `pull_request` events) and add a wait step before BreakMyApp so
+the preview environment finishes deploying the new commit before the run starts
+(waiting only for HTTP 200 confirms the first deploy, whereas later pushes may
+serve the previous build until the new deploy is live). Render preview URLs vary
+by service name and may include a service suffix; substitute your own preview
+URL pattern above.
 
 ## Baselines
 
@@ -85,9 +96,9 @@ and the commands usually run scripts from the repository:
 ```yaml
     steps:
       - uses: actions/checkout@v7
-      - uses: render-oss/breakmyapp/action@v0.6.8
+      - uses: render-oss/breakmyapp/action@v0.6.9
         with:
-          url: https://staging.example.com
+          url: https://my-app-staging.onrender.com
           allow-writes: "true"
           allow-deletes: "true"
           setup: node scripts/bma-setup.mjs
