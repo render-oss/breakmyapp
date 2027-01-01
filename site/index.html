@@ -97,7 +97,7 @@ npx breakmyapp badge</pre>
         <h3>Check every pull request</h3>
         <p>Test every <a href="https://render.com/docs/preview-environments">Render preview environment</a> or staging URL with GitHub Actions, <code>--sandbox render</code>, or the durable <a href="https://github.com/render-oss/breakmyapp/blob/main/workflows/render/README.md">Render Workflows</a> multi-browser pipeline.</p>
         <pre>- uses: actions/checkout@v7
-- uses: render-oss/breakmyapp/action@v0.6.9
+- uses: render-oss/breakmyapp/action@v0.6.10
   with:
     url: https://my-app-pr-${{ github.event.pull_request.number }}.onrender.com
     diff: auto

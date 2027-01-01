@@ -545,7 +545,7 @@ branch does not block an unrelated change. See `action/README.md`.
 
 ```yaml
 - uses: actions/checkout@v7
-- uses: render-oss/breakmyapp/action@v0.6.9
+- uses: render-oss/breakmyapp/action@v0.6.10
   with:
     url: https://my-app-pr-${{ github.event.pull_request.number }}.onrender.com
     diff: auto
