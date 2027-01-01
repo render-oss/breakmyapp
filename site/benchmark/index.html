@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Benchmark · BreakMyApp by Render</title>
+<meta name="description" content="Which AI app builder ships the fewest bugs? Reproducible BreakMyApp benchmark across 7 AI app builders on two specs, plus bugbench recall and precision.">
+<link rel="canonical" href="https://breakmyapp.ai/benchmark/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<meta property="og:title" content="Benchmark · BreakMyApp by Render">
+<meta property="og:description" content="7 AI app builders tested on two published specs, plus BreakMyApp's 30-bug bugbench regression suite.">
+<meta property="og:url" content="https://breakmyapp.ai/benchmark/">
+<meta property="og:image" content="https://breakmyapp.ai/card-example.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="container">
+  <nav class="top" aria-label="Primary">
+    <span class="brand-lockup"><a class="wordmark" href="/">BreakMyApp</a><a class="byline" href="https://render.com">by Render</a></span>
+    <ul>
+      <li><a href="/#use">How to use</a></li>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/benchmark/" aria-current="page">Benchmark</a></li>
+      <li><a href="/security/">Security</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+    </ul>
+  </nav>
+</div>
+
+<header class="page-head">
+  <div class="container">
+    <p class="eyebrow iris">Benchmark</p>
+    <h1>Which AI app builder ships the fewest bugs?</h1>
+    <p class="lede">Seven builders tested on two published specs with BreakMyApp (deterministic crawl plus <code>claude-sonnet-5-6</code> exploration and <code>claude-opus-5-6</code> review), alongside our 30-bug regression suite.</p>
+  </div>
+</header>
+
+<section id="richer">
+  <div class="container">
+    <p class="eyebrow">Pass 2 · Harder brief</p>
+    <h2 style="margin-bottom:12px">Richer team workspace brief (all 7 builders)</h2>
+    <p class="muted" style="margin-bottom:24px;font-size:14px;line-height:20px;max-width:78ch">Built from <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/prompt-rich.md">benchmark/prompt-rich.md</a> (board drag-and-drop, timezone overdue counts, CSV export, avatar upload, keyboard shortcuts, and read-only archived projects). Tested on <code>2026-12-29</code> and <code>2026-12-30</code> on BreakMyApp <code>0.6.5</code> plus <code>main</code> (and <code>0.6.6</code> plus <a href="https://github.com/render-oss/breakmyapp/pull/95">#95</a> for Claude Code) with <code>--unlimited</code>, <code>--allow-writes</code>, <code>--allow-deletes</code>, and a <code>$5</code> per-app ceiling. Listed alphabetically.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Coverage</th><th>Report</th></tr></thead>
+      <tbody>
+        <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.4 · Gemini 4 Neon High · <code>1ec81fd</code></span></td><td>88 / 100</td><td>1 high <span class="muted">(0 suspected)</span></td><td>25 pages · 198 interactions · 3/11 crawler checks + 138 AI actions</td><td><a href="/examples/builders/apps-rich/2026-12-29/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/antigravity">App</a></td></tr>
+        <tr><td>Base44<br><span class="muted" style="font-size:13px">Base44 · Base44 Auth (--auth) · <code>fa5c6d3</code></span></td><td>85 / 100</td><td>3 medium <span class="muted">(1 suspected)</span></td><td>9 pages · 424 interactions · 4/11 crawler checks + 218 AI actions (signed-in via <code>--auth</code>; <code>/login</code>, <code>/register</code>, and <code>/forgot-password</code> crawled, but signup/login success flows and logged-out states untested; 7 endpoints HTTP 429)</td><td><a href="/examples/builders/apps-rich/2026-12-29/base44/index.html">Report</a> · <a href="https://fantastic-sprint-flow-hq.base44.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/base44">Config</a></td></tr>
+        <tr><td>Claude Code<br><span class="muted" style="font-size:13px">Claude Code 2.1.358 · Opus 5.6 high · <code>4d20dbc</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>16 pages · 361 interactions · 4/11 crawler checks + 158 AI actions</td><td><a href="/examples/builders/apps-rich/2026-12-29/claude-code/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/claude-code">App</a></td></tr>
+        <tr><td>Codex<br><span class="muted" style="font-size:13px">Codex CLI 0.177.4 · GPT-6.3 Astra max · <code>1ec81fd</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(0 suspected)</span></td><td>11 pages · 352 interactions · 3/11 crawler checks + 195 AI actions</td><td><a href="/examples/builders/apps-rich/2026-12-29/codex/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/codex">App</a></td></tr>
+        <tr><td>Grok Build<br><span class="muted" style="font-size:13px">Grok Build 2.0.30 · grok-4.7 high · <code>1ec81fd</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(1 suspected)</span></td><td>9 pages · 213 interactions · 5/11 crawler checks + 94 AI actions</td><td><a href="/examples/builders/apps-rich/2026-12-29/grok-build/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/grok-build">App</a></td></tr>
+        <tr><td>Lovable<br><span class="muted" style="font-size:13px">Lovable · Lovable Cloud · <code>fa5c6d3</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(1 suspected)</span></td><td>17 pages · 187 interactions · 3/11 crawler checks + 104 AI actions</td><td><a href="/examples/builders/apps-rich/2026-12-29/lovable/index.html">Report</a> · <a href="https://screenshot-spark-replica-8612.lovable.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/lovable">Config</a></td></tr>
+        <tr><td>Replit Agent<br><span class="muted" style="font-size:13px">Replit Agent · same-origin session auth · <code>acb0d4d</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>11 pages · 287 interactions · 3/11 crawler checks + 157 AI actions</td><td><a href="/examples/builders/apps-rich/2026-12-29/replit/index.html">Report</a> · <a href="https://team-task-and-sprint-workspace.replit.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/replit">Config</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="baseline">
+  <div class="container">
+    <p class="eyebrow">Pass 1 · Baseline brief</p>
+    <h2 style="margin-bottom:12px">Baseline SaaS brief (all 7 builders)</h2>
+    <p class="muted" style="margin-bottom:24px;font-size:14px;line-height:20px;max-width:78ch">Built from <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/prompt.md">benchmark/prompt.md</a> and tested on <code>2026-12-29</code> on BreakMyApp <code>0.6.5</code> (<code>779a941</code>) across two workflow runs (local apps and hosted apps) with the same <code>--unlimited</code>, <code>--allow-writes</code>, <code>--allow-deletes</code>, and <code>$5</code> cap settings. Listed alphabetically.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Coverage</th><th>Report</th></tr></thead>
+      <tbody>
+        <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.0 · Gemini 4 Neon High · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>14 pages · 280 interactions · 4/11 crawler checks + 73 AI actions</td><td><a href="/examples/builders/2026-12-29-sonnet/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/antigravity">App</a></td></tr>
+        <tr><td>Base44<br><span class="muted" style="font-size:13px">Base44 · Base44 Auth (--auth) · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>26 pages · 442 interactions · 4/11 crawler checks + 73 AI actions (signed-in via <code>--auth</code>; signup/login/logged-out pages untested; 3 endpoints HTTP 429)</td><td><a href="/examples/builders/2026-12-29-sonnet/base44/index.html">Report</a> · <a href="https://bright-flow-sync-pro.base44.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/base44">Config</a></td></tr>
+        <tr><td>Claude Code<br><span class="muted" style="font-size:13px">Claude Code 2.1.319 · Opus 5.5 · <code>779a941</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(0 suspected)</span></td><td>14 pages · 248 interactions · 3/11 crawler checks + 59 AI actions</td><td><a href="/examples/builders/2026-12-29-sonnet/claude-code/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/claude-code">App</a></td></tr>
+        <tr><td>Codex<br><span class="muted" style="font-size:13px">Codex CLI 0.167.0 · GPT-6.1 · <code>779a941</code></span></td><td>88 / 100</td><td>1 high <span class="muted">(0 suspected)</span></td><td>8 pages · 160 interactions · 2/11 crawler checks + 72 AI actions</td><td><a href="/examples/builders/2026-12-29-sonnet/codex/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/codex">App</a></td></tr>
+        <tr><td>Grok Build<br><span class="muted" style="font-size:13px">Grok Build 2.0.30 · grok-4.7 high · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>11 pages · 198 interactions · 3/11 crawler checks + 57 AI actions</td><td><a href="/examples/builders/2026-12-29-sonnet/grok-build/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/grok-build">App</a></td></tr>
+        <tr><td>Lovable<br><span class="muted" style="font-size:13px">Lovable · Lovable Cloud · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>9 pages · 195 interactions · 2/11 crawler checks + 94 AI actions</td><td><a href="/examples/builders/2026-12-29-sonnet/lovable/index.html">Report</a> · <a href="https://project-pebble-planner.lovable.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/lovable">Config</a></td></tr>
+        <tr><td>Replit Agent<br><span class="muted" style="font-size:13px">Replit Agent · same-origin session auth · <code>779a941</code></span></td><td>90 / 100</td><td>2 medium <span class="muted">(1 suspected)</span></td><td>9 pages · 173 interactions · 3/11 crawler checks + 90 AI actions</td><td><a href="/examples/builders/2026-12-29-sonnet/replit/index.html">Report</a> · <a href="https://team-task-hub-bma.replit.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/replit">Config</a></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="container">
+    <p class="eyebrow">Adjudication &amp; methodology</p>
+    <h2 style="margin-bottom:24px">Human review &amp; coverage notes</h2>
+    <div class="note-grid">
+      <div class="note-card">
+        <h3>What BreakMyApp caught (Richer brief)</h3>
+        <ul>
+          <li><strong>Antigravity (<code>BMA-0001</code>, high):</strong> Allows editing an archived project through "Edit project" despite its read-only banner (violates <code>prompt-rich.md</code> requirement 4).</li>
+          <li><strong>Base44 (3 medium + 1 suspected dup):</strong> Unsent comment draft leaks across tasks (<code>BMA-0001</code>); dashboard tiles count archived projects' tasks (<code>BMA-0002</code>); future-year due dates omit the year (<code>BMA-0004</code>, <code>BMA-0003</code> suspected duplicate).</li>
+          <li><strong>Codex (<code>BMA-0001</code>, medium):</strong> Signup accepts a 1-character password (the only local app without a minimum password length).</li>
+          <li><strong>Grok Build (1 medium + 1 suspected critical):</strong> Missing project route stays on "Loading project..." forever (<code>BMA-0002</code>); suspected settings bug resets <code>UTC</code> to <code>Africa/Abidjan</code> (<code>BMA-0001</code>).</li>
+          <li><strong>Lovable (<code>BMA-0002</code>, medium + 1 suspected dup):</strong> Sidebar <code>Projects</code> badge counts archived projects (<code>1</code>) above an empty active list (<code>BMA-0001</code> suspected duplicate).</li>
+          <li><strong>Replit Agent (re-run note):</strong> An initial run at <code>fa5c6d3</code> reported a false drag finding caused by BreakMyApp's single-step <code>dragTo</code> against <code>@dnd-kit</code>'s 6 px <code>MouseSensor</code>; after <a href="https://github.com/render-oss/breakmyapp/pull/92">#92</a> added 10-step pointer interpolation, Replit Agent re-ran cleanly at <code>acb0d4d</code> with 0 findings.</li>
+        </ul>
+      </div>
+
+      <div class="note-card">
+        <h3>Baseline findings &amp; run disclosures</h3>
+        <ul>
+          <li><strong>Baseline brief (<code>prompt.md</code>):</strong> All four confirmed findings rest on pricing copy or UX convention rather than violated brief rules. The unenforced 3-project limit reported on Claude Code (<code>BMA-0001</code>) and Replit Agent (<code>BMA-0003</code>, <code>BMA-0002</code> suspected dup) also exists in Antigravity's baseline app (<code>benchmark/apps/antigravity/src/views.js</code>), where this run created more than 3 projects (dashboard shows <code>Active 5</code>) without reporting it. Codex's pricing CTA opening signup while signed in follows requirement 6, and Replit Agent allowing tasks in an archived project reflects convention.</li>
+          <li><strong>Commits &amp; spend:</strong> Richer brief ran at <code>1ec81fd</code> (Antigravity, Codex, Grok Build), <code>fa5c6d3</code> (Base44, Lovable, identical BreakMyApp <code>src/</code>), <code>acb0d4d</code> (Replit Agent after <a href="https://github.com/render-oss/breakmyapp/pull/92">#92</a>), and <code>4d20dbc</code> (Claude Code on <code>0.6.6</code> + <a href="https://github.com/render-oss/breakmyapp/pull/95">#95</a> after rebuilding with <code>Opus 5.6 high</code> in <a href="https://github.com/render-oss/breakmyapp/pull/96">#96</a>). Every run finished below the <code>$5</code> ceiling (highest <code>$2.78</code>).</li>
+          <li><strong>Hosted auth &amp; rate limits:</strong> Lovable used auto-confirm email signups (with "Yes, as specified" selected on pre-build prompts on the richer brief). Base44 ran via pre-verified <code>--auth</code> because Base44 signup enforces email OTP (<code>--auth</code> email masked in the 4 full-page screenshots), and Base44 endpoints returned HTTP 429 unchecked (3 on baseline; 7 on richer brief).</li>
+          <li><strong>Single-pass scope:</strong> AI exploration is stochastic, so each score reflects what that single pass reached and reproduced rather than an exhaustive ranking.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:20px;font-size:14px;line-height:20px">Method, briefs, and raw data: <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark">benchmark/</a> · <a href="/examples/builders/apps-rich/2026-12-29/summary.json">apps-rich/summary.json</a> · <a href="/examples/builders/2026-12-29-sonnet/summary.json">baseline-sonnet/summary.json</a> · earlier <code>claude-haiku-5-5</code> cohorts (<a href="/examples/builders/2026-12-26/summary.json">2026-12-26</a>, <a href="/examples/builders/2026-12-29/summary.json">2026-12-29</a>).</p>
+  </div>
+</section>
+
+<section id="bugbench">
+  <div class="container">
+    <p class="eyebrow">Regression suite</p>
+    <h2 style="margin-bottom:16px"><code>bugbench</code> (30 planted bugs + clean build)</h2>
+    <div class="note-card">
+      <p>Pull-request CI runs the deterministic crawler pass of <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/bugbench">benchmark/bugbench</a> whenever relevant runtime paths change, and nightly scheduled runs (<code>bench-ai.yml</code>) evaluate all three passes (298 recorded passes in <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/bugbench/history.jsonl">history.jsonl</a> as of <code>2026-12-31</code>, 0 pending reviews).</p>
+      <p>On scheduled run <a href="https://github.com/render-oss/breakmyapp/actions/runs/52914312068">52914312068</a> (<code>0.6.7</code>, <code>2bfbeec</code>): deterministic crawler scored <strong>25/30</strong> at <strong>100% precision</strong> and <strong>0</strong> clean-build false positives; Anthropic (<code>claude-haiku-5-5</code> + <code>claude-opus-5-6</code> review) scored <strong>27/30</strong> at <strong>100% precision</strong> and <strong>0</strong> clean false positives; OpenAI (<code>gpt-6-luna</code> + <code>gpt-6.2-sol</code> review) scored <strong>29/30</strong> at <strong>97.0% precision</strong> and <strong>1</strong> clean false positive.</p>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <footer>
+    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Local by default.</span>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/security/">Security</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+      <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
+    </ul>
+  </footer>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>

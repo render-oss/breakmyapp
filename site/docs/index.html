@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs &amp; Quickstart · BreakMyApp by Render</title>
+<meta name="description" content="Quickstart, coding agent prompts, MCP setup, CLI flags, GitHub Action, and Render Sandboxes &amp; Workflows for BreakMyApp.">
+<link rel="canonical" href="https://breakmyapp.ai/docs/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<meta property="og:title" content="Docs &amp; Quickstart · BreakMyApp by Render">
+<meta property="og:description" content="Coding agent prompts, plugins, MCP server, CLI flags, GitHub Actions, and Render Sandboxes &amp; Workflows.">
+<meta property="og:url" content="https://breakmyapp.ai/docs/">
+<meta property="og:image" content="https://breakmyapp.ai/card-example.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="container">
+  <nav class="top" aria-label="Primary">
+    <span class="brand-lockup"><a class="wordmark" href="/">BreakMyApp</a><a class="byline" href="https://render.com">by Render</a></span>
+    <ul>
+      <li><a href="/#use">How to use</a></li>
+      <li><a href="/docs/" aria-current="page">Docs</a></li>
+      <li><a href="/benchmark/">Benchmark</a></li>
+      <li><a href="/security/">Security</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+    </ul>
+  </nav>
+</div>
+
+<header class="page-head">
+  <div class="container">
+    <p class="eyebrow iris">Quickstart &amp; reference</p>
+    <h1>How to run BreakMyApp.</h1>
+    <p class="lede">Start from a coding agent prompt, the local CLI, GitHub Actions, or Render Sandboxes and Workflows.</p>
+  </div>
+</header>
+
+<section>
+  <div class="container">
+    <div class="docs-layout">
+      <aside class="docs-toc" aria-label="On this page">
+        <p class="eyebrow">On this page</p>
+        <a href="#agents">Coding agents</a>
+        <a href="#cli">CLI &amp; key flags</a>
+        <a href="#auth">Auth &amp; safe writes</a>
+        <a href="#ci">GitHub Action</a>
+        <a href="#render">Render Sandboxes &amp; Workflows</a>
+        <a href="#reference">Full repo docs</a>
+      </aside>
+
+      <div class="docs-main">
+        <div class="docs-section" id="agents">
+          <h2>Coding agents</h2>
+          <p>Paste either prompt into Claude Code, Codex, Antigravity, or any coding agent with zero plugin setup.</p>
+
+          <h3>Autonomous fix loop (find, fix, verify)</h3>
+          <div class="prompt-box">
+            <p class="prompt-text">Start my local dev server if it is not running, then run npx -y breakmyapp test &lt;local-url&gt; --allow-writes (local or disposable dev server only) to find bugs in a real browser. For each confirmed finding in ./breakmyapp-results/latest/findings.json (highest severity first), read ./breakmyapp-results/latest/fixes/&lt;id&gt;.md, fix the root cause, and run npx -y breakmyapp verify &lt;id&gt; (exit 0 means fixed; if it exits 2 or still fails after 3 attempts, note why and move on). Rerun the test at the end and report the before and after score.</p>
+            <div class="prompt-actions">
+              <span class="hint-inline">Use against local or disposable dev servers only.</span>
+              <button type="button" class="copy-btn" data-copy="" aria-label="Copy autonomous fix-loop prompt">Copy prompt</button>
+            </div>
+          </div>
+
+          <h3>Report only (ask before editing code)</h3>
+          <div class="prompt-box">
+            <p class="prompt-text">Start my local dev server if it is not running, then run npx -y breakmyapp test &lt;local-url&gt; --allow-writes (local or disposable dev server only). Summarize the confirmed bugs in ./breakmyapp-results/latest/findings.json with their reproduction steps and ask which ones to fix.</p>
+            <div class="prompt-actions">
+              <span class="hint-inline">Reviews findings before touching source files.</span>
+              <button type="button" class="copy-btn" data-copy="" aria-label="Copy report-only agent prompt">Copy prompt</button>
+            </div>
+          </div>
+
+          <h3>Plugins &amp; MCP server</h3>
+          <p>Install the plugin for persistent fix-loop skills, or register the MCP server (<code>io.github.render-oss/breakmyapp</code>) in any MCP client.</p>
+          <div class="code-wrap">
+            <pre>claude plugin marketplace add render-oss/breakmyapp
+claude plugin install breakmyapp@breakmyapp</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy Claude Code plugin install commands">Copy</button>
+          </div>
+          <div class="code-wrap">
+            <pre>codex plugin marketplace add render-oss/breakmyapp</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy Codex marketplace install command">Copy</button>
+          </div>
+          <div class="code-wrap">
+            <pre>{
+  "mcpServers": {
+    "breakmyapp": {
+      "command": "npx",
+      "args": ["-y", "breakmyapp", "mcp", "--allow-writes"]
+    }
+  }
+}</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy MCP server JSON configuration">Copy</button>
+          </div>
+        </div>
+
+        <div class="docs-section" id="cli">
+          <h2>CLI &amp; key flags</h2>
+          <p>Run directly from your terminal with Node 22+. Missing Playwright browsers download automatically on first use.</p>
+          <div class="code-wrap">
+            <pre>npx breakmyapp test http://localhost:3000</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy local test command">Copy</button>
+          </div>
+          <div class="code-wrap">
+            <pre>npx breakmyapp fix BMA-0001 &amp;&amp; npx breakmyapp verify BMA-0001</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy fix and verify command">Copy</button>
+          </div>
+          <p>Also available: <code>npx breakmyapp card BMA-0001</code> (shareable finding card), <code>npx breakmyapp badge</code> (score badge), and <code>npx breakmyapp ignore BMA-0001 --reason "..."</code> (suppress a known finding in <code>.breakmyapp/ignore.json</code>). <code>verify</code> exits <code>0</code> when fixed, <code>1</code> when still broken, and <code>2</code> when steps cannot replay.</p>
+
+          <div class="table-wrap"><table>
+            <thead><tr><th>Flag</th><th>Default</th><th>What it does</th></tr></thead>
+            <tbody>
+              <tr><td><code>--allow-writes</code></td><td>off</td><td>Submit signup, create, and edit forms with synthetic data (remote origins require <code>writeOrigins</code> in <code>breakmyapp.config.json</code>).</td></tr>
+              <tr><td><code>--allow-deletes</code></td><td>off</td><td>With <code>--allow-writes</code>, click delete controls on records proven created by this run.</td></tr>
+              <tr><td><code>--auth &lt;file&gt;</code></td><td>unset</td><td>Start from saved Playwright storage state (captured via <code>breakmyapp login</code>).</td></tr>
+              <tr><td><code>--diff [base]</code></td><td>off</td><td>Prioritize discovered routes affected by uncommitted or branch git changes.</td></tr>
+              <tr><td><code>--ai &lt;provider&gt;</code></td><td><code>auto</code></td><td><code>auto</code>, <code>anthropic</code>, <code>openai</code>, or <code>none</code>. Runs AI exploration when an API key is configured.</td></tr>
+              <tr><td><code>--brief &lt;file&gt;</code></td><td>off</td><td>Pass a UTF-8 spec or product brief (up to 32,000 chars, redacted) to AI exploration and review; ignored with a warning when no AI provider runs.</td></tr>
+              <tr><td><code>--ai-max-cost &lt;usd&gt;</code></td><td><code>5</code></td><td>Dollar cap for AI exploration and review spend.</td></tr>
+              <tr><td><code>--a11y</code></td><td>off</td><td>Run axe-core accessibility checks and report violations separately.</td></tr>
+              <tr><td><code>--browser &lt;name&gt;</code></td><td><code>chromium</code></td><td><code>chromium</code>, <code>firefox</code>, or <code>webkit</code>.</td></tr>
+              <tr><td><code>--viewport &lt;name&gt;</code></td><td><code>both</code></td><td><code>both</code> (1440×900 + 390×844), <code>desktop</code>, or <code>mobile</code>.</td></tr>
+              <tr><td><code>--sandbox render</code></td><td>local</td><td>Execute <code>test</code> or parallel headless <code>fix</code> inside isolated Render Sandboxes.</td></tr>
+              <tr><td><code>--baseline &lt;run&gt;</code></td><td>unset</td><td>Compare against an earlier run (<code>latest</code>, run ID, folder, or <code>findings.json</code>) to label new, open, flaky, and fixed bugs.</td></tr>
+              <tr><td><code>--max-pages</code> / <code>--max-actions</code> / <code>--timeout</code></td><td><code>25</code> / <code>100</code> / <code>300</code>s</td><td>Crawl bounds; pass <code>--unlimited</code> to lift page, action, depth, and AI step caps.</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+
+        <div class="docs-section" id="auth">
+          <h2>Auth &amp; safe writes</h2>
+          <p>Behind Google OAuth, Clerk, Auth0, or SSO? Capture a local browser session once; BreakMyApp writes <code>0600</code> storage state to <code>.breakmyapp/auth.json</code> and gitignores it automatically.</p>
+          <div class="code-wrap">
+            <pre>npx breakmyapp login http://localhost:3000</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy interactive login capture command">Copy</button>
+          </div>
+          <div class="code-wrap">
+            <pre>npx breakmyapp test http://localhost:3000 --auth .breakmyapp/auth.json</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy authenticated test command">Copy</button>
+          </div>
+          <p>To allow writes against a disposable staging origin, list it in <code>breakmyapp.config.json</code> (<code>"writeOrigins": ["https://staging.example.com"]</code>) and optionally wire <code>--setup</code> and <code>--teardown</code> scripts to create and clean up a test account.</p>
+        </div>
+
+        <div class="docs-section" id="ci">
+          <h2>GitHub Action</h2>
+          <p>Run BreakMyApp on pull requests and base-branch pushes against a <a href="https://render.com/docs/preview-environments">Render preview environment</a> or staging URL. With base-branch runs enabled, <code>fail-on: new-high</code> fails only on new high or critical regressions.</p>
+          <div class="code-wrap">
+            <pre>on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+jobs:
+  breakmyapp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: render-oss/breakmyapp/action@v0.6.10
+        with:
+          url: ${{ github.event_name == 'pull_request' &amp;&amp; format('https://my-app-pr-{0}.onrender.com', github.event.pull_request.number) || 'https://my-app-staging.onrender.com' }}
+          diff: auto
+          fail-on: new-high</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy complete GitHub Action workflow YAML">Copy</button>
+          </div>
+        </div>
+
+        <div class="docs-section" id="render">
+          <h2>Render Sandboxes &amp; Workflows</h2>
+          <p>Run browser tests or parallel headless fixes inside ephemeral Firecracker microVMs in your Render workspace using <code>RENDER_API_KEY</code> and <code>RENDER_WORKSPACE_ID</code> (or your Render CLI login).</p>
+          <div class="code-wrap">
+            <pre>npx breakmyapp test https://my-app-pr-42.onrender.com --sandbox render --yes</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy Render Sandbox test command">Copy</button>
+          </div>
+          <div class="code-wrap">
+            <pre>npx breakmyapp fix --all --headless --sandbox render \
+  --start "PORT=3000 npm start" --url http://127.0.0.1:3000</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy Render Sandbox parallel fix command">Copy</button>
+          </div>
+          <p>Headless sandbox fixes require agent API credentials in your environment (such as <code>ANTHROPIC_API_KEY</code> or <code>OPENAI_API_KEY</code> / <code>CODEX_API_KEY</code>) and import each branch via <code>git bundle</code> without modifying dirty local files, pushing and opening pull requests only for verified fixes (unverified fixes stay on local branches). You can also import the official sandbox image <code>ghcr.io/render-oss/breakmyapp-sandbox:latest</code> or deploy the durable Chromium, Firefox, and WebKit <a href="https://github.com/render-oss/breakmyapp/blob/main/workflows/render/README.md">Render Workflows Blueprint</a>. See <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/render.md">docs/render.md</a> for full details.</p>
+        </div>
+
+        <div class="docs-section" id="reference">
+          <h2>Full repo docs</h2>
+          <div class="docs">
+            <a href="https://github.com/render-oss/breakmyapp#readme">README &amp; all flags</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/render.md">Render Sandboxes &amp; Workflows</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/action/README.md">GitHub Action reference</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/plugins/claude-code/skills/breakmyapp-fix-loop/SKILL.md">Fix loop skill</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/architecture.md">Architecture</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/SPEC.md">Product spec</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">Security policy</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/CONTRIBUTING.md">Contributing</a>
+            <a href="https://github.com/render-oss/breakmyapp/blob/main/CHANGELOG.md">Changelog</a>
+            <a href="https://www.npmjs.com/package/breakmyapp">npm package</a>
+            <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.render-oss%2Fbreakmyapp/versions/latest">MCP Registry</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <footer>
+    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Local by default.</span>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/benchmark/">Benchmark</a></li>
+      <li><a href="/security/">Security</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+      <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
+    </ul>
+  </footer>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>

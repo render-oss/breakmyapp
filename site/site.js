@@ -276,14 +276,74 @@
 })();
 
 document.querySelectorAll("[data-copy]").forEach((button) => {
+  const originalLabel = button.textContent;
+  let resetTimer = null;
+
+  function resolveCopyText() {
+    const explicit = button.getAttribute("data-copy");
+    if (explicit) return explicit;
+    const codeWrap = button.closest(".code-wrap");
+    if (codeWrap) {
+      const pre = codeWrap.querySelector("pre");
+      if (pre) return pre.textContent.trim();
+    }
+    const promptBox = button.closest(".prompt-box");
+    if (promptBox) {
+      const text = promptBox.querySelector(".prompt-text");
+      if (text) return text.textContent.trim();
+    }
+    return "";
+  }
+
   button.addEventListener("click", async () => {
+    const payload = resolveCopyText();
+    if (!payload) return;
     try {
-      await navigator.clipboard.writeText(button.getAttribute("data-copy"));
-      const label = button.textContent;
+      await navigator.clipboard.writeText(payload);
       button.textContent = "Copied";
-      setTimeout(() => (button.textContent = label), 1500);
+      if (resetTimer !== null) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        button.textContent = originalLabel;
+        resetTimer = null;
+      }, 1500);
     } catch {
       button.textContent = "Select and copy";
     }
+  });
+});
+
+document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+  const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+  if (tabs.length === 0) return;
+
+  function activate(targetTab, moveFocus) {
+    tabs.forEach((tab) => {
+      const active = tab === targetTab;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.setAttribute("tabindex", active ? "0" : "-1");
+      const panelId = tab.getAttribute("aria-controls");
+      const panel = panelId ? document.getElementById(panelId) : null;
+      if (panel) panel.hidden = !active;
+    });
+    if (moveFocus) targetTab.focus();
+  }
+
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener("click", () => activate(tab, false));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        activate(tabs[(idx + 1) % tabs.length], true);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        activate(tabs[(idx - 1 + tabs.length) % tabs.length], true);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        activate(tabs[0], true);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        activate(tabs[tabs.length - 1], true);
+      }
+    });
   });
 });
