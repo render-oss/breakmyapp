@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -605,8 +605,14 @@ export async function runSandboxTest(options: SandboxTestOptions): Promise<Sandb
         const remoteWrites = `${remoteRunDir}/writes.json`;
         const hasWrites = await client.exec(sandboxId, `test -f ${shellQuote(remoteWrites)}`).result();
         if (hasWrites.exitCode === 0) {
+          mkdirSync(localRunDir, { recursive: true });
           const writesPath = path.join(localRunDir, "writes.json");
-          await client.copyFrom(sandboxId, { remotePath: remoteWrites, localPath: writesPath }).catch(() => undefined);
+          try {
+            await client.copyFrom(sandboxId, { remotePath: remoteWrites, localPath: writesPath });
+          } catch (copyError) {
+            const copyDetail = copyError instanceof Error ? copyError.message.split("\n")[0] : String(copyError);
+            output.warn(`Could not recover writes.json from sandbox (${copyDetail}); --teardown may be incomplete.`);
+          }
         }
       }
     }

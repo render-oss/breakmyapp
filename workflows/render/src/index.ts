@@ -76,7 +76,7 @@ function runCommand(file: string, args: readonly string[]): Promise<{ exitCode: 
       if (stderr.length > 32_768) stderr = stderr.slice(-32_768);
     });
     child.on("error", reject);
-    child.on("exit", (code) => resolve({ exitCode: code ?? 1, stderr }));
+    child.on("close", (code) => resolve({ exitCode: code ?? 1, stderr }));
   });
 }
 

@@ -513,6 +513,95 @@ describe("runSandboxTest orchestration", () => {
     expect(existsSync(path.join(config.outDir, runId, "writes.json"))).toBe(true);
     expect(existsSync(path.join(config.outDir, runId, "findings.json"))).toBe(true);
   });
+
+  it("creates localRunDir before writes.json fallback copyFrom and warns if copyFrom fails", async () => {
+    const projectDir = makeTempDir("bma-proj-writes-");
+    const config = sampleConfig();
+    const runId = config.runId!;
+    const warnings: string[] = [];
+    const output: Output = {
+      ...silentOutput(),
+      warn: (text) => warnings.push(text),
+    };
+
+    const copiedPaths: string[] = [];
+    const makeClient = (failCopyFrom: boolean): SandboxClientLike => ({
+      listGroups: async () => [{ sandboxGroup: { id: "sbg-default", name: "default", isDefault: true, concurrencyLimit: 100 } }],
+      createGroup: async () => {
+        throw new Error("unexpected");
+      },
+      create: async () => ({ id: "sbx-writes-1", status: "running", sandboxGroupId: "sbg-default" }),
+      list: async () => [],
+      terminate: async () => undefined,
+      upload: async () => undefined,
+      download: async () => {
+        throw new Error("archive stream failed");
+      },
+      copyTo: async () => undefined,
+      copyFrom: async (_id, { localPath }) => {
+        if (!existsSync(path.dirname(localPath))) {
+          throw new Error(`ENOENT: no such file or directory, open '${localPath}'`);
+        }
+        if (failCopyFrom) throw new Error("copyFrom transport error");
+        writeFileSync(localPath, '{"writes":[{"id":"w1"}]}');
+        copiedPaths.push(localPath);
+        return { localPath, size: 24 };
+      },
+      exec: () => {
+        async function* events() {
+          yield { type: "exit" as const, exit_code: 2 };
+        }
+        return Object.assign(Promise.resolve(events()), {
+          result: async () => ({ stdout: "", stderr: "", exitCode: 0 }),
+        });
+      },
+      snapshots: {
+        list: async () => [
+          {
+            cursor: "c1",
+            snapshot: {
+              id: "snp-warm-1",
+              name: envSnapshotName(VERSION, "chromium"),
+              status: "available",
+              sandboxGroupId: "sbg-default",
+            },
+          },
+        ],
+        create: async () => {
+          throw new Error("unexpected");
+        },
+        delete: async () => undefined,
+      },
+      images: { list: async () => [] },
+    });
+
+    await expect(
+      runSandboxTest({
+        config,
+        projectDir,
+        output,
+        auth: { token: "rnd_test", ownerId: "tea-test", source: "env" },
+        client: makeClient(false),
+      }),
+    ).rejects.toThrow("exit 2");
+
+    const expectedWritesPath = path.join(config.outDir, runId, "writes.json");
+    expect(copiedPaths).toEqual([expectedWritesPath]);
+    expect(existsSync(expectedWritesPath)).toBe(true);
+
+    const configFailCopy = sampleConfig();
+    warnings.length = 0;
+    await expect(
+      runSandboxTest({
+        config: configFailCopy,
+        projectDir,
+        output,
+        auth: { token: "rnd_test", ownerId: "tea-test", source: "env" },
+        client: makeClient(true),
+      }),
+    ).rejects.toThrow("exit 2");
+    expect(warnings.some((line) => line.includes("Could not recover writes.json"))).toBe(true);
+  });
 });
 
 describe("runSandboxHeadlessFixes orchestration", () => {

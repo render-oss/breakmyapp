@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 export const BROWSER_NAMES = ["chromium", "firefox", "webkit"] as const;
 export type WorkflowBrowserName = (typeof BROWSER_NAMES)[number];
 export type WorkflowSeverity = "critical" | "high" | "medium" | "low" | "informational";
@@ -226,6 +228,58 @@ export function isValidGitHubRepo(repo: string): boolean {
   return parts.length === 2 && isSafeRepoSegment(parts[0]!) && isSafeRepoSegment(parts[1]!);
 }
 
+const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0", "::", "[::]"]);
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+const MAX_READINESS_REDIRECTS = 5;
+
+function stripIpv6Brackets(hostname: string): string {
+  const lower = hostname.toLowerCase();
+  return lower.startsWith("[") && lower.endsWith("]") ? lower.slice(1, -1) : lower;
+}
+
+export function isLocalHost(hostname: string): boolean {
+  const host = stripIpv6Brackets(hostname);
+  return LOOPBACK_HOSTS.has(host) || host.endsWith(".localhost") || (isIP(host) === 4 && host.startsWith("127."));
+}
+
+function isPrivateIPv4(ip: string): boolean {
+  const parts = ip.split(".").map(Number);
+  const [a, b] = parts;
+  if (a === undefined || b === undefined) return false;
+  if (a === 10 || a === 127 || a === 0) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 169 && b === 254) return true;
+  return false;
+}
+
+export function isPrivateNetworkHost(hostname: string): boolean {
+  const host = stripIpv6Brackets(hostname);
+  if (host === "metadata.google.internal" || host.endsWith(".internal") || host.endsWith(".local")) {
+    return true;
+  }
+  const version = isIP(host);
+  if (version === 4) return isPrivateIPv4(host);
+  if (version === 6) {
+    if (host === "::1" || host === "::" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80")) {
+      return true;
+    }
+    if (host.startsWith("::ffff:")) {
+      const mapped = host.slice("::ffff:".length);
+      if (isIP(mapped) === 4) return isPrivateIPv4(mapped);
+      const hexParts = mapped.split(":");
+      if (hexParts.length === 2) {
+        const hi = Number.parseInt(hexParts[0]!, 16);
+        const lo = Number.parseInt(hexParts[1]!, 16);
+        if (Number.isFinite(hi) && Number.isFinite(lo)) {
+          return isPrivateIPv4(`${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`);
+        }
+      }
+    }
+  }
+  return false;
+}
+
 export function normalizeQaInput(raw: QaPreviewInput): NormalizedQaPreviewInput {
   let parsedUrl: URL;
   try {
@@ -240,6 +294,23 @@ export function normalizeQaInput(raw: QaPreviewInput): NormalizedQaPreviewInput 
     throw new Error("Preview URL must not include credentials or secret query parameters; Render Workflows retains flow inputs.");
   }
 
+  const sandbox = raw.sandbox ?? "render";
+  if (sandbox !== "render" && sandbox !== "local") {
+    throw new Error(`sandbox must be "render" or "local", not "${String(sandbox)}".`);
+  }
+
+  const local = isLocalHost(parsedUrl.hostname);
+  if (local && sandbox === "render") {
+    throw new Error(
+      `Preview URL "${redactUrl(parsedUrl.toString())}" targets localhost, which a Render Sandbox cannot reach. Pass a public preview URL or set sandbox: "local".`,
+    );
+  }
+  if (!local && isPrivateNetworkHost(parsedUrl.hostname)) {
+    throw new Error(
+      `${parsedUrl.hostname} is a private-network address. Only public origins (or localhost with sandbox: "local") are supported.`,
+    );
+  }
+
   const requestedBrowsers = raw.browsers?.length ? raw.browsers : [...BROWSER_NAMES];
   const browsers: WorkflowBrowserName[] = [];
   for (const browser of requestedBrowsers) {
@@ -247,11 +318,6 @@ export function normalizeQaInput(raw: QaPreviewInput): NormalizedQaPreviewInput 
       throw new Error(`Unsupported browser "${String(browser)}". Expected chromium, firefox, or webkit.`);
     }
     if (!browsers.includes(browser)) browsers.push(browser);
-  }
-
-  const sandbox = raw.sandbox ?? "render";
-  if (sandbox !== "render" && sandbox !== "local") {
-    throw new Error(`sandbox must be "render" or "local", not "${String(sandbox)}".`);
   }
 
   const ai = raw.ai ?? "auto";
@@ -312,26 +378,74 @@ export async function checkUrlReady(
   expectedHeader?: ExpectedHeader,
   fetchImpl: typeof fetch = fetch,
 ): Promise<UrlReadinessResult> {
+  let initialUrl: URL;
   try {
-    const response = await fetchImpl(url, {
-      method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (response.status < 200 || response.status >= 400) {
-      return { ready: false, status: response.status, reason: `HTTP ${response.status}` };
-    }
-    if (expectedHeader) {
-      const actual = response.headers.get(expectedHeader.name);
-      if (actual !== expectedHeader.value) {
-        return {
-          ready: false,
-          status: response.status,
-          reason: `Header ${expectedHeader.name} was "${actual ?? ""}", expected "${expectedHeader.value}"`,
-        };
+    initialUrl = new URL(url);
+  } catch {
+    return { ready: false, reason: `Invalid URL "${redactUrl(url)}"` };
+  }
+  if (initialUrl.protocol !== "http:" && initialUrl.protocol !== "https:") {
+    return { ready: false, reason: `Unsupported protocol "${initialUrl.protocol}"` };
+  }
+  const initialLocal = isLocalHost(initialUrl.hostname);
+  if (!initialLocal && isPrivateNetworkHost(initialUrl.hostname)) {
+    return { ready: false, reason: `Refused private-network host "${initialUrl.hostname}"` };
+  }
+
+  try {
+    let currentUrl = initialUrl.toString();
+    for (let redirects = 0; redirects <= MAX_READINESS_REDIRECTS; redirects += 1) {
+      const response = await fetchImpl(currentUrl, {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (REDIRECT_STATUSES.has(response.status)) {
+        const location = response.headers.get("location");
+        if (!location) {
+          return { ready: false, status: response.status, reason: `HTTP ${response.status} redirect missing Location header` };
+        }
+        let nextUrl: URL;
+        try {
+          nextUrl = new URL(location, currentUrl);
+        } catch {
+          return { ready: false, status: response.status, reason: "Invalid redirect Location URL" };
+        }
+        if (nextUrl.protocol !== "http:" && nextUrl.protocol !== "https:") {
+          return { ready: false, status: response.status, reason: `Refused redirect to protocol "${nextUrl.protocol}"` };
+        }
+        if (nextUrl.origin !== initialUrl.origin) {
+          return { ready: false, status: response.status, reason: `Refused cross-origin redirect to "${nextUrl.origin}"` };
+        }
+        if (!initialLocal && isPrivateNetworkHost(nextUrl.hostname)) {
+          return { ready: false, status: response.status, reason: `Refused private-network redirect to "${nextUrl.hostname}"` };
+        }
+        if (hasUrlSecrets(nextUrl.toString())) {
+          return { ready: false, status: response.status, reason: "Refused redirect carrying URL credentials or secret parameters" };
+        }
+        if (redirects === MAX_READINESS_REDIRECTS) {
+          return { ready: false, status: response.status, reason: `Exceeded ${MAX_READINESS_REDIRECTS} same-origin redirects` };
+        }
+        currentUrl = nextUrl.toString();
+        continue;
       }
+
+      if (response.status < 200 || response.status >= 400) {
+        return { ready: false, status: response.status, reason: `HTTP ${response.status}` };
+      }
+      if (expectedHeader) {
+        const actual = response.headers.get(expectedHeader.name);
+        if (actual !== expectedHeader.value) {
+          return {
+            ready: false,
+            status: response.status,
+            reason: `Header ${expectedHeader.name} was "${actual ?? ""}", expected "${expectedHeader.value}"`,
+          };
+        }
+      }
+      return { ready: true, status: response.status };
     }
-    return { ready: true, status: response.status };
+    return { ready: false, reason: `Exceeded ${MAX_READINESS_REDIRECTS} same-origin redirects` };
   } catch (error) {
     return {
       ready: false,
@@ -411,7 +525,8 @@ export function mergeBrowserPasses(passes: readonly BrowserPassResult[]): Merged
 
 function passHasIncompleteCoverage(pass: BrowserPassResult): boolean {
   return Boolean(
-    pass.agentError ||
+    pass.score === null ||
+      pass.agentError ||
       pass.stoppedEarly ||
       (pass.notTestedCount ?? 0) > 0 ||
       (pass.unreadCount ?? 0) > 0 ||
@@ -473,6 +588,7 @@ function passNotes(pass: BrowserPassResult): string {
   if (pass.stoppedEarly) notes.push(`stopped early: ${pass.stoppedEarly}`);
   if (pass.agentError) notes.push(`AI failed: ${pass.agentError}`);
   if (pass.pages === 0) notes.push("0 pages tested");
+  else if (pass.score === null) notes.push("insufficient coverage for score");
   return notes.length > 0 ? escapeCell(notes.join("; ")) : "complete";
 }
 

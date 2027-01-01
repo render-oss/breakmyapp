@@ -55,6 +55,12 @@ describe("Render Workflows BreakMyApp logic", () => {
     expect(() => normalizeQaInput({ url: "https://user:pass@pr.onrender.com" })).toThrow("credentials");
     expect(() => normalizeQaInput({ url: "https://pr.onrender.com/?token=secret123" })).toThrow("credentials");
     expect(() => normalizeQaInput({ url: "https://example.com", githubRepo: "bad" })).toThrow("githubRepo");
+    expect(() => normalizeQaInput({ url: "http://169.254.169.254/latest/meta-data/" })).toThrow("private-network");
+    expect(() => normalizeQaInput({ url: "http://10.0.0.5:8080/", sandbox: "local" })).toThrow("private-network");
+    expect(() => normalizeQaInput({ url: "http://[::ffff:169.254.169.254]/" })).toThrow("private-network");
+    expect(() => normalizeQaInput({ url: "http://metadata.google.internal/" })).toThrow("private-network");
+    expect(() => normalizeQaInput({ url: "http://localhost:3000", sandbox: "render" })).toThrow("localhost");
+    expect(normalizeQaInput({ url: "http://localhost:3000", sandbox: "local" }).url).toBe("http://localhost:3000/");
 
     expect(hasUrlSecrets("https://pr.onrender.com/?api_key=abc")).toBe(true);
     expect(redactUrl("https://u:p@pr.onrender.com/path?token=xyz&tab=1")).toBe("https://pr.onrender.com/path?token=REDACTED&tab=1");
@@ -80,6 +86,37 @@ describe("Render Workflows BreakMyApp logic", () => {
       status: 503,
       reason: "HTTP 503",
     });
+
+    const crossOriginRedirectFetch = (async () =>
+      new Response(null, { status: 302, headers: { location: "http://169.254.169.254/latest/meta-data/" } })) as typeof fetch;
+    const blockedRedirect = await checkUrlReady("https://pr.onrender.com", undefined, crossOriginRedirectFetch);
+    expect(blockedRedirect.ready).toBe(false);
+    expect(blockedRedirect.reason).toContain("cross-origin redirect");
+
+    let hops = 0;
+    const sameOriginRedirectFetch = (async () => {
+      hops += 1;
+      if (hops === 1) return new Response(null, { status: 302, headers: { location: "/app" } });
+      return new Response("ok", { status: 200 });
+    }) as typeof fetch;
+    expect(await checkUrlReady("https://pr.onrender.com", undefined, sameOriginRedirectFetch)).toEqual({
+      ready: true,
+      status: 200,
+    });
+  });
+
+  it("treats null score (low coverage) as incomplete coverage even with zero confirmed bugs", () => {
+    const lowCoveragePasses = [
+      makePass("chromium", [], null, { pages: 1, interactions: 0, checksRan: 0, checksTotal: 11 }),
+      makePass("firefox", [], null, { pages: 1, interactions: 0, checksRan: 0, checksTotal: 11 }),
+      makePass("webkit", [], null, { pages: 1, interactions: 0, checksRan: 0, checksTotal: 11 }),
+    ];
+    const result = buildQaPreviewResult(normalizeQaInput({ url: "https://pr-42.onrender.com" }), lowCoveragePasses);
+    expect(result.incompleteCoverage).toBe(true);
+    expect(result.lowestScore).toBeNull();
+    const comment = formatWorkflowPrComment(result);
+    expect(comment).toContain("No confirmed bugs across 3 browsers (incomplete coverage)");
+    expect(comment).toContain("insufficient coverage for score");
   });
 
   it("promotes confirming browser evidence over earlier suspected evidence and exposes incomplete coverage", () => {
