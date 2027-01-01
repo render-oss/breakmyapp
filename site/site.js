@@ -275,7 +275,17 @@
   }
 })();
 
-document.querySelectorAll("[data-copy]").forEach((button) => {
+const copyButtons = document.querySelectorAll("[data-copy]");
+let copyStatusRegion = null;
+if (copyButtons.length > 0) {
+  copyStatusRegion = document.createElement("span");
+  copyStatusRegion.className = "sr-only";
+  copyStatusRegion.setAttribute("role", "status");
+  copyStatusRegion.setAttribute("aria-live", "polite");
+  document.body.appendChild(copyStatusRegion);
+}
+
+copyButtons.forEach((button) => {
   const labelNode = button.querySelector(".copy-label") || button;
   const originalLabel = labelNode.textContent;
   let resetTimer = null;
@@ -303,19 +313,24 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
       await navigator.clipboard.writeText(payload);
       button.dataset.copied = "true";
       labelNode.textContent = "Copied";
+      if (copyStatusRegion) copyStatusRegion.textContent = "Copied to clipboard";
       if (resetTimer !== null) clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
         delete button.dataset.copied;
         labelNode.textContent = originalLabel;
+        if (copyStatusRegion && copyStatusRegion.textContent === "Copied to clipboard") copyStatusRegion.textContent = "";
         resetTimer = null;
       }, 1500);
     } catch {
-      if (resetTimer !== null) {
-        clearTimeout(resetTimer);
-        resetTimer = null;
-      }
+      if (resetTimer !== null) clearTimeout(resetTimer);
       delete button.dataset.copied;
-      labelNode.textContent = "Select and copy";
+      labelNode.textContent = "Failed";
+      if (copyStatusRegion) copyStatusRegion.textContent = "Copy failed";
+      resetTimer = setTimeout(() => {
+        labelNode.textContent = originalLabel;
+        if (copyStatusRegion && copyStatusRegion.textContent === "Copy failed") copyStatusRegion.textContent = "";
+        resetTimer = null;
+      }, 2500);
     }
   });
 });
