@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy, Safety &amp; Telemetry · BreakMyApp by Render</title>
+<meta name="description" content="How BreakMyApp stays on your machine, enforces origin and action-policy boundaries, redacts secrets, and documents its opt-in telemetry payload.">
+<link rel="canonical" href="https://breakmyapp.ai/security/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<meta property="og:title" content="Privacy, Safety &amp; Telemetry · BreakMyApp by Render">
+<meta property="og:description" content="Local by default, strict origin and write boundaries, secret redaction, and opt-in anonymous telemetry.">
+<meta property="og:url" content="https://breakmyapp.ai/security/">
+<meta property="og:image" content="https://breakmyapp.ai/card-example.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<div class="container">
+  <nav class="top" aria-label="Primary">
+    <span class="brand-lockup"><a class="wordmark" href="/">BreakMyApp</a><a class="byline" href="https://render.com">by Render</a></span>
+    <ul>
+      <li><a href="/#use">How to use</a></li>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/benchmark/">Benchmark</a></li>
+      <li><a href="/security/" aria-current="page">Security</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+    </ul>
+  </nav>
+</div>
+
+<header class="page-head">
+  <div class="container">
+    <p class="eyebrow iris">Privacy &amp; safety</p>
+    <h1>Your app, your machine.</h1>
+    <p class="lede">BreakMyApp runs locally by default with no account or upload. It is a functional QA tool, not a security scanner, and enforces strict origin, action, and redaction boundaries.</p>
+  </div>
+</header>
+
+<section>
+  <div class="container">
+    <div class="twocol">
+      <div>
+        <h2 style="font-size:28px;line-height:34px;margin-bottom:16px">Scope &amp; action policy</h2>
+        <ul>
+          <li><strong>Exact origin for browser navigation:</strong> External links, embedded content, and cross-origin redirects are not followed. Private-network addresses other than localhost are refused.</li>
+          <li><strong>Authorization prompt:</strong> Remote origins require interactive confirmation, or <code>--yes</code> in CI.</li>
+          <li><strong>Hard-blocked controls:</strong> Controls matching <code>pay</code>, <code>payment</code>, <code>purchase</code>, <code>buy</code>, <code>checkout</code>, <code>transfer</code>, <code>refund</code>, or <code>charge</code>, session-ending sign-out/sign-off controls, and <code>wipe</code>/<code>drop</code> controls are never clicked.</li>
+          <li><strong>Safe read-only default:</strong> Without <code>--allow-writes</code>, broader destructive or state-changing controls are skipped and <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, and <code>DELETE</code> requests (other than GraphQL read queries) are blocked before leaving the browser (except Chromium <code>sendBeacon</code> and <code>keepalive</code> page-exit requests).</li>
+          <li><strong>Scoped writes &amp; deletes:</strong> With <code>--allow-writes</code>, remote origins require an entry in <code>writeOrigins</code> in <code>breakmyapp.config.json</code>. With <code>--allow-deletes</code>, delete controls stay blocked unless proven to belong to a single non-financial record created by this run (tracked in <code>writes.json</code>).</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 style="font-size:28px;line-height:34px;margin-bottom:16px">Data, models &amp; sandboxes</h2>
+        <ul>
+          <li><strong>Local by default:</strong> Reports, screenshots, traces, and findings stay on your machine. Authorization headers, cookies, bearer tokens, URL credentials, and secret query parameters are redacted before writing to disk or sending to an AI model. Screenshots and traces can still capture personal data rendered by your application, so review artifacts before sharing them.</li>
+          <li><strong>Sandboxed AI models:</strong> In AI modes, the model sees redacted page summaries and acts only through BreakMyApp's browser tools inside your origin and action budget. It cannot run arbitrary JavaScript or shell commands, and <code>--brief</code> files are redacted and fenced as untrusted data.</li>
+          <li><strong>External network traffic:</strong> Outside requests your target app makes, BreakMyApp may fetch scripts named in a finding's stack trace and their source maps when writing fix briefs in a git repo, download a missing Playwright browser binary on first run, contact a configured AI provider (or GitHub OIDC when configured), post opt-in anonymous telemetry when enabled, run <code>git push</code> / <code>gh pr create</code> on verified <code>fix --headless</code> branches, or connect to your Render workspace when you opt into <code>--sandbox render</code>.</li>
+          <li><strong>Opt-in <code>--sandbox render</code>:</strong> Uploads run config, <code>--brief</code> text, ignore entries, optional <code>--auth</code> / <code>--setup</code> storage state, <code>--baseline</code> folder when passed, optional per-run AI credentials, and for headless fixes, a single-commit <code>HEAD</code> bundle plus <code>findings.json</code>, briefs, and per-finding storage state. See <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/render.md">docs/render.md</a>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="telemetry">
+  <div class="container">
+    <p class="eyebrow">Telemetry</p>
+    <h2 style="margin-bottom:12px">Off by default. Never includes URLs or findings.</h2>
+    <p class="lede" style="margin-bottom:24px">After the first interactive run, the CLI asks once whether to send anonymous run stats. In CI (<code>CI=true</code>) or with <code>BREAKMYAPP_TELEMETRY=0</code>, nothing is asked or sent. In non-interactive shells outside CI, nothing is asked, and nothing is sent unless you previously opted in.</p>
+    <div class="twocol">
+      <div>
+        <h3 style="margin-bottom:12px">Example payload sent on opt-in</h3>
+        <pre class="prose-pre">{
+  "schemaVersion": 1,
+  "version": "0.6.10",
+  "os": "darwin 25.2.0",
+  "nodeVersion": "v22.23.3",
+  "durationMs": 47210,
+  "pages": 10,
+  "interactions": 30,
+  "findings": [
+    { "category": "http-failure", "severity": "high", "status": "confirmed" },
+    { "category": "form", "severity": "medium", "status": "confirmed" }
+  ],
+  "accessibility": 2,
+  "timeToFirstFindingMs": 4120,
+  "ai": { "ran": false }
+}</pre>
+        <p class="muted" style="margin-top:8px;font-size:13px;line-height:18px">When AI exploration runs, <code>ai</code> includes <code>"mode": "standalone"</code>.</p>
+      </div>
+      <div>
+        <h3 style="margin-bottom:12px">What the collector stores</h3>
+        <ul>
+          <li>One POST per completed run to <code>https://s2p.breakmyapp.ai/v1/runs</code> with a 3-second timeout (failures are silent).</li>
+          <li>Refuses any payload with extra fields, wrong types, or body over 64 KB.</li>
+          <li>Stores only the payload above plus the calendar day; no IP address, request headers, cookies, or user/machine IDs are stored in Postgres (Render's HTTP request logs for the web service can record client IP addresses, which the endpoint does not copy).</li>
+          <li>Full specification: <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md">docs/telemetry.md</a> and <a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">SECURITY.md</a>.</li>
+        </ul>
+        <h3 style="margin:24px 0 12px">Reporting a vulnerability</h3>
+        <p style="color:var(--text-secondary);font-size:16px;line-height:24px">If you find a way to leave the target origin, bypass the action policy, or leak redacted data, email <a href="mailto:security@breakmyapp.ai">security@breakmyapp.ai</a> instead of opening a public issue. Replies within 3 working days; confirmed fixes or mitigation plans within 14 days.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <footer>
+    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Local by default.</span>
+    <ul>
+      <li><a href="/">Home</a></li>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/benchmark/">Benchmark</a></li>
+      <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
+      <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
+    </ul>
+  </footer>
+</div>
+<script src="/site.js"></script>
+</body>
+</html>

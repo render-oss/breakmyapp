@@ -16,18 +16,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
 <div class="container">
   <nav class="top" aria-label="Primary">
     <span class="brand-lockup"><a class="wordmark" href="/">BreakMyApp</a><a class="byline" href="https://render.com">by Render</a></span>
     <ul>
-      <li><a href="#example">Example report</a></li>
-      <li><a href="#loops">Fix loop</a></li>
-      <li><a href="#benchmark">Benchmark</a></li>
-      <li><a href="#privacy">Privacy</a></li>
-      <li><a href="#docs">Docs</a></li>
+      <li><a href="#use">How to use</a></li>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/benchmark/">Benchmark</a></li>
+      <li><a href="/security/">Security</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
     </ul>
   </nav>
@@ -37,28 +36,85 @@
   <div class="fine-grid" aria-hidden="true"></div>
   <div class="container">
     <div>
-      <p class="eyebrow iris rise">Free · open source by Render · runs on your machine</p>
+      <p class="eyebrow iris rise">Free · open source by Render · runs locally</p>
       <h1 class="rise">Find bugs in your web app before your users do.</h1>
-      <p class="lede rise d1">One command. A real browser. Every bug reproduced before it is reported, and a report your coding agent can fix from.</p>
-      <div class="actions rise d2">
-        <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000">Copy</button></div>
-        <a class="btn" href="https://github.com/render-oss/breakmyapp"><span>View on GitHub</span></a>
+      <p class="lede rise d1">Opens a real browser, reproduces every bug in a fresh context before confirming it, and gives your coding agent the exact fix brief.</p>
+      <div class="hero-cta rise d2">
+        <div class="hero-tabs" role="tablist" aria-label="How to run BreakMyApp">
+          <button type="button" class="hero-tab" id="tab-cli" role="tab" aria-selected="true" aria-controls="panel-cli" tabindex="0">Run in terminal</button>
+          <button type="button" class="hero-tab" id="tab-agent" role="tab" aria-selected="false" aria-controls="panel-agent" tabindex="-1">Paste into your agent</button>
+        </div>
+        <div class="hero-panel" id="panel-cli" role="tabpanel" aria-labelledby="tab-cli">
+          <div class="actions">
+            <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000">Copy</button></div>
+            <a class="btn" href="https://github.com/render-oss/breakmyapp"><span>View on GitHub</span></a>
+          </div>
+          <p class="muted" style="margin-top:12px;font-size:14px;line-height:20px">Any stack. No account or API key. Behind OAuth? Run <code>npx breakmyapp login http://localhost:3000</code> once.</p>
+        </div>
+        <div class="hero-panel" id="panel-agent" role="tabpanel" aria-labelledby="tab-agent" hidden>
+          <div class="prompt-box">
+            <p class="prompt-text">Start my local dev server if it is not running, then run npx -y breakmyapp test &lt;local-url&gt; --allow-writes (local or disposable dev server only) to find bugs in a real browser. For each confirmed finding in ./breakmyapp-results/latest/findings.json (highest severity first), read ./breakmyapp-results/latest/fixes/&lt;id&gt;.md, fix the root cause, and run npx -y breakmyapp verify &lt;id&gt; (exit 0 means fixed; if it exits 2 or still fails after 3 attempts, note why and move on). Rerun the test at the end and report the before and after score.</p>
+            <div class="prompt-actions">
+              <span class="hint-inline">Works in Claude Code, Codex, Antigravity, or any coding agent (local/disposable servers only).</span>
+              <button type="button" class="copy-btn" data-copy="" aria-label="Copy coding agent prompt">Copy prompt</button>
+            </div>
+          </div>
+        </div>
       </div>
-      <p class="muted rise d2" style="margin-top:12px;font-size:14px;line-height:20px">Any stack. No account, no API key. Behind OAuth or SSO? Run <code>npx breakmyapp login http://localhost:3000</code> once.</p>
     </div>
     <div class="terminal" id="terminal" aria-label="A real BreakMyApp run against the broken fixture"><span class="hint">replaying a real run</span></div>
   </div>
 </header>
 
+<section id="use">
+  <div class="container">
+    <p class="eyebrow">How to use it</p>
+    <h2 class="intro">Your coding agent, your terminal, or CI.</h2>
+    <div class="loops">
+      <div class="loop">
+        <h3>Coding agent</h3>
+        <p>Paste the fix-loop prompt into any agent, or install the plugin and MCP server.</p>
+        <div class="code-wrap">
+          <pre>claude plugin marketplace add render-oss/breakmyapp
+claude plugin install breakmyapp@breakmyapp</pre>
+          <button type="button" class="copy-btn" data-copy="" aria-label="Copy Claude Code plugin install commands">Copy</button>
+        </div>
+        <a class="loop-foot" href="/docs/#agents">Agent prompt, Codex &amp; MCP setup</a>
+      </div>
+      <div class="loop">
+        <h3>Terminal &amp; Sandboxes</h3>
+        <p>Test localhost or staging. Pass <code>--sandbox render</code> to run in an isolated Render Sandbox.</p>
+        <div class="code-wrap">
+          <pre>npx breakmyapp test https://staging.example.com --sandbox render --yes</pre>
+          <button type="button" class="copy-btn" data-copy="" aria-label="Copy Render Sandbox test command">Copy</button>
+        </div>
+        <a class="loop-foot" href="/docs/#cli">CLI flags &amp; Render Sandboxes</a>
+      </div>
+      <div class="loop">
+        <h3>Pull requests &amp; Workflows</h3>
+        <p>Test Render preview environments with GitHub Actions or the multi-browser Render Workflow.</p>
+        <div class="code-wrap">
+          <pre>- uses: actions/checkout@v7
+- uses: render-oss/breakmyapp/action@v0.6.10
+  with:
+    url: https://my-app-pr-${{ github.event.pull_request.number }}.onrender.com
+    diff: auto
+    fail-on: new-high</pre>
+          <button type="button" class="copy-btn" data-copy="" aria-label="Copy GitHub Action workflow step">Copy</button>
+        </div>
+        <a class="loop-foot" href="/docs/#ci">GitHub Action &amp; Render Workflows</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section>
   <div class="container">
-    <p class="eyebrow">Why it works</p>
-    <h2 class="intro">Real bugs, reproduced, with everything needed to fix them.</h2>
     <div class="grid4">
-      <div><h3>No guesses</h3><p>Every finding is replayed in a fresh browser. If it does not happen twice, it is not reported.</p></div>
-      <div><h3>Fix-ready</h3><p>Steps, screenshot, trace, and a failing Playwright test per bug. Hand <code>findings.json</code> to Claude Code, Codex, or Antigravity.</p></div>
-      <div><h3>Where apps break</h3><p>Signup, login, and forms first. Apostrophes, bad emails, empty fields, filters on empty lists.</p></div>
-      <div><h3>Phone too</h3><p>Overflow, covered buttons, and menus that do not open. Add <code>--a11y</code> for axe-core accessibility, reported separately.</p></div>
+      <div><h3>Fresh replay</h3><p>Every confirmed bug reproduces in a clean browser before it is reported.</p></div>
+      <div><h3>Fix-ready</h3><p>Steps, screenshot, trace, fix brief, and a Playwright test per bug.</p></div>
+      <div><h3>Real edge cases</h3><p>Apostrophes, bad emails, empty states, broken links, mobile layout, and <code>--a11y</code>.</p></div>
+      <div><h3>Local &amp; safe</h3><p>Reports stay local by default. Blocks writes unless <code>--allow-writes</code> is set.</p></div>
     </div>
   </div>
 </section>
@@ -68,123 +124,27 @@
     <p class="eyebrow">Example report</p>
     <h2 class="intro">A real run against our broken test app.</h2>
     <div class="frame">
-      <div class="frame-bar"><span>12 pages · 71 interactions · 1m 39s</span><a href="examples/broken/index.html">Open the full report</a></div>
-      <iframe src="examples/broken/index.html" title="Example BreakMyApp report"></iframe>
+      <div class="frame-bar"><span>12 pages · 71 interactions · 1m 39s</span><a href="/examples/broken/index.html">Open the full report</a></div>
+      <iframe src="/examples/broken/index.html" title="Example BreakMyApp report"></iframe>
     </div>
   </div>
 </section>
 
-<section id="loops">
+<section>
   <div class="container">
-    <p class="eyebrow">Three ways to use it</p>
-    <h2 class="intro">Find it. Fix it. Prove it.</h2>
-    <div class="loops">
-      <div class="loop">
-        <h3>Let your agent fix it</h3>
-        <p>Claude Code, Codex, Antigravity, or any MCP client (<code>io.github.render-oss/breakmyapp</code>) drives BreakMyApp over MCP, or run <code>fix</code> and <code>verify</code> from your terminal. Pass <code>--brief SPEC.md</code> to check product rules.</p>
-        <pre>claude plugin marketplace add render-oss/breakmyapp
-claude plugin install breakmyapp@breakmyapp
-codex plugin marketplace add render-oss/breakmyapp
-npx breakmyapp fix BMA-0001 && npx breakmyapp verify BMA-0001</pre>
+    <div class="teasers">
+      <div class="teaser" id="benchmark">
+        <p class="eyebrow">Benchmark</p>
+        <h3>Which AI app builder ships the fewest bugs?</h3>
+        <p>We tested 7 AI app builders across two published specs: BreakMyApp confirmed bugs in 5 of 7 on the richer team workspace spec, alongside our 30-bug regression suite.</p>
+        <a class="teaser-link" href="/benchmark/">See the benchmark &amp; bugbench</a>
       </div>
-      <div class="loop">
-        <h3>Share the result</h3>
-        <p>Turn a finding into a card, or put the score badge in your README. It reads from a file in your repo.</p>
-        <pre>npx breakmyapp card BMA-0001
-npx breakmyapp badge</pre>
+      <div class="teaser">
+        <p class="eyebrow">Privacy &amp; safety</p>
+        <h3>Your app, your machine.</h3>
+        <p>Stays on the origin you name, redacts secrets, skips payment and sign-out controls, and keeps telemetry off unless you opt in.</p>
+        <a class="teaser-link" href="/security/">Read privacy, safety &amp; telemetry</a>
       </div>
-      <div class="loop">
-        <h3>Check every pull request</h3>
-        <p>Test every <a href="https://render.com/docs/preview-environments">Render preview environment</a> or staging URL with GitHub Actions, <code>--sandbox render</code>, or the durable <a href="https://github.com/render-oss/breakmyapp/blob/main/workflows/render/README.md">Render Workflows</a> multi-browser pipeline.</p>
-        <pre>- uses: actions/checkout@v7
-- uses: render-oss/breakmyapp/action@v0.6.10
-  with:
-    url: https://my-app-pr-${{ github.event.pull_request.number }}.onrender.com
-    diff: auto
-    fail-on: new-high</pre>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="benchmark">
-  <div class="container">
-    <p class="eyebrow">Benchmark</p>
-    <h2 class="intro">Which AI app builder ships the fewest bugs?</h2>
-    <p class="lede" style="margin-bottom:32px">Two published briefs tested with BreakMyApp (deterministic crawl + AI exploration with <code>claude-sonnet-5-6</code> and <code>claude-opus-5-6</code> review): the baseline SaaS brief across all seven builders, and a richer team workspace brief across all seven builders (using newer local CLI tool and model versions where available). Rows are listed alphabetically.</p>
-    <h3 style="margin-bottom:12px">Baseline SaaS brief (all 7 builders)</h3>
-    <p class="muted" style="margin-bottom:16px;font-size:14px;line-height:20px">Built from <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/prompt.md">benchmark/prompt.md</a> and tested on <code>2026-12-29</code> on BreakMyApp <code>0.6.5</code> (<code>779a941</code>) across two workflow runs (local apps and hosted apps) with <code>--unlimited</code>, <code>--allow-writes</code>, <code>--allow-deletes</code>, and a <code>$5</code> per-app cap.</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Coverage</th><th>Report</th></tr></thead>
-      <tbody>
-        <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.0 · Gemini 4 Neon High · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>14 pages · 280 interactions · 4/11 crawler checks + 73 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/antigravity">App</a></td></tr>
-        <tr><td>Base44<br><span class="muted" style="font-size:13px">Base44 · Base44 Auth (--auth) · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>26 pages · 442 interactions · 4/11 crawler checks + 73 AI actions (signed-in via <code>--auth</code>, signup/login/logged-out pages not tested; 3 endpoints rate-limited with HTTP 429)</td><td><a href="examples/builders/2026-12-29-sonnet/base44/index.html">Report</a> · <a href="https://bright-flow-sync-pro.base44.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/base44">Config</a></td></tr>
-        <tr><td>Claude Code<br><span class="muted" style="font-size:13px">Claude Code 2.1.319 · Opus 5.5 · <code>779a941</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(0 suspected)</span></td><td>14 pages · 248 interactions · 3/11 crawler checks + 59 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/claude-code/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/claude-code">App</a></td></tr>
-        <tr><td>Codex<br><span class="muted" style="font-size:13px">Codex CLI 0.167.0 · GPT-6.1 · <code>779a941</code></span></td><td>88 / 100</td><td>1 high <span class="muted">(0 suspected)</span></td><td>8 pages · 160 interactions · 2/11 crawler checks + 72 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/codex/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/codex">App</a></td></tr>
-        <tr><td>Grok Build<br><span class="muted" style="font-size:13px">Grok Build 2.0.30 · grok-4.7 high · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>11 pages · 198 interactions · 3/11 crawler checks + 57 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/grok-build/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/grok-build">App</a></td></tr>
-        <tr><td>Lovable<br><span class="muted" style="font-size:13px">Lovable · Lovable Cloud · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>9 pages · 195 interactions · 2/11 crawler checks + 94 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/lovable/index.html">Report</a> · <a href="https://project-pebble-planner.lovable.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/lovable">Config</a></td></tr>
-        <tr><td>Replit Agent<br><span class="muted" style="font-size:13px">Replit Agent · same-origin session auth · <code>779a941</code></span></td><td>90 / 100</td><td>2 medium <span class="muted">(1 suspected)</span></td><td>9 pages · 173 interactions · 3/11 crawler checks + 90 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/replit/index.html">Report</a> · <a href="https://team-task-hub-bma.replit.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/replit">Config</a></td></tr>
-      </tbody>
-    </table></div>
-    <h3 style="margin:40px 0 12px">Richer team workspace brief (all 7 builders)</h3>
-    <p class="muted" style="margin-bottom:16px;font-size:14px;line-height:20px">Built from <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/prompt-rich.md">benchmark/prompt-rich.md</a> (board drag-and-drop, timezone overdue counts, CSV export, avatar upload, keyboard shortcuts, and read-only archived projects) and tested on <code>2026-12-29</code> and <code>2026-12-30</code> on BreakMyApp <code>0.6.5</code> plus <code>main</code> (<code>1ec81fd</code> for Antigravity, Codex, and Grok Build, <code>fa5c6d3</code> for Base44 and Lovable with identical BreakMyApp <code>src/</code>, <code>acb0d4d</code> for Replit Agent after fixing single-step <code>dragTo</code> on distance-threshold pointer boards in <a href="https://github.com/render-oss/breakmyapp/pull/92">#92</a>, and <code>4d20dbc</code> on BreakMyApp <code>0.6.6</code> plus <a href="https://github.com/render-oss/breakmyapp/pull/95">#95</a> for Claude Code after rebuilding with <code>Opus 5.6 high</code> in <a href="https://github.com/render-oss/breakmyapp/pull/96">#96</a>) using the same <code>claude-sonnet-5-6</code> <code>--unlimited</code> settings.</p>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Coverage</th><th>Report</th></tr></thead>
-      <tbody>
-        <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.4 · Gemini 4 Neon High · <code>1ec81fd</code></span></td><td>88 / 100</td><td>1 high <span class="muted">(0 suspected)</span></td><td>25 pages · 198 interactions · 3/11 crawler checks + 138 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/antigravity">App</a></td></tr>
-        <tr><td>Base44<br><span class="muted" style="font-size:13px">Base44 · Base44 Auth (--auth) · <code>fa5c6d3</code></span></td><td>85 / 100</td><td>3 medium <span class="muted">(1 suspected)</span></td><td>9 pages · 424 interactions · 4/11 crawler checks + 218 AI actions (signed-in via <code>--auth</code>; <code>/login</code>, <code>/register</code>, and <code>/forgot-password</code> were crawled, but signup/login success flows and logged-out states were not tested; 7 endpoints rate-limited with HTTP 429)</td><td><a href="examples/builders/apps-rich/2026-12-29/base44/index.html">Report</a> · <a href="https://fantastic-sprint-flow-hq.base44.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/base44">Config</a></td></tr>
-        <tr><td>Claude Code<br><span class="muted" style="font-size:13px">Claude Code 2.1.358 · Opus 5.6 high · <code>4d20dbc</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>16 pages · 361 interactions · 4/11 crawler checks + 158 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/claude-code/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/claude-code">App</a></td></tr>
-        <tr><td>Codex<br><span class="muted" style="font-size:13px">Codex CLI 0.177.4 · GPT-6.3 Astra max · <code>1ec81fd</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(0 suspected)</span></td><td>11 pages · 352 interactions · 3/11 crawler checks + 195 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/codex/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/codex">App</a></td></tr>
-        <tr><td>Grok Build<br><span class="muted" style="font-size:13px">Grok Build 2.0.30 · grok-4.7 high · <code>1ec81fd</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(1 suspected)</span></td><td>9 pages · 213 interactions · 5/11 crawler checks + 94 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/grok-build/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/grok-build">App</a></td></tr>
-        <tr><td>Lovable<br><span class="muted" style="font-size:13px">Lovable · Lovable Cloud · <code>fa5c6d3</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(1 suspected)</span></td><td>17 pages · 187 interactions · 3/11 crawler checks + 104 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/lovable/index.html">Report</a> · <a href="https://screenshot-spark-replica-8612.lovable.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/lovable">Config</a></td></tr>
-        <tr><td>Replit Agent<br><span class="muted" style="font-size:13px">Replit Agent · same-origin session auth · <code>acb0d4d</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>11 pages · 287 interactions · 3/11 crawler checks + 157 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/replit/index.html">Report</a> · <a href="https://team-task-and-sprint-workspace.replit.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/replit">Config</a></td></tr>
-      </tbody>
-    </table></div>
-    <p class="muted" style="margin-top:16px;font-size:14px;line-height:20px"><strong>Human review of findings:</strong> On the baseline brief (<code>prompt.md</code>), all four confirmed findings come from pricing copy or general UX convention rather than violated brief requirements. The unenforced 3-project free-plan limit reported on Claude Code (<code>BMA-0001</code>) and Replit Agent (<code>BMA-0003</code>, with <code>BMA-0002</code> a suspected duplicate of the same limit) also exists in Antigravity's baseline app (<code>benchmark/apps/antigravity/src/views.js</code>), where this run created more than 3 active projects (the crawled dashboard shows <code>Active 5</code>) but did not report it; Codex's pricing call to action opening signup while signed in (<code>BMA-0001</code>) follows requirement 6 of <code>prompt.md</code> ("a call to action that leads to signup"); and Replit Agent allowing new tasks in an archived project (<code>BMA-0001</code>) reflects convention rather than an explicit rule in <code>prompt.md</code>. On the richer brief (<code>prompt-rich.md</code>), BreakMyApp confirmed bugs in 5 of 7 builders. One high-severity finding violates explicit <code>prompt-rich.md</code> requirement 4: Antigravity allows editing an archived project through "Edit project" despite its read-only banner (<code>BMA-0001</code>). (An initial Replit Agent run at <code>fa5c6d3</code> reported a false board-drag finding caused by BreakMyApp's single-step <code>dragTo</code> against <code>@dnd-kit</code>'s 6 px <code>MouseSensor</code> threshold; after <a href="https://github.com/render-oss/breakmyapp/pull/92">#92</a> added 10-step pointer interpolation, Replit Agent re-ran cleanly at <code>acb0d4d</code> with 0 findings.) The remaining findings reflect real UX, state, or validation bugs judged by convention or in-page consistency: Base44 carries an unsent comment draft into the next opened task with "Comment" enabled (<code>BMA-0001</code>), keeps archived projects' tasks in dashboard Open/Completed/Overdue tiles (<code>BMA-0002</code>), and omits the year on future-year due dates (<code>BMA-0004</code>, with <code>BMA-0003</code> a suspected duplicate); Codex accepts a 1-character signup password (<code>BMA-0001</code>, the only app across both local suites without a minimum password length); Grok Build stays on "Loading project..." forever on an unavailable project route (<code>BMA-0002</code>, plus a <code>critical</code>-rated suspected settings bug <code>BMA-0001</code> where <code>UTC</code> resets to <code>Africa/Abidjan</code>); and Lovable's sidebar <code>Projects</code> badge counts archived projects (<code>1</code>) above an empty active project list (<code>BMA-0002</code>, with <code>BMA-0001</code> a suspected duplicate).</p>
-    <p class="muted" style="margin-top:12px;font-size:14px;line-height:20px">Every score shows its coverage and BreakMyApp commit SHA. Both tables use <code>claude-sonnet-5-6</code> exploration with <code>claude-opus-5-6</code> review, <code>--unlimited</code>, <code>--allow-writes</code>, <code>--allow-deletes</code>, and a <code>$5</code> per-app ceiling (every run finished on its own below the cap; highest <code>$2.78</code>). Lovable runs with auto-confirm email signups enabled in Lovable Cloud Auth (with "Yes, as specified" selected on Lovable's pre-build confirmation prompts on the richer brief); Base44 ran signed-in via a pre-verified <code>--auth</code> session on both briefs because Base44 signup enforces an email OTP code (on baseline, signup, login, and logged-out pages were not tested; on the richer brief, <code>/login</code>, <code>/register</code>, and <code>/forgot-password</code> were crawled, but signup/login success flows and logged-out states were not tested, and the <code>--auth</code> email line was masked in the four full-page Base44 screenshots), and Base44 API endpoints answered HTTP 429 during the runs with responses unchecked (3 endpoints on baseline; 7 endpoints on the richer brief). AI exploration is stochastic, so each score reflects what that single pass reached and reproduced in a fresh browser rather than an exhaustive ranking. Method, briefs, and raw run data: <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark">benchmark/</a>, <a href="examples/builders/2026-12-29-sonnet/summary.json">2026-12-29-sonnet/summary.json</a>, <a href="examples/builders/apps-rich/2026-12-29/summary.json">apps-rich/2026-12-29/summary.json</a>, and earlier <code>claude-haiku-5-5</code> cohorts (<a href="examples/builders/2026-12-26/summary.json">2026-12-26/summary.json</a> and <a href="examples/builders/2026-12-29/summary.json">2026-12-29/summary.json</a>).</p>
-  </div>
-</section>
-
-<section id="privacy">
-  <div class="container">
-    <p class="eyebrow">Privacy and safety</p>
-    <h2 class="intro">Your app, your machine.</h2>
-    <div class="twocol">
-      <div>
-        <h3 style="margin-bottom:12px">Stays local by default</h3>
-        <ul>
-          <li>By default, reports, screenshots, and findings stay on your machine with no account or upload. Pass <code>--sandbox render</code> to opt into an ephemeral Render Sandbox in your workspace.</li>
-          <li>Secrets are redacted before anything is written or sent to a model.</li>
-          <li>Telemetry is off until you say yes, and never includes your URL or findings. <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md">See the payload.</a></li>
-        </ul>
-      </div>
-      <div>
-        <h3 style="margin-bottom:12px">Stays in bounds</h3>
-        <ul>
-          <li>Tests only the origin you name. Never follows links elsewhere.</li>
-          <li>Never clicks controls labeled as payment or sign-out actions; without <code>--allow-writes</code>, blocks state-changing requests and destructive controls, and with <code>--allow-deletes</code>, deletes only records this run created.</li>
-          <li>Not a security scanner, and does not claim to find every bug.</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="docs">
-  <div class="container">
-    <p class="eyebrow">Documentation</p>
-    <div class="docs">
-      <a href="https://github.com/render-oss/breakmyapp#readme">README and flags</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/architecture.md">Architecture</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/plugins/claude-code/skills/breakmyapp-fix-loop/SKILL.md">The fix loop skill</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/action/README.md">GitHub Action</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/render.md">Render Sandboxes &amp; Workflows</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md">Telemetry</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">Security policy</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/CONTRIBUTING.md">Contributing</a>
-      <a href="https://www.npmjs.com/package/breakmyapp">npm package</a>
-      <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.render-oss%2Fbreakmyapp/versions/latest">MCP Registry</a>
-      <a href="https://github.com/render-oss/breakmyapp/blob/main/CHANGELOG.md">Changelog</a>
     </div>
   </div>
 </section>
@@ -192,20 +152,21 @@ npx breakmyapp badge</pre>
 <div class="closing">
   <div class="fine-grid" aria-hidden="true"></div>
   <div class="container">
-    <p class="eyebrow">Try it on what you are building right now</p>
-    <h2 style="max-width:16ch;margin-bottom:32px">Your first bug in about a minute.</h2>
+    <p class="eyebrow">Try it right now</p>
+    <h2 style="max-width:16ch;margin-bottom:28px">Your first bug in about a minute.</h2>
     <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000">Copy</button></div>
   </div>
 </div>
 
 <div class="container">
   <footer>
-    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Reports stay on your machine by default.</span>
+    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Local by default.</span>
     <ul>
-      <li><a href="https://render.com">Render</a></li>
+      <li><a href="/docs/">Docs</a></li>
+      <li><a href="/benchmark/">Benchmark</a></li>
+      <li><a href="/security/">Security</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
       <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
-      <li><a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">Security</a></li>
     </ul>
   </footer>
 </div>
@@ -312,6 +273,6 @@ Report    ./breakmyapp-results/latest/index.html
 Findings  ./breakmyapp-results/latest/findings.json
 Tests     ./breakmyapp-results/latest/tests/*.spec.ts
 19 state-changing requests, data tagged bma-148339: ./breakmyapp-results/2027-01-01_02-13-49/writes.json</script>
-<script src="site.js"></script>
+<script src="/site.js"></script>
 </body>
 </html>
