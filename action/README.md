@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: render-oss/breakmyapp/action@v0.6.9
+      - uses: render-oss/breakmyapp/action@v0.6.10
         with:
           url: ${{ github.event_name == 'pull_request' && format('https://my-app-pr-{0}.onrender.com', github.event.pull_request.number) || 'https://my-app-staging.onrender.com' }}
           diff: auto
@@ -96,7 +96,7 @@ and the commands usually run scripts from the repository:
 ```yaml
     steps:
       - uses: actions/checkout@v7
-      - uses: render-oss/breakmyapp/action@v0.6.9
+      - uses: render-oss/breakmyapp/action@v0.6.10
         with:
           url: https://my-app-staging.onrender.com
           allow-writes: "true"

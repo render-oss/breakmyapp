@@ -3,7 +3,7 @@
   "name": "io.github.render-oss/breakmyapp",
   "title": "BreakMyApp",
   "description": "By Render: explore a running web app in a browser, reproduce bugs, and verify fixes.",
-  "version": "0.6.9",
+  "version": "0.6.10",
   "websiteUrl": "https://breakmyapp.ai",
   "repository": {
     "url": "https://github.com/render-oss/breakmyapp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "breakmyapp",
-      "version": "0.6.9",
+      "version": "0.6.10",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "mcp" },

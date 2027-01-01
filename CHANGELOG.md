@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.6.10
+
+- Added native `--sandbox render` execution on `breakmyapp test` and parallel
+  headless `breakmyapp fix` powered by `@renderinc/sdk` (`src/sandbox/`,
+  `src/cli/index.ts`, `test/unit/sandbox.test.ts`), authenticating via
+  `RENDER_API_KEY` and `RENDER_WORKSPACE_ID` or the Render CLI login.
+  `test --sandbox render` warms and reuses a sanitized snapshot (such as
+  `bma-env-0-6-10-chromium`, replacing dots with hyphens), streams worker output
+  over SSE, validates downloaded tar archives before extraction, preserves
+  partial artifacts and `writes.json` on failure or interrupt, and rebuilds
+  local project links. `fix --headless --sandbox render --start "<cmd>"` fans
+  out one isolated sandbox per finding from a temporary, secret-free project
+  snapshot (`bma-proj-*`, deleted on exit), unpacks a single-commit shallow
+  bundle via `.git/shallow`, tracks pre-agent file hashes, verifies each fix
+  with strict `breakmyapp verify --json` checks, and imports each fix branch
+  onto the host via `git bundle` without touching dirty local files, pushing
+  and opening pull requests only for verified fixes (unverified fixes stay on
+  local branches).
+- Added a durable multi-browser Render Workflows Blueprint (`workflows/render/`,
+  `test/unit/render-workflow.test.ts`) built on `@renderinc/sdk/workflows`.
+  `qaPreviewFlow` validates preview URLs (rejecting credentials, secret query
+  parameters, private-network hosts, and `localhost` when using Render
+  Sandboxes), refuses cross-origin redirects during bounded readiness probing,
+  fans out parallel `runBrowserPass` tasks across Chromium, Firefox, and WebKit
+  inside Render Sandboxes, merges cross-browser findings while promoting
+  confirmed evidence and preserving incomplete-coverage indicators (including
+  null scores), and upserts an idempotent paginated GitHub PR comment.
+- Added the official BreakMyApp Render Sandbox container image
+  (`docker/sandbox/Dockerfile`, `.github/workflows/sandbox-image.yml`) publishing
+  `ghcr.io/render-oss/breakmyapp-sandbox:<version>` and `:latest` (`linux/amd64`,
+  Node 22, required Render Sandbox utilities, global `breakmyapp`, and
+  Playwright Chromium, Firefox, and WebKit) on published GitHub Releases, plus
+  Render integration documentation (`docs/render.md`, `README.md`,
+  `SECURITY.md`, `SPEC.md`, `site/index.html`).
+- Bumped package, lockfile, MCP Registry, and agent plugin manifests
+  (`package.json`, `package-lock.json`, `server.json`,
+  `plugins/claude-code/.claude-plugin/plugin.json`, `plugins/codex/plugin.json`,
+  `plugins/antigravity/plugin.json`), `docs/telemetry.md`, and GitHub Action
+  examples (`render-oss/breakmyapp/action@v0.6.10` in `README.md`,
+  `action/README.md`, and `site/index.html`); the recorded `fixtures/broken`
+  transcript and `site/examples/broken/` replay remain on their `0.6.9` run.
+
 ## 0.6.9
 
 - Added Render attribution across the CLI terminal header (`src/core/output.ts`),
