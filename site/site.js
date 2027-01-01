@@ -276,7 +276,8 @@
 })();
 
 document.querySelectorAll("[data-copy]").forEach((button) => {
-  const originalLabel = button.textContent;
+  const labelNode = button.querySelector(".copy-label") || button;
+  const originalLabel = labelNode.textContent;
   let resetTimer = null;
 
   function resolveCopyText() {
@@ -300,10 +301,12 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
     if (!payload) return;
     try {
       await navigator.clipboard.writeText(payload);
-      button.textContent = "Copied";
+      button.dataset.copied = "true";
+      labelNode.textContent = "Copied";
       if (resetTimer !== null) clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
-        button.textContent = originalLabel;
+        delete button.dataset.copied;
+        labelNode.textContent = originalLabel;
         resetTimer = null;
       }, 1500);
     } catch {
@@ -311,7 +314,8 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
         clearTimeout(resetTimer);
         resetTimer = null;
       }
-      button.textContent = "Select and copy";
+      delete button.dataset.copied;
+      labelNode.textContent = "Select and copy";
     }
   });
 });

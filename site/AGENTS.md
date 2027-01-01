@@ -128,15 +128,19 @@ For MCP in such a project, install globally and set the MCP server `"command"` t
   ```
 - **Codex:**
   ```bash
-  codex plugin marketplace add render-oss/breakmyapp
-  # or MCP only:
   codex mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
+  # or register the plugin marketplace, then run /plugins in Codex to install BreakMyApp and start a new session:
+  codex plugin marketplace add render-oss/breakmyapp
   ```
 - **Antigravity:**
   ```bash
   agy mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
   # or from a local checkout of render-oss/breakmyapp:
   agy plugin install ./plugins/antigravity
+  ```
+- **Grok Build:**
+  ```bash
+  grok mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
   ```
 - **Generic MCP client (`io.github.render-oss/breakmyapp`):**
   ```json
