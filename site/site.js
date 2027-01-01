@@ -307,6 +307,10 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
         resetTimer = null;
       }, 1500);
     } catch {
+      if (resetTimer !== null) {
+        clearTimeout(resetTimer);
+        resetTimer = null;
+      }
       button.textContent = "Select and copy";
     }
   });

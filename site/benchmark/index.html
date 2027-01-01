@@ -6,6 +6,7 @@
 <title>Benchmark · BreakMyApp by Render</title>
 <meta name="description" content="Which AI app builder ships the fewest bugs? Reproducible BreakMyApp benchmark across 7 AI app builders on two specs, plus bugbench recall and precision.">
 <link rel="canonical" href="https://breakmyapp.ai/benchmark/">
+<link rel="alternate" type="text/markdown" href="/benchmark.md" title="Benchmark (Markdown)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <meta property="og:title" content="Benchmark · BreakMyApp by Render">
@@ -34,7 +35,12 @@
 
 <header class="page-head">
   <div class="container">
-    <p class="eyebrow iris">Benchmark</p>
+    <div class="page-head-top">
+      <p class="eyebrow iris">Benchmark</p>
+      <div class="md-links" role="group" aria-label="Machine-readable formats">
+        <a class="md-pill" href="/benchmark.md">View as Markdown</a>
+      </div>
+    </div>
     <h1>Which AI app builder ships the fewest bugs?</h1>
     <p class="lede">Seven builders tested on two published specs with BreakMyApp (deterministic crawl plus <code>claude-sonnet-5-6</code> exploration and <code>claude-opus-5-6</code> review), alongside our 30-bug regression suite.</p>
   </div>
@@ -116,7 +122,7 @@
     <p class="eyebrow">Regression suite</p>
     <h2 style="margin-bottom:16px"><code>bugbench</code> (30 planted bugs + clean build)</h2>
     <div class="note-card">
-      <p>Pull-request CI runs the deterministic crawler pass of <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/bugbench">benchmark/bugbench</a> whenever relevant runtime paths change, and nightly scheduled runs (<code>bench-ai.yml</code>) evaluate all three passes (298 recorded passes in <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/bugbench/history.jsonl">history.jsonl</a> as of <code>2026-12-31</code>, 0 pending reviews).</p>
+      <p>Pull-request CI runs the deterministic crawler pass of <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/bugbench">benchmark/bugbench</a> whenever relevant runtime paths change, and nightly scheduled runs (<code>bench-ai.yml</code>) evaluate all three passes (298 recorded passes in <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/bugbench/history.jsonl">history.jsonl</a> as of <code>2026-12-31</code>, 0 pending reviews on the latest run).</p>
       <p>On scheduled run <a href="https://github.com/render-oss/breakmyapp/actions/runs/52914312068">52914312068</a> (<code>0.6.7</code>, <code>2bfbeec</code>): deterministic crawler scored <strong>25/30</strong> at <strong>100% precision</strong> and <strong>0</strong> clean-build false positives; Anthropic (<code>claude-haiku-5-5</code> + <code>claude-opus-5-6</code> review) scored <strong>27/30</strong> at <strong>100% precision</strong> and <strong>0</strong> clean false positives; OpenAI (<code>gpt-6-luna</code> + <code>gpt-6.2-sol</code> review) scored <strong>29/30</strong> at <strong>97.0% precision</strong> and <strong>1</strong> clean false positive.</p>
     </div>
   </div>
@@ -129,6 +135,8 @@
       <li><a href="/">Home</a></li>
       <li><a href="/docs/">Docs</a></li>
       <li><a href="/security/">Security</a></li>
+      <li><a href="/AGENTS.md">AGENTS.md</a></li>
+      <li><a href="/llms.txt">llms.txt</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
       <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
     </ul>

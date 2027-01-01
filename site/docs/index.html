@@ -6,6 +6,8 @@
 <title>Docs &amp; Quickstart · BreakMyApp by Render</title>
 <meta name="description" content="Quickstart, coding agent prompts, MCP setup, CLI flags, GitHub Action, and Render Sandboxes &amp; Workflows for BreakMyApp.">
 <link rel="canonical" href="https://breakmyapp.ai/docs/">
+<link rel="alternate" type="text/markdown" href="/docs.md" title="Docs &amp; Quickstart (Markdown)">
+<link rel="alternate" type="text/markdown" href="/AGENTS.md" title="BreakMyApp guide for coding agents">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <meta property="og:title" content="Docs &amp; Quickstart · BreakMyApp by Render">
@@ -34,7 +36,13 @@
 
 <header class="page-head">
   <div class="container">
-    <p class="eyebrow iris">Quickstart &amp; reference</p>
+    <div class="page-head-top">
+      <p class="eyebrow iris">Quickstart &amp; reference</p>
+      <div class="md-links" role="group" aria-label="Machine-readable formats">
+        <a class="md-pill" href="/docs.md">View as Markdown</a>
+        <a class="md-pill" href="/AGENTS.md">AGENTS.md</a>
+      </div>
+    </div>
     <h1>How to run BreakMyApp.</h1>
     <p class="lede">Start from a coding agent prompt, the local CLI, GitHub Actions, or Render Sandboxes and Workflows.</p>
   </div>
@@ -56,7 +64,7 @@
       <div class="docs-main">
         <div class="docs-section" id="agents">
           <h2>Coding agents</h2>
-          <p>Paste either prompt into Claude Code, Codex, Antigravity, or any coding agent with zero plugin setup.</p>
+          <p>Paste either prompt into Claude Code, Codex, Antigravity, or any coding agent with zero plugin setup, or point your agent at <a href="/AGENTS.md">breakmyapp.ai/AGENTS.md</a> for the full operational guide.</p>
 
           <h3>Autonomous fix loop (find, fix, verify)</h3>
           <div class="prompt-box">
@@ -86,6 +94,10 @@ claude plugin install breakmyapp@breakmyapp</pre>
           <div class="code-wrap">
             <pre>codex plugin marketplace add render-oss/breakmyapp</pre>
             <button type="button" class="copy-btn" data-copy="" aria-label="Copy Codex marketplace install command">Copy</button>
+          </div>
+          <div class="code-wrap">
+            <pre>agy mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes</pre>
+            <button type="button" class="copy-btn" data-copy="" aria-label="Copy Antigravity MCP install command">Copy</button>
           </div>
           <div class="code-wrap">
             <pre>{
@@ -193,6 +205,11 @@ jobs:
         <div class="docs-section" id="reference">
           <h2>Full repo docs</h2>
           <div class="docs">
+            <a href="/AGENTS.md">AGENTS.md (agent guide)</a>
+            <a href="/docs.md">Docs (.md)</a>
+            <a href="/benchmark.md">Benchmark (.md)</a>
+            <a href="/security.md">Security (.md)</a>
+            <a href="/llms.txt">llms.txt</a>
             <a href="https://github.com/render-oss/breakmyapp#readme">README &amp; all flags</a>
             <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/render.md">Render Sandboxes &amp; Workflows</a>
             <a href="https://github.com/render-oss/breakmyapp/blob/main/action/README.md">GitHub Action reference</a>
@@ -218,6 +235,8 @@ jobs:
       <li><a href="/">Home</a></li>
       <li><a href="/benchmark/">Benchmark</a></li>
       <li><a href="/security/">Security</a></li>
+      <li><a href="/AGENTS.md">AGENTS.md</a></li>
+      <li><a href="/llms.txt">llms.txt</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
       <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
     </ul>
