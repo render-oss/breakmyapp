@@ -1,4 +1,4 @@
-// Replay the real run log in the hero terminal, paced by its timestamps, once.
+// Replay the real run log in the hero terminal at a readable pace, once.
 (function () {
   const terminal = document.getElementById("terminal");
   const source = document.getElementById("run-log");
@@ -74,49 +74,205 @@
     return el;
   }
 
-  const stamped = lines.map((line) => {
-    const m = line.match(/^\s+(\d+):(\d\d)  /);
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-  });
-  const last = stamped.filter((v) => v !== null).pop() || 1;
-  const speed = 8;
-  let played = 0;
-  const hint = terminal.querySelector(".hint");
+  function stampSeconds(line) {
+    let start = 0;
+    while (start < line.length && line[start] === " ") start += 1;
+    if (start === 0 || start > 2) return null;
+    const colon = line.indexOf(":", start);
+    if (colon < start + 1 || colon > start + 2) return null;
+    if (line.slice(colon + 3, colon + 5) !== "  ") return null;
+    const mins = Number(line.slice(start, colon));
+    const secs = Number(line.slice(colon + 1, colon + 3));
+    if (!Number.isInteger(mins) || !Number.isInteger(secs) || mins < 0 || secs < 0 || secs >= 60) return null;
+    return mins * 60 + secs;
+  }
 
-  function show(index) {
-    terminal.appendChild(render(lines[index]));
-    terminal.scrollTop = terminal.scrollHeight;
+  function groupChunks(allLines) {
+    const groups = [];
+    let index = 0;
+
+    const headerLines = [];
+    while (index < allLines.length && stampSeconds(allLines[index]) === null) {
+      headerLines.push(allLines[index]);
+      index += 1;
+    }
+    if (headerLines.length > 0) {
+      groups.push({ lines: headerLines, kind: "header", stamp: null, isSevere: false });
+    }
+
+    let inSummary = false;
+    let current = null;
+    for (; index < allLines.length; index += 1) {
+      const line = allLines[index];
+      const sec = inSummary ? null : stampSeconds(line);
+      if (sec !== null) {
+        const rest = line.slice(line.indexOf(":", 2) + 5);
+        const isFinding = rest.startsWith("x ");
+        const severity = isFinding ? rest.slice(2, 6).trim() : "";
+        const isDone = rest === "done";
+        current = {
+          lines: [line],
+          kind: isDone ? "done" : isFinding ? "finding" : "route",
+          stamp: sec,
+          isSevere: severity === "CRIT" || severity === "HIGH",
+        };
+        groups.push(current);
+        if (isDone) {
+          inSummary = true;
+          current = null;
+        }
+      } else if (!inSummary && current) {
+        current.lines.push(line);
+      } else {
+        if (!current || line === "" || line.startsWith("Checks")) {
+          current = { lines: [line], kind: "summary", stamp: null, isSevere: false };
+          groups.push(current);
+        } else {
+          current.lines.push(line);
+        }
+      }
+    }
+    return groups;
+  }
+
+  function dwellAfter(prevChunk, nextChunk) {
+    if (prevChunk.kind === "header") return 800;
+    if (prevChunk.kind === "done") return 950;
+    if (prevChunk.kind === "summary") return 2000;
+    const dt =
+      prevChunk.stamp !== null && nextChunk.stamp !== null
+        ? Math.max(0, nextChunk.stamp - prevChunk.stamp)
+        : 0;
+    if (prevChunk.kind === "finding") {
+      return (prevChunk.isSevere ? 2600 : 2200) + Math.min(400, dt * 60);
+    }
+    return 950 + Math.min(450, dt * 80);
+  }
+
+  const chunks = groupChunks(lines);
+  const hint = terminal.querySelector(".hint");
+  let autoFollow = true;
+  let ignoreScrollUntil = 0;
+
+  function appendChunk(chunk, smoothScroll) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < chunk.lines.length; i += 1) {
+      frag.appendChild(render(chunk.lines[i]));
+    }
+    terminal.appendChild(frag);
+    if (smoothScroll && autoFollow && terminal.scrollHeight > terminal.clientHeight) {
+      ignoreScrollUntil = performance.now() + 550;
+      terminal.scrollTo({ top: terminal.scrollHeight, behavior: "smooth" });
+    }
   }
 
   if (reduced) {
-    lines.forEach((_, i) => show(i));
+    for (let i = 0; i < chunks.length; i += 1) appendChunk(chunks[i], false);
+    terminal.scrollTop = terminal.scrollHeight;
     if (hint) hint.textContent = "real run · fixtures/broken";
     return;
   }
 
-  let base = null;
-  lines.forEach((line, i) => {
-    let at;
-    if (stamped[i] !== null) {
-      base = stamped[i];
-      at = (base / speed) * 1000;
-    } else if (base === null) {
-      at = i * 120;
-    } else {
-      at = (base / speed) * 1000 + (i > 0 && stamped[i - 1] === null ? 60 : 30);
-      if (stamped.slice(0, i).every((v) => v === null)) at = i * 120;
-      if (i > 0 && stamped[i - 1] !== null) at = (stamped[i - 1] / speed) * 1000 + 40;
+  if (chunks.length === 0) return;
+  appendChunk(chunks[0], false);
+
+  let nextIndex = 1;
+  let timerId = null;
+  let nextAt = 0;
+  let remainingMs = 0;
+  let hovered = false;
+
+  function isAtBottom() {
+    return terminal.scrollHeight - terminal.scrollTop - terminal.clientHeight <= 24;
+  }
+
+  terminal.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.deltaY < 0) {
+        const wasAnimating = performance.now() < ignoreScrollUntil;
+        autoFollow = false;
+        ignoreScrollUntil = 0;
+        if (wasAnimating) terminal.scrollTop = terminal.scrollTop;
+      }
+    },
+    { passive: true },
+  );
+
+  terminal.addEventListener(
+    "pointerdown",
+    () => {
+      ignoreScrollUntil = 0;
+    },
+    { passive: true },
+  );
+
+  terminal.addEventListener(
+    "touchmove",
+    () => {
+      if (!isAtBottom()) {
+        autoFollow = false;
+        ignoreScrollUntil = 0;
+      }
+    },
+    { passive: true },
+  );
+
+  terminal.addEventListener(
+    "scroll",
+    () => {
+      if (isAtBottom()) {
+        autoFollow = true;
+      } else if (performance.now() > ignoreScrollUntil) {
+        autoFollow = false;
+      }
+    },
+    { passive: true },
+  );
+
+  function schedule(delayMs) {
+    nextAt = performance.now() + delayMs;
+    timerId = setTimeout(step, delayMs);
+  }
+
+  function step() {
+    timerId = null;
+    if (hovered || nextIndex >= chunks.length) return;
+    const chunk = chunks[nextIndex];
+    appendChunk(chunk, true);
+    nextIndex += 1;
+    if (nextIndex >= chunks.length) {
+      if (hint) hint.textContent = "real run · fixtures/broken";
+      return;
     }
-    if (base !== null && stamped[i] === null && i > lines.findIndex((l) => /done$/.test(l))) at = (last / speed) * 1000 + 300 + (i - lines.findIndex((l) => /done$/.test(l))) * 90;
-    setTimeout(() => {
-      show(i);
-      played += 1;
-      if (hint && played === lines.length) hint.textContent = "real run · fixtures/broken";
-    }, at);
+    schedule(dwellAfter(chunk, chunks[nextIndex]));
+  }
+
+  terminal.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse" || nextIndex >= chunks.length) return;
+    hovered = true;
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+    remainingMs = Math.max(250, nextAt - performance.now());
+    if (hint) hint.textContent = "paused";
   });
 
-  const start = terminal.getBoundingClientRect().top;
-  void start;
+  terminal.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse" || !hovered) return;
+    hovered = false;
+    if (nextIndex < chunks.length) {
+      if (hint) hint.textContent = "replaying a real run";
+      schedule(remainingMs);
+    }
+  });
+
+  if (chunks.length > 1) {
+    schedule(dwellAfter(chunks[0], chunks[1]));
+  } else if (hint) {
+    hint.textContent = "real run · fixtures/broken";
+  }
 })();
 
 document.querySelectorAll("[data-copy]").forEach((button) => {
