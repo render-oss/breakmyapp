@@ -30,6 +30,21 @@ projects:
               - path: /examples/*
                 name: Cache-Control
                 value: public, max-age=3600
+              - path: /AGENTS.md
+                name: Content-Type
+                value: text/markdown; charset=utf-8
+              - path: /docs.md
+                name: Content-Type
+                value: text/markdown; charset=utf-8
+              - path: /benchmark.md
+                name: Content-Type
+                value: text/markdown; charset=utf-8
+              - path: /security.md
+                name: Content-Type
+                value: text/markdown; charset=utf-8
+              - path: /llms.txt
+                name: Content-Type
+                value: text/plain; charset=utf-8
           - type: web
             name: breakmyapp-telemetry
             runtime: node

@@ -1,0 +1,21 @@
+# BreakMyApp
+
+> Open-source browser QA tool by Render. Opens a real browser, reproduces every confirmed bug in a fresh context, writes fix briefs and Playwright tests, and verifies fixes with `breakmyapp verify`.
+
+## Agent and Site Documentation
+
+- [AGENTS.md](https://breakmyapp.ai/AGENTS.md): Operational guide for coding agents using BreakMyApp (MCP tools, CLI fix-verify loop, `npx` conflict fallback, auth, safe writes, and Render Sandboxes).
+- [Docs and Quickstart (Markdown)](https://breakmyapp.ai/docs.md): Agent prompts, plugins, MCP config, CLI flags, GitHub Action, and Render Sandboxes & Workflows.
+- [Privacy, Safety, and Telemetry (Markdown)](https://breakmyapp.ai/security.md): Origin scope, action policy, redaction, external network traffic, sandbox uploads, and opt-in telemetry payload.
+- [Benchmark and bugbench (Markdown)](https://breakmyapp.ai/benchmark.md): 7 AI app builders tested on two published specs plus the 30-bug `bugbench` regression suite.
+
+## Repository Documentation
+
+- [README](https://github.com/render-oss/breakmyapp/blob/main/README.md): Full CLI reference and options.
+- [Render Sandboxes and Workflows](https://github.com/render-oss/breakmyapp/blob/main/docs/render.md): Cloud test runs, parallel Firecracker fixes, official sandbox image, and credential isolation.
+- [GitHub Action](https://github.com/render-oss/breakmyapp/blob/main/action/README.md): Pull request preview testing and baseline regression gates.
+- [Fix Loop Skill](https://github.com/render-oss/breakmyapp/blob/main/plugins/claude-code/skills/breakmyapp-fix-loop/SKILL.md): Skill instructions bundled in the Claude Code, Codex, and Antigravity plugins.
+- [Product Spec](https://github.com/render-oss/breakmyapp/blob/main/SPEC.md): Product scope and safety promises.
+- [Architecture](https://github.com/render-oss/breakmyapp/blob/main/docs/architecture.md): How a BreakMyApp run flows through the engine.
+- [Security Policy](https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md): Vulnerability reporting and boundaries.
+- [Telemetry Spec](https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md): Exact opt-in telemetry schema and collector behavior.

@@ -6,6 +6,7 @@
 <title>BreakMyApp by Render: Find bugs in your web app before your users do</title>
 <meta name="description" content="Find bugs in your web app before your users do. One command, a real browser, every bug reproduced before it is reported. Free and open source by Render.">
 <link rel="canonical" href="https://breakmyapp.ai/">
+<link rel="alternate" type="text/markdown" href="/AGENTS.md" title="BreakMyApp guide for coding agents">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <meta property="og:title" content="BreakMyApp by Render: Find bugs in your web app before your users do">
@@ -55,7 +56,7 @@
           <div class="prompt-box">
             <p class="prompt-text">Start my local dev server if it is not running, then run npx -y breakmyapp test &lt;local-url&gt; --allow-writes (local or disposable dev server only) to find bugs in a real browser. For each confirmed finding in ./breakmyapp-results/latest/findings.json (highest severity first), read ./breakmyapp-results/latest/fixes/&lt;id&gt;.md, fix the root cause, and run npx -y breakmyapp verify &lt;id&gt; (exit 0 means fixed; if it exits 2 or still fails after 3 attempts, note why and move on). Rerun the test at the end and report the before and after score.</p>
             <div class="prompt-actions">
-              <span class="hint-inline">Works in Claude Code, Codex, Antigravity, or any coding agent (local/disposable servers only).</span>
+              <span class="hint-inline">Works in Claude Code, Codex, Antigravity, or any coding agent (local/disposable servers only). · <a href="/AGENTS.md">AGENTS.md</a></span>
               <button type="button" class="copy-btn" data-copy="" aria-label="Copy coding agent prompt">Copy prompt</button>
             </div>
           </div>
@@ -165,6 +166,8 @@ claude plugin install breakmyapp@breakmyapp</pre>
       <li><a href="/docs/">Docs</a></li>
       <li><a href="/benchmark/">Benchmark</a></li>
       <li><a href="/security/">Security</a></li>
+      <li><a href="/AGENTS.md">AGENTS.md</a></li>
+      <li><a href="/llms.txt">llms.txt</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
       <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
     </ul>
