@@ -6,7 +6,7 @@ Start from a coding agent prompt, the local CLI, GitHub Actions, or Render Sandb
 
 ## Coding agents
 
-Paste either prompt into Claude Code, Codex, Antigravity, or any coding agent with zero plugin setup, or point your agent at [https://breakmyapp.ai/AGENTS.md](https://breakmyapp.ai/AGENTS.md) for the full operational guide.
+Paste either prompt into Claude Code, Codex, Antigravity, Grok Build, or any coding agent with zero plugin setup, or point your agent at [https://breakmyapp.ai/AGENTS.md](https://breakmyapp.ai/AGENTS.md) for the full operational guide.
 
 ### Autonomous fix loop (find, fix, verify)
 
@@ -38,13 +38,21 @@ claude plugin install breakmyapp@breakmyapp
 Codex:
 
 ```bash
-codex plugin marketplace add render-oss/breakmyapp
+codex mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
 ```
+
+Or register the plugin marketplace with `codex plugin marketplace add render-oss/breakmyapp`, then run `/plugins` in Codex to install BreakMyApp and start a new session.
 
 Antigravity:
 
 ```bash
 agy mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
+```
+
+Grok Build:
+
+```bash
+grok mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes
 ```
 
 Generic MCP client JSON:
