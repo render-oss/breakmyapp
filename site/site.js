@@ -53,9 +53,20 @@
     } else if (/^No confirmed bugs/.test(line)) {
       el.className += " ok bold";
       el.textContent = line;
-    } else if (/^BreakMyApp /.test(line)) {
-      el.className += " bold";
-      el.textContent = line;
+    } else if (line.startsWith("BreakMyApp ")) {
+      const sep = line.indexOf(" · ");
+      if (sep >= 0) {
+        const name = document.createElement("span");
+        name.className = "bold";
+        name.textContent = line.slice(0, sep);
+        const byline = document.createElement("span");
+        byline.className = "dim";
+        byline.textContent = line.slice(sep);
+        el.append(name, byline);
+      } else {
+        el.className += " bold";
+        el.textContent = line;
+      }
     } else {
       el.className += " dim";
       el.textContent = line;

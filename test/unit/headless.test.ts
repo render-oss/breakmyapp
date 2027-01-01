@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Finding } from "../../src/core/types.js";
 import { findingSchema } from "../../src/findings/schema.js";
 import type { VerifyResult } from "../../src/findings/verify.js";
-import { agySettingsJson, branchName, compareLink, headlessArgs, headlessPrompt, runHeadlessFixes, summaryLine, treeProblem, type HeadlessOptions } from "../../src/fix/headless.js";
+import { agySettingsJson, branchName, compareLink, headlessArgs, headlessPrompt, pullRequestBody, runHeadlessFixes, summaryLine, treeProblem, type HeadlessOptions } from "../../src/fix/headless.js";
 import { defaultAgent, defaultHeadlessAgent } from "../../src/fix/launch.js";
 import type { FixContext } from "../../src/fix/prompt.js";
 import { lastAgent, rememberAgent } from "../../src/fix/remember.js";
@@ -188,6 +188,17 @@ describe("headless pieces", () => {
     expect(summaryLine({ finding: f, outcome: { kind: "not_fixed", branch: "breakmyapp/fix-bma-0001", reason: "verify still fails" } })).toBe(
       "BMA-0001 (high)  not fixed (kept on breakmyapp/fix-bma-0001): verify still fails",
     );
+  });
+
+  it("includes BreakMyApp by Render attribution in the pull request body", () => {
+    const ctx: FixContext = { projectDir: "/w", runDir: "/w/breakmyapp-results/r1", runId: "r1" };
+    const body = pullRequestBody(
+      finding(),
+      ctx,
+      { status: "fixed", exitCode: 0, message: "The bug did not reproduce." } as VerifyResult,
+      "/w/breakmyapp-results/r1/fixes/BMA-0001.md",
+    );
+    expect(body).toContain("[BreakMyApp](https://breakmyapp.ai) by [Render](https://render.com)");
   });
 });
 

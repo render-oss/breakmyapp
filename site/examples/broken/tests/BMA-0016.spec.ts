@@ -6,6 +6,10 @@ import { test, expect } from "@playwright/test";
 test.use({ browserName: "chromium", viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 });
 
 test("BMA-0016 Clicking \"Search\" on / throws TypeError: Cannot read properties of null (reading 'focus')", async ({ page }) => {
+  const throttledDocs: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 429 && response.request().resourceType() === "document" && response.request().frame() === page.mainFrame()) throttledDocs.push(response.url());
+  });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(`${error.name}: ${error.message}`));
   page.on("console", (message) => {
@@ -14,6 +18,7 @@ test("BMA-0016 Clicking \"Search\" on / throws TypeError: Cannot read properties
   await page.goto("http://127.0.0.1:4318/");
   await page.getByRole("button", { name: "Search", exact: true }).first().click();
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  expect(throttledDocs, "main document answered 429 (rate limited); could not check").toEqual([]);
 
   // Bug: The page throws or logs the error "TypeError: Cannot read properties of null (reading 'focus')".
   // Errors thrown after the page settles, such as a hydration mismatch, need a moment to show.

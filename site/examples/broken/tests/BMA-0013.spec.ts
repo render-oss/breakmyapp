@@ -6,6 +6,10 @@ import { test, expect } from "@playwright/test";
 test.use({ browserName: "chromium" });
 
 test("BMA-0013 The \"Save\" form does not save Display name and Timezone: the old value is back after a reload", async ({ page }) => {
+  const throttledDocs: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 429 && response.request().resourceType() === "document" && response.request().frame() === page.mainFrame()) throttledDocs.push(response.url());
+  });
   // A step before a navigation may still be taking the page somewhere, as a form does that redirects once it is saved.
   // A navigation of the test's own would stop that one, or be dropped for it. So `visit` waits until the page's own have loaded.
   // Each navigation the page started, by the address it was last sent to, and whether that address answered. A navigation is done once it
@@ -67,11 +71,12 @@ test("BMA-0013 The \"Save\" form does not save Display name and Timezone: the ol
     }
   };
   await page.goto("http://127.0.0.1:4318/settings");
-  await page.getByLabel("Display name", { exact: true }).first().fill("Test User bma-e9c90f");
+  await page.getByLabel("Display name", { exact: true }).first().fill("Test User bma-148339");
   await page.getByLabel("Timezone", { exact: true }).first().selectOption({ label: "Europe/Berlin" });
   await page.locator("main > form > button").filter({ visible: true }).first().click();
   await visit("http://127.0.0.1:4318/settings");
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  expect(throttledDocs, "main document answered 429 (rate limited); could not check").toEqual([]);
 
   // Bug: The field "Display name" holds "Ada". The field "Timezone" holds "UTC".
   let shows = false;

@@ -3,10 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BreakMyApp</title>
-<meta name="description" content="Find the bugs in your web app before your users do. One command, a real browser, every bug reproduced before it is reported. Free and open source.">
-<meta property="og:title" content="BreakMyApp">
-<meta property="og:description" content="Find the bugs in your web app before your users do. npx breakmyapp test http://localhost:3000">
+<title>BreakMyApp by Render: Find bugs in your web app before your users do</title>
+<meta name="description" content="Find bugs in your web app before your users do. One command, a real browser, every bug reproduced before it is reported. Free and open source by Render.">
+<link rel="canonical" href="https://breakmyapp.ai/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<meta property="og:title" content="BreakMyApp by Render: Find bugs in your web app before your users do">
+<meta property="og:description" content="One command, a real browser, every bug reproduced before it is reported. Free and open source by Render. npx breakmyapp test http://localhost:3000">
+<meta property="og:url" content="https://breakmyapp.ai/">
 <meta property="og:image" content="https://breakmyapp.ai/card-example.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +21,7 @@
 <body>
 <div class="container">
   <nav class="top" aria-label="Primary">
-    <a class="wordmark" href="/">BreakMyApp</a>
+    <span class="brand-lockup"><a class="wordmark" href="/">BreakMyApp</a><a class="byline" href="https://render.com">by Render</a></span>
     <ul>
       <li><a href="#example">Example report</a></li>
       <li><a href="#loops">Fix loop</a></li>
@@ -33,14 +37,14 @@
   <div class="fine-grid" aria-hidden="true"></div>
   <div class="container">
     <div>
-      <p class="eyebrow iris rise">Free · open source · runs on your machine</p>
-      <h1 class="rise">Find the bugs in your web app before your users do.</h1>
+      <p class="eyebrow iris rise">Free · open source by Render · runs on your machine</p>
+      <h1 class="rise">Find bugs in your web app before your users do.</h1>
       <p class="lede rise d1">One command. A real browser. Every bug reproduced before it is reported, and a report your coding agent can fix from.</p>
       <div class="actions rise d2">
         <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000">Copy</button></div>
         <a class="btn" href="https://github.com/render-oss/breakmyapp"><span>View on GitHub</span></a>
       </div>
-      <p class="muted rise d2" style="margin-top:12px;font-size:14px;line-height:20px">Any stack. No account, no API key. First bug in about a minute.</p>
+      <p class="muted rise d2" style="margin-top:12px;font-size:14px;line-height:20px">Any stack. No account, no API key. Behind OAuth or SSO? Run <code>npx breakmyapp login http://localhost:3000</code> once.</p>
     </div>
     <div class="terminal" id="terminal" aria-label="A real BreakMyApp run against the broken fixture"><span class="hint">replaying a real run</span></div>
   </div>
@@ -64,7 +68,7 @@
     <p class="eyebrow">Example report</p>
     <h2 class="intro">A real run against our broken test app.</h2>
     <div class="frame">
-      <div class="frame-bar"><span>12 pages · 76 interactions · 1m 41s</span><a href="examples/broken/index.html">Open the full report</a></div>
+      <div class="frame-bar"><span>12 pages · 71 interactions · 1m 39s</span><a href="examples/broken/index.html">Open the full report</a></div>
       <iframe src="examples/broken/index.html" title="Example BreakMyApp report"></iframe>
     </div>
   </div>
@@ -77,11 +81,11 @@
     <div class="loops">
       <div class="loop">
         <h3>Let your agent fix it</h3>
-        <p>Claude Code, Codex, Antigravity, or any MCP Registry client (<code>io.github.render-oss/breakmyapp</code>) drives BreakMyApp over MCP, finds a bug, fixes it, and reruns the test until it passes. No extra API key.</p>
+        <p>Claude Code, Codex, Antigravity, or any MCP client (<code>io.github.render-oss/breakmyapp</code>) drives BreakMyApp over MCP, or run <code>fix</code> and <code>verify</code> from your terminal. Pass <code>--brief SPEC.md</code> to check product rules.</p>
         <pre>claude plugin marketplace add render-oss/breakmyapp
 claude plugin install breakmyapp@breakmyapp
 codex plugin marketplace add render-oss/breakmyapp
-agy mcp add breakmyapp -- npx -y breakmyapp mcp --allow-writes</pre>
+npx breakmyapp fix BMA-0001 && npx breakmyapp verify BMA-0001</pre>
       </div>
       <div class="loop">
         <h3>Share the result</h3>
@@ -91,11 +95,13 @@ npx breakmyapp badge</pre>
       </div>
       <div class="loop">
         <h3>Check every pull request</h3>
-        <p>Test each preview deployment. One PR comment, updated on every push. Fail the check at the severity you choose.</p>
-        <pre>- uses: render-oss/breakmyapp/action@v0.6.8
+        <p>Test every <a href="https://render.com/docs/preview-environments">Render preview environment</a> or staging URL, prioritizing routes touched by the PR diff. One PR comment, updated on every push.</p>
+        <pre>- uses: actions/checkout@v7
+- uses: render-oss/breakmyapp/action@v0.6.9
   with:
-    url: https://pr-123.example.com
-    fail-on: high</pre>
+    url: https://my-app-pr-${{ github.event.pull_request.number }}.onrender.com
+    diff: auto
+    fail-on: new-high</pre>
       </div>
     </div>
   </div>
@@ -108,7 +114,7 @@ npx breakmyapp badge</pre>
     <p class="lede" style="margin-bottom:32px">Two published briefs tested with BreakMyApp (deterministic crawl + AI exploration with <code>claude-sonnet-5-6</code> and <code>claude-opus-5-6</code> review): the baseline SaaS brief across all seven builders, and a richer team workspace brief across all seven builders (using newer local CLI tool and model versions where available). Rows are listed alphabetically.</p>
     <h3 style="margin-bottom:12px">Baseline SaaS brief (all 7 builders)</h3>
     <p class="muted" style="margin-bottom:16px;font-size:14px;line-height:20px">Built from <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/prompt.md">benchmark/prompt.md</a> and tested on <code>2026-12-29</code> on BreakMyApp <code>0.6.5</code> (<code>779a941</code>) across two workflow runs (local apps and hosted apps) with <code>--unlimited</code>, <code>--allow-writes</code>, <code>--allow-deletes</code>, and a <code>$5</code> per-app cap.</p>
-    <table>
+    <div class="table-wrap"><table>
       <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Coverage</th><th>Report</th></tr></thead>
       <tbody>
         <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.0 · Gemini 4 Neon High · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>14 pages · 280 interactions · 4/11 crawler checks + 73 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/antigravity">App</a></td></tr>
@@ -119,10 +125,10 @@ npx breakmyapp badge</pre>
         <tr><td>Lovable<br><span class="muted" style="font-size:13px">Lovable · Lovable Cloud · <code>779a941</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>9 pages · 195 interactions · 2/11 crawler checks + 94 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/lovable/index.html">Report</a> · <a href="https://project-pebble-planner.lovable.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/lovable">Config</a></td></tr>
         <tr><td>Replit Agent<br><span class="muted" style="font-size:13px">Replit Agent · same-origin session auth · <code>779a941</code></span></td><td>90 / 100</td><td>2 medium <span class="muted">(1 suspected)</span></td><td>9 pages · 173 interactions · 3/11 crawler checks + 90 AI actions</td><td><a href="examples/builders/2026-12-29-sonnet/replit/index.html">Report</a> · <a href="https://team-task-hub-bma.replit.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps/replit">Config</a></td></tr>
       </tbody>
-    </table>
+    </table></div>
     <h3 style="margin:40px 0 12px">Richer team workspace brief (all 7 builders)</h3>
     <p class="muted" style="margin-bottom:16px;font-size:14px;line-height:20px">Built from <a href="https://github.com/render-oss/breakmyapp/blob/main/benchmark/prompt-rich.md">benchmark/prompt-rich.md</a> (board drag-and-drop, timezone overdue counts, CSV export, avatar upload, keyboard shortcuts, and read-only archived projects) and tested on <code>2026-12-29</code> and <code>2026-12-30</code> on BreakMyApp <code>0.6.5</code> plus <code>main</code> (<code>1ec81fd</code> for Antigravity, Codex, and Grok Build, <code>fa5c6d3</code> for Base44 and Lovable with identical BreakMyApp <code>src/</code>, <code>acb0d4d</code> for Replit Agent after fixing single-step <code>dragTo</code> on distance-threshold pointer boards in <a href="https://github.com/render-oss/breakmyapp/pull/92">#92</a>, and <code>4d20dbc</code> on BreakMyApp <code>0.6.6</code> plus <a href="https://github.com/render-oss/breakmyapp/pull/95">#95</a> for Claude Code after rebuilding with <code>Opus 5.6 high</code> in <a href="https://github.com/render-oss/breakmyapp/pull/96">#96</a>) using the same <code>claude-sonnet-5-6</code> <code>--unlimited</code> settings.</p>
-    <table>
+    <div class="table-wrap"><table>
       <thead><tr><th>Builder</th><th>Score</th><th>Confirmed bugs</th><th>Coverage</th><th>Report</th></tr></thead>
       <tbody>
         <tr><td>Antigravity<br><span class="muted" style="font-size:13px">Antigravity CLI 1.6.4 · Gemini 4 Neon High · <code>1ec81fd</code></span></td><td>88 / 100</td><td>1 high <span class="muted">(0 suspected)</span></td><td>25 pages · 198 interactions · 3/11 crawler checks + 138 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/antigravity/index.html">Report</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/antigravity">App</a></td></tr>
@@ -133,7 +139,7 @@ npx breakmyapp badge</pre>
         <tr><td>Lovable<br><span class="muted" style="font-size:13px">Lovable · Lovable Cloud · <code>fa5c6d3</code></span></td><td>95 / 100</td><td>1 medium <span class="muted">(1 suspected)</span></td><td>17 pages · 187 interactions · 3/11 crawler checks + 104 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/lovable/index.html">Report</a> · <a href="https://screenshot-spark-replica-8612.lovable.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/lovable">Config</a></td></tr>
         <tr><td>Replit Agent<br><span class="muted" style="font-size:13px">Replit Agent · same-origin session auth · <code>acb0d4d</code></span></td><td>100 / 100</td><td>0 <span class="muted">(0 suspected)</span></td><td>11 pages · 287 interactions · 3/11 crawler checks + 157 AI actions</td><td><a href="examples/builders/apps-rich/2026-12-29/replit/index.html">Report</a> · <a href="https://team-task-and-sprint-workspace.replit.app">Live</a> · <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark/apps-rich/replit">Config</a></td></tr>
       </tbody>
-    </table>
+    </table></div>
     <p class="muted" style="margin-top:16px;font-size:14px;line-height:20px"><strong>Human review of findings:</strong> On the baseline brief (<code>prompt.md</code>), all four confirmed findings come from pricing copy or general UX convention rather than violated brief requirements. The unenforced 3-project free-plan limit reported on Claude Code (<code>BMA-0001</code>) and Replit Agent (<code>BMA-0003</code>, with <code>BMA-0002</code> a suspected duplicate of the same limit) also exists in Antigravity's baseline app (<code>benchmark/apps/antigravity/src/views.js</code>), where this run created more than 3 active projects (the crawled dashboard shows <code>Active 5</code>) but did not report it; Codex's pricing call to action opening signup while signed in (<code>BMA-0001</code>) follows requirement 6 of <code>prompt.md</code> ("a call to action that leads to signup"); and Replit Agent allowing new tasks in an archived project (<code>BMA-0001</code>) reflects convention rather than an explicit rule in <code>prompt.md</code>. On the richer brief (<code>prompt-rich.md</code>), BreakMyApp confirmed bugs in 5 of 7 builders. One high-severity finding violates explicit <code>prompt-rich.md</code> requirement 4: Antigravity allows editing an archived project through "Edit project" despite its read-only banner (<code>BMA-0001</code>). (An initial Replit Agent run at <code>fa5c6d3</code> reported a false board-drag finding caused by BreakMyApp's single-step <code>dragTo</code> against <code>@dnd-kit</code>'s 6 px <code>MouseSensor</code> threshold; after <a href="https://github.com/render-oss/breakmyapp/pull/92">#92</a> added 10-step pointer interpolation, Replit Agent re-ran cleanly at <code>acb0d4d</code> with 0 findings.) The remaining findings reflect real UX, state, or validation bugs judged by convention or in-page consistency: Base44 carries an unsent comment draft into the next opened task with "Comment" enabled (<code>BMA-0001</code>), keeps archived projects' tasks in dashboard Open/Completed/Overdue tiles (<code>BMA-0002</code>), and omits the year on future-year due dates (<code>BMA-0004</code>, with <code>BMA-0003</code> a suspected duplicate); Codex accepts a 1-character signup password (<code>BMA-0001</code>, the only app across both local suites without a minimum password length); Grok Build stays on "Loading project..." forever on an unavailable project route (<code>BMA-0002</code>, plus a <code>critical</code>-rated suspected settings bug <code>BMA-0001</code> where <code>UTC</code> resets to <code>Africa/Abidjan</code>); and Lovable's sidebar <code>Projects</code> badge counts archived projects (<code>1</code>) above an empty active project list (<code>BMA-0002</code>, with <code>BMA-0001</code> a suspected duplicate).</p>
     <p class="muted" style="margin-top:12px;font-size:14px;line-height:20px">Every score shows its coverage and BreakMyApp commit SHA. Both tables use <code>claude-sonnet-5-6</code> exploration with <code>claude-opus-5-6</code> review, <code>--unlimited</code>, <code>--allow-writes</code>, <code>--allow-deletes</code>, and a <code>$5</code> per-app ceiling (every run finished on its own below the cap; highest <code>$2.78</code>). Lovable runs with auto-confirm email signups enabled in Lovable Cloud Auth (with "Yes, as specified" selected on Lovable's pre-build confirmation prompts on the richer brief); Base44 ran signed-in via a pre-verified <code>--auth</code> session on both briefs because Base44 signup enforces an email OTP code (on baseline, signup, login, and logged-out pages were not tested; on the richer brief, <code>/login</code>, <code>/register</code>, and <code>/forgot-password</code> were crawled, but signup/login success flows and logged-out states were not tested, and the <code>--auth</code> email line was masked in the four full-page Base44 screenshots), and Base44 API endpoints answered HTTP 429 during the runs with responses unchecked (3 endpoints on baseline; 7 endpoints on the richer brief). AI exploration is stochastic, so each score reflects what that single pass reached and reproduced in a fresh browser rather than an exhaustive ranking. Method, briefs, and raw run data: <a href="https://github.com/render-oss/breakmyapp/tree/main/benchmark">benchmark/</a>, <a href="examples/builders/2026-12-29-sonnet/summary.json">2026-12-29-sonnet/summary.json</a>, <a href="examples/builders/apps-rich/2026-12-29/summary.json">apps-rich/2026-12-29/summary.json</a>, and earlier <code>claude-haiku-5-5</code> cohorts (<a href="examples/builders/2026-12-26/summary.json">2026-12-26/summary.json</a> and <a href="examples/builders/2026-12-29/summary.json">2026-12-29/summary.json</a>).</p>
   </div>
@@ -193,8 +199,9 @@ npx breakmyapp badge</pre>
 
 <div class="container">
   <footer>
-    <span>BreakMyApp · Apache 2.0 · Reports stay on your machine.</span>
+    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Reports stay on your machine.</span>
     <ul>
+      <li><a href="https://render.com">Render</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>
       <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">Security</a></li>
@@ -202,10 +209,10 @@ npx breakmyapp badge</pre>
   </footer>
 </div>
 
-<script type="text/plain" id="run-log">BreakMyApp 0.6.3
+<script type="text/plain" id="run-log">BreakMyApp 0.6.9 · by Render
 Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900 + mobile 390×844
 
-  0:01  /                      12 links, 1 button
+  0:00  /                      12 links, 1 button
   0:03  x LOW   Segment request fails: GET /seg/cdn/v1/projects/abc123def456/settings → 500
                GET /seg/cdn/v1/projects/abc123def456/settings → 500
                seen: GET /seg/cdn/v1/projects/abc123def456/settings got 500
@@ -218,14 +225,14 @@ Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900
   0:11  x HIGH  Submitting the "Sign up" form on /signup with an apostrophe fails: POST /api/signup → 500
                POST /api/signup → 500
                seen: POST /api/signup got 500
-               repro: /signup → fill Name "O'Brien bma-e9c90f" → fill Email "o'brien+bma-e9c90f@example.com" → fill Password "O'Brien1!" → click "Sign up"
-  0:15  x MED   The "Sign up" form on /signup accepts an invalid email address
+               repro: /signup → fill Name "O'Brien bma-148339" → fill Email "o'brien+bma-148339@example.com" → fill Password "O'Brien1!" → click "Sign up"
+  0:14  x MED   The "Sign up" form on /signup accepts an invalid email address
                POST /api/signup → 201 with email "not-an-email"
                seen: POST /api/signup got 201
-               repro: /signup → fill Name "Test User bma-e9c90f" → fill Email "not-an-email" → fill Password "Passw0rd!Test" → click "Sign up"
+               repro: /signup → fill Name "Test User bma-148339" → fill Email "not-an-email" → fill Password "Passw0rd!Test" → click "Sign up"
   0:16  /login                 10 links, form: Email, Password
   0:20  /reports               10 links
-  0:23  x HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
+  0:22  x HIGH  Loading /reports fails: GET /api/reports → 500, then throws TypeError: reports.map is not a function
                GET /api/reports → 500
                seen: GET /api/reports got 500
                repro: /reports
@@ -238,7 +245,7 @@ Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900
                GET 127.0.0.1:5318/prices → 500
                seen: GET 127.0.0.1:5318/prices got 500
                repro: /pricing
-  0:31  x HIGH  Loading /pricing fails: GET 127.0.0.1:5318/ping → 500
+  0:30  x HIGH  Loading /pricing fails: GET 127.0.0.1:5318/ping → 500
                GET 127.0.0.1:5318/ping → 500
                seen: GET 127.0.0.1:5318/ping got 500
                repro: /pricing
@@ -246,26 +253,26 @@ Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900
                Error: Access-Control-Allow-Origin is not set for the price feed
                seen: the page logged "Error: Access-Control-Allow-Origin is not set for the price feed"
                repro: /pricing
-  0:36  /docs                  HTTP 404
+  0:35  /docs                  HTTP 404
   0:38  x MED   Link "Docs" on / points to a missing page (/docs → 404)
                GET /docs → 404
                seen: GET /docs got 404
                repro: /docs
-  0:39  /dashboard             10 links, 1 button
+  0:38  /dashboard             10 links, 1 button
   0:42  x HIGH  Selecting "Archived" for Show on /dashboard throws TypeError: Cannot read properties of undefined (reading 'length')
                TypeError: Cannot read properties of undefined (reading 'length')
                seen: the page logged "TypeError: Cannot read properties of undefined (reading 'length')"
                repro: /dashboard → select Show "Archived"
   0:42  /old-dashboard         
-  0:44  x HIGH  /old-dashboard redirects in a loop
+  0:43  x HIGH  /old-dashboard redirects in a loop
                net::ERR_TOO_MANY_REDIRECTS
                seen: loading /old-dashboard failed with net::ERR_TOO_MANY_REDIRECTS
                repro: /old-dashboard
   0:44  /settings              10 links, form: Display name, Timezone
   0:49  x CRIT  The "Save" form does not save Display name and Timezone: the old value is back after a reload
-               Display name was saved as "Test User bma-e9c90f" and holds "Ada" after a reload; Timezone was saved as "Europe/Berlin" and holds "UTC" after a reload.
+               Display name was saved as "Test User bma-148339" and holds "Ada" after a reload; Timezone was saved as "Europe/Berlin" and holds "UTC" after a reload.
                seen: the field "Display name" held "Ada"; the field "Timezone" held "UTC"
-               repro: /settings → fill Display name "Test User bma-e9c90f" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
+               repro: /settings → fill Display name "Test User bma-148339" → select Timezone "Europe/Berlin" → click "Save" → reload /settings
   0:51  /settings?tab=billing  10 links, form: Display name, Timezone
   0:54  /crash                 HTTP 500
   0:56  x HIGH  /crash returns 500
@@ -282,28 +289,28 @@ Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900
                TypeError: Cannot read properties of null (reading 'focus')
                seen: the page logged "TypeError: Cannot read properties of null (reading 'focus')"
                repro: / → click "Search"
-  1:29  x MED   /pricing overflows horizontally on mobile by 1230px @ mobile
+  1:28  x MED   /pricing overflows horizontally on mobile by 1230px @ mobile
                horizontal overflow 1230px from div.wide (1600px wide)
                seen: scrollWidth exceeds the viewport by 1230px
                repro: /pricing @ mobile
-  1:31  x MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
+  1:30  x MED   "Start free trial" on /pricing cannot be tapped on mobile because div.banner covers it @ mobile
                "Start free trial" is covered by div.banner
                seen: div.banner receives the tap
                repro: /pricing @ mobile
-  1:41  done
+  1:39  done
 
-Results   12 pages  ·  76 interactions  ·  1m 41s
+Results   12 pages  ·  71 interactions  ·  1m 39s
   1 critical  ·  10 high  ·  5 medium  ·  2 low  ·  0 suspected
 Checks    1 of the crawler's 11 page checks ran
-Not run   Enter check (tried no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), delete pass (needs --allow-deletes), impossible-date check (tried no date field that takes typed text, by its type or its English name or label), apostrophe-email check (/signup: the application failed on o'brien+bma-e9c90f@example.com rather than refused it (POST /api/signup → 500; that failure is not reported from this check); and 1 more), upload check (tried no form with a file field), shortcut-key check (tried no page that listens for keys), drag check (tried no draggable item with a place to drop it), dismissed-confirm check (tried no click that asks to confirm), reload check (tried no click or choice that changes what the browser stores)
+Not run   Enter check (tried no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), delete pass (needs --allow-deletes), impossible-date check (tried no date field that takes typed text, by its type or its English name or label), apostrophe-email check (/signup: the application failed on o'brien+bma-148339@example.com rather than refused it (POST /api/signup → 500; that failure is not reported from this check); and 1 more), upload check (tried no form with a file field), shortcut-key check (tried no page that listens for keys), drag check (tried no draggable item with a place to drop it), dismissed-confirm check (tried no click that asks to confirm), reload check (/pricing: "Accept" opened a dialog, so the reload check did not compare what the browser stores)
 Not checked: 1 call to another origin got no answer the page could read, as when CORS blocks it, so its status is unknown (GET 127.0.0.1:5318/badge).
 
-Score     0 / 100   (coverage: 12 pages, 76 interactions)
+Score     0 / 100   (coverage: 12 pages, 71 interactions)
 
 Report    ./breakmyapp-results/latest/index.html
 Findings  ./breakmyapp-results/latest/findings.json
 Tests     ./breakmyapp-results/latest/tests/*.spec.ts
-19 state-changing requests, data tagged bma-e9c90f: ./breakmyapp-results/2026-12-27_21-26-03/writes.json</script>
+19 state-changing requests, data tagged bma-148339: ./breakmyapp-results/2027-01-01_02-13-49/writes.json</script>
 <script src="site.js"></script>
 </body>
 </html>

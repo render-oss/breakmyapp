@@ -6,21 +6,63 @@ import { test, expect } from "@playwright/test";
 test.use({ browserName: "chromium" });
 
 test("BMA-0012 /old-dashboard redirects in a loop", async ({ page }) => {
+  const throttledDocs: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 429 && response.request().resourceType() === "document" && response.request().frame() === page.mainFrame()) throttledDocs.push(response.url());
+  });
+  const normalizeNetError = (text: string) => {
+    const line = (text.split("\n")[0] ?? "").replace(/^\w+\.\w+: /, "").trim();
+    const chromium = line.match(/net::[A-Z_]+/);
+    if (chromium) return chromium[0];
+    const firefoxCodes: Record<string, string> = {"NS_BINDING_ABORTED":"ERR_ABORTED","NS_ERROR_ABORT":"ERR_ABORTED","NS_ERROR_REDIRECT_LOOP":"ERR_TOO_MANY_REDIRECTS","NS_ERROR_CONNECTION_REFUSED":"ERR_CONNECTION_REFUSED","NS_ERROR_NET_RESET":"ERR_CONNECTION_RESET","NS_ERROR_NET_INTERRUPT":"ERR_CONNECTION_CLOSED","NS_ERROR_NET_TIMEOUT":"ERR_TIMED_OUT","NS_ERROR_UNKNOWN_HOST":"ERR_NAME_NOT_RESOLVED","NS_ERROR_OFFLINE":"ERR_INTERNET_DISCONNECTED","NS_ERROR_CONTENT_BLOCKED":"ERR_BLOCKED_BY_CLIENT","NS_ERROR_PORT_ACCESS_NOT_ALLOWED":"ERR_UNSAFE_PORT","NS_ERROR_CORRUPTED_CONTENT":"ERR_INVALID_RESPONSE","NS_ERROR_NET_EMPTY_RESPONSE":"ERR_EMPTY_RESPONSE","NS_ERROR_FAILURE":"ERR_FAILED"};
+    const firefox = line.match(/\bNS_[A-Z_]+\b/);
+    if (firefox && firefoxCodes[firefox[0]]) return `net::${firefoxCodes[firefox[0]]}`;
+    const webkitPatterns: Array<[RegExp, string]> = [[/too many (http )?redirects|cannot follow more than \d+ redirections/i, "ERR_TOO_MANY_REDIRECTS"], [/could not connect|connection refused/i, "ERR_CONNECTION_REFUSED"], [/hostname could not be found|name or service not known|error resolving/i, "ERR_NAME_NOT_RESOLVED"], [/network connection was lost|connection (was )?(reset|closed|terminated)/i, "ERR_CONNECTION_CLOSED"], [/timed out/i, "ERR_TIMED_OUT"], [/internet connection appears to be offline/i, "ERR_INTERNET_DISCONNECTED"], [/^(load request )?cancell?ed\.?$|operation was cancell?ed|frame load interrupted/i, "ERR_ABORTED"]];
+    for (const [pattern, code] of webkitPatterns) if (pattern.test(line)) return `net::${code}`;
+    return text;
+  };
   const outcomes: string[] = [];
+  const outcomeUrls: string[] = [];
+  let earlierOutcomes: string[] = [];
   const matches = (request: { method(): string; url(): string }) =>
     request.method() === "GET" && new URL(request.url()).pathname === "/old-dashboard" && new URL(request.url()).host === "127.0.0.1:4318";
   page.on("response", (response) => {
-    if (matches(response.request())) outcomes.push(String(response.status()));
+    if (matches(response.request())) {
+      outcomes.push(String(response.status()));
+      outcomeUrls.push(response.url());
+    }
+  });
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const blocked = /Cross-Origin Request Blocked: .*? at \u2018?(\S+?)\u2019?\. \(Reason/.exec(message.text())?.[1];
+    if (!blocked) return;
+    for (let idx = outcomeUrls.length - 1; idx >= 0; idx -= 1) {
+      if (outcomeUrls[idx] === blocked && /^\d{3}$/.test(outcomes[idx] ?? "")) {
+        outcomes[idx] = "net::ERR_FAILED";
+        break;
+      }
+    }
   });
   page.on("requestfailed", (request) => {
-    const failure = request.failure()?.errorText ?? "failed";
-    if (matches(request) && !failure.includes("ERR_ABORTED")) outcomes.push(failure);
+    const failure = normalizeNetError(request.failure()?.errorText ?? "failed");
+    if (matches(request) && !failure.includes("ERR_ABORTED")) {
+      outcomes.push(failure);
+      outcomeUrls.push(request.url());
+    }
   });
+  earlierOutcomes = [...outcomes];
+  outcomes.length = 0;
+  outcomeUrls.length = 0;
   await page.goto("http://127.0.0.1:4318/old-dashboard");
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  expect(throttledDocs, "main document answered 429 (rate limited); could not check").toEqual([]);
 
   // Bug: GET /old-dashboard fails with net::ERR_TOO_MANY_REDIRECTS.
   // The network-idle wait ends at once when the page was idle before the steps, so wait for the request itself.
   for (let poll = 0; poll < 6 && outcomes.length === 0; poll += 1) await page.waitForTimeout(500);
-  expect(outcomes.filter((outcome) => !/^[123]\d\d$/.test(outcome)), "the request should not fail").toEqual([]);
+  const checkedOutcomes = outcomes.length > 0 ? outcomes : earlierOutcomes;
+  const inconclusive = (outcome: string) => outcome === "429";
+  const failingOutcomes = checkedOutcomes.filter((outcome) => !inconclusive(outcome) && !/^[123]\d\d$/.test(outcome));
+  if (failingOutcomes.length === 0) expect(checkedOutcomes.length > 0 && checkedOutcomes.every(inconclusive), "rate limited or unreadable response; could not check").toBe(false);
+  expect(failingOutcomes, "the request should not fail").toEqual([]);
 });

@@ -6,6 +6,10 @@ import { test, expect } from "@playwright/test";
 test.use({ browserName: "chromium" });
 
 test("BMA-0009 Loading /pricing throws Error: Access-Control-Allow-Origin is not set for the price feed", async ({ page }) => {
+  const throttledDocs: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 429 && response.request().resourceType() === "document" && response.request().frame() === page.mainFrame()) throttledDocs.push(response.url());
+  });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(`${error.name}: ${error.message}`));
   page.on("console", (message) => {
@@ -13,6 +17,7 @@ test("BMA-0009 Loading /pricing throws Error: Access-Control-Allow-Origin is not
   });
   await page.goto("http://127.0.0.1:4318/pricing");
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  expect(throttledDocs, "main document answered 429 (rate limited); could not check").toEqual([]);
 
   // Bug: The page throws or logs the error "Error: Access-Control-Allow-Origin is not set for the price feed".
   // Errors thrown after the page settles, such as a hydration mismatch, need a moment to show.

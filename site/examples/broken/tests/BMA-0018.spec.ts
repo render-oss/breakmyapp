@@ -6,8 +6,13 @@ import { test, expect } from "@playwright/test";
 test.use({ browserName: "chromium", viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 });
 
 test("BMA-0018 \"Start free trial\" on /pricing cannot be tapped on mobile because div.banner covers it", async ({ page }) => {
+  const throttledDocs: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 429 && response.request().resourceType() === "document" && response.request().frame() === page.mainFrame()) throttledDocs.push(response.url());
+  });
   await page.goto("http://127.0.0.1:4318/pricing");
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  expect(throttledDocs, "main document answered 429 (rate limited); could not check").toEqual([]);
 
   // Bug: "Start free trial" is covered by another element, so a tap does not reach it.
   const coveredControls = function coveredControls(onlyName) {
@@ -22,12 +27,18 @@ test("BMA-0018 \"Start free trial\" on /pricing cannot be tapped on mobile becau
       const cls = typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "";
       return el.tagName.toLowerCase() + id + cls;
     }
-    // Visible means: has a box, not hidden by CSS or opacity, and not clipped away by an ancestor
-    // with overflow hidden (a collapsed "more options" section keeps its children in layout).
-    function visible(el) {
+    // Rendered means: has a box and is not hidden by CSS display, visibility, or opacity.
+    function rendered(el) {
       const rect = el.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return false;
       if (typeof el.checkVisibility === "function" && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+      return true;
+    }
+    // Visible means: rendered and not clipped away by an ancestor with overflow hidden or scroll
+    // clipping (a collapsed "more options" section or below-the-fold scroll area keeps children in layout).
+    function visible(el) {
+      if (!rendered(el)) return false;
+      const rect = el.getBoundingClientRect();
       let node = el.parentElement;
       while (node && node !== document.documentElement) {
         const style = getComputedStyle(node);
@@ -109,14 +120,146 @@ test("BMA-0018 \"Start free trial\" on /pricing cannot be tapped on mobile becau
       }
     }
   
+    const CONTROL_SELECTOR = "button, a[href], [role=button], input[type=submit], input[type=button]";
+    const controls = Array.from(document.querySelectorAll(CONTROL_SELECTOR)).filter(visible);
+    function dialogShown(dlg) {
+      let node = dlg;
+      while (node && node !== document.documentElement) {
+        const style = getComputedStyle(node);
+        if (style.display === "none" || style.visibility === "hidden" || parseFloat(style.opacity || "1") <= 0) return false;
+        node = node.parentElement;
+      }
+      return true;
+    }
+    function isEnabledControl(el) {
+      if (el.disabled === true || el.getAttribute("aria-disabled") === "true") return false;
+      try {
+        if (el.matches(":disabled")) return false;
+      } catch {}
+      if (el.closest("[inert]")) return false;
+      if (getComputedStyle(el).pointerEvents === "none") return false;
+      return true;
+    }
+    function tappableHere(el) {
+      const rect = el.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return false;
+      const hit = document.elementFromPoint(x, y);
+      return Boolean(hit && (hit === el || el.contains(hit)));
+    }
+    function dialogHasReachableControl(dlg) {
+      for (const ctrl of Array.from(dlg.querySelectorAll(CONTROL_SELECTOR))) {
+        if (!rendered(ctrl) || !isEnabledControl(ctrl)) continue;
+        if (visible(ctrl) && tappableHere(ctrl)) return true;
+        const state = saveScroll(ctrl);
+        let reachable = false;
+        try {
+          ctrl.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+          reachable = !usedLockedScroll(state) && visible(ctrl) && tappableHere(ctrl);
+        } finally {
+          restoreScroll(state);
+        }
+        if (reachable) return true;
+      }
+      return false;
+    }
+    function coversViewport(node) {
+      const r = node.getBoundingClientRect();
+      const width = document.documentElement.clientWidth || window.innerWidth;
+      const height = document.documentElement.clientHeight || window.innerHeight;
+      return r.left <= 2 && r.top <= 2 && r.right >= width - 2 && r.bottom >= height - 2;
+    }
+    function isBackdropLayer(node) {
+      return visible(node) && positionedCover(node) && coversViewport(node) && getComputedStyle(node).pointerEvents !== "none";
+    }
+    function interceptsOutsideControl(layer, dlg) {
+      for (const el of controls) {
+        if (dlg.contains(el) || layer.contains(el)) continue;
+        const rect = el.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (hit && (hit === layer || layer.contains(hit))) return true;
+      }
+      return false;
+    }
+    function hasOutsideControl(container, dlg) {
+      for (const ctrl of Array.from(container.querySelectorAll(CONTROL_SELECTOR))) {
+        if (!dlg.contains(ctrl) && rendered(ctrl)) return true;
+      }
+      return false;
+    }
+    function outsideControlsAreTappable(container, dlg) {
+      for (const ctrl of Array.from(container.querySelectorAll(CONTROL_SELECTOR))) {
+        if (dlg.contains(ctrl) || !rendered(ctrl)) continue;
+        if (!isEnabledControl(ctrl) || !visible(ctrl) || !tappableHere(ctrl)) return false;
+      }
+      return true;
+    }
+    function isTopModal(dlg) {
+      try {
+        return dlg.tagName === "DIALOG" && dlg.matches(":modal");
+      } catch {
+        return false;
+      }
+    }
+    function modalBackdrops(dlg, explicitModal) {
+      const backdrops = [];
+      let branch = dlg;
+      while (branch && branch !== document.body && branch !== document.documentElement) {
+        const parent = branch.parentElement;
+        if (!parent) break;
+        for (const sibling of Array.from(parent.children)) {
+          if (
+            sibling !== branch &&
+            isBackdropLayer(sibling) &&
+            sibling.querySelector(CONTROL_SELECTOR) === null &&
+            interceptsOutsideControl(sibling, dlg)
+          ) {
+            backdrops.push(sibling);
+          }
+        }
+        if (parent === document.body || parent === document.documentElement) break;
+        if (explicitModal ? !outsideControlsAreTappable(parent, dlg) : hasOutsideControl(parent, dlg)) break;
+        if (isBackdropLayer(parent) && interceptsOutsideControl(parent, dlg)) backdrops.push(parent);
+        branch = parent;
+      }
+      return backdrops;
+    }
+    // An active modal dialog with at least one reachable, enabled control intentionally blocks
+    // background controls outside the dialog until dismissed. Controls inside the dialog are still
+    // checked, and a broken modal with no reachable controls is still reported.
+    const activeModals = [];
+    for (const dlg of Array.from(document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"]')).filter(dialogShown)) {
+      const topModal = isTopModal(dlg);
+      if (!topModal && dlg.getAttribute("aria-modal") === "false") continue;
+      const explicitModal = topModal || dlg.getAttribute("aria-modal") === "true";
+      const backdrops = modalBackdrops(dlg, explicitModal);
+      const modal = explicitModal || backdrops.length > 0;
+      if (!modal) continue;
+      if (dialogHasReachableControl(dlg)) activeModals.push({ dlg: dlg, topModal: topModal, backdrops: backdrops });
+    }
+    function coveredByActiveModal(el, hit) {
+      for (const m of activeModals) {
+        if (m.dlg.contains(el)) continue;
+        if (m.topModal) return true;
+        if (m.dlg === hit || m.dlg.contains(hit)) return true;
+        for (const b of m.backdrops) {
+          if (b === hit || b.contains(hit)) return true;
+        }
+      }
+      return false;
+    }
+  
     const wanted = typeof onlyName === "string" ? onlyName.toLowerCase() : undefined;
     const blocked = [];
-    const controls = Array.from(document.querySelectorAll("button, a[href], [role=button], input[type=submit]")).filter(visible);
     for (const el of controls) {
       const name = label(el);
       if (wanted !== undefined && name.toLowerCase() !== wanted) continue;
       const hit = coverAt(el);
-      if (!hit) continue;
+      if (!hit || coveredByActiveModal(el, hit)) continue;
       const state = saveScroll(el);
       let afterScroll = hit;
       try {
@@ -125,7 +268,7 @@ test("BMA-0018 \"Start free trial\" on /pricing cannot be tapped on mobile becau
       } finally {
         restoreScroll(state);
       }
-      if (!afterScroll) continue;
+      if (!afterScroll || coveredByActiveModal(el, afterScroll)) continue;
       blocked.push({ name: name, coveredBy: describe(afterScroll) });
     }
     return blocked;

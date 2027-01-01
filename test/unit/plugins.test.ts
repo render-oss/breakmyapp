@@ -15,6 +15,14 @@ describe("agent plugins", () => {
     expect(claude.manifest.version).toBe(pkg.version);
     expect(codex.manifest.version).toBe(pkg.version);
     expect(antigravity.manifest.version).toBe(pkg.version);
+    const renderAuthor = { name: "Render", url: "https://render.com" };
+    expect(pkg.description).toBe("Find bugs in your web app before your users do.");
+    expect(pkg.author).toEqual(renderAuthor);
+    expect(claude.manifest.author).toEqual(renderAuthor);
+    expect(codex.manifest.author).toEqual(renderAuthor);
+    expect(codex.manifest.extensions["com.openai"].interface.developerName).toBe("Render");
+    expect(antigravity.manifest.author).toEqual(renderAuthor);
+    expect(json(".claude-plugin/marketplace.json").owner.name).toBe("Render");
     expect(existsSync(path.join("plugins/antigravity", antigravity.manifest.logo))).toBe(true);
     expect(mcpRegistry.version).toBe(pkg.version);
     expect(mcpRegistry.packages[0].version).toBe(pkg.version);

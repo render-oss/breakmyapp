@@ -170,7 +170,7 @@ export function pullRequestBody(finding: Finding, ctx: FixContext, verify: Verif
     "",
     `Check it yourself with \`${verifyCommand(ctx, finding.id)}\`. The brief the agent worked from is \`${projectPath(ctx, brief)}\`.`,
     "",
-    "Opened by `breakmyapp fix --headless`: a coding agent made the change and BreakMyApp verified it. Review it as you would any other change.",
+    "Opened by `breakmyapp fix --headless` ([BreakMyApp](https://breakmyapp.ai) by [Render](https://render.com)): a coding agent made the change and BreakMyApp verified it. Review it as you would any other change.",
   );
   return lines.join("\n");
 }

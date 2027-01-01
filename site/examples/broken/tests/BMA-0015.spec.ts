@@ -6,9 +6,14 @@ import { test, expect } from "@playwright/test";
 test.use({ browserName: "chromium", viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 2 });
 
 test("BMA-0015 Mobile navigation button \"Menu\" does not open the menu", async ({ page }) => {
+  const throttledDocs: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() === 429 && response.request().resourceType() === "document" && response.request().frame() === page.mainFrame()) throttledDocs.push(response.url());
+  });
   await page.goto("http://127.0.0.1:4318/");
   await page.getByRole("button", { name: "Menu", exact: true }).first().click();
   await page.waitForLoadState("networkidle").catch(() => undefined);
+  expect(throttledDocs, "main document answered 429 (rate limited); could not check").toEqual([]);
 
   // Bug: Tapping "Menu" does not show the navigation links.
   // The steps tap the menu button. Every navigation link should be visible after the tap.

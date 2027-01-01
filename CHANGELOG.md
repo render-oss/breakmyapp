@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.9
+
+- Added Render attribution across the CLI terminal header (`src/core/output.ts`),
+  HTML report footer (`src/report/html.ts`), shareable finding cards
+  (`src/report/cards.ts`), GitHub Action pull-request comments (`action/body.mjs`),
+  headless fix pull-request bodies (`src/fix/headless.ts`), npm, MCP Registry,
+  and agent plugin manifests (`package.json`, `server.json`,
+  `.claude-plugin/marketplace.json`,
+  `plugins/claude-code/.claude-plugin/plugin.json`, `plugins/codex/plugin.json`,
+  `plugins/antigravity/plugin.json`), documentation (`README.md`,
+  `action/README.md`), and `breakmyapp.ai` (`site/index.html`, `site/site.css`,
+  `site/site.js`).
+- Updated the product tagline to "Find bugs in your web app before your users do."
+  across the CLI, package, marketplace, README, and website.
+- Added SVG and ICO favicons (`site/favicon.svg`, `site/favicon.ico`), canonical
+  and OpenGraph metadata, responsive table scroll wrappers (`.table-wrap`), and
+  `login`, `--diff`, `--brief`, and Render Preview Environment workflow examples
+  (pinned to `render-oss/breakmyapp/action@v0.6.9` with `actions/checkout@v7`
+  and `diff: auto`) across `site/index.html`, `README.md`, and
+  `action/README.md`; updated `docs/telemetry.md` to `0.6.9` and `SPEC.md`
+  section 9.3 to match the card footer; and refreshed the README transcript,
+  site replay, `site/examples/broken/`, `card-example.png`, and light and dark
+  report screenshots from a single `0.6.9` run against `fixtures/broken`.
+- Fixed an unplanted signed-in `/pricing` upgrade defect in `benchmark/bugbench`
+  by switching signed-in users in place via `PUT /api/plan`, storing `PLANS` in
+  a `Map`, indexing users by ID so duplicate invalid-email signups on the
+  all-bugs build do not evict earlier sessions, and adding regression tests
+  (`benchmark/bugbench/{server,store,views}.mjs`, `test/browser/bugbench.test.ts`;
+  `bugs.json` unchanged).
+
 ## 0.6.8
 
 - Added `--brief <file>` across `breakmyapp test`, `breakmyapp mcp`, MCP
