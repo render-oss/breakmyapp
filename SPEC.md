@@ -426,7 +426,10 @@ breakmyapp/
     report/       HTML, JSON, cards, badge, Playwright export
     fix/          fix briefs and the hand-off to a coding agent
     mcp/          MCP server
+    sandbox/      opt-in Render Sandboxes execution and parallel fix orchestration
   action/         GitHub Action
+  docker/         official Render Sandbox Docker image
+  workflows/      Render Workflows multi-browser QA Blueprint
   plugins/        Claude Code, Codex, and Antigravity plugins
   fixtures/
     broken/       one application with every known defect class
@@ -448,7 +451,7 @@ CLI → config and authorization → browser context → discovery → determini
 
 The AI layer never bypasses the deterministic action runner. One orchestrator owns budgets, cancellation, and results. Persist artifacts incrementally so a Ctrl-C keeps completed findings. Artifacts live under the output directory by run ID, with `latest` as a symlink or copy.
 
-The deterministic pipeline runs with no model key. The reporting layer consumes typed artifacts and does not import Playwright. The execution layer stays local but keeps the browser behind an interface so remote workers can come later.
+The deterministic pipeline runs with no model key. The reporting layer consumes typed artifacts and does not import Playwright. Execution stays local by default, with opt-in isolated cloud execution via `--sandbox render`.
 
 ## 14. Testing and quality
 

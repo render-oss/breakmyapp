@@ -95,7 +95,7 @@ npx breakmyapp badge</pre>
       </div>
       <div class="loop">
         <h3>Check every pull request</h3>
-        <p>Test every <a href="https://render.com/docs/preview-environments">Render preview environment</a> or staging URL, prioritizing routes touched by the PR diff. One PR comment, updated on every push.</p>
+        <p>Test every <a href="https://render.com/docs/preview-environments">Render preview environment</a> or staging URL with GitHub Actions, <code>--sandbox render</code>, or the durable <a href="https://github.com/render-oss/breakmyapp/blob/main/workflows/render/README.md">Render Workflows</a> multi-browser pipeline.</p>
         <pre>- uses: actions/checkout@v7
 - uses: render-oss/breakmyapp/action@v0.6.9
   with:
@@ -151,9 +151,9 @@ npx breakmyapp badge</pre>
     <h2 class="intro">Your app, your machine.</h2>
     <div class="twocol">
       <div>
-        <h3 style="margin-bottom:12px">Stays local</h3>
+        <h3 style="margin-bottom:12px">Stays local by default</h3>
         <ul>
-          <li>Reports, screenshots, and findings never leave your machine. No account, no upload.</li>
+          <li>By default, reports, screenshots, and findings stay on your machine with no account or upload. Pass <code>--sandbox render</code> to opt into an ephemeral Render Sandbox in your workspace.</li>
           <li>Secrets are redacted before anything is written or sent to a model.</li>
           <li>Telemetry is off until you say yes, and never includes your URL or findings. <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md">See the payload.</a></li>
         </ul>
@@ -178,6 +178,7 @@ npx breakmyapp badge</pre>
       <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/architecture.md">Architecture</a>
       <a href="https://github.com/render-oss/breakmyapp/blob/main/plugins/claude-code/skills/breakmyapp-fix-loop/SKILL.md">The fix loop skill</a>
       <a href="https://github.com/render-oss/breakmyapp/blob/main/action/README.md">GitHub Action</a>
+      <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/render.md">Render Sandboxes &amp; Workflows</a>
       <a href="https://github.com/render-oss/breakmyapp/blob/main/docs/telemetry.md">Telemetry</a>
       <a href="https://github.com/render-oss/breakmyapp/blob/main/SECURITY.md">Security policy</a>
       <a href="https://github.com/render-oss/breakmyapp/blob/main/CONTRIBUTING.md">Contributing</a>
@@ -199,7 +200,7 @@ npx breakmyapp badge</pre>
 
 <div class="container">
   <footer>
-    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Reports stay on your machine.</span>
+    <span>BreakMyApp by <a href="https://render.com">Render</a> · Apache 2.0 · Reports stay on your machine by default.</span>
     <ul>
       <li><a href="https://render.com">Render</a></li>
       <li><a href="https://github.com/render-oss/breakmyapp">GitHub</a></li>

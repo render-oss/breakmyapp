@@ -1,0 +1,22 @@
+{
+  "name": "breakmyapp-render-workflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Durable multi-browser QA workflow for BreakMyApp on Render Workflows.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@renderinc/sdk": "^1.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  }
+}

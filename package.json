@@ -23,7 +23,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p workflows/render/tsconfig.json --noEmit",
     "dev": "tsx src/cli/index.ts",
     "test": "vitest run",
     "test:unit": "vitest run test/unit",
@@ -54,6 +54,7 @@
     "@anthropic-ai/sdk": "^1.6.0",
     "@jridgewell/trace-mapping": "^0.3.31",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@renderinc/sdk": "^1.18.0",
     "axe-core": "^4.14.0",
     "commander": "^15.0.0",
     "graphql": "16.15.0",

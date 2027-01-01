@@ -18,6 +18,7 @@ const DOCS = [
   /^site\//,
   /^render\.yaml$/,
   /^action\/README\.md$/,
+  { test: (file) => file === "workflows/render/README.md" || file === ".github/workflows/sandbox-image.yml" },
   /^benchmark\/(README|prompt)\.md$/,
   /^\.github\/(ISSUE_TEMPLATE\/|pull_request_template\.md$)/,
   /^\.github\/workflows\/(bench-ai|release)\.yml$/,
@@ -62,6 +63,9 @@ const NON_ENGINE_EXACT = new Set([
 ]);
 
 const NON_ENGINE_PREFIXES = [
+  "src/sandbox/",
+  "workflows/",
+  "docker/",
   "test/unit/",
   "telemetry/",
   "action/",
@@ -81,7 +85,19 @@ export const IGNORED = {
   // The browser tests in Firefox and WebKit.
   browser: [...DOCS, BENCHMARK_APPS, BENCH_RECORDS, NON_ENGINE],
   // The crawler pass of bugbench: the CLI against benchmark/bugbench.
-  bench: [...DOCS, BENCHMARK_APPS, /^test\//, /^fixtures\//, /^plugins\//, /^\.agents\//, /^\.claude-plugin\//, /^server\.json$/, /^telemetry\//, /^action\//],
+  bench: [
+    ...DOCS,
+    BENCHMARK_APPS,
+    /^test\//,
+    /^fixtures\//,
+    /^plugins\//,
+    /^\.agents\//,
+    /^\.claude-plugin\//,
+    /^server\.json$/,
+    /^telemetry\//,
+    /^action\//,
+    { test: (file) => file.startsWith("workflows/") || file.startsWith("docker/") },
+  ],
 };
 
 /** Which jobs the changed files need. Undefined files (unknown change) need every job. */

@@ -39,6 +39,8 @@ import { computeScore, countFindings } from "../findings/score.js";
 import { writeFindingsFile } from "../report/json.js";
 import { findProjectDir } from "../fix/prompt.js";
 import type { LoadedRun } from "../core/runs.js";
+import { isSandboxProvider, runSandboxTest, SANDBOX_PROVIDERS, validateSandboxTestPreflight } from "../sandbox/render.js";
+import { runSandboxHeadlessFixes } from "../sandbox/fix.js";
 
 /** How long one headless agent run may take before it is stopped. */
 const AGENT_TIMEOUT_MINUTES = 15;
@@ -175,6 +177,7 @@ export function buildProgram(): Command {
     .option("--timeout <seconds>", "stop the crawl after this many seconds; AI exploration stops at --ai-max-cost or its step, action, and token limits (lifted by --unlimited)", positiveInt, 300)
     .option("--viewport <name>", "viewports to test: both, desktop, or mobile. both runs a mobile subset after the desktop pass", "both")
     .option("--browser <name>", "browser engine: chromium, firefox, or webkit", "chromium")
+    .option("--sandbox <provider>", `run the test in an isolated cloud sandbox: ${SANDBOX_PROVIDERS.join(", ")}`)
     .option("--auth <file>", "Playwright storage state JSON file for an authenticated session")
     .option("--ai <provider>", "AI exploration provider: auto, anthropic, openai, or none. auto uses anthropic when ANTHROPIC_API_KEY (or Anthropic workload identity) is set, else openai when OPENAI_API_KEY (or OpenAI workload identity) is set", "auto")
     .option("--ai-model <id>", "exploring model that drives the browser (default: claude-haiku-5-5 for anthropic, gpt-6-luna for openai)")
@@ -215,6 +218,11 @@ export function buildProgram(): Command {
       }
       if (!isBrowserName(opts.browser)) {
         process.stderr.write(`--browser must be chromium, firefox, or webkit, not "${opts.browser}".\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.sandbox !== undefined && !isSandboxProvider(opts.sandbox)) {
+        process.stderr.write(`--sandbox must be ${orList(SANDBOX_PROVIDERS)}, not "${opts.sandbox}".\n`);
         process.exitCode = 2;
         return;
       }
@@ -264,9 +272,9 @@ export function buildProgram(): Command {
       let ignored: ReturnType<typeof loadIgnores>;
       let diff: DiffResolution | undefined;
       let brief: LoadedBrief | undefined;
+      const projectDir = findProjectDir();
       try {
         baseline = opts.baseline ? resolveBaseline(opts.baseline, opts.out) : undefined;
-        const projectDir = findProjectDir();
         ignored = loadIgnores(projectDir);
         if (opts.diff !== undefined) diff = resolveGitDiff(opts.diff, projectDir);
         if (opts.brief !== undefined) brief = loadProductBrief(opts.brief, projectDir);
@@ -282,6 +290,14 @@ export function buildProgram(): Command {
 
       let agent: RunOptions["agent"];
       const providerName = opts.ai === "auto" ? detectProvider() : opts.ai === "none" ? undefined : opts.ai;
+      if (opts.sandbox === "render") {
+        const sandboxProblem = validateSandboxTestPreflight({ targetUrl, headed: opts.headed }, providerName, process.env);
+        if (sandboxProblem) {
+          process.stderr.write(`${sandboxProblem}\n`);
+          process.exitCode = 2;
+          return;
+        }
+      }
       if (providerName) {
         try {
           const provider = createProvider(providerName, opts.aiModel);
@@ -386,7 +402,7 @@ export function buildProgram(): Command {
       process.on("SIGTERM", onInterrupt);
 
       const viewportLabel = opts.viewport === "both" ? "desktop 1440×900 + mobile 390×844" : opts.viewport === "mobile" ? "mobile 390×844" : "desktop 1440×900";
-      output.header(VERSION, targetUrl, `${viewportLabel}${agent ? `   AI  ${describeModels(agent)}` : ""}`, opts.browser);
+      output.header(VERSION, targetUrl, `${viewportLabel}${agent ? `   AI  ${describeModels(agent)}` : ""}${opts.sandbox ? `   Sandbox  ${opts.sandbox}` : ""}`, opts.browser);
       if (brief) {
         if (agent) {
           output.info(
@@ -411,6 +427,56 @@ export function buildProgram(): Command {
           const more = diff.routes.length > 10 ? `, and ${diff.routes.length - 10} more` : "";
           output.info(`Prioritizing ${plural(diff.routes.length, "changed route")} from git diff (${diff.source}): ${shown}${more}`);
         }
+      }
+      if (opts.sandbox === "render") {
+        process.off("SIGINT", onInterrupt);
+        process.off("SIGTERM", onInterrupt);
+        try {
+          const result = await runSandboxTest({
+            config,
+            projectDir,
+            output,
+            baseline,
+            ignored,
+            ai: providerName
+              ? {
+                  providerName,
+                  aiModel: opts.aiModel,
+                  aiReviewModel: opts.aiReviewModel,
+                  aiMaxCost: opts.aiMaxCost,
+                  unlimited: opts.unlimited,
+                }
+              : undefined,
+            onForcedExit: hooks ? () => hooks.teardownSync() : undefined,
+          });
+          output.summary(result.summary, result.findings, result.paths, result.baseline);
+          if (opts.json) {
+            process.stdout.write(`${readFileSync(path.join(result.dir, "findings.json"), "utf8")}`);
+          }
+          if (result.writesCount > 0) {
+            process.stderr.write(`${plural(result.writesCount, "state-changing request")}, data tagged ${runTag}: ${path.join(result.dir, "writes.json")}\n`);
+          }
+          await maybeSendTelemetry(result.summary, result.findings, agent ? { ran: true, mode: "standalone" } : { ran: false });
+        } catch (error) {
+          process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+          process.exitCode = 2;
+        } finally {
+          if (hooks) {
+            const onTeardownInterrupt = () => {
+              hooks.teardownSync();
+              process.exit(130);
+            };
+            process.on("SIGINT", onTeardownInterrupt);
+            process.on("SIGTERM", onTeardownInterrupt);
+            try {
+              await hooks.teardown();
+            } finally {
+              process.off("SIGINT", onTeardownInterrupt);
+              process.off("SIGTERM", onTeardownInterrupt);
+            }
+          }
+        }
+        return;
       }
       try {
         const result = await runTest(config, { output, signal: controller.signal, agent, baseline, ignored });
@@ -608,6 +674,8 @@ export function buildProgram(): Command {
     .option("--all", "hand over every confirmed finding in one prompt, highest severity first", false)
     .option("--agent <name>", `where the prompt goes: ${AGENTS.join(", ")}. Default: the agent this project used last, else ${orList(CLI_AGENTS)} when on the PATH, else copy`)
     .option("--headless", `fix each finding with no one at the keyboard: its own branch, the agent run headless, verify, and one pull request per verified fix (${orList(CLI_AGENTS)})`, false)
+    .option("--sandbox <provider>", `with --headless: run each finding's agent and verify in parallel isolated cloud sandboxes: ${SANDBOX_PROVIDERS.join(", ")}`)
+    .option("--start <command>", "with --headless --sandbox render: command to start the application inside each sandbox before verify")
     .option("--url <url>", "with --headless: the app verify replays against after each fix; defaults to the run's target")
     .option("--auth <file>", "with --headless: a Playwright storage state for verify, as for breakmyapp verify --auth")
     .option("--restart <command>", "with --headless: a command run before each verify, for an app that does not reload on its own")
@@ -624,8 +692,31 @@ export function buildProgram(): Command {
         process.exitCode = 2;
         return;
       }
+      if (opts.sandbox !== undefined && !isSandboxProvider(opts.sandbox)) {
+        process.stderr.write(`--sandbox must be ${orList(SANDBOX_PROVIDERS)}, not "${opts.sandbox}".\n`);
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.sandbox !== undefined && !opts.headless) {
+        process.stderr.write("--sandbox requires --headless.\n");
+        process.exitCode = 2;
+        return;
+      }
+      if (opts.start !== undefined && opts.sandbox !== "render") {
+        process.stderr.write("--start is used with --headless --sandbox render.\n");
+        process.exitCode = 2;
+        return;
+      }
       if (opts.headless) {
-        const chosen = opts.agent !== undefined ? (opts.agent as AgentTarget) : defaultHeadlessAgent(process.env, ctx.projectDir);
+        const defaultSandboxAgent =
+          opts.sandbox === "render"
+            ? process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.CLAUDE_CODE_OAUTH_TOKEN
+              ? ("claude" as AgentTarget)
+              : process.env.OPENAI_API_KEY || process.env.CODEX_API_KEY
+                ? ("codex" as AgentTarget)
+                : defaultHeadlessAgent(process.env, ctx.projectDir) ?? ("claude" as AgentTarget)
+            : defaultHeadlessAgent(process.env, ctx.projectDir);
+        const chosen = opts.agent !== undefined ? (opts.agent as AgentTarget) : defaultSandboxAgent;
         if (!chosen) {
           process.stderr.write(`No coding agent CLI (${orList(CLI_AGENTS.map((name) => `"${name}"`))}) is on the PATH. Install Claude Code, Codex, or Antigravity CLI, or pass ${orList(CLI_AGENTS.map((name) => `--agent ${name}`))}.\n`);
           process.exitCode = 2;
@@ -931,15 +1022,28 @@ async function headlessFix(findingId: string | undefined, opts: Record<string, u
   }
   rememberAgent(ctx.projectDir, agent);
   try {
-    const outcomes = await runHeadlessFixes(findings, ctx, {
-      agent,
-      timeoutMinutes: AGENT_TIMEOUT_MINUTES,
-      verify: { url: typeof opts.url === "string" ? opts.url : undefined, storageStatePath: typeof opts.auth === "string" ? opts.auth : undefined },
-      restart: typeof opts.restart === "string" ? opts.restart : undefined,
-      remote: "origin",
-      verifyFinding,
-      log: (message) => process.stderr.write(`${message}\n`),
-    });
+    const outcomes =
+      opts.sandbox === "render"
+        ? await runSandboxHeadlessFixes(findings, ctx, {
+            agent,
+            timeoutMinutes: AGENT_TIMEOUT_MINUTES,
+            verify: { url: typeof opts.url === "string" ? opts.url : undefined, storageStatePath: typeof opts.auth === "string" ? opts.auth : undefined },
+            start: typeof opts.start === "string" ? opts.start : undefined,
+            restart: typeof opts.restart === "string" ? opts.restart : undefined,
+            remote: "origin",
+            targetUrl: data.summary.target,
+            browser: findings[0]?.browser ?? "chromium",
+            log: (message) => process.stderr.write(`${message}\n`),
+          })
+        : await runHeadlessFixes(findings, ctx, {
+            agent,
+            timeoutMinutes: AGENT_TIMEOUT_MINUTES,
+            verify: { url: typeof opts.url === "string" ? opts.url : undefined, storageStatePath: typeof opts.auth === "string" ? opts.auth : undefined },
+            restart: typeof opts.restart === "string" ? opts.restart : undefined,
+            remote: "origin",
+            verifyFinding,
+            log: (message) => process.stderr.write(`${message}\n`),
+          });
     process.stderr.write("\n");
     for (const entry of outcomes) process.stdout.write(`${summaryLine(entry)}\n`);
     const fixed = outcomes.filter((entry) => entry.outcome.kind === "pull_request" || entry.outcome.kind === "pushed").length;
