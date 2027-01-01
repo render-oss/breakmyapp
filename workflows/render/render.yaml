@@ -1,0 +1,21 @@
+# Deploy the BreakMyApp multi-browser QA workflow on Render Workflows.
+# Create once from this Blueprint; trigger runs from GitHub Actions, deploy webhooks, or the Render SDK.
+services:
+  - type: workflow
+    name: breakmyapp-qa
+    runtime: node
+    region: oregon
+    rootDir: workflows/render
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: RENDER_API_KEY
+        sync: false
+      - key: RENDER_WORKSPACE_ID
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

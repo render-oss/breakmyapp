@@ -2,8 +2,8 @@
 
 ## Scope
 
-BreakMyApp runs on your machine against an application you name. It opens a
-browser, interacts with the application, and writes reports to a local
+BreakMyApp runs on your machine by default against an application you name. It
+opens a browser, interacts with the application, and writes reports to a local
 directory. It is not a security scanner and does not test for vulnerabilities.
 
 What it protects:
@@ -26,13 +26,20 @@ What it protects:
   non-financial record this run created (either listed in `writes.json` or in a
   row the run just added with its run tag), and writes to a remote origin or a
   remote API require an entry in `writeOrigins` in `breakmyapp.config.json`.
-- **Data.** Reports stay local. Authorization headers, cookies, bearer tokens, URL
-  credentials, and secret-bearing query parameters are redacted before anything
-  is written or sent to a model. Telemetry is opt-in and never includes the target
-  URL or finding content. Outside requests the target page itself makes, the only
-  other network connections are configured AI provider calls (and GitHub Actions
-  OIDC token exchange when configured) when AI exploration runs, and a first-run
-  Playwright browser download when the required browser binary is missing.
+- **Data.** By default, reports stay local. Authorization headers, cookies,
+  bearer tokens, URL credentials, and secret-bearing query parameters are
+  redacted before anything is written or sent to a model. Telemetry is opt-in
+  and never includes the target URL or finding content. Outside requests the
+  target page itself makes, the only other network connections are configured AI
+  provider calls (and GitHub Actions OIDC token exchange when configured) when
+  AI exploration runs, a first-run Playwright browser download when the required
+  browser binary is missing, and Render API / Render Sandboxes connections in
+  your own workspace when you opt into `--sandbox render` (which uploads run
+  config, `--brief` text, ignore entries, optional `--auth` or `--setup` storage
+  state, the `--baseline` run folder when passed, optional per-run AI
+  credentials, and for `fix --headless --sandbox render`, a single-commit `HEAD`
+  bundle plus `findings.json`, finding briefs, and per-finding `storageState`
+  files; see `docs/render.md`).
 - **Models.** In AI modes the model receives redacted, structured page summaries
   and can act only through the toolbox. It cannot run JavaScript or shell
   commands, leave the origin, or exceed the action budget.

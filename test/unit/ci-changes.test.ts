@@ -7,7 +7,7 @@ import { changedFiles, jobsFor } from "../../.github/scripts/changes.mjs";
 
 describe("CI change detection", () => {
   it("skips every job for docs, builder snapshots, the site, and GitHub templates", () => {
-    expect(jobsFor(["README.md", "CHANGELOG.md", "docs/architecture.md", "site/index.html", "benchmark/README.md", "benchmark/prompt-rich.md", "benchmark/apps/codex/app.json", "benchmark/apps-rich/codex/app.json", ".github/pull_request_template.md", ".github/workflows/bench-ai.yml", ".github/workflows/release.yml"])).toEqual({
+    expect(jobsFor(["README.md", "CHANGELOG.md", "docs/architecture.md", "docs/render.md", "workflows/render/README.md", "site/index.html", "benchmark/README.md", "benchmark/prompt-rich.md", "benchmark/apps/codex/app.json", "benchmark/apps-rich/codex/app.json", ".github/pull_request_template.md", ".github/workflows/bench-ai.yml", ".github/workflows/release.yml", ".github/workflows/sandbox-image.yml"])).toEqual({
       test: false,
       browser: false,
       bench: false,
@@ -29,10 +29,15 @@ describe("CI change detection", () => {
     for (const file of ["src/agent/pricing.ts", "src/fix/prompt.ts", "src/findings/redact.ts", "src/core/brief.ts", "src/explorer/diff.ts", "src/report/html.ts"]) {
       expect(jobsFor([file]), file).toEqual({ test: true, browser: false, bench: true });
     }
-    expect(jobsFor(["telemetry/server.mjs", "action/body.mjs", "plugins/codex/plugin.json", ".claude-plugin/marketplace.json", "server.json"])).toEqual({
+    expect(jobsFor(["telemetry/server.mjs", "action/body.mjs", "plugins/codex/plugin.json", ".claude-plugin/marketplace.json", "server.json", "workflows/render/src/index.ts", "docker/sandbox/Dockerfile"])).toEqual({
       test: true,
       browser: false,
       bench: false,
+    });
+    expect(jobsFor(["src/sandbox/render.ts"])).toEqual({
+      test: true,
+      browser: false,
+      bench: true,
     });
   });
 

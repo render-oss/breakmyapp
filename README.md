@@ -9,8 +9,10 @@ npx breakmyapp test http://localhost:3000
 BreakMyApp is an open-source browser QA tool by [Render](https://render.com).
 It opens your running web application in an isolated Chromium browser, explores
 it the way a careful tester would, reproduces every bug it finds in a fresh
-browser context, and prints each one the moment it is confirmed. No account, no
-API key, nothing leaves your machine.
+browser context, and prints each one the moment it is confirmed. By default, it
+runs locally with no account and no API key, and reports stay on your machine.
+Pass `--sandbox render` to run inside an isolated Render Sandbox in your
+workspace instead.
 
 ```
 BreakMyApp 0.6.9 · by Render
@@ -794,6 +796,29 @@ A ledger entry:
 `fixtures/writes` has a complete example: a small app with a seed endpoint,
 `setup.mjs`, and `teardown.mjs`.
 
+## Run on Render Sandboxes and Workflows
+
+BreakMyApp includes three native [Render](https://render.com) integrations (see
+[docs/render.md](docs/render.md) for the full guide):
+
+1. **Remote isolated runs (`--sandbox render`):** Run `npx breakmyapp test <url> --sandbox render --yes`
+   inside an ephemeral [Render Sandbox](https://render.com/docs/sandboxes) without downloading Playwright
+   browsers locally. The first run builds a secret-free warm snapshot (for example `bma-env-0-6-10-chromium`)
+   in your workspace's default sandbox group; later runs restore from that snapshot and download the full
+   report to `--out`.
+2. **Parallel Firecracker bug-fixing:** Run
+   `npx breakmyapp fix --all --headless --sandbox render --start "PORT=3000 npm start" --url http://127.0.0.1:3000`
+   to fix and verify every confirmed finding in parallel Render Sandboxes without touching your local
+   working tree. Branches are imported via `git bundle`; verified fixes are pushed and opened as pull
+   requests on your machine, while unverified fixes stay on local branches (zero git or GitHub credentials
+   enter any sandbox).
+3. **Durable multi-browser QA and official Sandbox image:** Deploy
+   [`workflows/render/render.yaml`](workflows/render/render.yaml) on
+   [Render Workflows](https://render.com/docs/workflows) to wait durably for Render Preview Environments
+   and fan out Chromium, Firefox, and WebKit passes in parallel, or import the official
+   `ghcr.io/render-oss/breakmyapp-sandbox` image (`docker/sandbox/Dockerfile`) into your Render Sandbox
+   group for cloud coding agents.
+
 ## Safety and scope
 
 - Only the exact origin you pass is tested. External links, embedded content,
@@ -829,11 +854,16 @@ A ledger entry:
 
 ## Privacy
 
-Reports, screenshots, traces, and findings stay on your machine. The CLI makes
-no network request except to the target you name, to Playwright's CDN when the
-requested browser binary is not installed yet, to the chosen provider with
-`--ai anthropic` or `--ai openai`, and to the telemetry endpoint if you opted
-in below.
+By default, reports, screenshots, traces, and findings stay on your machine.
+The CLI makes no network request except to the target you name, to Playwright's
+CDN when the requested browser binary is not installed yet, to the chosen
+provider with `--ai anthropic` or `--ai openai`, to Render Sandboxes in your
+own workspace when you pass `--sandbox render` (uploading run configuration,
+`--brief` text, ignore entries, optional `--auth` or `--setup` storage state,
+the `--baseline` folder when passed, optional per-run AI credentials, and for
+`fix --headless --sandbox render`, a single-commit `HEAD` bundle plus
+`findings.json`, finding briefs, and per-finding `storageState` files), and to
+the telemetry endpoint if you opted in below.
 
 Telemetry is off until you say yes. After the first run, once the report path
 has printed, the CLI asks one question. It never sends the target URL, finding
@@ -942,7 +972,7 @@ fixture first when a user reports noise.
 
 The repository structure follows `SPEC.md`: `src/cli`, `src/core`,
 `src/browser`, `src/explorer`, `src/detectors`, `src/findings`, `src/report`,
-`src/agent`, `src/fix`, `src/mcp`. The reporting layer consumes typed artifacts and does
+`src/agent`, `src/fix`, `src/mcp`, `src/sandbox`. The reporting layer consumes typed artifacts and does
 not import Playwright. The agent tests use a scripted provider and a scripted
 MCP client, so they need no API key.
 
