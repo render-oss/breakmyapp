@@ -1874,7 +1874,7 @@
     ],
     "firstSeen": "2026-12-01T06:23:19.778Z",
     "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
-    "lastSeen": "2026-12-01T06:23:19.778Z"
+    "lastSeen": "2027-01-02T06:13:19.530Z"
   },
   "agent:/api/projects:submitting create project navigates to raw api json instead of the dashboard": {
     "label": "real",
@@ -2280,5 +2280,50 @@
     "note": "A symptom of the planted bug stored-filter-crash: once bugbench.filter is \"archived\" in localStorage, loading /dashboard throws at VIEWS[saved].sortKey in dashboardPage() (views.mjs) before the #new-project submit listener attaches, so the form posts natively to /api/projects.",
     "lastSeen": "2026-12-31T06:15:32.792Z",
     "symptomOf": "stored-filter-crash"
+  },
+  "agent:/pricing:after switching to the free plan, the banner still says the free trial ends in <n> days": {
+    "label": "pending",
+    "title": "After switching to the Free plan, the banner still says the free trial ends in 12 days",
+    "route": "/pricing",
+    "status": "suspected",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2027-01-01T06:16:08.970Z",
+    "note": "",
+    "lastSeen": "2027-01-01T06:16:08.970Z"
+  },
+  "agent:/pricing:starting the team trial shows a plan-switch message instead of a trial confirmation": {
+    "label": "pending",
+    "title": "Starting the Team trial shows a plan-switch message instead of a trial confirmation",
+    "route": "/pricing",
+    "status": "suspected",
+    "builds": [
+      "clean"
+    ],
+    "passes": [
+      "openai"
+    ],
+    "firstSeen": "2027-01-02T06:13:19.530Z",
+    "note": "",
+    "lastSeen": "2027-01-02T06:13:19.530Z"
+  },
+  "agent:/api/projects:creating a project on /dashboard leaves the user on a raw json api page": {
+    "label": "pending",
+    "title": "Creating a project on /dashboard leaves the user on a raw JSON API page",
+    "route": "/api/projects",
+    "status": "confirmed",
+    "builds": [
+      "all"
+    ],
+    "passes": [
+      "anthropic"
+    ],
+    "firstSeen": "2027-01-02T06:13:23.319Z",
+    "note": "",
+    "lastSeen": "2027-01-02T06:13:23.319Z"
   }
 }
