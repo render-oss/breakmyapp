@@ -6,7 +6,7 @@ import { inScope, originOf, requestName } from "../core/scope.js";
 import { CONNECTION_ERROR, isConnectionError } from "../core/outage.js";
 import { CORS_BLOCKED_PATTERN, FIREFOX_CODES, WEBKIT_PATTERNS } from "../browser/engines.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
-import { COVERED_CONTROLS_SOURCE, detectResponsive } from "../detectors/responsive.js";
+import { detectResponsive, UNREACHABLE_CONTROLS_SOURCE, unreachableControls } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
 import { redactString } from "./redact.js";
 
@@ -347,7 +347,7 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const method = (assertion.method ?? "GET").toUpperCase();
       // With its host when it went to another origin than the page's, as the finding's title names it.
       const target = requestName(assertion.url ?? "", originOf(page.url()), pathOf);
-      if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
+      if (navigation?.error && !navigation.download && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const relevant = relevantRequests(assertion, capture.network, observation.baseline);
       const outcomes = relevant.map(outcomeOf);
       const shows = relevant.some((event) => requestShows(assertion, event, originOf(page.url())));
@@ -359,8 +359,7 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const wanted = assertion.value.toLowerCase();
       if (wanted.startsWith("covered:")) {
         const name = wanted.slice("covered:".length);
-        const hits = (await page.evaluate(`(${COVERED_CONTROLS_SOURCE})(${js(name)})`).catch(() => [])) as Array<{ name: string; coveredBy: string }>;
-        const match = hits[0];
+        const match = (await unreachableControls(page, name).catch(() => []))[0];
         return { shows: match !== undefined, observed: match ? `${match.coveredBy} receives the tap` : "the layout check passed" };
       }
       const candidates = await detectResponsive(page, page.url());
@@ -809,9 +808,9 @@ function layoutCheckCode(value: string): string[] {
   }
   if (check === "covered") {
     return [
-      `  const coveredControls = ${COVERED_CONTROLS_SOURCE.split("\n").join("\n  ")};`,
-      `  const covered = await page.evaluate(coveredControls, ${js(name.toLowerCase())});`,
-      `  expect(covered, "the control should not be covered").toEqual([]);`,
+      `  // Taps what covers a link to see whether it opens the link, with page loads and writes held back.`,
+      `  const unreachableControls = ${UNREACHABLE_CONTROLS_SOURCE.split("\n").join("\n  ")};`,
+      `  expect(await unreachableControls(page, ${js(name.toLowerCase())}), "the control should not be covered").toEqual([]);`,
     ];
   }
   return [

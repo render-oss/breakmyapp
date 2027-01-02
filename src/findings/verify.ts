@@ -248,7 +248,7 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
       }
       const stopped = blocked();
       if (stopped) return stopped;
-      if (result?.error && !loadErrors.has(result.error)) {
+      if (result?.error && !result.download && !loadErrors.has(result.error)) {
         return {
           status: "steps_failed",
           exitCode: 2,

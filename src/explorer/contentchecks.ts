@@ -208,6 +208,37 @@ export function rolledDateCandidate(input: { formLabel: string; pageUrl: string;
   };
 }
 
+/**
+ * Whether the application answered a form the browser posted with the form again, and did not keep
+ * what was typed: its answer still shows a typed value in its field, and a fresh load of the form's
+ * page does not. `typed` holds each named field and its value. A refused form comes back like this. So
+ * does one that saves each submit as a new record, so compare it with a submit of the valid values.
+ * Undefined when the form's page could not be read again.
+ */
+export async function formCameBack(page: Page, formUrl: string, typed: Array<{ name: string; value: string }>): Promise<boolean | undefined> {
+  const fieldValues = (html?: string) =>
+    page.evaluate((text) => {
+      const root = text === undefined ? document : new DOMParser().parseFromString(text, "text/html");
+      return Array.from(root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")).map((field) => ({ name: field.name, value: field.value }));
+    }, html);
+  const holds = (fields: Array<{ name: string; value: string }>, entry: { name: string; value: string }) =>
+    fields.some((field) => field.name === entry.name && field.value === entry.value);
+  try {
+    const answered = await fieldValues();
+    const shown = typed.filter((entry) => holds(answered, entry));
+    if (shown.length === 0) return false;
+    // Sent with the session's cookies but not by the page, whose security policy can forbid it.
+    const response = await page.request.get(formUrl, { headers: { accept: "text/html" } });
+    if (!response.ok()) return undefined;
+    const fresh = await fieldValues(await response.text());
+    // A page without the field, such as a sign-in page or one a script fills in, compares with nothing.
+    if (!shown.every((entry) => fresh.some((field) => field.name === entry.name))) return undefined;
+    return shown.some((entry) => !holds(fresh, entry));
+  } catch {
+    return undefined;
+  }
+}
+
 /** The text of the messages the page shows to refuse a form, as rejectionShown finds them. */
 export async function rejectionTexts(page: Page): Promise<string[]> {
   return page

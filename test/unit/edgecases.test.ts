@@ -18,6 +18,9 @@ describe("edge-case field kinds", () => {
     expect(fieldKind({ label: "Seats", type: "number" })).toBe("number");
     expect(fieldKind({ name: "name", label: "Display name", type: "text" })).toBe("text");
     expect(fieldKind({ label: "Notes", type: "textarea" })).toBe("text");
+    // A field that is about emails holds no address.
+    expect(fieldKind({ name: "email_subjects", label: "Email subjects", type: "textarea" })).toBe("text");
+    expect(fieldKind({ name: "notify_by_email", label: "Email me", type: "checkbox" })).toBe("other");
   });
 
   it("calls a field a date field exactly when the crawler does, and types the same impossible date", () => {

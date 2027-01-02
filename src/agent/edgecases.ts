@@ -1,12 +1,10 @@
-import { APOSTROPHE_LOCAL } from "../explorer/forms.js";
+import { APOSTROPHE_LOCAL, dateField, IMPOSSIBLE_DATE, isEmailField } from "../explorer/forms.js";
 
 /**
  * Edge-case values for the agent's fill_input tool. Each variant makes a concrete synthetic value
  * that carries the run tag where the application may store it, so the step that types it replays
  * and exports like any other fill.
  */
-
-import { dateField, IMPOSSIBLE_DATE } from "../explorer/forms.js";
 
 export const EDGE_VARIANTS = [
   "apostrophe",
@@ -49,7 +47,7 @@ const SUGGESTED = 2;
 export function fieldKind(field: { name?: string; label?: string; type?: string }): FieldKind {
   const type = (field.type ?? "text").toLowerCase();
   const words = `${field.name ?? ""} ${field.label ?? ""}`.toLowerCase();
-  if (type === "email" || /mail/.test(words)) return "email";
+  if (isEmailField(field)) return "email";
   if (["password", "file", "checkbox", "radio", "select", "hidden", "color", "range", "tel", "url", "time", "month", "week", "search"].includes(type)) return "other";
   if (dateField(field)) return "date";
   if (type === "number" || /\b(amount|qty|quantity|count|price|age|total|budget|limit)\b/.test(words)) return "number";

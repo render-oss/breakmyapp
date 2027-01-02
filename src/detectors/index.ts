@@ -12,7 +12,8 @@ export type DetectContext =
   | { kind: "select"; label: string; option: string }
   /** A hover, key, scroll, drag, upload, or dialog answer. `submitted` marks a synthetic field submission (such as Enter in a standalone input). */
   | { kind: "input"; action: string; submitted?: boolean }
-  | { kind: "submit"; formLabel: string; variant: string; variantName: string; formIndex: number };
+  /** `refused` marks values the application refused with HTTP 200 and the form again. */
+  | { kind: "submit"; formLabel: string; variant: string; variantName: string; formIndex: number; refused?: boolean };
 
 export interface DetectInput {
   capture: Capture;
@@ -385,6 +386,8 @@ export function landingDocument(capture: Capture, pageUrl: string): NetworkEvent
 function navigationCandidates(input: DetectInput): Candidate[] {
   const { pageUrl, origin, steps, context, navigation, isLanding, capture } = input;
   const route = routePattern(pageUrl);
+  // A link to a file works when the browser saves the file. The address of the application itself must be a page.
+  if (navigation?.download && !isLanding) return [];
   if (navigation?.error) {
     const loop = navigation.error.includes("TOO_MANY_REDIRECTS");
     return [
@@ -518,7 +521,7 @@ function failedRequests(
 
 function formCandidates(input: DetectInput): Candidate[] {
   const { context, capture, origin, pageUrl, steps } = input;
-  if (context.kind !== "submit" || context.variantName !== "invalid-email") return [];
+  if (context.kind !== "submit" || context.variantName !== "invalid-email" || context.refused) return [];
   // GraphQL answers validation errors with HTTP 200, so HTTP status alone proves acceptance only for non-GraphQL writes.
   const accepted = submitWrites(capture, origin, { withDelete: true }).find(
     (event) => event.status !== undefined && event.status < 400 && !event.graphql && event.sentInvalidEmail !== false,

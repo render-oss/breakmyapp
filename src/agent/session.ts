@@ -1306,7 +1306,7 @@ export class AgentSession {
       data: {
         url: redactString(this.ctx.page.url()),
         status: nav.status,
-        error: nav.error,
+        error: nav.download ? "The address is a file to download, not a page." : nav.error,
         title,
         ...(nav.error ? {} : { text: redactString(await this.readableText(PAGE_EXCERPT_CHARS)) }),
         ...(echoes.length ? { shown_again: echoes } : {}),

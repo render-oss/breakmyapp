@@ -1,4 +1,4 @@
-import type { Locator as PwLocator, Page } from "playwright";
+import type { Download, Locator as PwLocator, Page } from "playwright";
 import type { BrowserAction, Locator } from "../core/types.js";
 import type { SessionContext } from "./session.js";
 import { canonicalUrl, isNavigationHref, routeHash, sameDocument, sameRoute } from "../core/scope.js";
@@ -17,6 +17,8 @@ export interface NavigationResult {
   status?: number;
   finalUrl: string;
   error?: string;
+  /** The address answered with a file, which the browser saves. No page loads, so `error` is set too. */
+  download?: true;
   loadMs: number;
 }
 
@@ -188,6 +190,11 @@ async function addressToOpen(page: Page, action: BrowserAction): Promise<string>
 
 export async function navigate(ctx: SessionContext, url: string): Promise<NavigationResult> {
   const started = Date.now();
+  let file: Download | undefined;
+  const onDownload = (download: Download) => {
+    file = download;
+  };
+  ctx.page.on("download", onDownload);
   try {
     // Going to a hash route of the document already open changes the view and loads nothing, so
     // what an earlier visit left open would stay. Load it again, as a first visit does.
@@ -202,11 +209,19 @@ export async function navigate(ctx: SessionContext, url: string): Promise<Naviga
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    // A load that turns into a download fails. Chromium and WebKit report the file just after that:
+    // it is here once the page has answered one call.
+    await ctx.page.evaluate(() => undefined).catch(() => undefined);
+    // An error answer sent as a file is still an error.
+    const saved = file !== undefined && (ctx.documentStatus(file.url()) ?? 200) < 400;
     return {
       finalUrl: ctx.page.url(),
       error: netErrorCode(message) ?? message.split("\n")[0],
+      ...(saved ? { download: true as const } : {}),
       loadMs: Date.now() - started,
     };
+  } finally {
+    ctx.page.off("download", onDownload);
   }
 }
 

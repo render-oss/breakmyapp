@@ -2,9 +2,9 @@ import path from "node:path";
 import type { Request } from "playwright";
 import { fromForeignFrame, type BrowserSession, type SessionContext, type StorageSnapshot } from "../browser/session.js";
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
-import { detect, failedApiCall, isAppRequest, isServerFailure, refusesInput, type DetectContext } from "../detectors/index.js";
+import { detect, failedApiCall, isAppRequest, isServerFailure, rateLimited, refusesInput, type DetectContext } from "../detectors/index.js";
 import { plural } from "../core/output.js";
-import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routePath, routePattern } from "../core/scope.js";
+import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routePath, routePattern, sameRoute } from "../core/scope.js";
 import { isGraphQLRead } from "../core/graphql.js";
 import { isConnectRead, isEngineIoControlPost } from "../core/rpc.js";
 import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
@@ -18,7 +18,7 @@ import { discover, listedAs } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
 import { responsiveVerifier } from "./mobile.js";
 import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, syntheticValue, VARIANTS, type FormVariant } from "./forms.js";
-import { brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
+import { brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, formCameBack, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, hasSignInForm, isSafeForm, isSafeToClick, isSafeToFollow, priorityOf, unsafeFormMessage } from "./priority.js";
 import { classifyChangedRoute } from "./diff.js";
 import { loginCommandHint } from "../core/auth.js";
@@ -147,6 +147,25 @@ const MAX_BROKEN_TEXT_PER_PAGE = 3;
 /** Text that names a PNG file, to read the message an upload of one gets. */
 const NAMES_PNG = "\\b[Pp][Nn][Gg]\\b";
 
+/**
+ * Where a link of a page goes when the page loads again. The same address when the page still has it,
+ * or has no such link any more. Otherwise the address of the link with the same text, route, and
+ * query names, and the fewest other values: the same link, with an address made for this load.
+ */
+async function linkNow(ctx: SessionContext, config: TestConfig, source: string, url: string, text: string): Promise<string> {
+  const loaded = await navigate(ctx, source);
+  if (loaded.error) return url;
+  const { links, linkText } = await discover(ctx.page, config.origin);
+  if (links.includes(url)) return url;
+  const params = (address: string) => [...new URL(address).searchParams];
+  const names = (address: string) => params(address).map(([name]) => name).join("&");
+  const changed = (address: string) => params(address).filter(([, value], index) => value !== params(url)[index]?.[1]).length;
+  const same = links.filter(
+    (link) => (linkText.get(link) ?? "") === text && isSafeToFollow(link, text, config.allowWrites) && sameRoute(link, url) && names(link) === names(url),
+  );
+  return same.sort((a, b) => changed(a) - changed(b))[0] ?? url;
+}
+
 export async function explore(session: BrowserSession, config: TestConfig, artifactDir: string, hooks: ExploreHooks): Promise<ExploreResult> {
   const pages: PageRecord[] = [];
   const visited = new Set<string>();
@@ -237,7 +256,25 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
 
       if (ctx.page.isClosed()) ctx = await newContext();
       ctx.resetCapture();
-      const nav = await navigate(ctx, item.url);
+      let nav = await navigate(ctx, item.url);
+      if (nav.download && item.depth > 0) {
+        hooks.log(`skipped ${routePath(item.url)}: it is a file to download`);
+        continue;
+      }
+      // The link was read when its page loaded, and can be good for that load only: one signed for a
+      // session that the crawl has since renewed is refused. Go back and follow the link as it is now.
+      if (item.source && nav.status !== undefined && nav.status >= 400 && nav.status < 500 && !rateLimited(nav)) {
+        const now = await linkNow(ctx, config, item.source, item.url, item.linkText ?? "");
+        if (now !== item.url) {
+          hooks.log(`${routePath(item.url)} answered ${nav.status}: its link on ${routePath(item.source)} now goes to ${routePath(now)}`);
+          if (visited.has(now)) continue;
+          visited.add(now);
+          item.url = now;
+        }
+        // Also drops what the link's own page had blocked as it loaded: that is not about this page.
+        ctx.flushCapture();
+        nav = await navigate(ctx, item.url);
+      }
       const capture = ctx.flushCapture();
       // A page that writes as it loads, as an analytics call or a read sent as a POST does: the write
       // was blocked, so the page is not what the application shows, and neither its load nor its controls test anything.
@@ -775,6 +812,28 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         if (!hadAccount) input.onSignedIn?.();
       }
     };
+    /** Whether the form came back after the submit of the valid values. */
+    let validCameBack: boolean | undefined;
+    /**
+     * Whether the application answered the submit with the form again and did not keep its values. Only
+     * an application that answers the browser's own POST with a page, not with a redirect, leaves this
+     * open: a redirect or a script's request says it in the status.
+     */
+    const cameBack = async (capture: Capture, fills: BrowserAction[]): Promise<boolean | undefined> => {
+      if (!submitWrites(capture, config.origin).some((event) => event.resourceType === "document" && event.status !== undefined && event.status < 300)) return false;
+      const typed = fills.flatMap((fill) => {
+        const name = form.fields.find((field) => field.locator === fill.locator)?.name;
+        return fill.kind === "fill" && name && fill.value ? [{ name, value: fill.value }] : [];
+      });
+      const back = await formCameBack(ctx.page, pageUrl, typed);
+      if (back === undefined) input.log(`could not read ${routePath(pageUrl)} again, so HTTP 200 counts as the ${formLabel(form, pageUrl)} accepting its values`);
+      return back;
+    };
+    /**
+     * Whether the application refused these values with HTTP 200 and the form again. The valid values
+     * are the control: a form that comes back for them too says nothing by coming back.
+     */
+    const refusedWithForm = async (capture: Capture, fills: BrowserAction[]) => validCameBack === false && (await cameBack(capture, fills)) === true;
     /**
      * Load the page again, fill the form with `fills`, submit it, and wait for the application's
      * answer: a response to every request the submit sent to the application, including one the page
@@ -842,7 +901,7 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
         ...submitWrites(capture, config.origin),
         ...pending.map((request) => ({ method: request.method(), url: request.url(), resourceType: request.resourceType() })),
       ];
-      const accepted = unansweredWrites === 0 && submitAccepted(capture, config.origin);
+      const accepted = unansweredWrites === 0 && submitAccepted(capture, config.origin) && !(await refusedWithForm(capture, fills));
       await recordSignup([...navigateSteps(pageUrl), ...steps], accepted, before);
       const stayed = canonicalUrl(ctx.page.url()) === pageUrl;
       return {
@@ -991,11 +1050,14 @@ export async function interactWithPage(input: PageInteraction): Promise<string |
       }
       submitted = true;
       const writes = submitWrites(submitCapture, config.origin);
-      const accepted = submitAccepted(submitCapture, config.origin);
+      const answeredOk = submitAccepted(submitCapture, config.origin);
+      if (variant.name === "valid" && answeredOk) validCameBack = await cameBack(submitCapture, fills);
+      const refused = variant.name !== "valid" && answeredOk && (await refusedWithForm(submitCapture, fills));
+      const accepted = answeredOk && !refused;
       const unreadSave = writes.length > 0 && writes.every((event) => isUnreadApiCall(event, config.origin));
       submits.push({ steps, accepted });
       await recordSignup(steps, accepted, before);
-      const submitContext: DetectContext = { kind: "submit", formLabel: formLabel(form, pageUrl), variant: variant.label, variantName: variant.name, formIndex: form.index };
+      const submitContext: DetectContext = { kind: "submit", formLabel: formLabel(form, pageUrl), variant: variant.label, variantName: variant.name, formIndex: form.index, refused };
       await report(
         detect({ capture: submitCapture, pageUrl, origin: config.origin, steps, context: submitContext, isLanding: false, ignore: config.ignore }),
         submitContext,
