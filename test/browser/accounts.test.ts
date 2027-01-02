@@ -135,8 +135,7 @@ describe("findings seen while signed in to an account the run created", () => {
     fixture = await startFixture("accounts", PORT);
 
     // The crawler signs up with the signup form, then explores what the account can reach.
-    // The time cap is lifted: a slow machine must still reach the project pages, which come last.
-    crawl = await runAgainst(fixture.url, { timeoutMs: 600_000 });
+    crawl = await runAgainst(fixture.url);
 
     // The agent signs up, creates a project, and loads Settings, where the sidebar counts no projects.
     // It proposes the bug with every step of its session, as the agent of the first AI pass did.

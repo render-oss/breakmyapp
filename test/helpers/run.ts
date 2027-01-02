@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { createOutput } from "../../src/core/output.js";
+import { NO_LIMIT } from "../../src/core/scope.js";
 import { runTest, type RunResult } from "../../src/core/run.js";
 import type { BrowserName, TestConfig } from "../../src/core/types.js";
 import type { AgentLoopOptions } from "../../src/agent/loop.js";
@@ -32,7 +33,8 @@ export async function runAgainst(
     maxPages: 25,
     maxActions: 100,
     maxDepth: 4,
-    timeoutMs: 120_000,
+    // Vitest's own timeouts bound a run. With a limit here, a slow machine leaves the last findings without a replay.
+    timeoutMs: NO_LIMIT,
     viewport: "desktop",
     outDir,
     headed: false,
