@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="light" x2="0" y2="1"><stop stop-color="#0d0d0d" stop-opacity="0"/><stop offset=".22" stop-color="#0b3444"/><stop offset=".42" stop-color="#1d7391"/><stop offset=".6" stop-color="#a2e4f4"/><stop offset=".68" stop-color="#e9fbff"/><stop offset=".78" stop-color="#5fb4cd"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+    <linearGradient id="bug" x2="0" y2="1"><stop stop-color="#0d0d0d" stop-opacity="0"/><stop offset=".22" stop-color="#4a1116"/><stop offset=".45" stop-color="#c4232f"/><stop offset=".62" stop-color="#ff553d"/><stop offset=".7" stop-color="#ffd9cf"/><stop offset=".8" stop-color="#c4232f"/><stop offset="1" stop-color="#0d0d0d"/></linearGradient>
+    <linearGradient id="edge"><stop stop-color="#0d0d0d" stop-opacity=".5"/><stop offset=".7" stop-color="#0d0d0d" stop-opacity="0"/></linearGradient>
+    <pattern id="flutes" width="40" height="900" patternUnits="userSpaceOnUse"><rect width="40" height="900" fill="url(#edge)"/></pattern>
+  </defs>
+  <rect x="0" y="125" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="40" y="145" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="80" y="160" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="120" y="167" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="160" y="166" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="200" y="156" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="240" y="139" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="280" y="118" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="320" y="96" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="360" y="75" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="400" y="59" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="440" y="48" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="480" y="42" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="520" y="41" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="560" y="41" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="600" y="41" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="640" y="39" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="680" y="34" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="720" y="25" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="760" y="13" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="800" y="2" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="840" y="-7" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="880" y="-10" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="920" y="-7" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="960" y="5" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1000" y="23" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1040" y="48" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1080" y="75" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1120" y="101" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1160" y="123" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1200" y="138" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1240" y="146" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1280" y="147" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1320" y="141" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1360" y="132" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1400" y="121" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1440" y="112" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1480" y="-45" width="40" height="860" fill="url(#bug)"/>
+  <rect x="1520" y="102" width="40.5" height="860" fill="url(#light)"/>
+  <rect x="1560" y="103" width="40.5" height="860" fill="url(#light)"/>
+  <rect width="1600" height="900" fill="url(#flutes)"/>
+</svg>
