@@ -248,7 +248,9 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
       }
       const stopped = blocked();
       if (stopped) return stopped;
-      if (result?.error && !loadErrors.has(result.error)) {
+      // A file, or an error sent as one, answers a check on its own address. For any other check, no page means no answer.
+      const answered = (result?.download || result?.status !== undefined) && httpChecks.some((item) => item.url && step.url && sameOriginRoute(item.url, step.url));
+      if (result?.error && !answered && !loadErrors.has(result.error)) {
         return {
           status: "steps_failed",
           exitCode: 2,
@@ -275,13 +277,14 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
     // nothing sent there would otherwise read as fixed.
     const moved = movedRequest(check(), capture.network, to);
     const checked = moved ? retargetAssertion(check(), moved.from, moved.to) : check();
-    const { shows, observed } = await inspect(checked, { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
+    const { shows, observed, unknown } = await inspect(checked, { capture, navigation, page: ctx.page, steps: values.steps(recorded), baseline });
     // A write blocked while the check was read: the page it read may be the block's doing.
     const whileReading = blocked();
     if (whileReading) return whileReading;
     // What the page held, in the recorded values: the reader compares it with the check.
     const where = moved ? ` This build sent the request to ${new URL(moved.to).host} instead of ${new URL(moved.from).host}, and the check ran on it.` : "";
     const seen = `${observed.length ? ` Seen: ${values.recorded(observed).join("; ")}.` : ""}${where}`;
+    if (unknown) return { status: "steps_failed", exitCode: 2, message: `${finding.id} cannot be checked, so whether the bug is fixed is unknown.${seen}` };
     // A request to another origin whose answer the browser kept from the page, as CORS does: its status is
     // unknown, so neither "fixed" nor "still shows" would be true.
     const unread = shows ? undefined : unreadRequest(checked, capture.network, to, baseline);

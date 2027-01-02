@@ -72,6 +72,18 @@ describe("healthy fixture", () => {
     expect(html).toContain('<h2 id="checks">Checks</h2>');
   });
 
+  // A file to download, a text area about emails, a link signed for one page load, a card whose
+  // drag grip opens its link, and a form that answers a refused address with HTTP 200: each was once confirmed as a bug on an application that works.
+  it("finds nothing wrong with files, signed links, email settings, drag grips, and a form that comes back", async () => {
+    const workspace = await runAgainst(new URL("/workspace", fixture.url).toString(), { viewport: "both", verbose: true });
+    expect(workspace.findings.map((finding) => finding.title)).toEqual([]);
+    // The signed link was followed with the address it has after the save, so its page was tested.
+    const activity = workspace.pages.filter((page) => page.route === "/workspace/activity");
+    expect(activity.map((page) => page.status)).toContain(200);
+    // The file is not a page.
+    expect(workspace.pages.map((page) => page.route)).not.toContain("/workspace/members.csv");
+  });
+
   it("treats immediate single-click deletion of a created note without a confirm prompt as healthy", async () => {
     // Also verify a note title with </script> and HTML syntax escapes cleanly on /notes and /notes/:id.
     const special = await fetch(new URL("/api/notes", fixture.url), {

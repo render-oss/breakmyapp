@@ -62,7 +62,7 @@ export async function runTest(input: TestConfig, options: RunOptions): Promise<R
       signups: recorder.signups,
       coverage: recorder.coverage,
       onAccessibility: (violations) => recorder.addAccessibility(violations),
-      onAccessibilityError: (message) => output.warn(message),
+      onWarn: (message) => output.warn(message),
       onAuthWarning: (message) => output.warn(message),
       shouldStop: () => recorder.shouldStop(),
       log: (message) => {

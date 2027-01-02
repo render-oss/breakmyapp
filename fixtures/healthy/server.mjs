@@ -1,5 +1,6 @@
 // A small application with working routes, forms, and interactions.
 // BreakMyApp must report zero confirmed functional findings against it.
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
 const port = Number(process.env.PORT ?? 4311);
@@ -13,6 +14,10 @@ const settings = { display: "Ada", tz: "UTC" };
 // Notes created during the run, removed immediately on "Delete note" without a confirm dialog.
 const createdNotes = [];
 let nextNoteId = 1;
+// The workspace's settings, and the key that signs its links. Saving the settings renews the key, as
+// saving a profile renews the session in many applications: the links of a page loaded before are refused.
+const workspace = { name: "Lumen", subjects: "Weekly notes", sender: "notes@example.com" };
+let linkKey = randomUUID();
 const zones = () => ["UTC", "Europe/Berlin"].map((zone) => `<option value="${zone}"${zone === settings.tz ? " selected" : ""}>${zone}</option>`).join("");
 
 /** A page that reads the team with one GraphQL POST, sent with this body, as it loads. */
@@ -348,12 +353,30 @@ document.getElementById("list-btn").addEventListener("click", () => {
 </div>
 <script>document.getElementById("welcome-skip").addEventListener("click", function () { document.getElementById("welcome-backdrop").style.display = "none"; });</script>`,
     ),
+  // Five things that work and can look broken: a link to a file, which the browser saves rather than
+  // shows; a text area whose label names emails but holds no address; a signed link that is good only
+  // for the page that shows it; cards whose drag grip covers the link and opens it when tapped; and a
+  // form with no script, which answers a refused address with HTTP 200, the same form, and a message.
+  "/workspace": (sender = workspace.sender, problem = "") =>
+    bare(
+      "en",
+      "Workspace",
+      `<h1>Workspace</h1><p><a href="/workspace/members.csv">Member list</a></p><p><a href="/workspace/activity?key=${linkKey}">Recent activity</a></p>
+<form id="workspace" method="post" action="/api/workspace">
+<label for="workspace-name">Workspace name</label><input id="workspace-name" name="name" type="text" value="${attr(workspace.name)}" required>
+<label for="email-subjects">Email subjects to suggest</label><textarea id="email-subjects" name="email_subjects">${attr(workspace.subjects)}</textarea>
+<button type="submit">Save workspace</button></form><p id="workspace-result"></p>${formScript("workspace", "workspace-result", "Saved.", "Could not save.")}
+<form id="sender" method="post" action="/workspace"><label for="sender-email">Email sender address</label><input id="sender-email" name="sender" type="text" value="${attr(sender)}">${problem && `<ul class="form-errors"><li>${problem}</li></ul>`}<button type="submit">Save sender</button></form>
+<ul style="list-style:none;padding:0"><li class="card" style="position:relative;padding:16px;border:1px solid #ddd"><a href="/workspace/launch">Plan the launch</a><span class="grip" style="position:absolute;inset:0"></span></li><li class="card" style="position:relative;padding:16px;border:1px solid #ddd"><a href="/workspace/launch?card=2">Send the newsletter</a><span class="grip" style="position:absolute;inset:0"></span></li></ul>
+<script>document.querySelectorAll('.grip').forEach((grip) => grip.addEventListener('click', function () { location.href = this.closest('.card').querySelector('a').href; }));</script>`,
+    ),
+  "/workspace/launch": () => bare("en", "Plan the launch", `<h1>Plan the launch</h1><p>Due next week.</p>`),
   // A form with no script: the browser posts it, and the answer to that POST is the page it shows.
   // /subscribe answers only POST, as such a form's address often does.
   "/about": () =>
     layout(
       "About",
-      `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a> <a href="/team">Team</a> <a href="/roster">Roster</a> <a href="/chat">Chat</a></p>
+      `<h1>About</h1><p>Lumen Notes is a demo application used to test BreakMyApp for false positives.</p><p><a href="/">Back home</a> <a href="/team">Team</a> <a href="/workspace">Workspace</a> <a href="/roster">Roster</a> <a href="/chat">Chat</a></p>
 <form method="post" action="/subscribe"><label for="newsletter">Email for the newsletter</label><input id="newsletter" name="email" type="email" required>
 <button type="submit">Subscribe</button></form>
 <div style="height:470px" aria-hidden="true"></div>
@@ -390,6 +413,15 @@ const server = createServer(async (request, response) => {
       // A vendor script that loads fine but logs an error, like Segment does when its settings request fails.
       return send(200, "console.error('Internal Server Error');", "text/javascript");
     }
+    if (url.pathname === "/workspace/members.csv") {
+      response.writeHead(200, { "content-type": "text/csv", "content-disposition": "attachment; filename=members.csv" });
+      return response.end("name\nAda\n");
+    }
+    if (url.pathname === "/workspace/activity") {
+      return url.searchParams.get("key") === linkKey
+        ? send(200, bare("en", "Recent activity", "<h1>Recent activity</h1><p>Ada saved the workspace.</p>"))
+        : send(403, bare("en", "Link expired", "<h1>Link expired</h1><p>Open it again from the workspace.</p>"));
+    }
     const page = pages[url.pathname];
     if (page) return send(200, page());
     const noteMatch = url.pathname.match(/^\/notes\/(\d+)$/);
@@ -410,6 +442,13 @@ const server = createServer(async (request, response) => {
   }
   if (request.method === "POST") {
     const raw = await readBody(request);
+    if (url.pathname === "/workspace") {
+      const sender = new URLSearchParams(raw).get("sender") ?? "";
+      if (!emailAddress(sender)) return send(200, pages["/workspace"](sender, "Email address invalid"));
+      workspace.sender = sender;
+      response.writeHead(303, { location: "/workspace" });
+      return response.end();
+    }
     if (url.pathname === "/subscribe") {
       const email = new URLSearchParams(raw).get("email");
       return emailOk(email)
@@ -460,6 +499,11 @@ const server = createServer(async (request, response) => {
         if (!body.display) return json(400, { error: "Display name is required." });
         settings.display = String(body.display);
         if (["UTC", "Europe/Berlin"].includes(body.tz)) settings.tz = body.tz;
+        return json(200, { ok: true });
+      case "/api/workspace":
+        if (!body.name) return json(400, { error: "Workspace name is required." });
+        Object.assign(workspace, { name: String(body.name), subjects: String(body.email_subjects ?? "") });
+        linkKey = randomUUID();
         return json(200, { ok: true });
       case "/api/notes": {
         const title = String(body.title ?? "").trim();

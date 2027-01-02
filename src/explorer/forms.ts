@@ -24,8 +24,14 @@ export function dateField(field: { name?: string; label?: string; type?: string 
 /** A date field that takes typed text, so it can hold a day that does not exist. */
 export const isDateTextField = (field: FormField): boolean => dateField(field) === "text";
 
-export function isEmailField(field: FormField): boolean {
-  return field.type === "email" || /mail/i.test(`${field.name} ${field.label}`);
+/**
+ * Whether a field holds an email address: an email input, or a plain text input whose name or label
+ * names one. A text area, a checkbox, or a list that mentions email holds something else. The one rule
+ * for the crawler and the agent.
+ */
+export function isEmailField(field: { name?: string; label?: string; type?: string }): boolean {
+  const type = (field.type || "text").toLowerCase();
+  return type === "email" || (type === "text" && /mail/i.test(`${field.name ?? ""} ${field.label ?? ""}`));
 }
 
 /** A plain text input that asks for a username handle, which most applications require without spaces. */
@@ -89,7 +95,7 @@ export function syntheticValue(field: Pick<FormField, "name" | "label" | "type" 
       return "test";
     default: {
       const name = `${field.name} ${field.label}`.toLowerCase();
-      if (/mail/.test(name)) return taggedEmail("qa.tester", tag);
+      if (isEmailField(field)) return taggedEmail("qa.tester", tag);
       if (/pass/.test(name)) return "Passw0rd!Test";
       if (/phone|tel/.test(name)) return "+1 555 010 0100";
       if (dateField(field) === "text") return "2026-01-15";

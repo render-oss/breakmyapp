@@ -1,10 +1,10 @@
-import type { Locator as PwLocator, Page } from "playwright";
+import type { Locator as PwLocator, Page, Response } from "playwright";
 import type { BrowserAction, Locator } from "../core/types.js";
 import type { SessionContext } from "./session.js";
 import { canonicalUrl, isNavigationHref, routeHash, sameDocument, sameRoute } from "../core/scope.js";
 import { inspectSubmissionTarget, listedAs, type EffectiveSubmission } from "../explorer/discover.js";
 import { unsafeFormMessage } from "../explorer/priority.js";
-import { netErrorCode } from "./engines.js";
+import { DOWNLOAD_STARTED, netErrorCode } from "./engines.js";
 import { isUploadKind, syntheticFile } from "./files.js";
 
 /** The actions that move the pointer, press a key, or set a file, rather than click or fill. */
@@ -17,6 +17,8 @@ export interface NavigationResult {
   status?: number;
   finalUrl: string;
   error?: string;
+  /** The address answered with a file, which the browser saves. No page loads, so `error` is set too. */
+  download?: true;
   loadMs: number;
 }
 
@@ -186,8 +188,18 @@ async function addressToOpen(page: Page, action: BrowserAction): Promise<string>
   }
 }
 
+/** The statuses that send a load on to another address. */
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+
 export async function navigate(ctx: SessionContext, url: string): Promise<NavigationResult> {
   const started = Date.now();
+  const answers = (response: Response) =>
+    response.request().isNavigationRequest() && response.frame() === ctx.page.mainFrame() && !REDIRECTS.has(response.status());
+  let answered: number | undefined;
+  const onResponse = (response: Response) => {
+    if (answers(response)) answered = response.status();
+  };
+  ctx.page.on("response", onResponse);
   try {
     // Going to a hash route of the document already open changes the view and loads nothing, so
     // what an earlier visit left open would stay. Load it again, as a first visit does.
@@ -202,11 +214,20 @@ export async function navigate(ctx: SessionContext, url: string): Promise<Naviga
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    const file = message.includes(DOWNLOAD_STARTED);
+    // A file came in an answer, but WebKit can report the answer after the load has failed.
+    if (file && answered === undefined) answered = await ctx.page.waitForResponse(answers).then((response) => response.status(), () => undefined);
+    // An error answer sent as a file is still an error, and its status says which.
+    const refused = answered !== undefined && answered >= 400;
     return {
+      ...(refused ? { status: answered } : {}),
       finalUrl: ctx.page.url(),
       error: netErrorCode(message) ?? message.split("\n")[0],
+      ...(file && !refused ? { download: true as const } : {}),
       loadMs: Date.now() - started,
     };
+  } finally {
+    ctx.page.off("response", onResponse);
   }
 }
 

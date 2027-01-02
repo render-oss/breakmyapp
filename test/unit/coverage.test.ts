@@ -74,11 +74,11 @@ describe("check coverage", () => {
     };
     const file = { summary, findings: [], pages: [], accessibility: [] };
     const html = renderHtml(file, { footer: false });
-    expect(html).toContain("1 of the crawler's 11 page checks ran. Not run: Enter check (tried no form that adds a row, shown as the page loads), ");
+    expect(html).toContain("1 of the crawler's 12 page checks ran. Not run: Enter check (tried no form that adds a row, shown as the page loads), ");
     expect(html).toContain("delete check (needs --allow-deletes)");
-    expect(html).toContain("10 of the crawler's page checks did not run");
+    expect(html).toContain("11 of the crawler's page checks did not run");
     const body = commentBody(file, {});
-    expect(body).toContain("1 of the crawler's 11 page checks ran. Not run: Enter check, delete check, delete pass,");
+    expect(body).toContain("1 of the crawler's 12 page checks ran. Not run: Enter check, delete check, delete pass,");
     // A findings.json from before the field says nothing about checks, rather than that none ran.
     expect(commentBody({ ...file, summary: { ...summary, checks: undefined } }, {})).not.toContain("page checks");
   });

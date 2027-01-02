@@ -35,7 +35,7 @@ Target  http://127.0.0.1:4318/   Browser  Chromium   Viewport  desktop 1440×900
 
 Results   12 pages  ·  71 interactions  ·  1m 39s
   1 critical  ·  10 high  ·  5 medium  ·  2 low  ·  0 suspected
-Checks    1 of the crawler's 11 page checks ran
+Checks    2 of the crawler's 12 page checks ran
 Not run   Enter check (tried no form that adds a row, shown as the page loads), delete check (needs --allow-deletes), …
 Not checked: 1 call to another origin got no answer the page could read, as when CORS blocks it, so its status is unknown (GET 127.0.0.1:5318/badge).
 

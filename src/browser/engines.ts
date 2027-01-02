@@ -32,6 +32,12 @@ export function playwrightCliPath(): string {
   return path.join(path.dirname(require.resolve("playwright/package.json")), "cli.js");
 }
 
+/**
+ * What Playwright says in every engine when a load becomes a file to save. The page's `download` event
+ * can come later than this error in WebKit.
+ */
+export const DOWNLOAD_STARTED = "Download is starting";
+
 /** Arguments passed to Node to download a missing Playwright browser binary. */
 export function installArgs(name: BrowserName, headless: boolean, isTTY = Boolean(process.stderr.isTTY)): string[] {
   const args = [playwrightCliPath(), "install"];

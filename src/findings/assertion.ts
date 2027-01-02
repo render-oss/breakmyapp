@@ -6,7 +6,7 @@ import { inScope, originOf, requestName } from "../core/scope.js";
 import { CONNECTION_ERROR, isConnectionError } from "../core/outage.js";
 import { CORS_BLOCKED_PATTERN, FIREFOX_CODES, WEBKIT_PATTERNS } from "../browser/engines.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
-import { COVERED_CONTROLS_SOURCE, detectResponsive } from "../detectors/responsive.js";
+import { detectLayout, UNREACHABLE_CONTROLS_SOURCE, unreachableControls } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
 import { redactString } from "./redact.js";
 
@@ -286,6 +286,8 @@ export interface Inspection {
   shows: boolean;
   /** One short clause per check, such as `the button "Save" was enabled` or `GET /api/export.csv got 500`. */
   observed: string[];
+  /** A check could not be answered, so "does not show" does not mean that the bug is gone. */
+  unknown?: true;
 }
 
 /** How long an observed value may be in a clause. */
@@ -305,26 +307,30 @@ export async function inspect(assertion: Assertion, observation: Observation): P
   if (checks.length === 0) return { shows: false, observed: [] };
   const polls = observation.once || !checks.some((check) => POLLED.has(check.kind)) ? 1 : TEXT_POLLS;
   let observed: string[] = [];
+  let unknown = false;
   for (let poll = 0; poll < polls; poll += 1) {
     if (poll > 0) await observation.page.waitForTimeout(500);
     const last = poll === polls - 1;
     observed = [];
+    unknown = false;
     let all = true;
     for (const [index, check] of checks.entries()) {
       const result = await observeCheck(check, index, observation);
       observed.push(result.observed);
+      unknown ||= result.unknown === true;
       if (result.shows) continue;
       all = false;
       if (!last) break;
     }
     if (all) return { shows: true, observed };
   }
-  return { shows: false, observed };
+  return { shows: false, observed, ...(unknown ? { unknown } : {}) };
 }
 
 interface CheckResult {
   shows: boolean;
   observed: string;
+  unknown?: true;
 }
 
 async function observeCheck(assertion: Assertion, index: number, observation: Observation): Promise<CheckResult> {
@@ -359,11 +365,12 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const wanted = assertion.value.toLowerCase();
       if (wanted.startsWith("covered:")) {
         const name = wanted.slice("covered:".length);
-        const hits = (await page.evaluate(`(${COVERED_CONTROLS_SOURCE})(${js(name)})`).catch(() => [])) as Array<{ name: string; coveredBy: string }>;
-        const match = hits[0];
+        const found = await unreachableControls(page, name).catch(() => []);
+        const match = found.find((item) => !item.untapped);
+        if (!match && found[0]) return { shows: false, unknown: true, observed: `${found[0].coveredBy} covers the link, and it was not tapped because the link's words look destructive` };
         return { shows: match !== undefined, observed: match ? `${match.coveredBy} receives the tap` : "the layout check passed" };
       }
-      const candidates = await detectResponsive(page, page.url());
+      const candidates = await detectLayout(page, page.url());
       const match = candidates.find((candidate) => candidate.assertion?.value.toLowerCase() === wanted);
       // The detector's sentence goes mid-sentence in the proof: "After the steps, no navigation link becomes visible".
       const actual = match ? clip(match.actual.replace(/\.$/, "")).replace(/^[A-Z](?=[a-z ])/, (letter) => letter.toLowerCase()) : undefined;
@@ -809,9 +816,9 @@ function layoutCheckCode(value: string): string[] {
   }
   if (check === "covered") {
     return [
-      `  const coveredControls = ${COVERED_CONTROLS_SOURCE.split("\n").join("\n  ")};`,
-      `  const covered = await page.evaluate(coveredControls, ${js(name.toLowerCase())});`,
-      `  expect(covered, "the control should not be covered").toEqual([]);`,
+      `  // Taps what covers a link to see whether it opens the link, with page loads and writes held back.`,
+      `  const unreachableControls = ${UNREACHABLE_CONTROLS_SOURCE.split("\n").join("\n  ")};`,
+      `  expect(await unreachableControls(page, ${js(name.toLowerCase())}), "the control should not be covered").toEqual([]);`,
     ];
   }
   return [

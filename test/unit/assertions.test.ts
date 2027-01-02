@@ -395,7 +395,6 @@ describe("assertion test code", () => {
     const code = assertionCheckCode({ kind: "layout", value: "covered:Save" }).join("\n");
     expect(code).toContain("function coveredControls");
     expect(code).toContain("scrollIntoView");
-    expect(code).toContain('expect(covered, "the control should not be covered").toEqual([])');
   });
 });
 

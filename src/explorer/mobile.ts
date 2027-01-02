@@ -1,4 +1,5 @@
 import path from "node:path";
+import type { Coverage } from "../core/coverage.js";
 import type { Recorder } from "../core/recorder.js";
 import { plural } from "../core/output.js";
 import { canonicalUrl, inScope, routePath } from "../core/scope.js";
@@ -7,7 +8,7 @@ import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
 import { navigate } from "../browser/actions.js";
 import type { Verifier } from "../findings/reproduce.js";
-import { bugShows } from "../findings/assertion.js";
+import { inspect } from "../findings/assertion.js";
 import { discover } from "./discover.js";
 import { classifyChangedRoute, type ChangedRoute } from "./diff.js";
 import { isAuthRoute } from "./priority.js";
@@ -20,7 +21,15 @@ export function responsiveVerifier(candidate: Candidate): Verifier {
   return async (capture, navigation, page) => {
     const assertion = candidate.assertion;
     if (!assertion) return (await detectResponsive(page, candidate.url)).some((item) => item.signature === candidate.signature);
-    return (await bugShows(assertion, { capture, navigation, page, steps: candidate.steps })) ? assertion : false;
+    return inspect(assertion, { capture, navigation, page, steps: candidate.steps });
+  };
+}
+
+/** Records where the covered-control check ran. What it left alone also goes to the normal output, since it can be a real bug. */
+export function coverControls(coverage: Coverage, url: string, warn?: (message: string) => void): (skipped?: string) => void {
+  return (skipped) => {
+    coverage.record("covered-control", url, skipped);
+    if (skipped) warn?.(`Not checked on ${routePath(url)}: whether a tap reaches every covered control (${skipped})`);
   };
 }
 
@@ -106,7 +115,7 @@ export async function runMobilePass(
       };
       recorder.pages.push(record);
       if (recorder.config.a11y && !loadBlocked) recorder.addAccessibility(await detectA11y(ctx.page, page.url, "mobile", onWarn));
-      const candidates = loadBlocked ? [] : await detectResponsive(ctx.page, page.url);
+      const candidates = loadBlocked ? [] : await detectResponsive(ctx.page, page.url, coverControls(recorder.coverage, page.url, onWarn));
       for (const candidate of candidates) {
         record.findingIds.push(...(await recorder.recordWith(candidate, responsiveVerifier(candidate))));
       }
