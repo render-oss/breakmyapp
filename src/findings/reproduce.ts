@@ -69,8 +69,11 @@ export interface ReplayAttempt {
  * hold the replay's values. `values.recorded` puts what the replay saw in
  * the recorded values, for the detectors; `values.fresh` puts a recorded check in the replay's
  * values, to hold against the page. The check a verifier returns is in the recorded values.
+ *
+ * A verifier whose check changes the page, as a layout check that taps does, returns what that check
+ * saw. The proof then says what decided it: the check run again could see another page.
  */
-export type Verifier = ((capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues, steps: BrowserAction[]) => Promise<Assertion | boolean>) & {
+export type Verifier = ((capture: Capture, navigation: NavigationResult | undefined, page: Page, values: ReplayValues, steps: BrowserAction[]) => Promise<Assertion | Inspection | boolean>) & {
   /**
    * Runs right before the last step (see `lastActionIndex`), with what the replay has seen so far.
    * A verifier with a check of its own uses it for the control check: the bug must not show yet.
@@ -377,7 +380,9 @@ async function attempt(
         attempts: [{ how, shown: false, error }],
       };
     }
-    const verdict = await verify(capture, navigation, ctx.page, values, candidate.steps);
+    const answer = await verify(capture, navigation, ctx.page, values, candidate.steps);
+    const inspected = typeof answer === "object" && "observed" in answer ? answer : undefined;
+    const verdict = typeof answer === "object" && "observed" in answer ? answer.shows && (candidate.assertion ?? true) : answer;
     // A write blocked while the check was read: the page it read may be the block's doing.
     const late = ctx.peekCapture().blockedWrites;
     if (late?.length) return blockedReplay(how, late, ctx.page.url());
@@ -385,9 +390,9 @@ async function attempt(
     // What each check found, in the recorded values, as the finding stores its check. A failed replay says what was there instead.
     const decided = typeof verdict === "object" ? verdict : candidate.assertion;
     const same = decided !== undefined && watched !== undefined && JSON.stringify(decided) === JSON.stringify(watched);
-    const after = decided
+    const after = inspected ?? (decided
       ? await inspect(values.fresh(decided), { capture, navigation, page: ctx.page, steps: values.steps(candidate.steps), baseline: same ? baseline : undefined, once: true }).catch(() => undefined)
-      : undefined;
+      : undefined);
     const record: ReplayAttempt = {
       how,
       shown: succeeded,

@@ -266,6 +266,15 @@ export const COVERED_CONTROLS_SOURCE = String.raw`function coveredControls(onlyN
     return words.join(" ").replace(/\s+/g, " ").trim();
   }
 
+  // Whether the cover is, or is in, a frame or a web component. What a tap reaches in there, such as a
+  // button that signs out, does not show in this document.
+  function sealed(el, hit) {
+    for (let node = hit; node && !node.contains(el); node = node.parentElement) {
+      if (node.shadowRoot || node.localName.includes("-") || node.matches("iframe, frame, object, embed")) return true;
+    }
+    return false;
+  }
+
   // What covers a control now and after scrolling it to the center. The page stays scrolled only to aim at it.
   function coverOf(el, stay) {
     const hit = coverAt(el);
@@ -293,6 +302,7 @@ export const COVERED_CONTROLS_SOURCE = String.raw`function coveredControls(onlyN
       href: el.href,
       words: coverWords(el, cover),
       control: Boolean(cover.closest(CONTROL_SELECTOR + ", input, select, textarea, label")),
+      sealed: sealed(el, cover),
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2,
     };
@@ -320,14 +330,15 @@ export const COVERED_CONTROLS_SOURCE = String.raw`function coveredControls(onlyN
  * open. Covers that look the same can do different things, so one tap does not answer for another link.
  *
  * The tap lands on the cover, which can do anything. So the cover is read again right before the tap,
- * and left alone when it is a control of its own, or when its words or the link's look destructive: a
- * script can sign out with no request. What the tap asks the server for is held back, except reads,
- * which a router sends before it shows the next page's address. The request for the link's page is the
- * answer. In the page, messages on a WebSocket and beacons are dropped, since a route does not see them all.
+ * and left alone when it is a control of its own, when it is a frame or a web component, which can hold
+ * one, or when its words or the link's look destructive: a script can sign out with no request. What the
+ * tap asks the server for is held back, except reads, which a router sends before it shows the next
+ * page's address. The request for the link's page is the answer. In the page, messages on a WebSocket
+ * and beacons are dropped, since a route does not see them all.
  *
  * JavaScript source shared by live detection, `breakmyapp verify`, and exported Playwright tests.
  */
-export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachableControls(page, onlyName) {
+export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachableControls(page, onlyName, covered) {
   // A page with one bad layout can cover many controls. Two show it.
   const MOST = 2;
   // A tap that opens nothing sends no event to wait for, and a page that polls is never idle.
@@ -341,7 +352,7 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
   async function opens(link) {
     const at = await inPage(undefined, link).catch(() => null);
     // The page was loaded again after the tap before. When the link is not there as it was, no tap shows that it opens.
-    if (!at || at.control || destructive([link.name, at.words, pathOf(at.href)].join(" "))) return false;
+    if (!at || at.control || at.sealed || destructive([link.name, at.words, pathOf(at.href)].join(" "))) return false;
     const address = addressOf(at.href);
     const before = page.url();
     const context = page.context();
@@ -384,7 +395,7 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
   }
 
   const unreachable = [];
-  for (const control of await inPage(onlyName)) {
+  for (const control of covered || (await inPage(onlyName))) {
     if (unreachable.length === MOST) break;
     if (control.link === undefined || !(await opens(control.link))) unreachable.push({ name: control.name, coveredBy: control.coveredBy });
   }
@@ -396,18 +407,24 @@ export interface CoveredControl {
   coveredBy: string;
 }
 
-/** Runs UNREACHABLE_CONTROLS_SOURCE, the code that an exported test runs too. */
-export const unreachableControls = new Function(`return ${UNREACHABLE_CONTROLS_SOURCE}`)() as (page: Page, onlyName?: string) => Promise<CoveredControl[]>;
+/**
+ * Runs UNREACHABLE_CONTROLS_SOURCE, the code that an exported test runs too. `covered` is what
+ * COVERED_CONTROLS_SOURCE read before, when the page has changed since.
+ */
+export const unreachableControls = new Function(`return ${UNREACHABLE_CONTROLS_SOURCE}`)() as (
+  page: Page,
+  onlyName?: string,
+  covered?: CoveredControl[],
+) => Promise<CoveredControl[]>;
 
 interface ResponsiveScan {
   overflowPx: number;
   viewportWidth: number;
   widestElement?: string;
-  blocked: CoveredControl[];
   menu?: { name: string; hiddenLinks: number };
 }
 
-function scanPage(): Omit<ResponsiveScan, "blocked"> {
+function scanPage(): ResponsiveScan {
   const label = (el: Element): string =>
     (el.getAttribute("aria-label") || (el as HTMLInputElement).value || el.textContent || el.getAttribute("title") || el.tagName.toLowerCase())
       .replace(/\s+/g, " ")
@@ -479,13 +496,9 @@ function menuSnapshot(): { links: number; panels: number; expanded: number } {
   };
 }
 
-/**
- * Responsive checks for one page in the mobile viewport. Clicks the navigation
- * toggle when there is one, so the page's state can change.
- */
-export async function detectResponsive(page: Page, pageUrl: string): Promise<Candidate[]> {
-  const layout = await page.evaluate(scanPage).catch((): Omit<ResponsiveScan, "blocked"> => ({ overflowPx: 0, viewportWidth: 0 }));
-  const scan: ResponsiveScan = { ...layout, blocked: await unreachableControls(page).catch(() => []) };
+/** The layout checks for one page in the mobile viewport. Clicks the navigation toggle when there is one, so the page's state can change. */
+export async function detectLayout(page: Page, pageUrl: string): Promise<Candidate[]> {
+  const scan = await page.evaluate(scanPage).catch((): ResponsiveScan => ({ overflowPx: 0, viewportWidth: 0 }));
   const route = routePattern(pageUrl);
   const path = routePath(pageUrl);
   const navigate: BrowserAction = { kind: "navigate", url: pageUrl, description: `${path} @ mobile` };
@@ -505,23 +518,6 @@ export async function detectResponsive(page: Page, pageUrl: string): Promise<Can
       evidence: { console: [], network: [], summary: `horizontal overflow ${scan.overflowPx}px${scan.widestElement ? ` from ${scan.widestElement}` : ""}` },
       signature: `responsive:${route}:overflow`,
       assertion: { kind: "layout", value: "overflow" },
-    });
-  }
-
-  for (const item of scan.blocked) {
-    candidates.push({
-      viewport: "mobile",
-      title: `"${item.name}" on ${path} cannot be tapped on mobile because ${item.coveredBy} covers it`,
-      category: "responsive",
-      severity: "medium",
-      url: pageUrl,
-      description: `The center of the control is covered by another element at ${scan.viewportWidth}px wide, so a tap reaches ${item.coveredBy} instead.`,
-      expected: "Primary controls are reachable on a phone-sized screen.",
-      actual: `${item.coveredBy} receives the tap`,
-      steps: [navigate],
-      evidence: { console: [], network: [], summary: `"${item.name}" is covered by ${item.coveredBy}` },
-      signature: `responsive:${route}:blocked:${item.name.toLowerCase()}`,
-      assertion: { kind: "layout", value: `covered:${item.name}` },
     });
   }
 
@@ -555,5 +551,40 @@ export async function detectResponsive(page: Page, pageUrl: string): Promise<Can
     }
   }
 
+  return candidates;
+}
+
+/**
+ * Every responsive check for one page in the mobile viewport. The menu is judged first, on the page as
+ * it settled: a tap on a covered link loads the page again, and its scripts can still be on their way.
+ */
+export async function detectResponsive(page: Page, pageUrl: string): Promise<Candidate[]> {
+  const address = page.url();
+  const covered = (await page.evaluate(`(${COVERED_CONTROLS_SOURCE})()`).catch(() => [])) as CoveredControl[];
+  const candidates = await detectLayout(page, pageUrl);
+  if (covered.length === 0) return candidates;
+  // An open menu would lie over the links that are tapped now.
+  await page.goto(address).catch(() => undefined);
+  await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
+  const blocked = await unreachableControls(page, undefined, covered).catch(() => []);
+  const width = page.viewportSize()?.width;
+  const path = routePath(pageUrl);
+  const navigate: BrowserAction = { kind: "navigate", url: pageUrl, description: `${path} @ mobile` };
+  for (const item of blocked) {
+    candidates.push({
+      viewport: "mobile",
+      title: `"${item.name}" on ${path} cannot be tapped on mobile because ${item.coveredBy} covers it`,
+      category: "responsive",
+      severity: "medium",
+      url: pageUrl,
+      description: `The center of the control is covered by another element at ${width}px wide, so a tap reaches ${item.coveredBy} instead.`,
+      expected: "Primary controls are reachable on a phone-sized screen.",
+      actual: `${item.coveredBy} receives the tap`,
+      steps: [navigate],
+      evidence: { console: [], network: [], summary: `"${item.name}" is covered by ${item.coveredBy}` },
+      signature: `responsive:${routePattern(pageUrl)}:blocked:${item.name.toLowerCase()}`,
+      assertion: { kind: "layout", value: `covered:${item.name}` },
+    });
+  }
   return candidates;
 }

@@ -7,7 +7,7 @@ import { detectA11y } from "../detectors/a11y.js";
 import { detectResponsive } from "../detectors/responsive.js";
 import { navigate } from "../browser/actions.js";
 import type { Verifier } from "../findings/reproduce.js";
-import { bugShows } from "../findings/assertion.js";
+import { inspect } from "../findings/assertion.js";
 import { discover } from "./discover.js";
 import { classifyChangedRoute, type ChangedRoute } from "./diff.js";
 import { isAuthRoute } from "./priority.js";
@@ -20,7 +20,7 @@ export function responsiveVerifier(candidate: Candidate): Verifier {
   return async (capture, navigation, page) => {
     const assertion = candidate.assertion;
     if (!assertion) return (await detectResponsive(page, candidate.url)).some((item) => item.signature === candidate.signature);
-    return (await bugShows(assertion, { capture, navigation, page, steps: candidate.steps })) ? assertion : false;
+    return inspect(assertion, { capture, navigation, page, steps: candidate.steps });
   };
 }
 

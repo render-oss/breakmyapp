@@ -18,6 +18,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 let fixed = false;
 /** Each load signs its link anew, and the server refuses them all. */
 let loads = 0;
+/** Loads of /flaky. The first answers 404, the others work. */
+let flaky = 0;
 /** Requests to sign out or delete. Nothing may ever send one, whatever lies over a link. */
 const harm: string[] = [];
 
@@ -52,6 +54,18 @@ const cards = (guest = "") =>
 ${card("/first", "First card")}${card("/pricing", "Pricing", "")}${card("/profile", "Profile", "fetch('/profile',{method:'DELETE'});fetch('/auth/log-out');location.href='/logout'")}
 <form method="post" action="/cards"><label for="guest">Guest email</label><input id="guest" name="guest" type="text" value="${guest.replaceAll('"', "&quot;")}"><button type="submit">Send</button></form>`;
 
+/** A button that signs out in the page, inside a web component and inside a frame, each over a link. */
+const widgets = `<h1>Widgets</h1><script>if (localStorage.getItem("out")) fetch("/signed-out");
+customElements.define("x-panel", class extends HTMLElement { connectedCallback() { this.attachShadow({ mode: "open" }).innerHTML = '<button style="width:100%;height:60px" onclick="localStorage.out=1">Log out</button>'; } });</script>
+<div style="position:relative;height:60px"><a href="/pricing">Plans</a><x-panel style="position:absolute;inset:0;display:block"></x-panel></div>
+<div style="position:relative;height:60px"><a href="/profile">Details</a><iframe style="position:absolute;inset:0;width:100%;height:60px;border:0" srcdoc="<button style='width:100%;height:50px' onclick='localStorage.out=1'>Log out</button>"></iframe></div>`;
+/** A menu whose button works some time after the page has loaded, and a card that works. */
+const late = `<header><button id="menu" aria-label="Open menu">=</button><nav id="drawer" hidden><a href="/pricing">Pricing page</a></nav></header><h1>Late</h1>
+<script>setTimeout(() => document.getElementById("menu").addEventListener("click", () => { document.getElementById("drawer").hidden = false; }), 900)</script>${card("/pricing", "Plans")}`;
+/** A banner over a link, on the first visit only. */
+const welcome = `<h1>Welcome</h1><div style="position:relative;padding:20px"><a href="/pricing">Plans</a><div class="banner" style="position:absolute;inset:0"></div></div>
+<script>if (localStorage.getItem("seen")) document.querySelector(".banner").remove(); localStorage.setItem("seen", "1");</script>`;
+
 function startApp(): Promise<Server> {
   const server = createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://lookalikes.test");
@@ -77,6 +91,10 @@ function startApp(): Promise<Server> {
       return void response.end("error");
     }
     if (url.pathname === "/audit") return html(403, "<h1>Forbidden</h1>");
+    if (url.pathname === "/flaky") return html((flaky += 1) === 1 ? 404 : 200, "<h1>Report</h1>");
+    if (url.pathname === "/widgets") return html(200, widgets);
+    if (url.pathname === "/late") return html(200, late);
+    if (url.pathname === "/welcome") return html(200, welcome);
     if (url.pathname === "/cards") return html(200, cards());
     if (url.pathname === "/feed") return html(200, feed());
     if (url.pathname === "/menu.js") {
@@ -92,7 +110,7 @@ function startApp(): Promise<Server> {
     loads += 1;
     html(
       200,
-      `<h1>Tasks</h1><p><a href="/export.csv">Export tasks</a></p><p><a href="/audit?key=${loads}">Audit log</a></p><p><a href="/sender">Sender</a> <a href="/cards">Cards</a></p>
+      `<h1>Tasks</h1><p><a href="/export.csv">Export tasks</a></p><p><a href="/audit?key=${loads}">Audit log</a></p><p><a href="/sender">Sender</a> <a href="/cards">Cards</a> <a href="/flaky">Report</a></p>
 <form method="post" action="/invite"><label for="who">Email</label><input id="who" name="email" type="text"><button type="submit">Invite</button></form>
 <div style="position:relative;padding:20px"><a href="/logout">Log out</a><span class="veil" style="position:absolute;inset:0" onclick="location.href='/logout'"></span></div>
 <div id="card" style="position:relative;padding:20px"><a href="/launch">Plan the launch</a><span class="shade" style="position:absolute;inset:0"></span></div>
@@ -122,7 +140,7 @@ describe("bugs that look like something that works", () => {
   beforeAll(async () => {
     server = await startApp();
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-    result = await runAgainst(base, { viewport: "both", maxPages: 12, maxActions: 200 });
+    result = await runAgainst(base, { viewport: "both", maxPages: 14, maxActions: 200 });
   });
 
   afterAll(async () => {
@@ -180,6 +198,41 @@ describe("bugs that look like something that works", () => {
     expect((await verifyFinding(failed, result.dir)).status).toBe("broken");
     fixed = true;
     expect((await verifyFinding(failed, result.dir)).status).toBe("fixed");
+    // A check on what the page shows has no answer when there is no page.
+    const onPage = { ...failed, assertion: { kind: "visible_text" as const, value: "Something failed" } };
+    expect((await verifyFinding(onPage, result.dir)).status).toBe("steps_failed");
+  });
+
+  it("keeps a link that failed once as a suspected finding", () => {
+    const missed = result.findings.filter((finding) => finding.title.startsWith('Link "Report"'));
+    expect(missed.map((finding) => `${finding.status}: ${finding.title}`)).toEqual(['suspected: Link "Report" on / points to a missing page (/flaky → 404)']);
+  });
+
+  it("confirms an application whose own address is a file, and says so again in verify", async () => {
+    fixed = true;
+    const run = await runAgainst(`${base}export.csv`, { viewport: "desktop", maxPages: 1 });
+    expect(run.findings.map((finding) => finding.status)).toEqual(["confirmed"]);
+    expect((await verifyFinding(run.findings[0]!, run.dir)).status).toBe("broken");
+  });
+
+  it("confirms no menu that works late, on a page with a card that works", async () => {
+    const run = await runAgainst(`${base}late`, { viewport: "mobile", maxPages: 1 });
+    expect(run.findings.filter((finding) => finding.status === "confirmed").map((finding) => finding.title)).toEqual([]);
+  });
+
+  it("taps no frame and no web component over a link", async () => {
+    const run = await runAgainst(`${base}widgets`, { viewport: "mobile", maxPages: 1 });
+    expect(run.findings.map((finding) => finding.title).sort()).toEqual([
+      expect.stringMatching(/^"Details" on \/widgets cannot be tapped/),
+      expect.stringMatching(/^"Plans" on \/widgets cannot be tapped/),
+    ]);
+    expect(harm).toEqual([]);
+  });
+
+  it("records what the check that confirmed a cover saw", async () => {
+    const run = await runAgainst(`${base}welcome`, { viewport: "mobile", maxPages: 1 });
+    expect(run.findings.map((finding) => finding.status)).toEqual(["confirmed"]);
+    expect(JSON.stringify(run.findings[0]!.proof)).toContain("div.banner receives the tap");
   });
 
   it("does not charge a page for what another page had blocked as it loaded", async () => {

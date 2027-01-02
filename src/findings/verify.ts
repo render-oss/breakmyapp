@@ -248,7 +248,9 @@ export async function verifyFinding(finding: Finding, runDir: string, options: V
       }
       const stopped = blocked();
       if (stopped) return stopped;
-      if (result?.error && !result.download && !loadErrors.has(result.error)) {
+      // A file, or an error sent as one, answers a check on its own address. For any other check, no page means no answer.
+      const answered = (result?.download || result?.status !== undefined) && httpChecks.some((item) => item.url && step.url && sameOriginRoute(item.url, step.url));
+      if (result?.error && !answered && !loadErrors.has(result.error)) {
         return {
           status: "steps_failed",
           exitCode: 2,

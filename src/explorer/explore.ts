@@ -263,19 +263,25 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
       }
       // The link was read when its page loaded, and can be good for that load only: one signed for a
       // session that the crawl has since renewed is refused. Go back and follow the link as it is now.
+      // When the address is the same, the answer it gave stands.
+      let capture = ctx.flushCapture();
+      const screenshotFile = path.join(artifactDir, "screenshots", `page-${pages.length + 1}.png`);
+      let screenshot: string | undefined;
       if (item.source && nav.status !== undefined && nav.status >= 400 && nav.status < 500 && !rateLimited(nav)) {
+        screenshot = await ctx.screenshot(screenshotFile);
         const now = await linkNow(ctx, config, item.source, item.url, item.linkText ?? "");
+        // What the link's own page sent or had blocked as it loaded is not about this page.
+        ctx.flushCapture();
         if (now !== item.url) {
           hooks.log(`${routePath(item.url)} answered ${nav.status}: its link on ${routePath(item.source)} now goes to ${routePath(now)}`);
           if (visited.has(now)) continue;
           visited.add(now);
           item.url = now;
+          nav = await navigate(ctx, item.url);
+          capture = ctx.flushCapture();
+          screenshot = undefined;
         }
-        // Also drops what the link's own page had blocked as it loaded: that is not about this page.
-        ctx.flushCapture();
-        nav = await navigate(ctx, item.url);
       }
-      const capture = ctx.flushCapture();
       // A page that writes as it loads, as an analytics call or a read sent as a POST does: the write
       // was blocked, so the page is not what the application shows, and neither its load nor its controls test anything.
       let loadBlocked = hooks.coverage.blocked(item.url, "loading the page", capture.blockedWrites, { page: true });
@@ -318,7 +324,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         record.selects = discovery.selects;
         targets = discovery.targets;
       }
-      record.screenshot = await ctx.screenshot(path.join(artifactDir, "screenshots", `page-${pages.length}.png`));
+      record.screenshot = screenshot ?? (await ctx.screenshot(screenshotFile));
       const stored = hooks.onPage(record) ?? record;
       pages[pages.length - 1] = stored;
       if (item.depth === 0 && config.storageStatePath && hooks.onAuthWarning) {

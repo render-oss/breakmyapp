@@ -1,4 +1,4 @@
-import type { Download, Locator as PwLocator, Page } from "playwright";
+import type { Download, Locator as PwLocator, Page, Response } from "playwright";
 import type { BrowserAction, Locator } from "../core/types.js";
 import type { SessionContext } from "./session.js";
 import { canonicalUrl, isNavigationHref, routeHash, sameDocument, sameRoute } from "../core/scope.js";
@@ -194,7 +194,13 @@ export async function navigate(ctx: SessionContext, url: string): Promise<Naviga
   const onDownload = (download: Download) => {
     file = download;
   };
+  // The last answer to this load, after any redirects.
+  let answered: number | undefined;
+  const onResponse = (response: Response) => {
+    if (response.request().isNavigationRequest() && response.frame() === ctx.page.mainFrame()) answered = response.status();
+  };
   ctx.page.on("download", onDownload);
+  ctx.page.on("response", onResponse);
   try {
     // Going to a hash route of the document already open changes the view and loads nothing, so
     // what an earlier visit left open would stay. Load it again, as a first visit does.
@@ -212,16 +218,18 @@ export async function navigate(ctx: SessionContext, url: string): Promise<Naviga
     // A load that turns into a download fails. Chromium and WebKit report the file just after that:
     // it is here once the page has answered one call.
     await ctx.page.evaluate(() => undefined).catch(() => undefined);
-    // An error answer sent as a file is still an error.
-    const saved = file !== undefined && (ctx.documentStatus(file.url()) ?? 200) < 400;
+    // An error answer sent as a file is still an error, and its status says which. Only WebKit reports a download for one.
+    const refused = answered !== undefined && answered >= 400;
     return {
+      ...(refused ? { status: answered } : {}),
       finalUrl: ctx.page.url(),
       error: netErrorCode(message) ?? message.split("\n")[0],
-      ...(saved ? { download: true as const } : {}),
+      ...(file && !refused ? { download: true as const } : {}),
       loadMs: Date.now() - started,
     };
   } finally {
     ctx.page.off("download", onDownload);
+    ctx.page.off("response", onResponse);
   }
 }
 

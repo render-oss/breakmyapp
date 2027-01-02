@@ -6,7 +6,7 @@ import { inScope, originOf, requestName } from "../core/scope.js";
 import { CONNECTION_ERROR, isConnectionError } from "../core/outage.js";
 import { CORS_BLOCKED_PATTERN, FIREFOX_CODES, WEBKIT_PATTERNS } from "../browser/engines.js";
 import { isAppTraffic } from "../detectors/thirdparty.js";
-import { detectResponsive, UNREACHABLE_CONTROLS_SOURCE, unreachableControls } from "../detectors/responsive.js";
+import { detectLayout, UNREACHABLE_CONTROLS_SOURCE, unreachableControls } from "../detectors/responsive.js";
 import { readVisibleText, VISIBLE_TEXT_SOURCE } from "../browser/visibletext.js";
 import { redactString } from "./redact.js";
 
@@ -347,7 +347,7 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const method = (assertion.method ?? "GET").toUpperCase();
       // With its host when it went to another origin than the page's, as the finding's title names it.
       const target = requestName(assertion.url ?? "", originOf(page.url()), pathOf);
-      if (navigation?.error && !navigation.download && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
+      if (navigation?.error && navigation.error === assertion.value) return { shows: true, observed: `loading ${target} failed with ${navigation.error}` };
       const relevant = relevantRequests(assertion, capture.network, observation.baseline);
       const outcomes = relevant.map(outcomeOf);
       const shows = relevant.some((event) => requestShows(assertion, event, originOf(page.url())));
@@ -362,7 +362,7 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
         const match = (await unreachableControls(page, name).catch(() => []))[0];
         return { shows: match !== undefined, observed: match ? `${match.coveredBy} receives the tap` : "the layout check passed" };
       }
-      const candidates = await detectResponsive(page, page.url());
+      const candidates = await detectLayout(page, page.url());
       const match = candidates.find((candidate) => candidate.assertion?.value.toLowerCase() === wanted);
       // The detector's sentence goes mid-sentence in the proof: "After the steps, no navigation link becomes visible".
       const actual = match ? clip(match.actual.replace(/\.$/, "")).replace(/^[A-Z](?=[a-z ])/, (letter) => letter.toLowerCase()) : undefined;

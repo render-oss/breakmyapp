@@ -388,7 +388,7 @@ function navigationCandidates(input: DetectInput): Candidate[] {
   const route = routePattern(pageUrl);
   // A link to a file works when the browser saves the file. The address of the application itself must be a page.
   if (navigation?.download && !isLanding) return [];
-  if (navigation?.error) {
+  if (navigation?.error && navigation.status === undefined) {
     const loop = navigation.error.includes("TOO_MANY_REDIRECTS");
     return [
       {
