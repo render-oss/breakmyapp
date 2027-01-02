@@ -145,7 +145,7 @@ Archived, read-only project can still be edited through "Edit project"
   <div class="container">
     <div class="sec-intro">
       <h2>Add AI to find more bugs</h2>
-      <p>Without an API key, BreakMyApp runs a crawler that follows fixed rules and doesn’t use AI. If you set an Anthropic or OpenAI key, an AI model explores your app after the crawler finishes. It finds bugs the crawler has no rule for, such as a count that’s off by one or a button that opens the wrong page.</p>
+      <p>Without an API key, BreakMyApp runs a crawler that follows fixed rules and doesn’t use AI. If you set an Anthropic or OpenAI key, an AI model explores your app after the crawler finishes. It reads redacted summaries of your pages, and finds bugs the crawler has no rule for, such as a count that’s off by one or a button that opens the wrong page.</p>
       <p>The table shows how many bugs each mode found in a test app with 30 bugs that we planted. We also tested apps from seven AI app builders (results below). AI found all 7 confirmed bugs in those apps, and the crawler found none.</p>
     </div>
     <table class="results modes">
@@ -157,7 +157,7 @@ Archived, read-only project can still be edited through "Edit project"
       </tbody>
     </table>
     <div class="results-foot">
-      <p>These results are from our December 31, 2026 benchmark run with the default models. Costs are estimates. Results vary: adding Claude found more bugs than the crawler alone in 40 of 44 runs, and adding GPT did in 25 of 39. Larger models and bigger apps cost more. AI spending stops at $5 per run unless you change <code>--ai-max-cost</code>. To turn AI off when a key is set, pass <code>--ai none</code>.</p>
+      <p>These results are from our December 31, 2026 benchmark run with the default models. Costs are estimates. Results vary: in our recorded CI runs, some with earlier models, adding Claude found more bugs than the crawler alone in 40 of 44 runs, and adding GPT did in 25 of 39. Larger models and bigger apps cost more. AI spending stops at $5 per run unless you change <code>--ai-max-cost</code>. To turn AI off when a key is set, pass <code>--ai none</code>.</p>
       <a class="more with-ico" href="/benchmark/#bugbench"><span><span>See how the benchmark works</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
@@ -175,10 +175,10 @@ Archived, read-only project can still be edited through "Edit project"
       </div>
     </div>
     <div class="stage">
-        <div class="app found" data-say="There are 3 open tasks, but every project shows 0." data-report="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0002"><div class="frame"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">/</span></div><div class="view" style="--lx:310;--ly:40;--lw:860;--lh:560;--sx:560;--sy:160;--sw:500;--sh:430"><div class="canvas"><img src="/examples/builders/apps-rich/2026-12-29/base44/screenshots/BMA-0002.png" width="1440" height="900" loading="lazy" alt="A dashboard. Active projects 3, open tasks 3, completed 1, overdue 1. Below, three project cards each show 0 open and 0 done."><span class="mark" style="--mx:588;--my:172;--mw:248;--mh:135"></span><span class="mark" style="--mx:339;--my:521;--mw:106;--mh:27"></span><span class="mark" style="--mx:690;--my:523;--mw:106;--mh:27"></span><span class="mark" style="--mx:1040;--my:523;--mw:106;--mh:27"></span></div></div></div></div>
+        <div class="app found" data-say="There are 3 open tasks, but every active project shows 0." data-report="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0002"><div class="frame"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">/</span></div><div class="view" style="--lx:310;--ly:40;--lw:860;--lh:560;--sx:560;--sy:160;--sw:500;--sh:430"><div class="canvas"><img src="/examples/builders/apps-rich/2026-12-29/base44/screenshots/BMA-0002.png" width="1440" height="900" loading="lazy" alt="A dashboard. Active projects 3, open tasks 3, completed 1, overdue 1. Below, three project cards each show 0 open and 0 done."><span class="mark" style="--mx:588;--my:172;--mw:248;--mh:135"></span><span class="mark" style="--mx:339;--my:521;--mw:106;--mh:27"></span><span class="mark" style="--mx:690;--my:523;--mw:106;--mh:27"></span><span class="mark" style="--mx:1040;--my:523;--mw:106;--mh:27"></span></div></div></div></div>
         <div class="app found" data-say="There are no active projects, but the sidebar shows 1." data-report="/examples/builders/apps-rich/2026-12-29/lovable/index.html#BMA-0002" hidden><div class="frame"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">/</span></div><div class="view" style="--lx:0;--ly:0;--lw:860;--lh:560;--sx:10;--sy:60;--sw:560;--sh:482"><div class="canvas"><img src="/examples/builders/apps-rich/2026-12-29/lovable/screenshots/BMA-0002.png" width="1440" height="900" loading="lazy" alt="A workspace overview. The sidebar shows Projects 1. The Active projects counter shows 00 and Your projects shows 0."><span class="mark" style="--mx:20;--my:277;--mw:199;--mh:42"></span><span class="mark" style="--mx:282;--my:249;--mw:266;--mh:162"></span></div></div></div></div>
         <div class="app found" data-say="This comment draft was typed on a different task." data-report="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0001" hidden><div class="frame"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">/projects/6b3412676d28b6fe86f38892</span></div><div class="view" style="--lx:580;--ly:0;--lw:860;--lh:560;--sx:890;--sy:4;--sw:540;--sh:465"><div class="canvas"><img src="/examples/builders/apps-rich/2026-12-29/base44/screenshots/BMA-0001-retry1.png" width="1440" height="900" loading="lazy" alt="The details of a task named Test title. It has no comments, but its comment box already holds the text Draft comment zed."><span class="mark" style="--mx:912;--my:20;--mw:186;--mh:30"></span><span class="mark" style="--mx:921;--my:353;--mw:499;--mh:60"></span></div></div></div></div>
-        <div class="answer"><p aria-live="polite">There are 3 open tasks, but every project shows 0.</p><div class="answer-actions"><a href="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0002">See the report</a><button type="button" hidden>Show me</button></div></div>
+        <div class="answer"><p aria-live="polite">There are 3 open tasks, but every active project shows 0.</p><div class="answer-actions"><a href="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0002">See the report</a><button type="button" hidden>Show me</button></div></div>
     </div>
   </div>
 </section>
@@ -201,7 +201,7 @@ Archived, read-only project can still be edited through "Edit project"
   <div class="container">
     <div class="sec-intro">
       <h2>We tested apps from 7 AI builders and found bugs in 5</h2>
-      <p>We gave every builder the same spec for a team workspace app, then ran BreakMyApp with AI on each result. AI cost $1.05 to $2.78 per app.</p>
+      <p>We gave every builder the same spec for a team workspace app, then ran BreakMyApp on each result with Claude Sonnet 5.6. AI cost $1.05 to $2.78 per app.</p>
     </div>
     <table class="results">
       <thead><tr><th scope="col">Builder</th><th scope="col">Confirmed</th><th scope="col">What it found</th><th scope="col">Reached</th><th scope="col"><span class="sr-only">Report</span></th></tr></thead>
@@ -216,7 +216,7 @@ Archived, read-only project can still be edited through "Edit project"
       </tbody>
     </table>
     <div class="results-foot">
-      <p>We ran BreakMyApp once on each app, on December 29 and 30, 2026. AI explores differently each time, so “None” means that this run didn’t confirm a bug. The app can still have some.</p>
+      <p>Each row is one run from December 29 or 30, 2026. Replit Agent’s is a second run: the first reported a false bug, so we fixed BreakMyApp and ran it again. AI explores differently each time, so an app with “None” can still have bugs.</p>
       <a class="more with-ico" href="/benchmark/"><span><span>See the scores, specs, and method</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
@@ -304,8 +304,8 @@ claude plugin install breakmyapp@breakmyapp</pre>
   <div class="container safety">
     <div><h2>Privacy and safety</h2><a class="more with-ico" href="/security/"><span><span>Read the security details</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
     <dl>
-      <div><dt>Reports stay on your machine</dt><dd>BreakMyApp writes findings, screenshots, and traces to your disk. It redacts cookies and tokens first.</dd></div>
-      <div><dt>Writes are blocked by default</dt><dd>BreakMyApp stops requests that change data unless you pass <code>--allow-writes</code>.</dd></div>
+      <div><dt>Reports stay on your machine</dt><dd>BreakMyApp writes findings, screenshots, and traces to your disk. It redacts cookies and tokens in the findings. Check screenshots and traces for private data before you share them.</dd></div>
+      <div><dt>Writes are blocked by default</dt><dd>BreakMyApp blocks POST, PUT, PATCH, and DELETE requests unless you pass <code>--allow-writes</code>.</dd></div>
       <div><dt>It tests one origin</dt><dd>BreakMyApp stays on the address you give it, and doesn’t click payment or sign-out controls.</dd></div>
       <div><dt>Telemetry is opt-in</dt><dd>BreakMyApp asks you once. Telemetry never includes URLs or findings.</dd></div>
     </dl>
