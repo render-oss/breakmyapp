@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BreakMyApp by Render: Find bugs in your web app before your users do</title>
-<meta name="description" content="Find bugs in your web app before your users do. One command, a real browser, every bug reproduced before it is reported. Free and open source by Render.">
+<meta name="description" content="BreakMyApp tests your web app in a real browser and reproduces each bug before confirming it. Free and open source from Render.">
 <link rel="canonical" href="https://breakmyapp.ai/">
 <link rel="alternate" type="text/markdown" href="/AGENTS.md" title="BreakMyApp guide for coding agents">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <meta property="og:title" content="BreakMyApp by Render: Find bugs in your web app before your users do">
-<meta property="og:description" content="One command, a real browser, every bug reproduced before it is reported. Free and open source by Render. npx breakmyapp test http://localhost:3000">
+<meta property="og:description" content="BreakMyApp tests your web app in a real browser and reproduces each bug before confirming it. Free and open source from Render. npx breakmyapp test http://localhost:3000">
 <meta property="og:url" content="https://breakmyapp.ai/">
 <meta property="og:image" content="https://breakmyapp.ai/card-example.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -18,88 +18,228 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/home.css">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
   <symbol id="i-render" viewBox="0 0 21 21" fill="currentColor"><path d="M15.6491 0.00582604C12.9679 -0.120371 10.7133 1.81847 10.3286 4.373C10.3134 4.49154 10.2905 4.60627 10.2715 4.72099C9.67356 7.90268 6.88955 10.3119 3.5457 10.3119C2.35364 10.3119 1.23395 10.006 0.258977 9.47058C0.140914 9.40557 0 9.4897 0 9.62354V10.3081V20.6218H10.2677V12.8894C10.2677 11.4668 11.4178 10.3119 12.8346 10.3119H15.4015C18.3074 10.3119 20.6458 7.89121 20.5315 4.94662C20.4287 2.29649 18.2884 0.132023 15.6491 0.00582604Z"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.755-1.333-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23a11.5 11.5 0 0 1 3.003-.404c1.02.005 2.047.138 3.003.404 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
   <symbol id="i-claude" viewBox="0 0 24 24" fill="currentColor"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></symbol>
-  <symbol id="i-codex" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path clip-rule="evenodd" d="M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z"/></symbol>
+  <symbol id="i-openai" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"/></symbol>
   <symbol id="i-antigravity" viewBox="0 0 24 24" fill="currentColor"><path d="M21.345 22.112C22.629 23.075 24.555 22.433 22.79 20.668C17.493 15.531 18.616 1.406 12.035 1.406C5.454 1.406 6.578 15.531 1.281 20.668C-0.645 22.594 1.441 23.075 2.725 22.112C7.701 18.742 7.38 12.803 12.035 12.803C16.69 12.803 16.369 18.742 21.345 22.112Z"/></symbol>
   <symbol id="i-grok" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815"/></symbol>
+<symbol id="i-base44" viewBox="0 0 26 26" fill="currentColor" fill-rule="evenodd"><path d="M22.2991 19.5C22.4428 19.5 22.5806 19.5571 22.6821 19.6587L23.3198 20.2963C23.4696 20.4461 23.4897 20.6829 23.3616 20.8518C20.9876 23.9798 17.2298 26 13 26C8.76501 26 5.00305 23.9749 2.62952 20.8403C2.50167 20.6714 2.52186 20.4349 2.67163 20.2851L3.29818 19.6586C3.39976 19.5571 3.53753 19.5 3.68118 19.5H22.2991Z"/><path d="M13 0C20.1797 0 26 5.8203 26 13C26 13.4711 25.9747 13.9363 25.9258 14.3944C25.9105 14.5384 25.8447 14.6719 25.7423 14.7743L24.4571 16.0596C24.3352 16.1815 24.1698 16.25 23.9974 16.25H2.00257C1.83018 16.25 1.66485 16.1815 1.54295 16.0596L0.257606 14.7743C0.155245 14.6719 0.0894221 14.5384 0.0740615 14.3944C0.025174 13.9363 0 13.4711 0 13C0 5.8203 5.8203 0 13 0Z"/></symbol>
+<symbol id="i-lovable" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M7.082 0c3.91 0 7.081 3.179 7.081 7.1v2.7h2.357c3.91 0 7.082 3.178 7.082 7.1 0 3.923-3.17 7.1-7.082 7.1H0V7.1C0 3.18 3.17 0 7.082 0z"/></symbol>
+<symbol id="i-replit" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M11.878 7.761H3.482A1.469 1.469 0 012 6.304V1.457C2 .644 2.67 0 3.482 0h6.913c.827 0 1.483.658 1.483 1.457v6.304zM20.882 16.215h-8.995V7.75h8.995c.87 0 1.588.717 1.588 1.586v5.294c0 .885-.717 1.586-1.588 1.586zM10.395 24H3.482C2.67 24 2 23.343 2 22.546v-4.853c0-.797.67-1.454 1.482-1.454h8.396v6.307c0 .797-.67 1.454-1.483 1.454z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></symbol>
   <symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></symbol>
   <symbol id="i-terminal" viewBox="0 0 16 16" fill="currentColor"><path d="m13 2.00195h-10c-.26522 0-.51957.10536-.70711.2929-.18753.18753-.29289.44189-.29289.7071v10.00005c0 .2652.10536.5195.29289.7071.18754.1875.44189.2929.70711.2929h10c.2652 0 .5196-.1054.7071-.2929.1875-.1876.2929-.4419.2929-.7071v-10.00005c0-.26521-.1054-.51957-.2929-.7071-.1875-.18754-.4419-.2929-.7071-.2929zm0 1v2h-10v-2zm-10 10.00005v-7.00005h10v7.00005z"/><path d="m5.38 8.08695 1.41 1.415-1.41 1.41505.705.705 2.12-2.12005-2.12-2.12z"/></symbol>
   <symbol id="i-layers" viewBox="0 0 16 16" fill="currentColor"><path d="M8.00001 12.0002C7.91724 12.0002 7.83577 11.9796 7.76296 11.9402L1.26296 8.44024L1.73706 7.56024L8.00001 10.9324L14.263 7.56024L14.7371 8.44059L8.23706 11.9406C8.16422 11.9798 8.08275 12.0003 8.00001 12.0002Z"/><path d="M8.00001 15.0002C7.91724 15.0002 7.83577 14.9796 7.76296 14.9402L1.26296 11.4402L1.73706 10.5602L8.00001 13.9324L14.263 10.5602L14.7371 11.4406L8.23706 14.9406C8.16422 14.9798 8.08275 15.0003 8.00001 15.0002Z"/><path d="M8.00001 9.00024C7.91724 9.00023 7.83577 8.97961 7.76296 8.94024L1.26296 5.44024C1.1835 5.39742 1.11711 5.3339 1.07083 5.2564C1.02456 5.1789 1.00012 5.09032 1.00012 5.00006C1.00012 4.9098 1.02456 4.82122 1.07083 4.74372C1.11711 4.66623 1.1835 4.6027 1.26296 4.55989L7.76296 1.05989C7.83579 1.02058 7.91725 1 8.00001 1C8.08277 1 8.16423 1.02058 8.23706 1.05989L14.7371 4.55989C14.8165 4.6027 14.8829 4.66623 14.9292 4.74372C14.9755 4.82122 14.9999 4.9098 14.9999 5.00006C14.9999 5.09032 14.9755 5.1789 14.9292 5.2564C14.8829 5.3339 14.8165 5.39742 14.7371 5.44024L8.23706 8.94024C8.16425 8.97961 8.08278 9.00023 8.00001 9.00024ZM2.55471 5.00024L8.00001 7.93239L13.4453 5.00024L8.00001 2.06814L2.55471 5.00024Z"/></symbol>
-  <symbol id="i-sandboxes" viewBox="0 0 20 20" fill="currentColor"><path d="M17.7796 10.066L14.375 8.36364V4.37501C14.375 4.25894 14.3427 4.14516 14.2817 4.04642C14.2207 3.94767 14.1334 3.86787 14.0296 3.81595L10.2796 1.94095C10.1928 1.89758 10.097 1.875 10 1.875C9.90296 1.875 9.80725 1.89758 9.72044 1.94095L5.97044 3.81595C5.86662 3.86787 5.77932 3.94767 5.71831 4.04642C5.6573 4.14516 5.62499 4.25894 5.625 4.37501V8.36364L2.22044 10.066C2.11662 10.1179 2.02932 10.1977 1.96831 10.2964C1.9073 10.3952 1.87499 10.5089 1.875 10.625V15C1.87499 15.1161 1.9073 15.2299 1.96831 15.3286C2.02932 15.4274 2.11662 15.5072 2.22044 15.5591L5.97044 17.4341C6.05725 17.4774 6.15296 17.5 6.25 17.5C6.34704 17.5 6.44275 17.4774 6.52956 17.4341L10 15.6989L13.4704 17.4341C13.5573 17.4774 13.653 17.5 13.75 17.5C13.847 17.5 13.9427 17.4774 14.0296 17.4341L17.7796 15.5591C17.8834 15.5072 17.9707 15.4274 18.0317 15.3286C18.0927 15.2299 18.125 15.1161 18.125 15V10.625C18.125 10.5089 18.0927 10.3952 18.0317 10.2964C17.9707 10.1977 17.8834 10.1179 17.7796 10.066ZM13.125 8.36364L10.625 9.61364V6.63639L13.125 5.38639V8.36364ZM10 3.19889L12.3523 4.37501L10 5.55114L7.64769 4.37501L10 3.19889ZM6.875 5.38639L9.375 6.63639V9.61364L6.875 8.36364V5.38639ZM5.625 15.8636L3.125 14.6136V11.6364L5.625 12.8864V15.8636ZM6.25 11.8011L3.89769 10.625L6.25 9.44889L8.60231 10.625L6.25 11.8011ZM6.875 12.8864L9.375 11.6364V14.6136L6.875 15.8636V12.8864ZM13.125 15.8636L10.625 14.6136V11.6364L13.125 12.8864V15.8636ZM13.75 11.8011L11.3977 10.625L13.75 9.44889L16.1023 10.625L13.75 11.8011ZM16.875 14.6136L14.375 15.8636V12.8864L16.875 11.6364V14.6136Z"/></symbol>
-  <symbol id="i-workflows" viewBox="0 0 16 16" fill="currentColor"><path d="M8 13.5C6.2 13.5 4.45 12.6 3.4 11H6V10H2V14H3V12.15C4.25 13.65 6.05 14.5 8 14.5V13.5Z"/><path d="M15.5 11.5V10.5H14.45C14.4 10.2 14.25 9.9 14.1 9.6L14.85 8.85L14.15 8.15L13.4 8.9C13.15 8.75 12.85 8.6 12.5 8.55V7.5H11.5V8.55C11.2 8.6 10.9 8.75 10.6 8.9L9.85 8.15L9.15 8.85L9.9 9.6C9.75 9.85 9.6 10.15 9.55 10.5H8.5V11.5H9.55C9.6 11.8 9.75 12.1 9.9 12.4L9.15 13.15L9.85 13.85L10.6 13.1C10.85 13.25 11.15 13.4 11.5 13.45V14.5H12.5V13.45C12.8 13.4 13.1 13.25 13.4 13.1L14.15 13.85L14.85 13.15L14.1 12.4C14.25 12.15 14.4 11.85 14.45 11.5H15.5ZM12 12.5C11.15 12.5 10.5 11.85 10.5 11C10.5 10.15 11.15 9.5 12 9.5C12.85 9.5 13.5 10.15 13.5 11C13.5 11.85 12.85 12.5 12 12.5Z"/><path d="M10 5H12.6C10.95 2.45 7.55 1.75 5 3.4C3.45 4.4 2.5 6.15 2.5 8H1.5C1.5 4.4 4.4 1.5 8 1.5C9.95 1.5 11.75 2.35 13 3.85V2H14V6H10V5Z"/></symbol>
-  <symbol id="i-replay" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.77M2.75 2.75v3h3"/></symbol>
   <symbol id="i-doc" viewBox="0 0 16 16" fill="currentColor"><path d="M12.85 4.65L9.35 1.15C9.25 1.05 9.15 1 9 1H4C3.45 1 3 1.45 3 2V14C3 14.55 3.45 15 4 15H12C12.55 15 13 14.55 13 14V5C13 4.85 12.95 4.75 12.85 4.65ZM9 2.2L11.8 5H9V2.2ZM12 14H4V2H8V5C8 5.55 8.45 6 9 6H12V14Z"/><path d="M11 11H5V12H11V11Z"/><path d="M11 8H5V9H11V8Z"/></symbol>
-  <symbol id="i-devices" viewBox="0 0 16 17" fill="currentColor"><path d="M5 15.5127H2C1.73478 15.5127 1.48043 15.4073 1.29289 15.2198C1.10536 15.0323 1 14.7779 1 14.5127V8.5127C1 8.24748 1.10536 7.99312 1.29289 7.80559C1.48043 7.61805 1.73478 7.5127 2 7.5127H5C5.26522 7.5127 5.51957 7.61805 5.70711 7.80559C5.89464 7.99312 6 8.24748 6 8.5127V14.5127C6 14.7779 5.89464 15.0323 5.70711 15.2198C5.51957 15.4073 5.26522 15.5127 5 15.5127ZM2 8.5127V14.5127H5V8.5127H2Z"/><path d="M14 2.5127H3C2.73478 2.5127 2.48043 2.61805 2.29289 2.80559C2.10536 2.99312 2 3.24748 2 3.5127V6.5127H3V3.5127H14V10.5127H7V11.5127H8V13.5127H7V14.5127H11.5V13.5127H9V11.5127H14C14.2652 11.5127 14.5196 11.4073 14.7071 11.2198C14.8946 11.0323 15 10.7779 15 10.5127V3.5127C15 3.24748 14.8946 2.99312 14.7071 2.80559C14.5196 2.61805 14.2652 2.5127 14 2.5127Z"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 3 9 4v7c0 5-5 9-9 11-4-2-9-6-9-11V7Z"/><path d="m10 14 3 3 6-6"/></symbol>
-  <symbol id="i-pulse" viewBox="0 0 16 16" fill="currentColor"><path d="M6 14.5C5.90129 14.4995 5.80493 14.4698 5.72307 14.4146C5.64121 14.3595 5.57751 14.2813 5.54 14.19L3.165 8.5H1V7.5H3.5C3.59871 7.5005 3.69507 7.5302 3.77693 7.58536C3.85879 7.64053 3.92249 7.71869 3.96 7.81L6 12.64L10.03 1.825C10.0658 1.7293 10.13 1.64685 10.214 1.58875C10.298 1.53064 10.3978 1.49967 10.5 1.5C10.6031 1.5018 10.7031 1.53544 10.7864 1.59631C10.8696 1.65718 10.932 1.7423 10.965 1.84L12.86 7.5H15V8.5H12.5C12.3952 8.50027 12.2929 8.46759 12.2077 8.40658C12.1224 8.34557 12.0585 8.25931 12.025 8.16L10.5 3.5L6.47 14.175C6.43424 14.2707 6.37003 14.3532 6.286 14.4113C6.20197 14.4694 6.10216 14.5003 6 14.5Z"/></symbol>
   <symbol id="i-md" viewBox="0 0 40 40" fill="currentColor"><path d="M38.0773 10.6535C38.0771 10.1226 37.6457 9.69214 37.1148 9.69214H2.88434C2.35357 9.69232 1.92316 10.1227 1.92298 10.6535V29.5C1.92302 30.0309 2.35348 30.4611 2.88434 30.4613H37.1148C37.6458 30.4613 38.0772 30.031 38.0773 29.5V10.6535ZM40 29.5C40 31.093 38.7079 32.3841 37.1148 32.3841H2.88434C1.2914 32.3839 0.00028895 31.0929 0.000244141 29.5V10.6535C0.000424585 9.06065 1.29149 7.76959 2.88434 7.76941H37.1148C38.7078 7.76941 39.9998 9.06054 40 10.6535V29.5Z"/><path d="M5.76929 26.6153V13.5385H9.61542L13.4615 18.3461L17.3077 13.5385H21.1538V26.6153H17.3077V19.1153L13.4615 23.923L9.61542 19.1153V26.6153H5.76929ZM29.8076 26.6153L24.0384 20.2692H27.8845V13.5385H31.7307V20.2692H35.5768L29.8076 26.6153Z"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 10 20" fill="currentColor"><rect x="6" y="9" width="2" height="2"/><rect x="4" y="7" width="2" height="2"/><rect x="2" y="5" width="2" height="2"/><rect x="4" y="11" width="2" height="2"/><rect x="2" y="13" width="2" height="2"/></symbol>
 </svg>
 <div class="container">
   <nav class="top" aria-label="Primary">
-    <span class="brand-lockup"><a class="wordmark" href="/">BreakMyApp</a><a class="byline with-ico" href="https://render.com"><svg class="ico-sm" aria-hidden="true"><use href="#i-render"/></svg><span>by Render</span></a></span>
+    <span class="brand-lockup"><a class="wordmark" href="/">BreakMyApp</a><a class="byline" href="https://render.com">by <svg class="ico-sm" aria-hidden="true"><use href="#i-render"/></svg> Render</a></span>
     <ul>
       <li><a href="#use">How to use</a></li>
       <li><a href="/docs/">Docs</a></li>
       <li><a href="/benchmark/">Benchmark</a></li>
       <li><a href="/security/">Security</a></li>
-      <li><a class="with-ico" href="https://github.com/render-oss/breakmyapp"><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a></li>
+      <li><a class="with-ico" href="https://github.com/render-oss/breakmyapp"><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg><span><span>GitHub</span></span></a></li>
     </ul>
   </nav>
 </div>
 
+<main>
 <header class="hero">
-  <div class="fine-grid" aria-hidden="true"></div>
-  <div class="container">
-    <div>
-      <p class="eyebrow iris rise">Free · open source by Render · runs locally</p>
-      <h1 class="rise">Find bugs in your web app before your users do.</h1>
-      <p class="lede rise d1">Opens a real browser, reproduces every bug in a fresh context before confirming it, and gives your coding agent the exact fix brief.</p>
+  <div class="pitch">
+    <div class="container">
+      <h1 class="rise">Find bugs in your web app before your users do</h1>
+      <div>
+      <p class="lede rise d1">BreakMyApp clicks through your app in a real browser. When something breaks, it repeats the steps in a fresh browser to confirm the bug, then writes a brief for your coding agent.</p>
       <div class="hero-cta rise d2">
-        <div class="hero-tabs" role="tablist" aria-label="How to run BreakMyApp">
-          <button type="button" class="hero-tab" id="tab-cli" role="tab" aria-selected="true" aria-controls="panel-cli" tabindex="0"><svg class="ico-sm" aria-hidden="true"><use href="#i-terminal"/></svg>Run in terminal</button>
-          <button type="button" class="hero-tab" id="tab-agent" role="tab" aria-selected="false" aria-controls="panel-agent" tabindex="-1"><svg class="ico-sm" aria-hidden="true"><use href="#i-layers"/></svg>Paste into your agent</button>
+        <div class="tabs" role="tablist" aria-label="How to run BreakMyApp">
+          <button type="button" class="tab" id="tab-cli" role="tab" aria-selected="true" aria-controls="panel-cli" tabindex="0"><svg class="ico-sm" aria-hidden="true"><use href="#i-terminal"/></svg>Run in terminal</button>
+          <button type="button" class="tab" id="tab-agent" role="tab" aria-selected="false" aria-controls="panel-agent" tabindex="-1"><svg class="ico-sm" aria-hidden="true"><use href="#i-layers"/></svg>Paste into your agent</button>
         </div>
+        <div class="hero-panels">
         <div class="hero-panel" id="panel-cli" role="tabpanel" aria-labelledby="tab-cli">
-          <div class="actions">
-            <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button></div>
-            <a class="btn" href="https://github.com/render-oss/breakmyapp"><span><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg>View on GitHub</span></a>
-          </div>
-          <p class="muted" style="margin-top:12px;font-size:14px;line-height:20px">Any stack. No account or API key. Behind OAuth? Run <code>npx breakmyapp login http://localhost:3000</code> once.</p>
+          <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000" aria-label="Copy the test command"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button></div>
+          <p class="hint">Free and open source. No account or API key required. You can <a href="#ai">add AI</a> to find more bugs. Writes are blocked by default. To test forms that save data, pass <code>--allow-writes</code> on a local or disposable app.</p>
         </div>
         <div class="hero-panel" id="panel-agent" role="tabpanel" aria-labelledby="tab-agent" hidden>
           <div class="prompt-box">
-            <p class="prompt-text">Start my local dev server if it is not running, then run npx -y breakmyapp test &lt;local-url&gt; --allow-writes (local or disposable dev server only) to find bugs in a real browser. For each confirmed finding in ./breakmyapp-results/latest/findings.json (highest severity first), read ./breakmyapp-results/latest/fixes/&lt;id&gt;.md, fix the root cause, and run npx -y breakmyapp verify &lt;id&gt; (exit 0 means fixed; if it exits 2 or still fails after 3 attempts, note why and move on). Rerun the test at the end and report the before and after score.</p>
+            <p class="prompt-text">Start my local dev server if it isn't running, then run npx -y breakmyapp test &lt;local-url&gt; --allow-writes (local or disposable servers only). For each confirmed finding in ./breakmyapp-results/latest/findings.json, highest severity first, read fixes/&lt;id&gt;.md in the same folder, fix the root cause, and run npx -y breakmyapp verify &lt;id&gt;. Exit 0 means fixed. If it exits 2 or still fails after 3 attempts, note why and move on. Then rerun the test and report both scores.</p>
             <div class="prompt-actions">
-              <span class="hint-inline"><span class="agent-badges" aria-hidden="true"><svg class="ico-sm"><use href="#i-claude"/></svg><svg class="ico-sm"><use href="#i-codex"/></svg><svg class="ico-sm"><use href="#i-antigravity"/></svg><svg class="ico-sm"><use href="#i-grok"/></svg></span>Works in any coding agent (local/disposable servers only) · <a class="with-ico" href="/AGENTS.md"><svg class="ico-sm" aria-hidden="true"><use href="#i-md"/></svg><span>AGENTS.md</span></a></span>
-              <button type="button" class="copy-btn" data-copy="" aria-label="Copy coding agent prompt"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy prompt</span></button>
+              <span class="hint-inline">For local or disposable servers only. <a class="with-ico" href="/AGENTS.md"><span><span>AGENTS.md</span></span></a></span>
+              <button type="button" class="copy-btn" data-copy="" aria-label="Copy prompt for your coding agent"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy prompt</span></button>
             </div>
           </div>
         </div>
+        </div>
+      </div>
       </div>
     </div>
-    <div class="terminal" id="terminal" aria-label="A real BreakMyApp run against the broken fixture"><span class="hint">replaying a real run</span></div>
+  </div>
+  <div class="band">
+    <div class="container">
+      <div class="frame">
+        <div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">127.0.0.1:4500/projects/2</span></div>
+        <div class="view" style="--lx:100;--ly:84;--lw:1240;--lh:572;--sx:132;--sy:110;--sw:560;--sh:530"><div class="canvas">
+          <img src="/home/archived-bug.webp" width="2880" height="1800" alt="A project page with a notice that archived projects cannot be modified until restored. On top of it, the Edit project form is open with a Save changes button, and the project is already named Changed Despite Archive.">
+          <span class="mark m1" style="--mx:140;--my:180;--mw:1160;--mh:54"><span class="say">Says it’s read-only</span></span>
+          <span class="mark m2" style="--mx:470;--my:271;--mw:500;--mh:358"><span class="say">Lets you edit it anyway</span></span>
+        </div></div>
+      </div>
+      <div class="caption"><p>BreakMyApp found this bug in an app that Antigravity built for our benchmark.</p><a href="/examples/builders/apps-rich/2026-12-29/antigravity/index.html#BMA-0001">See the report</a></div>
+    </div>
   </div>
 </header>
 
+<section id="proof">
+  <div class="container">
+    <div class="sec-intro">
+      <h2>Built for zero false positives</h2>
+      <p>BreakMyApp confirms a bug only if it can reproduce it in a fresh browser. Across all recorded runs of <a href="/benchmark/#bugbench">our benchmark</a>, the crawler confirmed 1,881 findings with no false positives. In runs with AI, 28 of 4,737 confirmed findings were false positives, counting the crawler’s findings in those runs.</p>
+      <p>Here’s what happened with the bug above:</p>
+    </div>
+    <div class="bento">
+      <div class="cell">
+        <h3>Finding the bug</h3>
+        <p>Four minutes into the run, BreakMyApp clicked “Edit project” on a read-only project, and the form opened.</p>
+        <pre class="shot code"><span class="c-dim">BMA-0001</span>  <span class="c-err">high</span>
+Archived, read-only project can still be edited through "Edit project"
+
+<span class="c-dim">Why this is a bug (text on the page)</span>
+"Read-only project: Archived projects cannot be modified until restored."</pre>
+      </div>
+      <div class="cell">
+        <h3>Confirming it</h3>
+        <p>BreakMyApp repeated the steps in a fresh browser and got the same result. It saved a screenshot, a trace, and a Playwright test.</p>
+        <div class="shot view" style="--lx:130;--ly:172;--lw:960;--lh:480;--sx:130;--sy:172;--sw:960;--sh:480"><div class="canvas"><img src="/home/archived-bug.webp" width="2880" height="1800" loading="lazy" alt="The Edit project form, open over the read-only notice."></div></div>
+      </div>
+      <div class="cell">
+        <h3>Writing a brief</h3>
+        <p>The brief gives your agent the steps to reproduce the bug, the evidence, and the rules for fixing it.</p>
+        <pre class="shot code"><span class="c-hi"># Fix BMA-0001</span>
+<span class="c-dim">## Rules</span>
+1. Make the smallest change that fixes this bug.
+2. Do not edit the exported test, findings.json, or anything else in the run folder.
+<span class="c-dim">## Steps</span>
+1. /projects/2
+2. click "Edit project"</pre>
+        <a class="more with-ico" href="/examples/broken/fixes/BMA-0013.md"><span><span>See a full brief from another run</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="cell">
+        <h3>Checking the fix</h3>
+        <p>We fixed the bug in a copy of the app. <code>breakmyapp verify</code> repeated the steps, and exited with 1 before the fix and 0 after it.</p>
+        <div class="shot view" style="--lx:130;--ly:172;--lw:960;--lh:480;--sx:130;--sy:172;--sw:960;--sh:480"><div class="canvas"><img src="/home/archived-fixed.webp" width="2880" height="1800" loading="lazy" alt="The same page after the fix. Edit project now shows the message: Archived projects are read-only. Restore the project to edit it."></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ai">
+  <div class="container">
+    <div class="sec-intro">
+      <h2>Add AI to find more bugs</h2>
+      <p>Without an API key, BreakMyApp runs a crawler that follows fixed rules and doesn’t use AI. If you set an Anthropic or OpenAI key, an AI model explores your app after the crawler finishes. It reads your pages as text with secrets redacted, and it can take screenshots, which aren’t redacted. It finds bugs the crawler has no rule for, such as a count that’s off by one or a button that opens the wrong page.</p>
+      <p>The table shows how many bugs each mode found in a test app with 30 bugs that we planted. We also tested apps from seven AI app builders (results below). AI found all 7 confirmed bugs in those apps, and the crawler found none.</p>
+    </div>
+    <table class="results modes">
+      <thead><tr><th scope="col">Mode</th><th scope="col">Planted bugs found</th><th scope="col">False reports</th><th scope="col">Time</th><th scope="col">Model cost</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Crawler only</th><td data-label="Planted bugs found">25 of 30</td><td data-label="False reports">0</td><td data-label="Time">3 minutes</td><td data-label="Model cost">$0</td></tr>
+        <tr><th scope="row">With Claude</th><td data-label="Planted bugs found">27 of 30</td><td data-label="False reports">0</td><td data-label="Time">10 minutes</td><td data-label="Model cost">$0.24</td></tr>
+        <tr><th scope="row">With GPT</th><td data-label="Planted bugs found">29 of 30</td><td data-label="False reports">1</td><td data-label="Time">9 minutes</td><td data-label="Model cost">$0.09</td></tr>
+      </tbody>
+    </table>
+    <div class="results-foot">
+      <p>These results are from our December 31, 2026 benchmark run with the default models. Costs are estimates. Results vary: in our recorded CI runs, most with earlier models, adding Claude found more bugs than the crawler alone in 40 of 44 runs, and adding GPT did in 25 of 39. Larger models and bigger apps cost more. AI spending stops at $5 per run unless you change <code>--ai-max-cost</code>. To turn AI off when a key is set, pass <code>--ai none</code>.</p>
+      <a class="more with-ico" href="/benchmark/#bugbench"><span><span>See how the benchmark works</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<section id="catches">
+  <div class="container spot" id="spot">
+    <div class="spot-copy">
+      <h2>Can you spot the bug?</h2>
+      <p>These screens are from apps that AI agents built for our benchmark. Each one shows a bug that BreakMyApp confirmed.</p>
+      <div class="pick" role="group" aria-label="Choose a screen" hidden>
+          <button type="button" aria-pressed="true">Cadence dashboard</button>
+          <button type="button" aria-pressed="false">forma.</button>
+          <button type="button" aria-pressed="false">Cadence task</button>
+      </div>
+    </div>
+    <div class="stage">
+        <div class="app found" data-say="There are 3 open tasks, but every active project shows 0." data-report="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0002"><div class="frame"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">/</span></div><div class="view" style="--lx:310;--ly:40;--lw:860;--lh:560;--sx:560;--sy:160;--sw:500;--sh:430"><div class="canvas"><img src="/examples/builders/apps-rich/2026-12-29/base44/screenshots/BMA-0002.png" width="1440" height="900" loading="lazy" alt="A dashboard. Active projects 3, open tasks 3, completed 1, overdue 1. Below, three project cards each show 0 open and 0 done."><span class="mark" style="--mx:588;--my:172;--mw:248;--mh:135"></span><span class="mark" style="--mx:339;--my:521;--mw:106;--mh:27"></span><span class="mark" style="--mx:690;--my:523;--mw:106;--mh:27"></span><span class="mark" style="--mx:1040;--my:523;--mw:106;--mh:27"></span></div></div></div></div>
+        <div class="app found" data-say="There are no active projects, but the sidebar shows 1." data-report="/examples/builders/apps-rich/2026-12-29/lovable/index.html#BMA-0002" hidden><div class="frame"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">/</span></div><div class="view" style="--lx:0;--ly:0;--lw:860;--lh:560;--sx:10;--sy:60;--sw:560;--sh:482"><div class="canvas"><img src="/examples/builders/apps-rich/2026-12-29/lovable/screenshots/BMA-0002.png" width="1440" height="900" loading="lazy" alt="A workspace overview. The sidebar shows Projects 1. The Active projects counter shows 00 and Your projects shows 0."><span class="mark" style="--mx:20;--my:277;--mw:199;--mh:42"></span><span class="mark" style="--mx:282;--my:249;--mw:266;--mh:162"></span></div></div></div></div>
+        <div class="app found" data-say="This comment draft was typed on a different task." data-report="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0001" hidden><div class="frame"><div class="win-bar" aria-hidden="true"><i></i><i></i><i></i><span class="win-url">/projects/6b3412676d28b6fe86f38892</span></div><div class="view" style="--lx:580;--ly:0;--lw:860;--lh:560;--sx:890;--sy:4;--sw:540;--sh:465"><div class="canvas"><img src="/examples/builders/apps-rich/2026-12-29/base44/screenshots/BMA-0001-retry1.png" width="1440" height="900" loading="lazy" alt="The details of a task named Test title. It has no comments, but its comment box already holds the text Draft comment zed."><span class="mark" style="--mx:912;--my:20;--mw:186;--mh:30"></span><span class="mark" style="--mx:921;--my:353;--mw:499;--mh:60"></span></div></div></div></div>
+        <div class="answer"><p aria-live="polite">There are 3 open tasks, but every active project shows 0.</p><div class="answer-actions"><a href="/examples/builders/apps-rich/2026-12-29/base44/index.html#BMA-0002">See the report</a><button type="button" hidden>Show me</button></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="example">
+  <div class="container">
+    <div class="run">
+    <div class="terminal" id="terminal" tabindex="0" role="group" aria-label="A real BreakMyApp run against our broken test app"><span class="hint">replaying a real run</span></div>
+    <div class="run-side">
+      <h2>18 confirmed bugs in 1 minute 39 seconds</h2>
+      <p>This is the full terminal output from a test app that we broke on purpose. We ran it with <code>--allow-writes</code>.</p>
+      <dl><div><dt>Pages</dt><dd>12</dd></div><div><dt>Interactions</dt><dd>71</dd></div><div><dt>Critical or high</dt><dd>11</dd></div><div><dt>Suspected</dt><dd>0</dd></div></dl>
+      <a class="btn" href="/examples/broken/index.html"><span>Open the full report</span></a>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section id="benchmark">
+  <div class="container">
+    <div class="sec-intro">
+      <h2>We tested apps from 7 AI builders and found bugs in 5</h2>
+      <p>We gave every builder the same spec for a team workspace app, then ran BreakMyApp on each result with Claude Sonnet 5.6. AI cost $1.05 to $2.78 per app.</p>
+    </div>
+    <table class="results">
+      <thead><tr><th scope="col">Builder</th><th scope="col">Confirmed</th><th scope="col">What it found</th><th scope="col">Reached</th><th scope="col"><span class="sr-only">Report</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="builder"><svg class="ico" aria-hidden="true"><use href="#i-antigravity"/></svg>Antigravity</span></th><td class="r-c"><span class="sev high">1 high</span></td><td class="r-f">Archived projects can still be edited</td><td class="r-r">25 pages, 198 interactions</td><td class="r-l"><a href="/examples/builders/apps-rich/2026-12-29/antigravity/index.html">Report<span class="sr-only"> for Antigravity</span></a></td></tr>
+        <tr><th scope="row"><span class="builder"><svg class="ico" aria-hidden="true"><use href="#i-base44"/></svg>Base44</span></th><td class="r-c"><span class="sev">3 medium</span> <span class="sus">+ 1 suspected</span></td><td class="r-f">Unsent comment drafts leak from one task to another</td><td class="r-r">9 pages, 424 interactions</td><td class="r-l"><a href="/examples/builders/apps-rich/2026-12-29/base44/index.html">Report<span class="sr-only"> for Base44</span></a></td></tr>
+        <tr><th scope="row"><span class="builder"><svg class="ico" aria-hidden="true"><use href="#i-claude"/></svg>Claude Code</span></th><td class="r-c"><span class="none">None</span></td><td class="r-f nil">—</td><td class="r-r">16 pages, 361 interactions</td><td class="r-l"><a href="/examples/builders/apps-rich/2026-12-29/claude-code/index.html">Report<span class="sr-only"> for Claude Code</span></a></td></tr>
+        <tr><th scope="row"><span class="builder"><svg class="ico" aria-hidden="true"><use href="#i-openai"/></svg>Codex</span></th><td class="r-c"><span class="sev">1 medium</span></td><td class="r-f">Signup accepts a one-character password</td><td class="r-r">11 pages, 352 interactions</td><td class="r-l"><a href="/examples/builders/apps-rich/2026-12-29/codex/index.html">Report<span class="sr-only"> for Codex</span></a></td></tr>
+        <tr><th scope="row"><span class="builder"><svg class="ico" aria-hidden="true"><use href="#i-grok"/></svg>Grok Build</span></th><td class="r-c"><span class="sev">1 medium</span> <span class="sus">+ 1 suspected</span></td><td class="r-f">A missing project says “Loading project...” forever</td><td class="r-r">9 pages, 213 interactions</td><td class="r-l"><a href="/examples/builders/apps-rich/2026-12-29/grok-build/index.html">Report<span class="sr-only"> for Grok Build</span></a></td></tr>
+        <tr><th scope="row"><span class="builder"><svg class="ico" aria-hidden="true"><use href="#i-lovable"/></svg>Lovable</span></th><td class="r-c"><span class="sev">1 medium</span> <span class="sus">+ 1 suspected</span></td><td class="r-f">The sidebar counts archived projects as active</td><td class="r-r">17 pages, 187 interactions</td><td class="r-l"><a href="/examples/builders/apps-rich/2026-12-29/lovable/index.html">Report<span class="sr-only"> for Lovable</span></a></td></tr>
+        <tr><th scope="row"><span class="builder"><svg class="ico" aria-hidden="true"><use href="#i-replit"/></svg>Replit Agent</span></th><td class="r-c"><span class="none">None</span></td><td class="r-f nil">—</td><td class="r-r">11 pages, 287 interactions</td><td class="r-l"><a href="/examples/builders/apps-rich/2026-12-29/replit/index.html">Report<span class="sr-only"> for Replit Agent</span></a></td></tr>
+      </tbody>
+    </table>
+    <div class="results-foot">
+      <p>Each row is one run from December 29 or 30, 2026. Replit Agent’s is a second run: the first reported a false bug, so we fixed BreakMyApp and ran it again. AI explores differently each time, so an app with “None” can still have bugs.</p>
+      <a class="more with-ico" href="/benchmark/"><span><span>See the scores, specs, and method</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>
+
 <section id="use">
   <div class="container">
-    <p class="eyebrow">How to use it</p>
-    <h2 class="intro">Your coding agent, your terminal, or CI.</h2>
-    <div class="loops">
-      <div class="loop">
-        <div class="loop-head"><svg class="ico-lg" aria-hidden="true"><use href="#i-layers"/></svg><h3>Coding agent</h3></div>
-        <p>Paste the fix-loop prompt into any agent, or install the plugin or MCP server.</p>
-        <div class="agent-picker">
+    <div class="sec-intro">
+      <h2>Ways to run BreakMyApp</h2>
+    </div>
+    <div class="setup">
+      <div class="tabs" role="tablist" aria-label="Where to run BreakMyApp">
+        <button type="button" class="tab" id="use-tab-agent" role="tab" aria-selected="true" aria-controls="use-agent" tabindex="0">Coding agent</button>
+        <button type="button" class="tab" id="use-tab-cli" role="tab" aria-selected="false" aria-controls="use-cli" tabindex="-1">Terminal</button>
+        <button type="button" class="tab" id="use-tab-ci" role="tab" aria-selected="false" aria-controls="use-ci" tabindex="-1">Pull requests</button>
+      </div>
+      <div class="use-panel" id="use-agent" role="tabpanel" aria-labelledby="use-tab-agent">
+        <div><h3>Run it from your coding agent</h3><p>Install the plugin or MCP server. Your agent can then run tests, read the briefs, and check its own fixes.</p><a class="more with-ico" href="/docs/#agents"><span><span>Agent prompts, plugins, and MCP</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        <div>
+<div class="agent-picker">
           <div class="agent-tabs" role="tablist" aria-label="Choose coding agent">
             <button type="button" class="agent-tab" id="loop-tab-claude" role="tab" aria-selected="true" aria-controls="loop-agent-claude" tabindex="0" aria-label="Claude Code"><svg class="ico-sm" aria-hidden="true"><use href="#i-claude"/></svg>Claude</button>
-            <button type="button" class="agent-tab" id="loop-tab-codex" role="tab" aria-selected="false" aria-controls="loop-agent-codex" tabindex="-1"><svg class="ico-sm" aria-hidden="true"><use href="#i-codex"/></svg>Codex</button>
+            <button type="button" class="agent-tab" id="loop-tab-codex" role="tab" aria-selected="false" aria-controls="loop-agent-codex" tabindex="-1"><svg class="ico-sm" aria-hidden="true"><use href="#i-openai"/></svg>Codex</button>
             <button type="button" class="agent-tab" id="loop-tab-agy" role="tab" aria-selected="false" aria-controls="loop-agent-agy" tabindex="-1"><svg class="ico-sm" aria-hidden="true"><use href="#i-antigravity"/></svg>Antigravity</button>
             <button type="button" class="agent-tab" id="loop-tab-grok" role="tab" aria-selected="false" aria-controls="loop-agent-grok" tabindex="-1" aria-label="Grok Build"><svg class="ico-sm" aria-hidden="true"><use href="#i-grok"/></svg>Grok</button>
           </div>
@@ -129,21 +269,23 @@ claude plugin install breakmyapp@breakmyapp</pre>
             </div>
           </div>
         </div>
-        <a class="loop-foot with-ico" href="/docs/#agents"><span>Agent prompt, plugins &amp; MCP</span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </div>
-      <div class="loop">
-        <div class="loop-head"><svg class="ico-lg" aria-hidden="true"><use href="#i-sandboxes"/></svg><h3>Terminal &amp; Sandboxes</h3></div>
-        <p>Test localhost or staging. Pass <code>--sandbox render</code> to run in an isolated Render Sandbox.</p>
-        <div class="code-wrap">
-          <pre>npx breakmyapp test https://staging.example.com --sandbox render --yes</pre>
-          <button type="button" class="copy-btn" data-copy="" aria-label="Copy Render Sandbox test command"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button>
         </div>
-        <a class="loop-foot with-ico" href="/docs/#cli"><span>CLI flags &amp; Render Sandboxes</span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
-      <div class="loop">
-        <div class="loop-head"><svg class="ico-lg" aria-hidden="true"><use href="#i-workflows"/></svg><h3>Pull requests &amp; Workflows</h3></div>
-        <p>Test Render preview environments with GitHub Actions or the multi-browser Render Workflow.</p>
-        <div class="code-wrap">
+      <div class="use-panel" id="use-cli" role="tabpanel" aria-labelledby="use-tab-cli" hidden>
+        <div><h3>Test localhost or staging</h3><p>BreakMyApp works with any web app that opens in a browser. Add <code>--sandbox render</code> to test a remote URL from an isolated Render Sandbox.</p><a class="more with-ico" href="/docs/#cli"><span><span>CLI flags and sandboxes</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        <div>
+          <p class="code-label">Your local app</p>
+          <div class="code-wrap"><pre>npx breakmyapp test http://localhost:3000</pre><button type="button" class="copy-btn" data-copy="" aria-label="Copy local test command"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button></div>
+          <p class="code-label">If your app requires a login, save a session first</p>
+          <div class="code-wrap"><pre>npx breakmyapp login http://localhost:3000</pre><button type="button" class="copy-btn" data-copy="" aria-label="Copy login command"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button></div>
+          <p class="code-label">Staging, from a Render Sandbox</p>
+          <div class="code-wrap"><pre>npx breakmyapp test https://staging.example.com --sandbox render --yes</pre><button type="button" class="copy-btn" data-copy="" aria-label="Copy Render Sandbox test command"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button></div>
+        </div>
+      </div>
+      <div class="use-panel" id="use-ci" role="tabpanel" aria-labelledby="use-tab-ci" hidden>
+        <div><h3>Test pull requests</h3><p>Use the GitHub Action to test each preview environment. To test in Chromium, Firefox, and WebKit at the same time, use Render Workflows.</p><a class="more with-ico" href="/docs/#ci"><span><span>GitHub Action and Workflows</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+        <div>
+<div class="code-wrap">
           <pre>- uses: actions/checkout@v7
 - uses: render-oss/breakmyapp/action@v0.6.10
   with:
@@ -152,61 +294,34 @@ claude plugin install breakmyapp@breakmyapp</pre>
     fail-on: new-high</pre>
           <button type="button" class="copy-btn" data-copy="" aria-label="Copy GitHub Action workflow step"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button>
         </div>
-        <a class="loop-foot with-ico" href="/docs/#ci"><span>GitHub Action &amp; Render Workflows</span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<section>
-  <div class="container">
-    <div class="grid4">
-      <div><svg class="pillar-ico" aria-hidden="true"><use href="#i-replay"/></svg><h3>Fresh replay</h3><p>Every confirmed bug reproduces in a clean browser before it is reported.</p></div>
-      <div><svg class="pillar-ico" aria-hidden="true"><use href="#i-doc"/></svg><h3>Fix-ready</h3><p>Steps, screenshot, trace, fix brief, and a Playwright test per bug.</p></div>
-      <div><svg class="pillar-ico" aria-hidden="true"><use href="#i-devices"/></svg><h3>Real edge cases</h3><p>Apostrophes, bad emails, empty states, broken links, mobile layout, and <code>--a11y</code>.</p></div>
-      <div><svg class="pillar-ico" aria-hidden="true"><use href="#i-shield"/></svg><h3>Local &amp; safe</h3><p>Reports stay local by default. Blocks writes unless <code>--allow-writes</code> is set.</p></div>
-    </div>
-  </div>
-</section>
-
-<section id="example">
-  <div class="container">
-    <p class="eyebrow">Example report</p>
-    <h2 class="intro">A real run against our broken test app.</h2>
-    <div class="frame">
-      <div class="frame-bar"><span>12 pages · 71 interactions · 1m 39s</span><a class="with-ico" href="/examples/broken/index.html"><span>Open the full report</span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
-      <iframe src="/examples/broken/index.html" title="Example BreakMyApp report"></iframe>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="container">
-    <div class="teasers">
-      <div class="teaser" id="benchmark">
-        <p class="eyebrow eyebrow-ico"><svg class="ico-sm" aria-hidden="true"><use href="#i-pulse"/></svg>Benchmark</p>
-        <h3>Which AI app builder ships the fewest bugs?</h3>
-        <p>We tested 7 AI app builders across two published specs: BreakMyApp confirmed bugs in 5 of 7 on the richer team workspace spec, alongside our 30-bug regression suite.</p>
-        <a class="teaser-link with-ico" href="/benchmark/"><span>See the benchmark &amp; bugbench</span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </div>
-      <div class="teaser">
-        <p class="eyebrow eyebrow-ico"><svg class="ico-sm" aria-hidden="true"><use href="#i-shield"/></svg>Privacy &amp; safety</p>
-        <h3>Your app, your machine.</h3>
-        <p>Stays on the origin you name, redacts secrets, skips payment and sign-out controls, and keeps telemetry off unless you opt in.</p>
-        <a class="teaser-link with-ico" href="/security/"><span>Read privacy, safety &amp; telemetry</span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </div>
-    </div>
+<section id="safety">
+  <div class="container safety">
+    <div><h2>Privacy and safety</h2><a class="more with-ico" href="/security/"><span><span>Read the security details</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    <dl>
+      <div><dt>Reports stay on your machine</dt><dd>BreakMyApp writes findings, screenshots, and traces to your disk. It redacts cookies and tokens in the findings. Check screenshots and traces for private data before you share them.</dd></div>
+      <div><dt>Writes are blocked by default</dt><dd>BreakMyApp blocks POST, PUT, PATCH, and DELETE requests unless you pass <code>--allow-writes</code>.</dd></div>
+      <div><dt>It tests one origin</dt><dd>BreakMyApp stays on the address you give it, and doesn’t click payment or sign-out controls.</dd></div>
+      <div><dt>Telemetry is opt-in</dt><dd>BreakMyApp asks you once. Telemetry never includes URLs or findings.</dd></div>
+    </dl>
   </div>
 </section>
 
 <div class="closing">
-  <div class="fine-grid" aria-hidden="true"></div>
   <div class="container">
-    <p class="eyebrow">Try it right now</p>
-    <h2 style="max-width:16ch;margin-bottom:28px">Your first bug in about a minute.</h2>
-    <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button></div>
+    <h2>Try it on your app</h2>
+    <div class="closing-actions">
+      <div class="cmd"><code>npx breakmyapp test http://localhost:3000</code><button type="button" data-copy="npx breakmyapp test http://localhost:3000" aria-label="Copy the test command"><svg class="ico-copy" aria-hidden="true"><use href="#i-copy"/></svg><svg class="ico-check" aria-hidden="true"><use href="#i-check"/></svg><span class="copy-label">Copy</span></button></div>
+      <a class="btn" href="https://github.com/render-oss/breakmyapp"><span><svg class="ico" aria-hidden="true"><use href="#i-github"/></svg>View on GitHub</span></a>
+    </div>
   </div>
 </div>
+</main>
 
 <div class="container">
   <footer>
@@ -215,9 +330,9 @@ claude plugin install breakmyapp@breakmyapp</pre>
       <li><a href="/docs/">Docs</a></li>
       <li><a href="/benchmark/">Benchmark</a></li>
       <li><a href="/security/">Security</a></li>
-      <li><a class="with-ico" href="/AGENTS.md"><svg class="ico-sm" aria-hidden="true"><use href="#i-md"/></svg><span>AGENTS.md</span></a></li>
-      <li><a class="with-ico" href="/llms.txt"><svg class="ico-sm" aria-hidden="true"><use href="#i-doc"/></svg><span>llms.txt</span></a></li>
-      <li><a class="with-ico" href="https://github.com/render-oss/breakmyapp"><svg class="ico-sm" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a></li>
+      <li><a class="with-ico" href="/AGENTS.md"><svg class="ico-sm" aria-hidden="true"><use href="#i-md"/></svg><span><span>AGENTS.md</span></span></a></li>
+      <li><a class="with-ico" href="/llms.txt"><svg class="ico-sm" aria-hidden="true"><use href="#i-doc"/></svg><span><span>llms.txt</span></span></a></li>
+      <li><a class="with-ico" href="https://github.com/render-oss/breakmyapp"><svg class="ico-sm" aria-hidden="true"><use href="#i-github"/></svg><span><span>GitHub</span></span></a></li>
       <li><a href="https://www.npmjs.com/package/breakmyapp">npm</a></li>
     </ul>
   </footer>
@@ -325,6 +440,7 @@ Report    ./breakmyapp-results/latest/index.html
 Findings  ./breakmyapp-results/latest/findings.json
 Tests     ./breakmyapp-results/latest/tests/*.spec.ts
 19 state-changing requests, data tagged bma-148339: ./breakmyapp-results/2027-01-01_02-13-49/writes.json</script>
+<script src="/home.js"></script>
 <script src="/site.js"></script>
 </body>
 </html>

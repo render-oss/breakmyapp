@@ -1,4 +1,4 @@
-// Replay the real run log in the hero terminal at a readable pace, once.
+// Replay the real run log in the terminal at a readable pace, once.
 (function () {
   const terminal = document.getElementById("terminal");
   const source = document.getElementById("run-log");
@@ -269,7 +269,16 @@
   });
 
   if (chunks.length > 1) {
-    schedule(dwellAfter(chunks[0], chunks[1]));
+    // The terminal is below the fold: start once it is on screen, so the run is seen from its first line.
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        seen.disconnect();
+        if (!hovered && timerId === null) schedule(dwellAfter(chunks[0], chunks[1]));
+      },
+      { threshold: 0.3 },
+    );
+    seen.observe(terminal);
   } else if (hint) {
     hint.textContent = "real run · fixtures/broken";
   }
