@@ -90,6 +90,8 @@ function startApp(): Promise<Server> {
       response.writeHead(fixed ? 200 : 500, { "content-type": "text/csv", "content-disposition": "attachment; filename=tasks.csv" });
       return void response.end("error");
     }
+    // A file by its type alone, as a server sends a static file.
+    if (url.pathname === "/backup") return void response.writeHead(200, { "content-type": "application/zip" }).end("backup");
     if (url.pathname === "/audit") return html(403, "<h1>Forbidden</h1>");
     if (url.pathname === "/flaky") return html((flaky += 1) === 1 ? 404 : 200, "<h1>Report</h1>");
     if (url.pathname === "/widgets") return html(200, widgets);
@@ -110,7 +112,7 @@ function startApp(): Promise<Server> {
     loads += 1;
     html(
       200,
-      `<h1>Tasks</h1><p><a href="/export.csv">Export tasks</a></p><p><a href="/audit?key=${loads}">Audit log</a></p><p><a href="/sender">Sender</a> <a href="/cards">Cards</a> <a href="/flaky">Report</a></p>
+      `<h1>Tasks</h1><p><a href="/export.csv">Export tasks</a></p><p><a href="/audit?key=${loads}">Audit log</a></p><p><a href="/sender">Sender</a> <a href="/cards">Cards</a> <a href="/flaky">Report</a> <a href="/backup">Backup</a></p>
 <form method="post" action="/invite"><label for="who">Email</label><input id="who" name="email" type="text"><button type="submit">Invite</button></form>
 <div style="position:relative;padding:20px"><a href="/logout">Log out</a><span class="veil" style="position:absolute;inset:0" onclick="location.href='/logout'"></span></div>
 <div id="card" style="position:relative;padding:20px"><a href="/launch">Plan the launch</a><span class="shade" style="position:absolute;inset:0"></span></div>
@@ -140,7 +142,7 @@ describe("bugs that look like something that works", () => {
   beforeAll(async () => {
     server = await startApp();
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-    result = await runAgainst(base, { viewport: "both", maxPages: 14, maxActions: 200 });
+    result = await runAgainst(base, { viewport: "both", maxPages: 15, maxActions: 200, verbose: true });
   });
 
   afterAll(async () => {
@@ -201,6 +203,11 @@ describe("bugs that look like something that works", () => {
     // A check on what the page shows has no answer when there is no page.
     const onPage = { ...failed, assertion: { kind: "visible_text" as const, value: "Something failed" } };
     expect((await verifyFinding(onPage, result.dir)).status).toBe("steps_failed");
+  });
+
+  it("says nothing of a link to a file that has no name from the server", () => {
+    expect(result.log).toContain("skipped /backup: it is a file to download");
+    expect(result.findings.filter((finding) => finding.title.includes("/backup")).map((finding) => finding.title)).toEqual([]);
   });
 
   it("keeps a link that failed once as a suspected finding", () => {
