@@ -16,7 +16,7 @@ import { Signups, submitAccepted, submitWrites } from "../findings/identity.js";
 import type { ReproduceOptions, Verifier } from "../findings/reproduce.js";
 import { discover, listedAs } from "./discover.js";
 import { deleteTargetCheck } from "./deletes.js";
-import { responsiveVerifier } from "./mobile.js";
+import { coverControls, responsiveVerifier } from "./mobile.js";
 import { APOSTROPHE_ADDRESS_ONLY, applicableVariants, dateField, fillActions, formLabel, IMPOSSIBLE_DATE, isDateTextField, isEmailField, submitAction, syntheticValue, VARIANTS, type FormVariant } from "./forms.js";
 import { brokenText, brokenTextCandidate, escapedCandidate, escapedCounts, escapedValues, formCameBack, newMatches, refusedEmailCandidate, listensForKeys, refusedUploadCandidate, refusesAllowedType, rejectionTexts, rolledBefore, rolledDate, rolledDateCandidate, SHORTCUT_KEYS, shownMatches, uploadActions, type Shown } from "./contentchecks.js";
 import { DESTRUCTIVE, hasSignInForm, isSafeForm, isSafeToClick, isSafeToFollow, priorityOf, unsafeFormMessage } from "./priority.js";
@@ -90,7 +90,8 @@ export interface ExploreHooks {
   /** For a candidate with a check of its own. `replay` is as for onCandidate. */
   onVerifiedCandidate?(candidate: Candidate, verify: Verifier, replay?: ReproduceOptions): Promise<string[]>;
   onAccessibility?(violations: A11yViolation[] | undefined): void;
-  onAccessibilityError?(message: string): void;
+  /** What a check could not test, for the normal output. */
+  onWarn?(message: string): void;
   /** Called when an explicit --auth storage state appears signed out or expired on the landing page. */
   onAuthWarning?(message: string): void;
   /** Where the checks of the crawl run, and where they cannot and why. */
@@ -364,10 +365,10 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         }
       }
       if (loadable && !loadBlocked && config.a11y && hooks.onAccessibility && pages.length <= MAX_A11Y_PAGES) {
-        hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport, hooks.onAccessibilityError));
+        hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport, hooks.onWarn));
       }
       if (loadable && !loadBlocked && viewport === "mobile" && hooks.onVerifiedCandidate) {
-        for (const candidate of await detectResponsive(ctx.page, item.url, hooks.log)) {
+        for (const candidate of await detectResponsive(ctx.page, item.url, coverControls(hooks.coverage, item.url, hooks.onWarn))) {
           stored.findingIds.push(...(await hooks.onVerifiedCandidate(candidate, responsiveVerifier(candidate))));
         }
         ctx.resetCapture();

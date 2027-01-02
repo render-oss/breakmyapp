@@ -16,8 +16,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
  * takes anything, one that saves it and shows the form again, and a card whose cover swallows the tap. `fixed` makes the cover open its link and the export work.
  */
 let fixed = false;
-/** Words on the cover of "Plan the launch". */
-let shade = "";
 /** Each load signs its link anew, and the server refuses them all. */
 let loads = 0;
 /** Loads of /flaky. The first answers 404, the others work. */
@@ -124,7 +122,7 @@ function startApp(): Promise<Server> {
       `<h1>Tasks</h1><p><a href="/export.csv">Export tasks</a></p><p><a href="/audit?key=${loads}">Audit log</a></p><p><a href="/sender">Sender</a> <a href="/cards">Cards</a> <a href="/flaky">Report</a> <a href="/backup">Backup</a> <a href="/notes/${newer ? 2 : 1}">Latest note</a> <a href="/post?id=${newer ? 2 : 1}">Latest post</a></p>
 <form method="post" action="/invite"><label for="who">Email</label><input id="who" name="email" type="text"><button type="submit">Invite</button></form>
 <div style="position:relative;padding:20px"><a href="/logout">Log out</a><span class="veil" style="position:absolute;inset:0" onclick="location.href='/logout'"></span></div>
-<div id="card" style="position:relative;padding:20px"><a href="/launch">Plan the launch</a><span class="shade" style="position:absolute;inset:0">${shade}</span></div>
+<div id="card" style="position:relative;padding:20px"><a href="/launch">Plan the launch</a><span class="shade" style="position:absolute;inset:0"></span></div>
 ${fixed ? `<script>document.querySelector(".shade").addEventListener("click", () => { location.href = "/launch"; });</script>` : ""}`,
     );
   });
@@ -181,22 +179,22 @@ describe("bugs that look like something that works", () => {
     expect(await exportedTestPasses(result, covered.id)).toBe(true);
   });
 
-  it("does not judge a covered link that words keep it from tapping", async () => {
-    // The cover of "Log out" opens it. The cover of "Account" is an icon that signs out in the page.
-    for (const [name, route] of [["Log out", "/"], ["Account", "/feed"]]) {
-      expect(result.findings.filter((finding) => finding.title.startsWith(`"${name}"`)).map((finding) => finding.title)).toEqual([]);
-      expect(result.log).toContain(`did not check whether a tap opens "${name}" on ${route}:`);
-    }
-    fixed = false;
-    shade = "Clear";
-    const verdict = await verifyFinding(confirmed(/^"Plan the launch" on \/ cannot be tapped/), result.dir);
-    shade = "";
-    expect(verdict.status).toBe("steps_failed");
+  it("does not judge a covered link that its own words keep it from tapping", async () => {
+    expect(result.findings.filter((finding) => finding.title.startsWith('"Log out"')).map((finding) => finding.title)).toEqual([]);
+    expect(result.log).toContain('Not checked on /: whether a tap reaches every covered control (did not tap "Log out" (under span.veil)');
+    const check = result.summary.checks?.find((item) => item.id === "covered-control");
+    expect(check?.ran).toContain("/feed");
+    expect(check?.skipped).toContainEqual({ route: "/", reason: 'did not tap "Log out" (under span.veil), since the words look destructive' });
+    // An earlier version reported such a link. Verify cannot say that it is fixed.
+    const reported = { ...confirmed(/^"Plan the launch" on \/ cannot be tapped/), assertion: { kind: "layout" as const, value: "covered:log out" } };
+    expect((await verifyFinding(reported, result.dir)).status).toBe("steps_failed");
   });
 
   it("judges each cover by its own tap, and lets no tap sign out or delete", async () => {
     confirmed(/^"Pricing" on \/cards cannot be tapped/);
-    expect(await exportedTestPasses(result, confirmed(/^"Profile" on \/cards cannot be tapped/).id)).toBe(false);
+    for (const title of [/^"Profile" on \/cards cannot be tapped/, /^"Account" on \/feed cannot be tapped/]) {
+      expect(await exportedTestPasses(result, confirmed(title).id)).toBe(false);
+    }
     expect(result.findings.filter((finding) => finding.title.startsWith('"First card"'))).toEqual([]);
     expect(harm).toEqual([]);
   });

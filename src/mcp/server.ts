@@ -267,7 +267,7 @@ export async function serveMcp(options: McpOptions): Promise<void> {
           signups: current.recorder.signups,
           coverage: current.recorder.coverage,
           onAccessibility: (violations) => current.recorder.addAccessibility(violations),
-          onAccessibilityError: (message) => output.warn(message),
+          onWarn: (message) => output.warn(message),
           onAuthWarning: (message) => {
             authWarnings.push(message);
             output.warn(message);

@@ -330,9 +330,10 @@ export const COVERED_CONTROLS_SOURCE = String.raw`function coveredControls(onlyN
  * open. Covers that look the same can do different things, so one tap does not answer for another link.
  *
  * The tap lands on the cover, which can do anything. So the cover is read again right before the tap,
- * and left alone when it is a control of its own, or when it is a frame or a web component, which can hold
- * one. When its words or the link's look destructive, it is left alone too, since a script can sign out
- * with no request. Words do not show that a tap fails, so such a link comes back as `untapped`. What the
+ * and left alone when it is a control of its own, when it is a frame or a web component, which can hold
+ * one, or when its words look destructive: a script can sign out with no request. Such a cover has
+ * something of its own to show, so the link counts as covered. When only the link's own words look
+ * destructive, nothing tells a working cover from a dead one, and it comes back as `untapped`. What the
  * tap asks the server for is held back, except reads, which a router sends before it shows the next
  * page's address. The request for the link's page is the answer. In the page, messages on a WebSocket
  * and beacons are dropped, since a route does not see them all.
@@ -355,7 +356,8 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
     const at = await inPage(undefined, link).catch(() => null);
     // The page was loaded again after the tap before. When the link is not there as it was, no tap shows that it opens.
     if (!at || at.control || at.sealed) return "covered";
-    if (destructive([link.name, at.words, pathOf(at.href)].join(" "))) return "untapped";
+    if (destructive(link.name + " " + pathOf(at.href))) return "untapped";
+    if (destructive(at.words)) return "covered";
     const address = addressOf(at.href);
     const before = page.url();
     const context = page.context();
@@ -409,7 +411,7 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
 export interface CoveredControl {
   name: string;
   coveredBy: string;
-  /** No tap was tried, because words look destructive: whether the link opens is unknown. */
+  /** No tap was tried, because the link's own words look destructive: whether it opens is unknown. */
   untapped?: true;
 }
 
@@ -563,8 +565,9 @@ export async function detectLayout(page: Page, pageUrl: string): Promise<Candida
 /**
  * Every responsive check for one page in the mobile viewport. The menu is judged first, on the page as
  * it settled: a tap on a covered link loads the page again, and its scripts can still be on their way.
+ * `cover` hears that the covered controls were checked, or why not all of them were.
  */
-export async function detectResponsive(page: Page, pageUrl: string, log: (message: string) => void = () => undefined): Promise<Candidate[]> {
+export async function detectResponsive(page: Page, pageUrl: string, cover: (skipped?: string) => void = () => undefined): Promise<Candidate[]> {
   const address = page.url();
   const covered = (await page.evaluate(`(${COVERED_CONTROLS_SOURCE})()`).catch(() => [])) as CoveredControl[];
   const candidates = await detectLayout(page, pageUrl);
@@ -572,15 +575,20 @@ export async function detectResponsive(page: Page, pageUrl: string, log: (messag
   // An open menu would lie over the links that are tapped now.
   await page.goto(address).catch(() => undefined);
   await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
-  const blocked = await unreachableControls(page, undefined, covered).catch(() => []);
+  let blocked: CoveredControl[];
+  try {
+    blocked = await unreachableControls(page, undefined, covered);
+  } catch (error) {
+    cover(`the check failed: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+    return candidates;
+  }
   const width = page.viewportSize()?.width;
   const path = routePath(pageUrl);
   const navigate: BrowserAction = { kind: "navigate", url: pageUrl, description: `${path} @ mobile` };
-  for (const item of blocked) {
-    if (item.untapped) {
-      log(`did not check whether a tap opens "${item.name}" on ${path}: ${item.coveredBy} covers it, and its words or the link's look destructive`);
-      continue;
-    }
+  const untapped = blocked.filter((item) => item.untapped).map((item) => `"${item.name}" (under ${item.coveredBy})`);
+  const [first, more] = [untapped.slice(0, 5), untapped.length - 5];
+  cover(untapped.length > 0 ? `did not tap ${first.join(", ")}${more > 0 ? `, and ${more} more` : ""}, since the words look destructive` : undefined);
+  for (const item of blocked.filter((item) => !item.untapped)) {
     candidates.push({
       viewport: "mobile",
       title: `"${item.name}" on ${path} cannot be tapped on mobile because ${item.coveredBy} covers it`,

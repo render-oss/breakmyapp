@@ -367,7 +367,7 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
         const name = wanted.slice("covered:".length);
         const found = await unreachableControls(page, name).catch(() => []);
         const match = found.find((item) => !item.untapped);
-        if (!match && found[0]) return { shows: false, unknown: true, observed: `${found[0].coveredBy} covers the link, and it was not tapped because its words or the link's look destructive` };
+        if (!match && found[0]) return { shows: false, unknown: true, observed: `${found[0].coveredBy} covers the link, and it was not tapped because the link's words look destructive` };
         return { shows: match !== undefined, observed: match ? `${match.coveredBy} receives the tap` : "the layout check passed" };
       }
       const candidates = await detectLayout(page, page.url());

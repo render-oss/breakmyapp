@@ -18,6 +18,7 @@ export const CHECKS = {
   "shortcut-keys": { name: "shortcut-key check", needs: "page that listens for keys" },
   drag: { name: "drag check", needs: "draggable item with a place to drop it" },
   "dismissed-confirm": { name: "dismissed-confirm check", needs: "click that asks to confirm" },
+  "covered-control": { name: "covered-control check", needs: "control under another element on a phone" },
   reload: { name: "reload check", needs: "click or choice that changes what the browser stores" },
 } as const satisfies Record<string, { name: string; needs: string; flag?: "--allow-writes" | "--allow-deletes" }>;
 

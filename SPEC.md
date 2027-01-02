@@ -131,7 +131,7 @@ Target  http://localhost:3000   Browser  Chromium   Viewport  desktop
 
 Results   18 pages  ·  74 interactions  ·  2m 14s
   2 high  ·  2 medium  ·  0 low  ·  1 suspected  ·  6 accessibility
-Checks    8 of the crawler's 11 page checks ran
+Checks    9 of the crawler's 12 page checks ran
 Not run   delete check (needs --allow-deletes), delete pass (needs --allow-deletes), upload check (tried no form with a file field)
 
 Score     71 / 100   (coverage: 18 pages, 74 interactions)
