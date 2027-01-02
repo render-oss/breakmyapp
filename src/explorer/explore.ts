@@ -4,7 +4,7 @@ import { fromForeignFrame, type BrowserSession, type SessionContext, type Storag
 import { linkTo, navigate, performAction, resolveLocator } from "../browser/actions.js";
 import { detect, failedApiCall, isAppRequest, isServerFailure, rateLimited, refusesInput, type DetectContext } from "../detectors/index.js";
 import { plural } from "../core/output.js";
-import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routePath, routePattern, sameRoute } from "../core/scope.js";
+import { canonicalUrl, inScope, isWriteMethod, namesRecord, NO_LIMIT, requestName, routeParts, routePath, routePattern } from "../core/scope.js";
 import { isGraphQLRead } from "../core/graphql.js";
 import { isConnectRead, isEngineIoControlPost } from "../core/rpc.js";
 import { isAppTraffic, thirdPartyVendor } from "../detectors/thirdparty.js";
@@ -149,8 +149,9 @@ const NAMES_PNG = "\\b[Pp][Nn][Gg]\\b";
 
 /**
  * Where a link of a page goes when the page loads again. The same address when the page still has it,
- * or has no such link any more. Otherwise the address of the link with the same text, route, and
- * query names, and the fewest other values: the same link, with an address made for this load.
+ * or has no such link any more. Otherwise the address of the link with the same text, path, and
+ * query names, and the fewest other values: the same link, with an address made for this load. A link
+ * to another record is not the same link: its path differs, or only numbers in its query do.
  */
 async function linkNow(ctx: SessionContext, config: TestConfig, source: string, url: string, text: string): Promise<string> {
   const loaded = await navigate(ctx, source);
@@ -159,11 +160,16 @@ async function linkNow(ctx: SessionContext, config: TestConfig, source: string, 
   if (links.includes(url)) return url;
   const params = (address: string) => [...new URL(address).searchParams];
   const names = (address: string) => params(address).map(([name]) => name).join("&");
-  const changed = (address: string) => params(address).filter(([, value], index) => value !== params(url)[index]?.[1]).length;
+  const changed = (address: string) => params(address).flatMap(([, value], index) => (value === params(url)[index]?.[1] ? [] : [value]));
   const same = links.filter(
-    (link) => (linkText.get(link) ?? "") === text && isSafeToFollow(link, text, config.allowWrites) && sameRoute(link, url) && names(link) === names(url),
+    (link) =>
+      (linkText.get(link) ?? "") === text &&
+      isSafeToFollow(link, text, config.allowWrites) &&
+      routeParts(link).join("/") === routeParts(url).join("/") &&
+      names(link) === names(url) &&
+      changed(link).some((value) => Number.isNaN(Number(value))),
   );
-  return same.sort((a, b) => changed(a) - changed(b))[0] ?? url;
+  return same.sort((a, b) => changed(a).length - changed(b).length)[0] ?? url;
 }
 
 export async function explore(session: BrowserSession, config: TestConfig, artifactDir: string, hooks: ExploreHooks): Promise<ExploreResult> {
@@ -361,7 +367,7 @@ export async function explore(session: BrowserSession, config: TestConfig, artif
         hooks.onAccessibility(await detectA11y(ctx.page, item.url, viewport, hooks.onAccessibilityError));
       }
       if (loadable && !loadBlocked && viewport === "mobile" && hooks.onVerifiedCandidate) {
-        for (const candidate of await detectResponsive(ctx.page, item.url)) {
+        for (const candidate of await detectResponsive(ctx.page, item.url, hooks.log)) {
           stored.findingIds.push(...(await hooks.onVerifiedCandidate(candidate, responsiveVerifier(candidate))));
         }
         ctx.resetCapture();

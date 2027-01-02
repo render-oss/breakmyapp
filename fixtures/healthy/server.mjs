@@ -367,8 +367,8 @@ document.getElementById("list-btn").addEventListener("click", () => {
 <label for="email-subjects">Email subjects to suggest</label><textarea id="email-subjects" name="email_subjects">${attr(workspace.subjects)}</textarea>
 <button type="submit">Save workspace</button></form><p id="workspace-result"></p>${formScript("workspace", "workspace-result", "Saved.", "Could not save.")}
 <form id="sender" method="post" action="/workspace"><label for="sender-email">Email sender address</label><input id="sender-email" name="sender" type="text" value="${attr(sender)}">${problem && `<ul class="form-errors"><li>${problem}</li></ul>`}<button type="submit">Save sender</button></form>
-<ul style="list-style:none;padding:0"><li class="card" style="position:relative;padding:16px;border:1px solid #ddd"><a href="/workspace/launch">Plan the launch</a><span class="grip" style="position:absolute;inset:0"></span></li></ul>
-<script>document.querySelector('.grip').addEventListener('click', function () { location.href = this.closest('.card').querySelector('a').href; });</script>`,
+<ul style="list-style:none;padding:0"><li class="card" style="position:relative;padding:16px;border:1px solid #ddd"><a href="/workspace/launch">Plan the launch</a><span class="grip" style="position:absolute;inset:0"></span></li><li class="card" style="position:relative;padding:16px;border:1px solid #ddd"><a href="/workspace/launch?card=2">Send the newsletter</a><span class="grip" style="position:absolute;inset:0"></span></li></ul>
+<script>document.querySelectorAll('.grip').forEach((grip) => grip.addEventListener('click', function () { location.href = this.closest('.card').querySelector('a').href; }));</script>`,
     ),
   "/workspace/launch": () => bare("en", "Plan the launch", `<h1>Plan the launch</h1><p>Due next week.</p>`),
   // A form with no script: the browser posts it, and the answer to that POST is the page it shows.

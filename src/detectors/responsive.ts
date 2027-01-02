@@ -330,8 +330,9 @@ export const COVERED_CONTROLS_SOURCE = String.raw`function coveredControls(onlyN
  * open. Covers that look the same can do different things, so one tap does not answer for another link.
  *
  * The tap lands on the cover, which can do anything. So the cover is read again right before the tap,
- * and left alone when it is a control of its own, when it is a frame or a web component, which can hold
- * one, or when its words or the link's look destructive: a script can sign out with no request. What the
+ * and left alone when it is a control of its own, or when it is a frame or a web component, which can hold
+ * one. When its words or the link's look destructive, it is left alone too, since a script can sign out
+ * with no request. Words do not show that a tap fails, so such a link comes back as `untapped`. What the
  * tap asks the server for is held back, except reads, which a router sends before it shows the next
  * page's address. The request for the link's page is the answer. In the page, messages on a WebSocket
  * and beacons are dropped, since a route does not see them all.
@@ -349,10 +350,12 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
   const pathOf = (url) => new URL(url).pathname;
   const addressOf = (url) => url.split("#")[0];
 
-  async function opens(link) {
+  // "opens", "covered", or "untapped".
+  async function tapOn(link) {
     const at = await inPage(undefined, link).catch(() => null);
     // The page was loaded again after the tap before. When the link is not there as it was, no tap shows that it opens.
-    if (!at || at.control || at.sealed || destructive([link.name, at.words, pathOf(at.href)].join(" "))) return false;
+    if (!at || at.control || at.sealed) return "covered";
+    if (destructive([link.name, at.words, pathOf(at.href)].join(" "))) return "untapped";
     const address = addressOf(at.href);
     const before = page.url();
     const context = page.context();
@@ -382,11 +385,11 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
         () => true,
         () => false,
       );
-      return tapped && (await Promise.race([loads, routed]));
+      return tapped && (await Promise.race([loads, routed])) ? "opens" : "covered";
     } finally {
       // Leave the page while its requests are still held back: a page can save as it closes. Chromium
-      // does not route a keepalive fetch of a page being left, so that one goes out. Then load the
-      // page again and let it settle, since its scripts can still be on their way.
+      // and Firefox do not route a keepalive fetch of a page being left, so that one goes out. Then load
+      // the page again and let it settle, since its scripts can still be on their way.
       await page.goto("about:blank").catch(() => undefined);
       await context.unroute("**/*", hold);
       await page.goto(before).catch(() => undefined);
@@ -396,8 +399,9 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
 
   const unreachable = [];
   for (const control of covered || (await inPage(onlyName))) {
-    if (unreachable.length === MOST) break;
-    if (control.link === undefined || !(await opens(control.link))) unreachable.push({ name: control.name, coveredBy: control.coveredBy });
+    if (unreachable.filter((item) => !item.untapped).length === MOST) break;
+    const answer = control.link === undefined ? "covered" : await tapOn(control.link);
+    if (answer !== "opens") unreachable.push({ name: control.name, coveredBy: control.coveredBy, ...(answer === "untapped" ? { untapped: true } : {}) });
   }
   return unreachable;
 }`;
@@ -405,6 +409,8 @@ export const UNREACHABLE_CONTROLS_SOURCE = String.raw`async function unreachable
 export interface CoveredControl {
   name: string;
   coveredBy: string;
+  /** No tap was tried, because words look destructive: whether the link opens is unknown. */
+  untapped?: true;
 }
 
 /**
@@ -558,7 +564,7 @@ export async function detectLayout(page: Page, pageUrl: string): Promise<Candida
  * Every responsive check for one page in the mobile viewport. The menu is judged first, on the page as
  * it settled: a tap on a covered link loads the page again, and its scripts can still be on their way.
  */
-export async function detectResponsive(page: Page, pageUrl: string): Promise<Candidate[]> {
+export async function detectResponsive(page: Page, pageUrl: string, log: (message: string) => void = () => undefined): Promise<Candidate[]> {
   const address = page.url();
   const covered = (await page.evaluate(`(${COVERED_CONTROLS_SOURCE})()`).catch(() => [])) as CoveredControl[];
   const candidates = await detectLayout(page, pageUrl);
@@ -571,6 +577,10 @@ export async function detectResponsive(page: Page, pageUrl: string): Promise<Can
   const path = routePath(pageUrl);
   const navigate: BrowserAction = { kind: "navigate", url: pageUrl, description: `${path} @ mobile` };
   for (const item of blocked) {
+    if (item.untapped) {
+      log(`did not check whether a tap opens "${item.name}" on ${path}: ${item.coveredBy} covers it, and its words or the link's look destructive`);
+      continue;
+    }
     candidates.push({
       viewport: "mobile",
       title: `"${item.name}" on ${path} cannot be tapped on mobile because ${item.coveredBy} covers it`,

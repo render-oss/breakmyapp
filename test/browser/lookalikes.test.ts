@@ -16,10 +16,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
  * takes anything, one that saves it and shows the form again, and a card whose cover swallows the tap. `fixed` makes the cover open its link and the export work.
  */
 let fixed = false;
+/** Words on the cover of "Plan the launch". */
+let shade = "";
 /** Each load signs its link anew, and the server refuses them all. */
 let loads = 0;
 /** Loads of /flaky. The first answers 404, the others work. */
 let flaky = 0;
+/** Set once the latest note, which is missing, was asked for. A newer note then takes its place in the list. */
+let newer = false;
 /** Requests to sign out or delete. Nothing may ever send one, whatever lies over a link. */
 const harm: string[] = [];
 
@@ -94,6 +98,11 @@ function startApp(): Promise<Server> {
     if (url.pathname === "/backup") return void response.writeHead(200, { "content-type": "application/zip" }).end("backup");
     if (url.pathname === "/audit") return html(403, "<h1>Forbidden</h1>");
     if (url.pathname === "/flaky") return html((flaky += 1) === 1 ? 404 : 200, "<h1>Report</h1>");
+    if (["/notes/1", "/notes/2", "/post"].includes(url.pathname)) {
+      const missing = url.pathname === "/notes/1" || url.searchParams.get("id") === "1";
+      if (missing) newer = true;
+      return html(missing ? 404 : 200, "<h1>Note</h1>");
+    }
     if (url.pathname === "/widgets") return html(200, widgets);
     if (url.pathname === "/late") return html(200, late);
     if (url.pathname === "/welcome") return html(200, welcome);
@@ -112,10 +121,10 @@ function startApp(): Promise<Server> {
     loads += 1;
     html(
       200,
-      `<h1>Tasks</h1><p><a href="/export.csv">Export tasks</a></p><p><a href="/audit?key=${loads}">Audit log</a></p><p><a href="/sender">Sender</a> <a href="/cards">Cards</a> <a href="/flaky">Report</a> <a href="/backup">Backup</a></p>
+      `<h1>Tasks</h1><p><a href="/export.csv">Export tasks</a></p><p><a href="/audit?key=${loads}">Audit log</a></p><p><a href="/sender">Sender</a> <a href="/cards">Cards</a> <a href="/flaky">Report</a> <a href="/backup">Backup</a> <a href="/notes/${newer ? 2 : 1}">Latest note</a> <a href="/post?id=${newer ? 2 : 1}">Latest post</a></p>
 <form method="post" action="/invite"><label for="who">Email</label><input id="who" name="email" type="text"><button type="submit">Invite</button></form>
 <div style="position:relative;padding:20px"><a href="/logout">Log out</a><span class="veil" style="position:absolute;inset:0" onclick="location.href='/logout'"></span></div>
-<div id="card" style="position:relative;padding:20px"><a href="/launch">Plan the launch</a><span class="shade" style="position:absolute;inset:0"></span></div>
+<div id="card" style="position:relative;padding:20px"><a href="/launch">Plan the launch</a><span class="shade" style="position:absolute;inset:0">${shade}</span></div>
 ${fixed ? `<script>document.querySelector(".shade").addEventListener("click", () => { location.href = "/launch"; });</script>` : ""}`,
     );
   });
@@ -142,7 +151,7 @@ describe("bugs that look like something that works", () => {
   beforeAll(async () => {
     server = await startApp();
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-    result = await runAgainst(base, { viewport: "both", maxPages: 15, maxActions: 200, verbose: true });
+    result = await runAgainst(base, { viewport: "both", maxPages: 17, maxActions: 200, verbose: true });
   });
 
   afterAll(async () => {
@@ -172,10 +181,22 @@ describe("bugs that look like something that works", () => {
     expect(await exportedTestPasses(result, covered.id)).toBe(true);
   });
 
+  it("does not judge a covered link that words keep it from tapping", async () => {
+    // The cover of "Log out" opens it. The cover of "Account" is an icon that signs out in the page.
+    for (const [name, route] of [["Log out", "/"], ["Account", "/feed"]]) {
+      expect(result.findings.filter((finding) => finding.title.startsWith(`"${name}"`)).map((finding) => finding.title)).toEqual([]);
+      expect(result.log).toContain(`did not check whether a tap opens "${name}" on ${route}:`);
+    }
+    fixed = false;
+    shade = "Clear";
+    const verdict = await verifyFinding(confirmed(/^"Plan the launch" on \/ cannot be tapped/), result.dir);
+    shade = "";
+    expect(verdict.status).toBe("steps_failed");
+  });
+
   it("judges each cover by its own tap, and lets no tap sign out or delete", async () => {
     confirmed(/^"Pricing" on \/cards cannot be tapped/);
-    const ids = [confirmed(/^"Log out" on \/ cannot be tapped/).id, confirmed(/^"Profile" on \/cards cannot be tapped/).id, confirmed(/^"Account" on \/feed cannot be tapped/).id];
-    for (const id of ids) expect(await exportedTestPasses(result, id)).toBe(false);
+    expect(await exportedTestPasses(result, confirmed(/^"Profile" on \/cards cannot be tapped/).id)).toBe(false);
     expect(result.findings.filter((finding) => finding.title.startsWith('"First card"'))).toEqual([]);
     expect(harm).toEqual([]);
   });
@@ -208,6 +229,11 @@ describe("bugs that look like something that works", () => {
   it("says nothing of a link to a file that has no name from the server", () => {
     expect(result.log).toContain("skipped /backup: it is a file to download");
     expect(result.findings.filter((finding) => finding.title.includes("/backup")).map((finding) => finding.title)).toEqual([]);
+  });
+
+  it("confirms a link to a missing record after the page lists a newer one", () => {
+    confirmed(/\/notes\/1 → 404/);
+    confirmed(/\/post\?id=1 → 404/);
   });
 
   it("keeps a link that failed once as a suspected finding", () => {

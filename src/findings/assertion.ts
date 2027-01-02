@@ -286,6 +286,8 @@ export interface Inspection {
   shows: boolean;
   /** One short clause per check, such as `the button "Save" was enabled` or `GET /api/export.csv got 500`. */
   observed: string[];
+  /** A check could not be answered, so "does not show" does not mean that the bug is gone. */
+  unknown?: true;
 }
 
 /** How long an observed value may be in a clause. */
@@ -305,26 +307,30 @@ export async function inspect(assertion: Assertion, observation: Observation): P
   if (checks.length === 0) return { shows: false, observed: [] };
   const polls = observation.once || !checks.some((check) => POLLED.has(check.kind)) ? 1 : TEXT_POLLS;
   let observed: string[] = [];
+  let unknown = false;
   for (let poll = 0; poll < polls; poll += 1) {
     if (poll > 0) await observation.page.waitForTimeout(500);
     const last = poll === polls - 1;
     observed = [];
+    unknown = false;
     let all = true;
     for (const [index, check] of checks.entries()) {
       const result = await observeCheck(check, index, observation);
       observed.push(result.observed);
+      unknown ||= result.unknown === true;
       if (result.shows) continue;
       all = false;
       if (!last) break;
     }
     if (all) return { shows: true, observed };
   }
-  return { shows: false, observed };
+  return { shows: false, observed, ...(unknown ? { unknown } : {}) };
 }
 
 interface CheckResult {
   shows: boolean;
   observed: string;
+  unknown?: true;
 }
 
 async function observeCheck(assertion: Assertion, index: number, observation: Observation): Promise<CheckResult> {
@@ -359,7 +365,9 @@ async function observeCheck(assertion: Assertion, index: number, observation: Ob
       const wanted = assertion.value.toLowerCase();
       if (wanted.startsWith("covered:")) {
         const name = wanted.slice("covered:".length);
-        const match = (await unreachableControls(page, name).catch(() => []))[0];
+        const found = await unreachableControls(page, name).catch(() => []);
+        const match = found.find((item) => !item.untapped);
+        if (!match && found[0]) return { shows: false, unknown: true, observed: `${found[0].coveredBy} covers the link, and it was not tapped because its words or the link's look destructive` };
         return { shows: match !== undefined, observed: match ? `${match.coveredBy} receives the tap` : "the layout check passed" };
       }
       const candidates = await detectLayout(page, page.url());

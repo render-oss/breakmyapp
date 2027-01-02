@@ -106,7 +106,9 @@ export async function runMobilePass(
       };
       recorder.pages.push(record);
       if (recorder.config.a11y && !loadBlocked) recorder.addAccessibility(await detectA11y(ctx.page, page.url, "mobile", onWarn));
-      const candidates = loadBlocked ? [] : await detectResponsive(ctx.page, page.url);
+      const candidates = loadBlocked ? [] : await detectResponsive(ctx.page, page.url, (message) => {
+        if (recorder.config.verbose) log(message);
+      });
       for (const candidate of candidates) {
         record.findingIds.push(...(await recorder.recordWith(candidate, responsiveVerifier(candidate))));
       }
