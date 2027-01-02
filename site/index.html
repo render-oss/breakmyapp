@@ -102,7 +102,7 @@
   <div class="container">
     <div class="sec-intro">
       <h2>Built for zero false positives</h2>
-      <p>BreakMyApp confirms a bug only if it can reproduce it in a fresh browser. Across all recorded runs of <a href="/benchmark/#bugbench">our benchmark</a>, the crawler confirmed 1,881 findings with no false positives. With AI, 28 of 4,737 confirmed findings were false positives.</p>
+      <p>BreakMyApp confirms a bug only if it can reproduce it in a fresh browser. Across all recorded runs of <a href="/benchmark/#bugbench">our benchmark</a>, the crawler confirmed 1,881 findings with no false positives. In runs with AI, 28 of 4,737 confirmed findings were false positives, counting the crawler’s findings in those runs.</p>
       <p>Here’s what happened with the bug above:</p>
     </div>
     <div class="bento">
@@ -145,7 +145,7 @@ Archived, read-only project can still be edited through "Edit project"
   <div class="container">
     <div class="sec-intro">
       <h2>Add AI to find more bugs</h2>
-      <p>Without an API key, BreakMyApp runs a crawler that follows fixed rules and doesn’t use AI. If you set an Anthropic or OpenAI key, an AI model explores your app after the crawler finishes. It reads redacted summaries of your pages, and finds bugs the crawler has no rule for, such as a count that’s off by one or a button that opens the wrong page.</p>
+      <p>Without an API key, BreakMyApp runs a crawler that follows fixed rules and doesn’t use AI. If you set an Anthropic or OpenAI key, an AI model explores your app after the crawler finishes. It reads your pages as text with secrets redacted, and it can take screenshots, which aren’t redacted. It finds bugs the crawler has no rule for, such as a count that’s off by one or a button that opens the wrong page.</p>
       <p>The table shows how many bugs each mode found in a test app with 30 bugs that we planted. We also tested apps from seven AI app builders (results below). AI found all 7 confirmed bugs in those apps, and the crawler found none.</p>
     </div>
     <table class="results modes">
@@ -157,7 +157,7 @@ Archived, read-only project can still be edited through "Edit project"
       </tbody>
     </table>
     <div class="results-foot">
-      <p>These results are from our December 31, 2026 benchmark run with the default models. Costs are estimates. Results vary: in our recorded CI runs, some with earlier models, adding Claude found more bugs than the crawler alone in 40 of 44 runs, and adding GPT did in 25 of 39. Larger models and bigger apps cost more. AI spending stops at $5 per run unless you change <code>--ai-max-cost</code>. To turn AI off when a key is set, pass <code>--ai none</code>.</p>
+      <p>These results are from our December 31, 2026 benchmark run with the default models. Costs are estimates. Results vary: in our recorded CI runs, most with earlier models, adding Claude found more bugs than the crawler alone in 40 of 44 runs, and adding GPT did in 25 of 39. Larger models and bigger apps cost more. AI spending stops at $5 per run unless you change <code>--ai-max-cost</code>. To turn AI off when a key is set, pass <code>--ai none</code>.</p>
       <a class="more with-ico" href="/benchmark/#bugbench"><span><span>See how the benchmark works</span></span><svg class="ico-arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
